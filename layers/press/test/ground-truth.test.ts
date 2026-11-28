@@ -447,4 +447,20 @@ describe('the payload', () => {
     ])
     expect(other.deals.unread).toBe(0)
   })
+
+  it('reads one lab’s headlines in SQL exactly as filtering the all-lab read, at any instant', async () => {
+    // One headline found later, so the cut at Q3_FT.found_at leaves it out.
+    const late = { ...AFTER_S1, found_at: '2026-11-20T00:00:00.000Z' }
+    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, late, OPENAI])
+
+    for (const at of [null, Q3_FT.found_at]) {
+      const all = await storedHeadlines(db, at)
+      expect(all.headlines.some((h) => h.found_at === late.found_at)).toBe(at === null)
+      for (const lab of ['anthropic', 'openai', 'xai'] as const) {
+        const one = await storedHeadlines(db, at, lab)
+        expect(one.headlines).toEqual(all.headlines.filter((h) => h.lab === lab))
+        expect(one.deals).toEqual(all.deals.filter((d) => d.lab === lab))
+      }
+    }
+  })
 })

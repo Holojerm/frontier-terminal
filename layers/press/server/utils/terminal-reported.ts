@@ -154,10 +154,19 @@ export function joinFigures(
 /**
  * Every figure the judge kept, at its headline's earliest copy, newest first,
  * and the headline keys read. Deal sizes are kept apart in `deals`.
+ *
+ * With `lab`, only that lab's figures and their headlines' copies are read, so
+ * `keys` and `titles` cover that lab's headlines alone. A lab page computes its
+ * own entry for every lab on every poll, and reading the whole of both tables
+ * for each one (6.3K figures and 12.9K articles on 2026-11-28, most of them
+ * another lab's) was part of what drove D1 into "overloaded" under cold renders.
+ * The all-lab read stays one scan: figures cover three quarters of the articles,
+ * so narrowing it saves little and costs a query per hundred keys.
  */
 export async function storedHeadlines(
   db: PipelineDb,
   at: string | null,
+  lab?: LabId,
 ): Promise<{
   headlines: StoredHeadline[]
   deals: StoredDeal[]
@@ -165,15 +174,28 @@ export async function storedHeadlines(
   /** Each headline key's title, at its earliest copy. */
   titles: Map<string, string>
 }> {
+  const judged = at ? lte(tables.reportedFigures.judged_at, at) : undefined
+  const found = at ? lte(tables.reportedArticles.found_at, at) : undefined
+  const ofLab = lab ? eq(tables.reportedFigures.lab, lab) : undefined
   const [figures, articles] = await Promise.all([
-    db
-      .select()
-      .from(tables.reportedFigures)
-      .where(at ? lte(tables.reportedFigures.judged_at, at) : undefined),
+    db.select().from(tables.reportedFigures).where(and(ofLab, judged)),
     db
       .select()
       .from(tables.reportedArticles)
-      .where(at ? lte(tables.reportedArticles.found_at, at) : undefined),
+      .where(
+        lab
+          ? and(
+              inArray(
+                tables.reportedArticles.title_key,
+                db
+                  .select({ key: tables.reportedFigures.title_key })
+                  .from(tables.reportedFigures)
+                  .where(and(ofLab, judged)),
+              ),
+              found,
+            )
+          : found,
+      ),
   ])
   const { headlines, deals, earliest } = joinFigures(figures, articles)
   return {
