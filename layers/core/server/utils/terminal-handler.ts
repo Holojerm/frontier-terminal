@@ -49,7 +49,9 @@ export async function terminalPayload<T>(
       kv,
       cacheName(name, variant),
       stamp.key,
-      withDatabaseFault(async () => markFailing(await query(context), await failingNow(stamp))),
+      withDatabaseFault(() =>
+        withComputeSlot(async () => markFailing(await query(context), await failingNow(stamp))),
+      ),
       options,
     ),
   )
@@ -96,7 +98,7 @@ export async function terminalPayloadAt<T extends object | null>(
     cacheName(name, `${variant}|${AS_OF_PARAM}=${at}`),
     stamp.key,
     async () => {
-      const data = await withDatabaseFault(query)(context)
+      const data = await withDatabaseFault(() => withComputeSlot(() => query(context)))()
       // null is "not known at T" (an unknown SKU), which the route turns into its 404.
       if (data === null) return null
       const point_in_time = pointInTimeMeta(at, context.notes)
@@ -125,7 +127,7 @@ const EVENT_TIME_PUBLISHED = LICENSE_SPLIT_EFFECTIVE
 
 async function liveStamp(): Promise<TerminalStamps> {
   try {
-    return await sharedTerminalStamp(() => terminalStamps(db))
+    return await sharedTerminalStamp(() => retryOnOverload(() => terminalStamps(db)))
   } catch (error) {
     throw createError({ statusCode: 503, message: 'Database unavailable', cause: error })
   }

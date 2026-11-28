@@ -28,6 +28,53 @@ describe('d1 fault mapping', () => {
     expect(detail).toContain('SQLITE_TOOBIG')
   })
 
+  // Both forms production logged on 2026-11-24 and 2026-11-28, behind drizzle's wrapper.
+  const overloaded = (why: string) =>
+    Object.assign(new Error('Failed query: select max("started_at") from "source_runs"'), {
+      cause: new Error(`D1_ERROR: D1 DB is overloaded. ${why}`),
+    })
+
+  it('retries a read once after an overload, after a jittered wait', async () => {
+    const waits: number[] = []
+    let reads = 0
+    const value = await retryOnOverload(
+      async () => {
+        if (reads++ === 0) throw overloaded('Requests queued for too long.')
+        return 'rows'
+      },
+      async (ms) => {
+        waits.push(ms)
+      },
+    )
+    expect(value).toBe('rows')
+    expect(reads).toBe(2)
+    expect(waits).toHaveLength(1)
+    expect(waits[0]).toBeGreaterThanOrEqual(OVERLOAD_RETRY_MS.min)
+    expect(waits[0]).toBeLessThanOrEqual(OVERLOAD_RETRY_MS.max)
+  })
+
+  it('gives up after one retry, and never retries other faults', async () => {
+    let reads = 0
+    const noWait = async () => {}
+    await expect(
+      retryOnOverload(async () => {
+        reads++
+        throw overloaded('Too many resources consumed within a 10 second window.')
+      }, noWait),
+    ).rejects.toThrow('Failed query')
+    expect(reads).toBe(2)
+
+    reads = 0
+    await expect(
+      retryOnOverload(async () => {
+        reads++
+        throw failedQuery(3)
+      }, noWait),
+    ).rejects.toThrow('Failed query')
+    expect(reads).toBe(1)
+    expect(isD1Overload(failedQuery(3))).toBe(false)
+  })
+
   it('passes other errors and results through unchanged', async () => {
     const bug = new TypeError('x is undefined')
     expect(asDatabaseFault(bug)).toBe(bug)
