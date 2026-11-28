@@ -8,7 +8,7 @@
 // Every table read here is append-only, so `as_of` is a cut on found_at,
 // judged_at and figures_at.
 
-import { and, count, inArray, isNotNull, isNull, lte, max, eq } from 'drizzle-orm'
+import { and, count, inArray, isNotNull, isNull, lte, max, eq, type SQL } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { GKG_FROM } from '../pipeline/track-record/gkg'
@@ -117,7 +117,9 @@ export function joinFigures(
 
   const headlines: StoredHeadline[] = []
   const deals: StoredDeal[] = []
-  for (const f of figures) {
+  // By id, so figures sharing a published_at (one headline's several metrics)
+  // list in the same order whichever query read them (storedHeadlines' lab join).
+  for (const f of [...figures].sort((a, b) => a.id.localeCompare(b.id))) {
     const article = earliest.get(f.title_key)
     if (!article) continue
     const row = {
@@ -154,10 +156,24 @@ export function joinFigures(
 /**
  * Every figure the judge kept, at its headline's earliest copy, newest first,
  * and the headline keys read. Deal sizes are kept apart in `deals`.
+ *
+ * With `lab`, only that lab's figures and their headlines' copies are read, in
+ * one join, so `keys` and `titles` cover that lab's headlines alone. A lab page
+ * computes its own entry for every lab on every poll, and reading the whole of
+ * both tables for each one (6.3K figures and 12.9K articles on 2026-11-28, most
+ * of them another lab's) was part of what drove D1 into "overloaded" under cold
+ * renders. The join reads each figure once; a separate figures query plus an
+ * article read keyed on a figures subquery read them twice (openai: 16.4K rows
+ * read against the join's 11.3K). A figure with no copy by `at` drops out of the
+ * inner join, as joinFigures would drop it anyway.
+ *
+ * The all-lab read stays two scans: figures cover three quarters of the
+ * articles, so narrowing it saves little.
  */
 export async function storedHeadlines(
   db: PipelineDb,
   at: string | null,
+  lab?: LabId,
 ): Promise<{
   headlines: StoredHeadline[]
   deals: StoredDeal[]
@@ -165,16 +181,14 @@ export async function storedHeadlines(
   /** Each headline key's title, at its earliest copy. */
   titles: Map<string, string>
 }> {
-  const [figures, articles] = await Promise.all([
-    db
-      .select()
-      .from(tables.reportedFigures)
-      .where(at ? lte(tables.reportedFigures.judged_at, at) : undefined),
-    db
-      .select()
-      .from(tables.reportedArticles)
-      .where(at ? lte(tables.reportedArticles.found_at, at) : undefined),
-  ])
+  const judged = at ? lte(tables.reportedFigures.judged_at, at) : undefined
+  const found = at ? lte(tables.reportedArticles.found_at, at) : undefined
+  const [figures, articles] = lab
+    ? await labFiguresAndCopies(db, lab, and(judged, found))
+    : await Promise.all([
+        db.select().from(tables.reportedFigures).where(judged),
+        db.select().from(tables.reportedArticles).where(found),
+      ])
   const { headlines, deals, earliest } = joinFigures(figures, articles)
   return {
     headlines,
@@ -182,6 +196,29 @@ export async function storedHeadlines(
     keys: [...earliest.keys()],
     titles: new Map([...earliest].map(([key, a]) => [key, a.title])),
   }
+}
+
+/** One lab's figures and every copy of their headlines, from one figures × copies join. */
+async function labFiguresAndCopies(
+  db: PipelineDb,
+  lab: LabId,
+  cut: SQL | undefined,
+): Promise<[FigureRow[], ArticleRow[]]> {
+  const rows = await db
+    .select({ figure: tables.reportedFigures, article: tables.reportedArticles })
+    .from(tables.reportedFigures)
+    .innerJoin(
+      tables.reportedArticles,
+      eq(tables.reportedArticles.title_key, tables.reportedFigures.title_key),
+    )
+    .where(and(eq(tables.reportedFigures.lab, lab), cut))
+  const figures = new Map<string, FigureRow>()
+  const articles = new Map<string, ArticleRow>()
+  for (const { figure, article } of rows) {
+    figures.set(figure.id, figure)
+    articles.set(article.id, article)
+  }
+  return [[...figures.values()], [...articles.values()]]
 }
 
 /**
