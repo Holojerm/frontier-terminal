@@ -415,7 +415,10 @@ export async function queryPressEarlyRead(
   ctx: QueryContext,
   lab: LabId,
 ): Promise<PressEarlyRead | null> {
-  const [revenue, stored] = await Promise.all([queryRevenue(db, ctx), storedHeadlines(db, ctx.at)])
+  const [revenue, stored] = await Promise.all([
+    queryRevenue(db, ctx),
+    storedHeadlines(db, ctx.at, lab),
+  ])
   const issuer = revenue.providers.find((p) => p.provider === lab && p.disclosure === 'issuer')
   if (!issuer) return null
   return pressEarlyRead(lab, stored.headlines.filter(usdRevenue(lab)), [
@@ -435,25 +438,21 @@ export async function queryGroundTruth(
   lab?: LabId,
 ): Promise<GroundTruthData> {
   if (ctx.at) ctx.notes.method.add(EXPOSURE_METHOD)
-  const [revenue, all, record, facts, prospectus, owed] = await Promise.all([
+  const [revenue, stored, record, facts, prospectus, owed] = await Promise.all([
     queryRevenue(db, ctx),
-    storedHeadlines(db, ctx.at),
+    storedHeadlines(db, ctx.at, lab),
     queryTrackRecord(db, ctx),
     filedFactsAt(db, ctx.at),
     queryProspectus(db, ctx),
     // A point-in-time payload can't rewind a second reading; it reports today's.
-    db
-      .select({ title_key: tables.reportedReviews.title_key })
-      .from(tables.reportedReviews)
-      .where(isNull(tables.reportedReviews.deals_at)),
+    // One lab's view counts none (deals.unread below), so it skips the read.
+    lab
+      ? []
+      : db
+          .select({ title_key: tables.reportedReviews.title_key })
+          .from(tables.reportedReviews)
+          .where(isNull(tables.reportedReviews.deals_at)),
   ])
-  const stored = lab
-    ? {
-        ...all,
-        headlines: all.headlines.filter((h) => h.lab === lab),
-        deals: all.deals.filter((d) => d.lab === lab),
-      }
-    : all
   const guidance = await queryGuidance(db, ctx.at, facts, TOLERANCE_PCT)
 
   const aggregates = aggregatesOf(prospectus.issuers)
