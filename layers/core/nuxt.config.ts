@@ -7,13 +7,9 @@ export default defineNuxtConfig({
   $meta: { name: 'core' },
   modules: ['@vueuse/nuxt'],
   runtimeConfig: {
-    // Bearer the judge routine presents to /api/judge/* (layers/core/server/utils/judge-auth.ts).
-    // Unset = those routes 404. Same shape and length floor as the fleet token;
-    // a Worker secret: `wrangler secret put NUXT_JUDGE_TOKEN`.
-    judgeToken: '',
     // The judge:run task's Claude API key (layers/core/server/pipeline/judge/api-client.ts),
     // from the console organization linked to the owner's plan, so runs spend its
-    // monthly API credits. Unset = the task does nothing and the routine judges.
+    // monthly API credits. Unset = every run fails (task_failed) and nothing is judged.
     // A Worker secret: `wrangler secret put NUXT_ANTHROPIC_API_KEY`.
     anthropicApiKey: '',
     // Owner mail (layers/core/server/utils/owner-mail.ts): the weekly thesis

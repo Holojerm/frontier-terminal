@@ -108,7 +108,7 @@ export const trackRecordCandidates = sqliteTable(
   ],
 )
 
-// One verdict per candidate: the judge routine's same-event rating, gated
+// One verdict per candidate: the judge's same-event rating, gated
 // and grounded by the Worker (track-record/review.ts).
 export const trackRecordVerdicts = sqliteTable(
   'track_record_verdicts',

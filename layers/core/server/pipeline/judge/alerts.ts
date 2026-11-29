@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // The alert half of the judge lane's contract (contract.ts adds the reviews
 // each domain registers in server/registries/judge.ts). The Worker owns the
-// data and every gate; the routine only reasons. It emits ONLY
+// data and every gate; the model only reasons. It emits ONLY
 // severity/headline/explanation/change_ids, and id, rule, created_at and
 // provenance are stamped here from the cited change rows, so the model cannot
 // smuggle them. strictObject everywhere: an extra key anywhere rejects the

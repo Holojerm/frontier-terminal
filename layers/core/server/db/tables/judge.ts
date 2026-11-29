@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-// Judge runs: one row per POST /api/judge/alerts. judged_through is the cursor
-// GET /api/judge/pending reads: a change is pending while its detected_at is
+// Judge runs: one row per submitJudgeRun. judged_through is the cursor
+// readJudgePending reads: a change is pending while its detected_at is
 // newer than the newest judged_through here. NULL when the run advanced nothing:
 // a body that failed the schema gate is recorded (rejection_reason says why)
 // without moving the cursor, so its changes are offered again next hour.
@@ -15,7 +15,7 @@ export const judgeRuns = sqliteTable(
     accepted: integer('accepted').notNull(),
     rejected: integer('rejected').notNull(),
     rejection_reason: text('rejection_reason'),
-    source: text('source').notNull(), // 'routine' (claude.ai) or 'api' (the judge:run task)
+    source: text('source').notNull(), // 'api' (the judge:run task); 'routine' on rows the claude.ai routine wrote before 2026-11-29
   },
   (t) => [
     index('judge_runs_started_at_idx').on(t.started_at),

@@ -4,9 +4,9 @@ import type { JudgeAlert } from './alerts'
 import type { AlertGroundingRejection } from './grounding'
 
 // The judge runner's extension points (submit.ts, contract.ts and the
-// /api/judge routes). A domain that hands the routine something to read beside
+// judge:run task). A domain that hands the judge something to read beside
 // the changes defines a JudgeReview: the key its readings travel under, their
-// schema, how they are stored, and what GET /api/judge/pending offers for them.
+// schema, how they are stored, and what readJudgePending offers for them.
 // A JudgeContextEntry adds a block to the pending payload that is not a review
 // (the hiring boards, the incident counts). The JudgeAlertScreen is what runs
 // on the grounded alerts before they are stored. server/registries/judge.ts
@@ -34,7 +34,7 @@ export interface JudgeReviewReport {
 }
 
 export interface JudgeReview {
-  /** The key the routine sends its readings under, and the run report's. */
+  /** The key the judge sends its readings under, and the run report's. */
   key: string
   /** One reading, and the most one body may carry. */
   reading: z.ZodType
@@ -49,7 +49,7 @@ export interface JudgeReview {
   apply?: (ctx: JudgeApplyContext, readings: readonly unknown[]) => Promise<JudgeReviewReport>
   /** The ops event a rejection raises: `<n> <noun> rejected; first: … (<first[subject]>)`. */
   rejected?: { noun: string; subject: string }
-  /** What GET /api/judge/pending offers for this review, under `key`. */
+  /** What readJudgePending offers for this review, under `key`. */
   offer?: { key: string; read: (ctx: JudgeOfferContext) => Promise<unknown> }
 }
 
@@ -82,7 +82,7 @@ export interface JudgeContextEntry {
   read: (ctx: JudgeOfferContext) => Promise<unknown>
 }
 
-/** An alert stored below the severity the routine sent, and why. */
+/** An alert stored below the severity the model sent, and why. */
 export interface JudgeClamp {
   headline: string
   from: 'notable' | 'critical'

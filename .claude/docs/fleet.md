@@ -43,10 +43,11 @@ lasts.
 
 - One check per scheduled task, read from the `task_heartbeats` row `withHeartbeat()` writes
   (`task_silent`; a run that throws also spools `task_failed` at once).
-- One per producer off the Worker (`layers/terminal/server/utils/terminal-freshness.ts`): the
-  judge routine (`judge_silent`: owed changes three hours old and no judge run in that time),
-  the GDELT job on the mini (`gdelt_search_silent`) and the social outbox
-  (`social_outbox_stalled`).
+- One per producer whose heartbeat doesn't prove it worked
+  (`layers/terminal/server/utils/terminal-freshness.ts`): the judge (`judge_silent`: owed
+  changes three hours old and no `judge_runs` row in that time, since a `judge:run` whose API
+  call failed still completes), the GDELT job on the mini (`gdelt_search_silent`) and the
+  social outbox (`social_outbox_stalled`).
 - The deploy (`deploy_drift`): production's `build.sha` behind main's head on GitHub for a full
   tick means a merge never deployed. A failed post-deploy smoke run spools
   `deploy_smoke_failed` when `reliability:deploys` reads it, since GitHub mails that failure

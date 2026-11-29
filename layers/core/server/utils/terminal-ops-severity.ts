@@ -19,7 +19,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   judge_silent: {
     severity: 'critical',
     action:
-      "No alerts are being published. With NUXT_ANTHROPIC_API_KEY set, the judge:run task judges: read its judge_api_failed events and the Worker logs. Without it, open the frontier-terminal-judge routine's latest session at claude.ai/code/routines; a 403 on /api/judge/pending means its environment's network allowlist lost the Worker host.",
+      'No alerts are being published. The judge:run task judges on the Claude API: read its judge_api_failed and task_failed events and the Worker logs. A missing NUXT_ANTHROPIC_API_KEY or spent API credits stop every run.',
   },
   all_sources_failed: {
     severity: 'critical',

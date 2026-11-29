@@ -103,9 +103,9 @@ export interface PublicPage {
  * The Worker answers on *.workers.dev and on the custom domain; a canonical
  * tag tells crawlers which one counts, but a visitor who bookmarked the old
  * origin still lands on it. Only GET/HEAD page requests move: a 301 turns a
- * POST into a GET at the new location, which would break an MCP client or the
- * judge routine still configured with the workers.dev origin, so /api and
- * /mcp are left alone until every caller has been repointed.
+ * POST into a GET at the new location, which would break an MCP client still
+ * configured with the workers.dev origin, so /api and /mcp are left alone
+ * until every caller has been repointed.
  */
 export function canonicalRedirect(
   origin: string | undefined,

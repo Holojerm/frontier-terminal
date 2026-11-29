@@ -4,9 +4,8 @@ import type { JudgeContextEntry } from './review'
 
 // What the judge is handed: the pending changes, the cursor to send back, and
 // every registry block (server/registries/judge.ts): JUDGE_CONTEXT's, then each
-// JUDGE_REVIEWS offer, each documented in its own module. GET
-// /api/judge/pending serves it to the routine; the judge:run task reads it
-// directly (api-run.ts).
+// JUDGE_REVIEWS offer, each documented in its own module. The judge:run task
+// reads it (api-run.ts).
 
 /** The context blocks, then every review's offer, in registry order. */
 export const JUDGE_BLOCKS: readonly JudgeContextEntry[] = [

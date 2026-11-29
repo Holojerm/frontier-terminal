@@ -4,7 +4,7 @@ import * as tables from '#server/db/schema'
 import { ChangeRow } from '../../utils/contracts'
 import type { PipelineDb } from '../../utils/pipeline-store'
 
-// What GET /api/judge/pending hands the routine: change rows detected since
+// What readJudgePending hands the judge: change rows detected since
 // the last judged run, minus the ones that only say "the board re-stamped
 // its timestamps" and the tripwire hits on filers nobody here tracks, oldest
 // first and capped.
@@ -130,7 +130,7 @@ function stableEquals(a: unknown, b: unknown): boolean {
 const INCIDENT_WINDOW_HOURS = 24
 
 /**
- * The `incidents` block of GET /api/judge/pending: added incidents per provider
+ * The `incidents` block of readJudgePending: added incidents per provider
  * over a fixed window, so the rule does not depend on how the polls happened
  * to fall into judge batches. Empty when no incident is pending.
  */
@@ -191,7 +191,7 @@ export function detectedAfter(since: string | null) {
 
 /**
  * How many of `times` (detected_at instants, oldest first) one run is
- * offered: up to `limit`, cut back to an instant boundary. The routine
+ * offered: up to `limit`, cut back to an instant boundary. The judge
  * advances the cursor to the newest offered instant, so a cut inside one
  * would strand that instant's other rows behind the cursor for good. One
  * instant holding more than `limit` rows (a new source's first poll) is

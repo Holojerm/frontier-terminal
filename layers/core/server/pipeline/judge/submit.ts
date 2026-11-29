@@ -12,7 +12,7 @@ import { groundAlerts, type AlertGroundingRejection } from './grounding'
 import { judgedThrough, pendingChanges } from './pending'
 import { reviewRejectionDetail, type JudgeClamp } from './review'
 
-// POST /api/judge/alerts, minus the request: raw body -> schema gate ->
+// One judge run's output, from the judge:run task: raw body -> schema gate ->
 // cursor check -> the offered window -> grounding against the cited change
 // rows as D1 holds them -> the alert screen (server/registries/judge.ts ›
 // JUDGE_ALERT_SCREEN: what each domain gates an alert on) -> stamping -> the
@@ -20,7 +20,7 @@ import { reviewRejectionDetail, type JudgeClamp } from './review'
 // (JUDGE_REVIEWS). Every model-output rejection is a return value and an ops
 // event, never an exception; only D1 itself can throw here.
 
-export const JUDGE_OPS_PATH = '/api/judge/alerts'
+export const JUDGE_OPS_PATH = 'task:judge:run'
 
 /**
  * What a run hands its `judge:applied` subscribers once every reading is
@@ -43,7 +43,7 @@ declare module 'nitropack/types' {
 }
 
 interface JudgeRunReport {
-  /** Change ids the routine said it looked at. */
+  /** Change ids the judge said it looked at. */
   changes_seen: number
   /** Alerts that passed the gate, grounding and the screen's rejections. */
   accepted: number
@@ -84,7 +84,7 @@ async function existingAlertIds(db: PipelineDb, ids: readonly string[]): Promise
 /**
  * The cursor this run may store, or why `judged_through` is not one. It must
  * be the newest detected_at among the changes the run says it saw, not behind
- * the current cursor and not past the newest change GET /api/judge/pending
+ * the current cursor and not past the newest change readJudgePending
  * offers from it; otherwise changes are stranded or re-offered. A review-only
  * run holds the cursor. Compared as instants: "…:00Z" and "…:00.000Z" are one
  * cursor.
@@ -200,17 +200,17 @@ export async function submitJudgeRun(
     sourcesYaml?: string
     /**
      * Called after every reading is applied, when sourcesYaml is given. The
-     * route passes the Nitro `judge:applied` hook; a test passes its subscriber.
+     * task passes the Nitro `judge:applied` hook; a test passes its subscriber.
      */
     applied?: JudgeAppliedHook
   } & JudgeScreenOptions = {},
 ): Promise<JudgeRunReport> {
   const started_at = (opts.now ?? new Date()).toISOString()
-  const source = opts.source ?? 'routine'
+  const source = opts.source ?? 'api'
 
   const gate = gateJudgeSubmission(raw)
   if (!gate.ok) {
-    // The run is recorded so the silence watchdog sees a live routine, but
+    // The run is recorded so the silence watchdog sees a live judge, but
     // judged_through stays NULL: nothing was judged, so nothing advances.
     const reason = `${gate.reason}: ${gate.detail}`
     await db.insert(tables.judgeRuns).values({
@@ -272,7 +272,7 @@ export async function submitJudgeRun(
     }
   }
 
-  // Grounding reads the change rows from D1, not from the body: the routine
+  // Grounding reads the change rows from D1, not from the body: the model
   // never gets to say what a change contained.
   const cited = await loadChanges(
     db,
@@ -303,7 +303,7 @@ export async function submitJudgeRun(
 
   const rows = buildAlertRows(screened.alerts, cited)
   // Dedupe on the stamped id: the same headline over the same change ids is
-  // the same alert, and a routine that judged twice is not an error.
+  // the same alert, and a judge that judged twice is not an error.
   const existing = await existingAlertIds(
     db,
     rows.map((row) => row.id),

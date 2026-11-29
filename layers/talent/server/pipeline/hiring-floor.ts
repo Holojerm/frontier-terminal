@@ -9,7 +9,7 @@ import * as tables from '#server/db/schema'
 //
 // The judge applies the same rubric (judge-explain.prompt.md), but the Worker enforces it:
 // a judged hiring alert below the floor is clamped to `info` at submit (judge/submit.ts),
-// whatever severity the routine sent. A net cut stays critical only if it empties a
+// whatever severity the model sent. A net cut stays critical only if it empties a
 // department: critical is the tier social.ts posts, and removals with no additions say
 // nothing about how much of the department is left. The weekly roll-up (hiring-rollup.ts)
 // uses the floor to pick its severity.
@@ -261,7 +261,7 @@ export async function boardMoves(
 }
 
 /**
- * The `hiring` block of GET /api/judge/pending: per provider with job
+ * The `hiring` block of readJudgePending: per provider with job
  * changes pending, its board and department sizes and which moves clear the
  * floor, so the judge grades against the same numbers the Worker enforces.
  * The sizes are for deciding, never for printing: they are not in any change
