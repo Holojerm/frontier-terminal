@@ -330,57 +330,64 @@ sources:
   mistral-models-md:
     axis: pricing-catalog
     provider: mistral
-    url: https://docs.mistral.ai/models.md
-    format: Markdown tables (current models; deprecated and retired models)
+    url: https://docs.mistral.ai/models
+    format: Next.js HTML; the model records ride in the page's RSC payload (self.__next_f)
     diff_mechanism: body hash (ETag)
     verdict: include
     terms: >-
       Mistral's terms (legal.mistral.ai: consumer, commercial, usage policy)
-      say nothing about automated access to its docs. docs.mistral.ai has no
-      robots.txt (404). Taken: model ids, status and context, every 5 minutes.
-      Prices and catalog fields the vendor states about its own product are
-      facts; the keyed, timestamped compilation and its change log are ours.
-      Read 2026-11-04.
+      say nothing about automated access to its docs. docs.mistral.ai's
+      robots.txt allows every path (read 2026-11-29). Taken: model ids,
+      status and context, every 5 minutes. Prices and catalog fields the
+      vendor states about its own product are facts; the keyed, timestamped
+      compilation and its change log are ours. Read 2026-11-04.
     rights: ours
-    fixture: fixtures/pricing/mistral-models.md
+    fixture: fixtures/pricing/mistral-models.html
     caveats: >-
-      Did not exist at the 2026-09-08 audit (the .md links answered 404);
-      live-checked 2026-11-01 as real markdown. Catalog only: model, API
-      name, status (GA / Public Preview), context and a summary; prices come
-      from mistral-pricing-md. Only the current table is parsed, and only
-      rows with an API name: Shieldstral and the Timestral models print
-      none. Rows the page labels "third-party" (Z.ai GLM, DeepSeek) are
-      models Mistral resells, not Mistral's, and are never stored as
-      Mistral SKUs; a third-party row from a maker the parser does not
-      know fails the parse so a person decides. No sentence names a
-      flagship, middle or cost tier, so all three of Mistral's class-map
-      cells are stated gaps (terminal-classes.ts CLASS_GAPS).
+      The models.md export answered 404 from 2026-11-24 17:00Z, then an
+      index of headings with no tables (issue #746): the docs moved to a
+      Next.js site whose cards print no API names. The id keeps its .md
+      name. Parsed from the model records in the RSC payload
+      (parsers/pricing/mistral-catalog.ts): a model is current when it has
+      a catalog position and is GA or in public preview; the deprecated
+      and retired list is not read. Only models with an API name are
+      stored: Shieldstral and the Timestral models have none. Models whose
+      summary says "third-party" (Z.ai GLM, DeepSeek) are ones Mistral
+      resells and are never stored as Mistral SKUs; a third-party model
+      from a maker the parser does not know fails the parse so a person
+      decides. The context window is stored in the page's shorthand
+      ("1M", "256k"). No sentence names a flagship, middle or cost tier,
+      so all three of Mistral's class-map cells are stated gaps
+      (terminal-classes.ts CLASS_GAPS).
 
   mistral-pricing-md:
     axis: pricing-catalog
     provider: mistral
-    url: https://docs.mistral.ai/inference/pricing.md
-    format: Markdown tables, one per model family; price lines joined by <br> in one cell
+    url: https://docs.mistral.ai/inference/pricing
+    format: Next.js HTML, a table per model family; the priced model records ride in the RSC payload (self.__next_f)
     diff_mechanism: body hash (ETag)
     verdict: include
     terms: >-
       Mistral's terms (legal.mistral.ai: consumer, commercial, usage policy)
-      say nothing about automated access to its docs. docs.mistral.ai has no
-      robots.txt (404). Taken: $/MTok prices per model, every 30 minutes.
-      Prices and catalog fields the vendor states about its own product are
-      facts; the keyed, timestamped compilation and its change log are ours.
-      Read 2026-11-04.
+      say nothing about automated access to its docs. docs.mistral.ai's
+      robots.txt allows every path (read 2026-11-29). Taken: $/MTok prices
+      per model, every 30 minutes. Prices and catalog fields the vendor
+      states about its own product are facts; the keyed, timestamped
+      compilation and its change log are ours. Read 2026-11-04.
     rights: ours
-    fixture: fixtures/pricing/mistral-pricing.md
+    fixture: fixtures/pricing/mistral-pricing.html
     caveats: >-
-      Live-checked 2026-11-01. Only the per-million-token lines are parsed
-      (Input, Cached input, Output). OCR is priced per 1,000 pages, audio
-      per minute and TTS per million characters, so those rows are skipped,
-      and Voxtral Small keeps only its token lines. The Generalist table
-      opens with three third-party models Mistral resells (Z.ai GLM 5.3,
-      GLM 5.3 Flash, DeepSeek V4.1 Flash); they are skipped by maker name,
-      the same list mistral-models-md checks against the page's own
-      "third-party" label.
+      The pricing.md export broke with models.md on 2026-11-24 (issue
+      #746), and the id keeps its .md name. The HTML tables print model
+      names but no API names, so the prices are read from the same model
+      records as mistral-models-md (parsers/pricing/mistral-catalog.ts).
+      Only the per-million-token lines are parsed (Input, Cached input,
+      Output). OCR is priced per 1,000 pages, audio per minute and TTS per
+      million characters, so those models are skipped, and Voxtral Small
+      keeps only its token lines. The free moderation model and the three
+      third-party models Mistral resells (Z.ai GLM 5.3, GLM 5.3 Flash,
+      DeepSeek V4.1 Flash) are skipped. At 469 KB the page is over the
+      price-review judge's limit, so a failing parse waits for a fix.
 
   deepseek-pricing-md:
     axis: pricing-catalog

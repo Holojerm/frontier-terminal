@@ -138,24 +138,24 @@
       "note": "Registered 2026-10-12; re-captured 2026-11-09 12:39Z after the page swapped its column order to Contributor then Standard (prices unchanged), and again 18:38Z after Meta added Muse Ember (`muse-ember-1.0`, Standard mode only), priced by request size in Up to 200K / Over 200K input tokens columns (Last-Modified 2026-11-09T18:37:14Z). One $/MTok table per model line (Muse Wonder, Muse Spark) with Standard and Contributor mode columns; image, audio and segmentation tables are not $/MTok and are not parsed. ETag present."
     },
     {
-      "path": "fixtures/pricing/mistral-models.md",
+      "path": "fixtures/pricing/mistral-models.html",
       "source_id": "mistral-models-md",
-      "source_url": "https://docs.mistral.ai/models.md",
-      "fetched_at": "2026-11-02T02:42:15Z",
+      "source_url": "https://docs.mistral.ai/models",
+      "fetched_at": "2026-11-29T04:18:18Z",
       "http_status": 200,
-      "raw_bytes": 17332,
+      "raw_bytes": 1203726,
       "trim": "none — committed whole",
-      "note": "Registered 2026-11-01 with Mistral as the sixth lab. 24 current rows (three third-party resold models, five with no API name) and a deprecated-and-retired table. Netlify ETag, no Last-Modified."
+      "note": "Re-captured 2026-11-29 (issue #746) after the docs moved off models.md to a Next.js site. 81 model records in the RSC payload: 24 current (three third-party resold models, five with no API name) and the deprecated and retired ones. Mistral Large 4 is now GA. Netlify weak ETag, no Last-Modified."
     },
     {
-      "path": "fixtures/pricing/mistral-pricing.md",
+      "path": "fixtures/pricing/mistral-pricing.html",
       "source_id": "mistral-pricing-md",
-      "source_url": "https://docs.mistral.ai/inference/pricing.md",
-      "fetched_at": "2026-11-02T02:42:15Z",
+      "source_url": "https://docs.mistral.ai/inference/pricing",
+      "fetched_at": "2026-11-29T04:18:18Z",
       "http_status": 200,
-      "raw_bytes": 3741,
+      "raw_bytes": 469245,
       "trim": "none — committed whole",
-      "note": "One table per model family; each price cell joins 'Input $X /M Tokens', 'Cached input …' and 'Output …' lines with <br>. OCR, audio and TTS rows are priced per page, minute or character and are not parsed; three Generalist rows are third-party models Mistral resells."
+      "note": "Re-captured 2026-11-29 (issue #746) after the docs moved off pricing.md to a Next.js site. Seven family tables print names and prices but no API names; the same 24 current models ride in the RSC payload with their price lines. OCR, audio and TTS models are priced per page, minute or character and are not parsed. Voxtral Small's output price is now $0.3 (was $0.4). Netlify weak ETag, no Last-Modified."
     },
     {
       "path": "fixtures/sec/filing-index-anthropic-s-1.html",

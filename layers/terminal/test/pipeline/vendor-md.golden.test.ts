@@ -293,7 +293,10 @@ describe('vendor-md + sec lane', () => {
         'For high-volume, latency-sensitive tasks such as classification, extraction, and routing. Printed as a "From" price: the lowest band, higher for longer prompts',
       )
       // A plainly priced model carries no such flag.
-      expect(cat('claude-opus-5-5')).toMatchObject({ input_per_mtok: 4, output_per_mtok: 20 })
+      expect(cat('claude-opus-5-5')).toMatchObject({
+        input_per_mtok: 4,
+        output_per_mtok: 20,
+      })
       expect(cat('claude-opus-5-5').notes).toBe(
         'For long-running agentic coding and knowledge work',
       )
@@ -599,8 +602,8 @@ describe('vendor-md + sec lane', () => {
     expect(() => parseMetaModelsMd(models, sparkWithout13)).toThrow('muse-spark-1.3')
   })
 
-  test('mistral: pricing.md keeps the per-MTok lines of Mistral’s own models, never a resold one', () => {
-    const out = parseMistralPricingMd(fixtureText('fixtures/pricing/mistral-pricing.md'))
+  test('mistral: the pricing page keeps the per-MTok prices of Mistral’s own models, never a resold one', () => {
+    const out = parseMistralPricingMd(fixtureText('fixtures/pricing/mistral-pricing.html'))
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
     const by = Object.fromEntries(out.rows.map((r) => [r.model_slug, r]))
     // OCR (per page), Voxtral transcribe (per minute), TTS (per character),
@@ -629,29 +632,43 @@ describe('vendor-md + sec lane', () => {
       output_per_mtok: 0.6,
     })
     // Voxtral Small's per-minute audio line is dropped; its token lines stay.
-    expect(by['voxtral-small-2507']).toMatchObject({ input_per_mtok: 0.1, output_per_mtok: 0.4 })
+    expect(by['voxtral-small-2507']).toMatchObject({
+      input_per_mtok: 0.1,
+      output_per_mtok: 0.3,
+    })
     // An embedding model prints an input price only.
-    expect(by['mistral-embed-2312']).toMatchObject({ input_per_mtok: 0.1, output_per_mtok: null })
+    expect(by['mistral-embed-2312']).toMatchObject({
+      input_per_mtok: 0.1,
+      output_per_mtok: null,
+    })
     for (const r of out.rows) {
-      expect(r.source_url).toBe('https://docs.mistral.ai/inference/pricing.md')
+      expect(r.source_url).toBe('https://docs.mistral.ai/inference/pricing')
       expect(r.fetched_at).toBe(provenanceOf('mistral-pricing-md').fetched_at)
     }
   })
 
   test('mistral: a price line in a unit the parser does not know fails, not a dropped price', () => {
-    const text = fixtureText('fixtures/pricing/mistral-pricing.md').replace(
-      'Output $2.1 /M Tokens',
-      'Output $2.1 /K Tokens',
+    const text = fixtureText('fixtures/pricing/mistral-pricing.html').replaceAll(
+      '/M Tokens',
+      '/K Tokens',
     )
     expect(() => parseMistralPricingMd(text)).toThrow('unrecognized price line')
   })
 
-  test('mistral: models.md lists current first-party ids with their context, no prices', () => {
-    const out = parseMistralModelsMd(fixtureText('fixtures/pricing/mistral-models.md'))
+  test('mistral: a page with no server-rendered payload fails, not an empty catalog', () => {
+    const text = fixtureText('fixtures/pricing/mistral-models.html').replaceAll(
+      'self.__next_f.push',
+      'self.__other.push',
+    )
+    expect(() => parseMistralModelsMd(text)).toThrow('no __next_f payload')
+  })
+
+  test('mistral: the models page lists current first-party ids with their context, no prices', () => {
+    const out = parseMistralModelsMd(fixtureText('fixtures/pricing/mistral-models.html'))
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
     const slugs = out.rows.map((r) => r.model_slug)
     expect(slugs).toHaveLength(16)
-    // Third-party resold models, no-API rows and the deprecated table are not catalog rows.
+    // Third-party resold models, no-API rows and the deprecated list are not catalog rows.
     for (const absent of ['zai-glm-5-3', 'deepseek-v4-1-flash-1017', 'mistral-medium-3-5']) {
       expect(slugs).not.toContain(absent)
     }
@@ -660,24 +677,33 @@ describe('vendor-md + sec lane', () => {
       context_window: '1M',
       input_per_mtok: null,
       output_per_mtok: null,
-      notes: 'Mistral Large 4; Public Preview',
+      notes: 'Mistral Large 4; GA',
     })
-    // "--" is the page's blank, not a context window.
+    expect(out.rows.find((r) => r.model_slug === 'mistral-small-2603')!.context_window).toBe('256k')
+    // A model the page gives no context window has none, never a guess.
     expect(
       out.rows.find((r) => r.model_slug === 'voxtral-mini-transcribe-realtime-3-0')!.context_window,
     ).toBeNull()
     // Every priced id is in the catalog, so the two pages join on modelKey.
-    const priced = parseMistralPricingMd(fixtureText('fixtures/pricing/mistral-pricing.md')).rows
+    const priced = parseMistralPricingMd(fixtureText('fixtures/pricing/mistral-pricing.html')).rows
     const keys = new Set(out.rows.map((r) => modelKey(r.provider, r.model_slug, r.tier)))
     for (const r of priced) expect(keys).toContain(modelKey(r.provider, r.model_slug, r.tier))
   })
 
-  test('mistral: a third-party row from a maker the parsers do not know fails the catalog parse', () => {
-    const text = fixtureText('fixtures/pricing/mistral-models.md').replace(
-      '| [Z.ai GLM 5.3](/models/zai-glm-5-3) | `zai-glm-5-3` |',
-      '| [Qwen 4](/models/qwen-4) | `qwen-4` |',
+  test('mistral: a third-party model from a maker the parsers do not know fails the catalog parse', () => {
+    const text = fixtureText('fixtures/pricing/mistral-models.html').replaceAll(
+      'third-party open weight text model from Z.ai',
+      'third-party open weight text model from Qwen',
     )
     expect(() => parseMistralModelsMd(text)).toThrow('not in THIRD_PARTY_MAKERS')
+  })
+
+  test('mistral: a resold maker’s id without the third-party label fails the catalog parse', () => {
+    const text = fixtureText('fixtures/pricing/mistral-models.html').replaceAll(
+      'A third-party open weight text model from Z.ai',
+      'An open weight text model',
+    )
+    expect(() => parseMistralModelsMd(text)).toThrow('not labelled')
   })
 
   test('edgar: FTS hits filtered against sources.yaml cik_whitelist; whitelist_cik null on non-matches', () => {

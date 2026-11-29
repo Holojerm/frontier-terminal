@@ -12,7 +12,6 @@ import {
 } from '../../server/pipeline/judge/price-review'
 import { normalizePrices } from '../../server/pipeline/normalize'
 import { parseAnthropicPricingMd } from '../../server/pipeline/parsers/pricing/anthropic-pricing'
-import { parseMistralPricingMd } from '../../server/pipeline/parsers/pricing/mistral-pricing'
 import { parseOpenAiPricingMd } from '../../server/pipeline/parsers/pricing/openai-pricing'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 
@@ -52,7 +51,6 @@ describe('the checks on one reading', () => {
   it.each([
     ['fixtures/pricing/anthropic-pricing.md', parseAnthropicPricingMd],
     ['fixtures/pricing/openai-pricing.md', parseOpenAiPricingMd],
-    ['fixtures/pricing/mistral-pricing.md', parseMistralPricingMd],
   ] as const)('hold for every row of %s, quoted as its line', (path, parse) => {
     const page = fixtureText(path)
     const rows = parse(page, prov).rows
