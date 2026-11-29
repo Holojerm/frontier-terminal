@@ -206,6 +206,8 @@ enabled = true
 #   "35 * * * *"    credit:read — new pricing term sheets and 8-K note pricing releases, the
 #                   Treasury par curve, and one month of every issuer's term sheets
 #                   (layers/credit/server/ingest.ts)
+#   "13 * * * *"    judge:run — the judge on the Claude API, alone in its invocation
+#                   (layers/core/server/pipeline/judge/api-run.ts)
 #
 # Cron triggers run on UTC, and changes take up to 15 minutes to propagate.
 # Name weekdays: Cloudflare numbers them from 1 = Sunday, so "1" is not Monday.
@@ -226,6 +228,7 @@ crons = [
   "53 */6 * * *",
   "23 * * * *",
   "35 * * * *",
+  "13 * * * *",
 ]
 
 # ─── EVENTS queue ────────────────────────────────────────────────────────────
@@ -345,6 +348,9 @@ NUXT_INDEXNOW_KEY = "fe2738e740b8c6b06a20d76ab1877559"
 #   NUXT_JUDGE_TOKEN             bearer the judge routine presents to /api/judge/*
 #                                (layers/core/server/utils/judge-auth.ts). 32+ chars. Unset = those
 #                                routes 404 and no judge exists.
+#   NUXT_ANTHROPIC_API_KEY       the judge:run task's Claude API key, from the console org
+#                                linked to the owner's plan (its monthly API credits). Set =
+#                                the Worker judges and /api/judge/pending answers 410.
 #   NUXT_OPENROUTER_API_KEY      bearer for openrouter.ai/api/v1/datasets/* — the usage
 #                                rankings behind the demand-share panel
 #                                (layers/core/server/utils/pipeline-fetch.ts). Unset = that source is

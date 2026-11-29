@@ -39,7 +39,8 @@
     "10 7 * * *",
     "53 */6 * * *",
     "23 * * * *",
-    "35 * * * *"
+    "35 * * * *",
+    "13 * * * *"
   ],
   "deploy": "workers-builds",
   "template": {
@@ -203,6 +204,7 @@
   "secrets": [
     "NUXT_SEC_CONTACT_EMAIL",
     "NUXT_JUDGE_TOKEN",
+    "NUXT_ANTHROPIC_API_KEY",
     "NUXT_OPS_TOKEN",
     "NUXT_OPENROUTER_API_KEY",
     "NUXT_EIA_API_KEY",

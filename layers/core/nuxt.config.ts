@@ -11,6 +11,11 @@ export default defineNuxtConfig({
     // Unset = those routes 404. Same shape and length floor as the fleet token;
     // a Worker secret: `wrangler secret put NUXT_JUDGE_TOKEN`.
     judgeToken: '',
+    // The judge:run task's Claude API key (layers/core/server/pipeline/judge/api-client.ts),
+    // from the console organization linked to the owner's plan, so runs spend its
+    // monthly API credits. Unset = the task does nothing and the routine judges.
+    // A Worker secret: `wrangler secret put NUXT_ANTHROPIC_API_KEY`.
+    anthropicApiKey: '',
     // Owner mail (layers/core/server/utils/owner-mail.ts): the weekly thesis
     // digest and the press brief. `to` must be the verified destination the
     // [[send_email]] OWNER_EMAIL binding is pinned to; `from` must be on a zone
