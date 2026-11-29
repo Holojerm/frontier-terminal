@@ -37,8 +37,8 @@ export const SOURCE_LABELS: Readonly<Record<string, SourceLabel>> = {
   'meta-muse-spark-md': { label: 'Meta Muse Spark.md (availability)', role: 'join' },
   'meta-muse-ember-md': { label: 'Meta Muse Ember.md (availability)', role: 'join' },
   'meta-pricing-md': { label: 'Meta pricing and rate limits.md', role: 'primary' },
-  'mistral-models-md': { label: 'Mistral models.md', role: 'primary' },
-  'mistral-pricing-md': { label: 'Mistral API pricing.md', role: 'primary' },
+  'mistral-models-md': { label: 'Mistral models page', role: 'primary' },
+  'mistral-pricing-md': { label: 'Mistral API pricing page', role: 'primary' },
   'deepseek-pricing-md': { label: 'DeepSeek models and pricing.md', role: 'primary' },
   'alibaba-pricing-html': {
     label: 'Alibaba Cloud Model Studio pricing (Singapore, international)',
