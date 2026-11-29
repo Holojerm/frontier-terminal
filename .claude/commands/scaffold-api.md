@@ -19,7 +19,7 @@ and no server-side auth middleware. A public route owes a
 `rateLimit(event, { name, limit, windowSeconds })` call (`rateLimitTerminal()` with the same
 options on a product route) and Zod validation on every input. A new route is a read: pipeline
 writes happen in each layer's `server/tasks/`, never from a request. The only writers are the
-bearer-gated `/api/judge/*` and `/api/gdelt/*` and the weekly digest's `/api/subscribe/*`.
+bearer-gated `/api/gdelt/*` and `/api/relay/*` and the weekly digest's `/api/subscribe/*`.
 
 ## Instructions
 

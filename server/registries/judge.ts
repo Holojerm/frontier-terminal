@@ -1,8 +1,8 @@
-// What the judge routine reads beside the changes, and what gates its alerts:
+// What the judge reads beside the changes, and what gates its alerts:
 // the app's composition root for the judge. The runner is core's
 // (layers/core/server/pipeline/judge/: submit.ts, contract.ts and the
-// /api/judge routes); each domain defines its review beside the code that
-// stores what the routine reads (a JudgeReview) and gets one line here.
+// judge:run task); each domain defines its review beside the code that
+// stores what the judge reads (a JudgeReview) and gets one line here.
 //
 // JUDGE_REVIEWS is in the order the body's keys, the run report and the
 // pending payload's offers list them. JUDGE_CONTEXT is the pending payload's

@@ -2,7 +2,7 @@
 // change rows they cite, so /alerts, the signal band and the alert permalinks
 // have something real to render.
 //
-// Alerts come mostly from the judge routine, which runs in the cloud, so a
+// Alerts come mostly from the judge, which runs hourly in production, so a
 // local poll can't make them. This reads the public /export routes (the
 // trailing 90 days an anonymous reader gets) and writes the rows as they are.
 // Only those two tables: every other page fills from a local poll.

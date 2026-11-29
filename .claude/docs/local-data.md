@@ -14,8 +14,9 @@ sources fills something the others can't.
 A typical first run: `bun dev`, then `bun run dev:poll` (or `--fixtures` offline); stop the
 server, `bun run dev:seed`, start it again.
 
-Alerts come from production because most are written by the cloud judge routine through
-`/api/judge`, and a local poll's first tick is a baseline, which records no changes. A later
+Alerts come from production because most are written by the judge (the `judge:run` task, which
+needs `NUXT_ANTHROPIC_API_KEY` and spends API credits), and a local poll's first tick is a
+baseline, which records no changes. A later
 poll records only what moved since.
 
 ## What each one is not

@@ -203,7 +203,6 @@
   },
   "secrets": [
     "NUXT_SEC_CONTACT_EMAIL",
-    "NUXT_JUDGE_TOKEN",
     "NUXT_ANTHROPIC_API_KEY",
     "NUXT_OPS_TOKEN",
     "NUXT_OPENROUTER_API_KEY",

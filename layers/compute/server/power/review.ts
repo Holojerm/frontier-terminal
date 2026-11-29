@@ -1,5 +1,5 @@
 // The judge's reading of an SEC document naming a lab site, offered as a POWER SITE
-// REVIEW entry on /api/judge/pending. The model only finds the sentence; the Worker
+// REVIEW entry in readJudgePending. The model only finds the sentence; the Worker
 // checks it against the R2 copy: offered and unsettled, verbatim (see contains),
 // naming company and site, saying something of the role's kind (ROLE_CUES), any MW
 // figure written in MW or GW. Ticker, parent, dates and provenance are set here; a

@@ -32,7 +32,7 @@ with the source URL and fetch time of the read that found it. Alerts come from t
     on the same tick. Below the recipe-observation rules.
   - `revenue-score-floor`: `layers/press/server/pipeline/revenue-alerts.ts`, the same writer and
     tick. After the deal-score rule.
-- **The judge.** The hourly routine reads `GET /api/judge/pending` (change rows since its last
+- **The judge.** The hourly `judge:run` task reads the pending payload (change rows since its last
   run) and sends back severity, headline and explanation. The Worker gates every field
   (`layers/core/server/pipeline/judge/`). It can only lower a severity
   (`layers/terminal/server/pipeline/judge/severity-gates.ts`, the hiring floor), and every

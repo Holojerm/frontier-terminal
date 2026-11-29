@@ -4,7 +4,7 @@ import { JUDGE_REVIEWS } from '#server/registries/judge'
 import { JudgeAlert } from './alerts'
 
 // The judge lane's whole contract: the alert half (alerts.ts) plus each review
-// a domain hands the routine (server/registries/judge.ts › JUDGE_REVIEWS).
+// a domain hands the judge (server/registries/judge.ts › JUDGE_REVIEWS).
 // Every object is strict. A review's key is optional, so a run with nothing
 // under review prints what it always did.
 
@@ -18,7 +18,7 @@ const reviewFields: z.ZodRawShape = Object.fromEntries(
 const JudgeOutputSchema = z.strictObject({ alerts: JudgeAlert.array(), ...reviewFields })
 
 /**
- * The POST /api/judge/alerts body. judged_through is the cursor the routine
+ * A judge run's submission. judged_through is the cursor the run
  * asks to advance to (the newest detected_at among the changes it was handed);
  * change_ids_seen is what it saw, kept for the run row's count.
  */

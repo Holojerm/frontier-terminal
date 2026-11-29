@@ -1,5 +1,5 @@
 // The judge's reading of a call document the guidance parser found nothing in.
-// GET /api/judge/pending offers each transcript, set of remarks or replay read with no
+// readJudgePending offers each transcript, set of remarks or replay read with no
 // statement but with sentences that look ahead and state a figure, as a GUIDANCE REVIEW
 // entry (those sentences verbatim, and the reported quarter). The judge sends back, per
 // document, the figures management guided, or none.

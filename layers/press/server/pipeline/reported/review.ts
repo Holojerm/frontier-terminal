@@ -1,5 +1,5 @@
-// The judge's half of reported figures. GET /api/judge/pending offers each
-// unread headline as a FIGURE REVIEW entry; POST /api/judge/alerts sends back
+// The judge's half of reported figures. readJudgePending offers each
+// unread headline as a FIGURE REVIEW entry; submitJudgeRun sends back
 // the figures it states, labeled. A label is kept only when its amount is one
 // the headline writes, its lab is one the headline names, any period's year
 // is in the headline, and a deal's other company is named there as written.

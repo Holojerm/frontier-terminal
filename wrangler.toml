@@ -29,8 +29,7 @@ routes = [
 ]
 # Once `routes` exists wrangler defaults this to false and the deploy silently
 # disables the *.workers.dev origin (every request there becomes a bare 404).
-# It must stay on: the judge routine's JUDGE_BASE_URL and any MCP client set up
-# from the old README still point at it. server/middleware/canonical-host.ts
+# It must stay on: any MCP client set up from the old README still points at it. server/middleware/canonical-host.ts
 # redirects page requests there to the custom domain; /api and /mcp answer in
 # place.
 workers_dev = true
@@ -86,7 +85,7 @@ bucket_name = "frontier-terminal-bulk-licensed"
 # registerNativeLimiter() (layers/core/server/utils/rate-limits.ts) under the
 # same name and the same two numbers, and no two may share a (limit, period) pair.
 #
-# 30/60s: the two writers — /export/* and /api/judge/*.
+# 30/60s: /export/*.
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "7390"
@@ -345,12 +344,9 @@ NUXT_INDEXNOW_KEY = "fe2738e740b8c6b06a20d76ab1877559"
 #                                the User-Agent (layers/core/server/utils/pipeline-fetch.ts). Unset = the
 #                                EDGAR sources are skipped as 'failed', never fetched
 #                                anonymously. A secret because it is a personal address.
-#   NUXT_JUDGE_TOKEN             bearer the judge routine presents to /api/judge/*
-#                                (layers/core/server/utils/judge-auth.ts). 32+ chars. Unset = those
-#                                routes 404 and no judge exists.
 #   NUXT_ANTHROPIC_API_KEY       the judge:run task's Claude API key, from the console org
-#                                linked to the owner's plan (its monthly API credits). Set =
-#                                the Worker judges and /api/judge/pending answers 410.
+#                                linked to the owner's plan (its monthly API credits). Unset =
+#                                every run fails (task_failed) and nothing is judged.
 #   NUXT_OPENROUTER_API_KEY      bearer for openrouter.ai/api/v1/datasets/* — the usage
 #                                rankings behind the demand-share panel
 #                                (layers/core/server/utils/pipeline-fetch.ts). Unset = that source is

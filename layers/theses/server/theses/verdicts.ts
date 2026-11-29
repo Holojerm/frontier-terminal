@@ -1,6 +1,6 @@
-// The judge's half of the judged claims. GET /api/judge/pending offers each
-// judged claim's candidate events as a CLAIM REVIEW block; POST
-// /api/judge/alerts returns one verdict per candidate, and this file gates
+// The judge's half of the judged claims. readJudgePending offers each
+// judged claim's candidate events as a CLAIM REVIEW block; submitJudgeRun
+// returns one verdict per candidate, and this file gates
 // them: the claim must be judged, the item one the Worker itself would offer,
 // the verdict one the claim allows, and the rationale grounded in the item's
 // record and the Worker's own facts. Only then is a claim_verdicts row

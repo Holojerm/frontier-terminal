@@ -91,7 +91,7 @@ export const SURFACE_WAIVERS = {
       'internal: the ERCOT reader’s fetch log; each ercot_large_load_facts row names its report',
     grid_load_files:
       'internal: the EIA-930 reader’s fetch log; each grid_load_days row names its file',
-    judge_runs: 'internal: the judge routine’s cursor',
+    judge_runs: 'internal: the judge’s cursor',
     market_bars:
       'internal: Databento closes licensed for internal use only; signal_results exports what is derived from them',
     market_fetches: 'internal: the Databento pull cursor behind market_bars',

@@ -11,7 +11,7 @@
 //     (layers/pricing/server/pipeline/recommendations.ts): a rewritten recommendation flips
 //     the cell's `basis_current` to false, lands a 'modified' change in the feed and an ops
 //     event in the digest, and the matrix says the mapping is under review;
-//   - a cell under review is handed to the judge routine with the page it rests on. The
+//   - a cell under review is handed to the judge with the page it rests on. The
 //     Worker accepts a re-mapping only under the same rule (the new sentence verbatim on the
 //     stored page, the slug one the store lists) and records it in class_map_decisions
 //     (layers/pricing/server/pipeline/judge/class-map.ts). This file is the seed; the newest

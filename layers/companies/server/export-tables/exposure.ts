@@ -383,7 +383,7 @@ export const EXPOSURE_TABLES = {
       },
       method: {
         type: 'text',
-        meaning: 'parser (read by rule) or judge (read by the judge routine and checked).',
+        meaning: 'parser (read by rule) or judge (read by the judge and checked).',
       },
       source_url: {
         type: 'text',
