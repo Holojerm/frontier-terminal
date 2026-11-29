@@ -3962,34 +3962,6 @@ department_clusters:
 
 # Deliberate cuts — honesty is the feature (docs/source-audit.md verdicts).
 cut:
-  finra-trace:
-    verdict: cut (cost)
-    reason: >-
-      FINRA's TRACE bond trade prices are free for non-commercial use only
-      (finra.org/finra-data/fixed-income, read 2026-11-29). Our paid API keys
-      make us commercial, and redistributing delayed TRACE data is $2,000 to
-      set up, $2,000 a year and $1 a CUSIP a year (capped at $1,000)
-      (finra.org/filing-reporting/trace/pricing). The owner decided on
-      2026-11-29 not to pay for credit data. Resellers (Cbonds, Xignite,
-      QUODD) are cut on the same grounds.
-  ice-bofa-oas:
-    verdict: cut (not published; may be read internally)
-    reason: >-
-      FRED's ICE BofA option-adjusted spread series (BAMLC0A4CBBB and the
-      rest, read 2026-11-29) carry ICE's notice that the data are "provided for
-      your internal use only" and not to be published or redistributed
-      without ICE's written permission. History on FRED starts 2023-11-28.
-      Nothing is read today. If the signals harness reads it, it follows the
-      Databento pattern: stored, never served.
-  dtcc-ppd:
-    verdict: not yet (terms unread)
-    reason: >-
-      DTCC's public price dissemination of single-name credit default swap
-      trades (pddata.dtcc.com/ppd/) answered 503 to cloud fetchers on
-      2026-11-29, and its own terms could not be read. A third-party client
-      (github.com/davidawad/cftc-rs) says the terms allow "internal or personal
-      use only" and no redistribution of "derived records, prints, or
-      aggregates". Read the dashboard's terms from the Mac mini before any use.
   artificial-analysis:
     verdict: cut (link only, nothing stored)
     reason: >-
@@ -4442,3 +4414,31 @@ cut:
       MP3s from 2018 to 2025, behind a bot challenge since); not worked
       around. Entergy's terms bar automatic reading
       (power-site-unread). Read 2026-11-21.
+  finra-trace:
+    verdict: cut (cost)
+    reason: >-
+      FINRA's TRACE bond trade prices are free for non-commercial use only
+      (finra.org/finra-data/fixed-income, read 2026-11-29). Our paid API keys
+      make us commercial, and redistributing delayed TRACE data is $2,000 to
+      set up, $2,000 a year and $1 a CUSIP a year (capped at $1,000)
+      (finra.org/filing-reporting/trace/pricing). The owner decided on
+      2026-11-29 not to pay for credit data. Resellers (Cbonds, Xignite,
+      QUODD) are cut on the same grounds.
+  ice-bofa-oas:
+    verdict: cut (not published; may be read internally)
+    reason: >-
+      FRED's ICE BofA option-adjusted spread series (BAMLC0A4CBBB and the
+      rest, read 2026-11-29) carry ICE's notice that the data are "provided for
+      your internal use only" and not to be published or redistributed
+      without ICE's written permission. History on FRED starts 2023-11-28.
+      Nothing is read today. If the signals harness reads it, it follows the
+      Databento pattern: stored, never served.
+  dtcc-ppd:
+    verdict: not yet (terms unread)
+    reason: >-
+      DTCC's public price dissemination of single-name credit default swap
+      trades (pddata.dtcc.com/ppd/) answered 503 to cloud fetchers on
+      2026-11-29, and its own terms could not be read. A third-party client
+      (github.com/davidawad/cftc-rs) says the terms allow "internal or personal
+      use only" and no redistribution of "derived records, prints, or
+      aggregates". Read the dashboard's terms from the Mac mini before any use.

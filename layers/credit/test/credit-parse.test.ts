@@ -115,9 +115,15 @@ describe('pricing term sheets', () => {
   it('reads a floating block before a listed layout, and keeps mixed benchmarks out', () => {
     const s = sheet('amazon-fwp-2026-03-11-eur.html')
     expect(s.tranches).toHaveLength(8)
-    expect(s.tranches[0]).toMatchObject({ rate_type: 'floating', currency: 'EUR', principal: 1_750_000_000 })
+    expect(s.tranches[0]).toMatchObject({
+      rate_type: 'floating',
+      currency: 'EUR',
+      principal: 1_750_000_000,
+    })
     // A Bund spread printed beside a mid-swap yield doesn't add up, so it counts nowhere.
-    expect(s.tranches.filter((t) => t.rate_type === 'fixed').every((t) => t.check === 'mismatch')).toBe(true)
+    expect(
+      s.tranches.filter((t) => t.rate_type === 'fixed').every((t) => t.check === 'mismatch'),
+    ).toBe(true)
     expect(s.ratings).toMatchObject({ moodys: 'A1', sp: 'AA', fitch: 'AA-' })
   })
 

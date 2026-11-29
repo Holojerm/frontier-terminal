@@ -23,6 +23,20 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.31.0 (2026-11-29)
+
+Two tables for new-issue debt, read from each company's own SEC filing:
+`debt_offerings` (one row per deal, with the ratings the issuer printed on it)
+and `debt_tranches` (one row per tranche, with its coupon, maturity and spread
+over Treasuries). Registered notes come from their pricing term sheets (Form
+FWP), notes sold to institutions under Rule 144A from 8-K pricing releases,
+with a spread derived from the coupon. `/api/credit` and `get_credit` serve
+them with each deal's spread at 5 and 10 years and the market median by
+rating. The dictionary's sources gain `credit_sources`.
+
+- `debt_offerings`: new table.
+- `debt_tranches`: new table.
+
 ## 1.30.0 (2026-11-23)
 
 Wave 1 of the alpha program joins the signal scorecard: hyperscaler capex and

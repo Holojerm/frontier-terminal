@@ -57,6 +57,7 @@ describe('the domain table', () => {
         'companies',
         'compute',
         'core',
+        'credit',
         'models',
         'press',
         'pricing',
@@ -88,7 +89,8 @@ describe('the domain table', () => {
       'press',
     ]
     expect(DOMAIN_LAYERS.theses.uses).toEqual([...supporting, 'alerts'])
-    expect(DOMAIN_LAYERS.signals.uses).toEqual(supporting)
+    expect(DOMAIN_LAYERS.credit.uses).toEqual(['core'])
+    expect(DOMAIN_LAYERS.signals.uses).toEqual([...supporting, 'credit'])
     // The shell reads every layer but signals, whose results reach pages only through its own.
     expect(DOMAIN_LAYERS.terminal.uses).toEqual([
       'core',
