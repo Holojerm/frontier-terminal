@@ -1,5 +1,6 @@
-// The credit MCP tool: new-issue spreads and printed ratings for the companies behind the
-// AI build, on /api/credit's cache name.
+// The credit MCP tools: new-issue spreads and printed ratings for the companies behind the
+// AI build, on /api/credit's cache name, and their off-balance-sheet obligations, on
+// /api/credit/obligations'.
 
 import { z } from 'zod'
 
@@ -24,6 +25,33 @@ export function registerCreditTools({ server, deps }: McpKit): void {
         'credit',
         () => queryCredit(deps.db),
         await creditStamp(deps.db),
+      )
+      if (!ticker) return json(data)
+      const t = ticker.toUpperCase()
+      return json({ ...data, issuers: data.issuers.filter((i) => i.ticker === t) })
+    },
+  )
+
+  server.registerTool(
+    'get_off_balance_obligations',
+    {
+      title: 'Off-balance-sheet obligations of the AI build’s companies',
+      description:
+        'What Oracle, the hyperscalers, the chip makers, the data-center landlords and the neoclouds have signed for but keep off their balance sheets, from their own 10-Qs, 10-Ks and 20-Fs since 2024. ' +
+        'Per company, a series per kind: lease-not-commenced (leases signed that haven’t started), lease-for-others (leases signed to assign or sublease to others), guarantee (maximum exposure under guarantees), residual-value-guarantee, credit-backstop (backstops of others’ leases and power contracts, Alphabet’s booked as credit derivatives) and vie-exposure (the most it could lose in entities it doesn’t consolidate). ' +
+        'latest is the newest date inside a filing’s period, with every figure the filing states for it: value in USD, the XBRL concept and dimensions as tagged (concept null for a figure stated only in words), and quote, the filing’s own words. history is every date with the largest figure stated for it, as first filed. after_period marks a date after the period the filing reports (a subsequent event). ' +
+        'A date’s value is the largest figure the filing states, never a sum: filers tag a total beside its parts, and one obligation can sit in two kinds (a residual value guarantee is also part of the most Meta could lose in its ventures). ' +
+        'A company with no series states none of these in its filings, listed in gaps. Not investment advice. ' +
+        'Optional ticker keeps one company. ' +
+        PROVENANCE,
+      inputSchema: z.object({ ticker: z.string().min(1).max(8).optional() }),
+      annotations: READ_ONLY,
+    },
+    async ({ ticker }) => {
+      const data = await deps.serve(
+        'credit-obligations',
+        () => queryObligations(deps.db),
+        await obligationsStamp(deps.db),
       )
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()

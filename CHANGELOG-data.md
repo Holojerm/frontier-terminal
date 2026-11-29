@@ -23,6 +23,19 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.32.0 (2026-11-29)
+
+One table for what the companies behind the AI build have signed for but keep
+off their balance sheets, from their own 10-Qs, 10-Ks and 20-Fs since 2024:
+`off_balance_obligations`, one row per figure and date. Leases signed but not
+yet started, leases signed for others, maximum exposure under guarantees,
+residual value guarantees, backstops of others' leases and power contracts, and
+the most a company could lose in entities it doesn't consolidate, each with its
+XBRL concept and the filing's own words. `/api/credit/obligations` and
+`get_off_balance_obligations` serve them by company and kind.
+
+- `off_balance_obligations`: new table.
+
 ## 1.31.0 (2026-11-29)
 
 Two tables for new-issue debt, read from each company's own SEC filing:

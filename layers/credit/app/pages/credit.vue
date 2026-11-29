@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The credit layer: what the market charged the companies behind the AI build for new
-// debt, deal by deal, from their own SEC filings (layers/credit/server/utils/terminal-credit.ts).
+// debt, deal by deal, from their own SEC filings (layers/credit/server/utils/terminal-credit.ts),
+// and what they keep off their balance sheets (terminal-obligations.ts).
 
 definePageMeta({
   publicPage: {
@@ -8,11 +9,14 @@ definePageMeta({
     priority: '0.7',
     title: 'Credit',
     summary:
-      'What Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018: the spread over Treasuries at 5 and 10 years each pricing term sheet or 8-K states, the ratings the company printed on it, and the median spread of every issuer with the same rating that month.',
+      'What Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018: the spread over Treasuries at 5 and 10 years each pricing term sheet or 8-K states, the ratings the company printed on it, and the median spread of every issuer with the same rating that month. Below that, what the same companies have signed for but keep off their balance sheets, from their 10-Qs and 10-Ks: leases not yet started, guarantees, residual value guarantees, backstops, and the most they could lose in entities they don’t consolidate.',
   },
 })
 
-const { data, error } = await useFetch<CreditData>('/api/credit')
+const [{ data, error }, { data: obligations, error: obligationsError }] = await Promise.all([
+  useFetch<CreditData>('/api/credit'),
+  useFetch<ObligationsData>('/api/credit/obligations'),
+])
 
 useSeo({
   title: 'AI debt: new-issue bond spreads for Oracle, Meta, NVIDIA and CoreWeave',
@@ -39,5 +43,20 @@ useSeo({
     >
       <TerminalCreditDeals :data="data" />
     </TerminalPanel>
+    <TerminalPanel
+      v-if="obligations"
+      id="off-balance-sheet"
+      title="Off the balance sheet"
+      note="What each company has signed for but keeps off its balance sheet, from its own 10-Qs and 10-Ks."
+    >
+      <TerminalCreditObligations :data="obligations" />
+    </TerminalPanel>
+    <UAlert
+      v-else-if="obligationsError"
+      color="warning"
+      variant="subtle"
+      title="The off-balance-sheet figures didn’t load"
+      description="Try reloading in a minute."
+    />
   </TerminalPage>
 </template>

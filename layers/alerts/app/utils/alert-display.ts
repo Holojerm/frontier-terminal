@@ -42,6 +42,8 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
     'Set by a fixed rule. A supplier’s new SEC filing that states a tie to a lab or cloud, or a figure for one, that its earlier filings didn’t is an alert, one per filing. A model finds the passage, and we check it word for word against the filing. It’s notable when it gives a figure for a tracked lab or cloud.',
   'new-issue-floor':
     'Set by a fixed rule. A tracked company’s new pricing term sheet is an alert when its spread over Treasuries at 5 or 10 years is 50 basis points or more wider than on its last deal, net of the market where other issuers’ deals show it, or when a rating it prints has moved. It’s critical at 100 basis points, or when its ratings fall below investment grade.',
+  'off-balance-floor':
+    'Set by a fixed rule. A tracked company’s new 10-Q, 10-K or 20-F is an alert when an obligation it keeps off its balance sheet (leases signed but not yet started, guarantees, backstops, residual value guarantees, or the most it could lose in entities it doesn’t consolidate) is $10 billion or more and half again larger than the same kind’s figure at the date before. It’s critical at $50 billion and double.',
   'agent-judge': 'Judged by a model. It can cite only fields from the changes it links to.',
 }
 

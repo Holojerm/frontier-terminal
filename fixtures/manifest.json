@@ -2932,6 +2932,116 @@
       "raw_bytes": 31325,
       "trim": "none, committed whole",
       "note": "Baker Hughes’ pricing term sheet of 2026-03-05 (accession 0001193125-26-094686), a sweep issuer: each value names its tranche after it (\"+45 bps for the 2029 Notes\"), and the maturities come before the principal."
+    },
+    {
+      "path": "fixtures/credit/obligations/oracle-10q-2026-08-31.html",
+      "source_id": "credit-periodic-0001193125-26-389274",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/orcl-20260831.htm",
+      "fetched_at": "2026-11-29T15:44:26Z",
+      "http_status": 200,
+      "raw_bytes": 2709063,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 2709063 -> 7761 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Oracle’s 10-Q for the quarter ended 2026-08-31: $288 billion of lease commitments not yet commenced, on Oracle’s own concept (orcl:LesseeOperatingLeaseLeaseNotYetCommencedLeaseCommitments)."
+    },
+    {
+      "path": "fixtures/credit/obligations/microsoft-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001193125-26-436133",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
+      "fetched_at": "2026-11-29T15:44:17Z",
+      "http_status": 200,
+      "raw_bytes": 5482970,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 5482970 -> 14206 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Microsoft’s 10-Q for the quarter ended 2026-09-30: $364.6 billion of leases not yet commenced, one number tagged twice (nested tags on the operating and finance lease members) with the generic UnrecordedUnconditionalPurchaseObligationBalanceSheetAmount."
+    },
+    {
+      "path": "fixtures/credit/obligations/meta-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001628280-26-066773",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm",
+      "fetched_at": "2026-11-29T15:44:14Z",
+      "http_status": 200,
+      "raw_bytes": 1826160,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1826160 -> 46897 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Meta’s 10-Q for the quarter ended 2026-09-30: $355.73 billion of leases not yet commenced on the generic concept, the maximum residual value guarantees to the data-center ventures ($41,493 million) and its maximum loss in them ($68,404 million)."
+    },
+    {
+      "path": "fixtures/credit/obligations/alphabet-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001652044-26-000084",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm",
+      "fetched_at": "2026-11-29T15:44:03Z",
+      "http_status": 200,
+      "raw_bytes": 2530714,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 2530714 -> 84618 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Alphabet’s 10-Q for the quarter ended 2026-09-30: $130.5 billion of leases not yet commenced on a member, the $10.0 billion Crux AI backstop commitment, the credit derivatives’ notional ($48,012 million), and two guarantee members."
+    },
+    {
+      "path": "fixtures/credit/obligations/nvidia-10q-2026-04-26.html",
+      "source_id": "credit-periodic-0001045810-26-000052",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/nvda-20260426.htm",
+      "fetched_at": "2026-11-29T15:44:23Z",
+      "http_status": 200,
+      "raw_bytes": 1167163,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1167163 -> 16406 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "NVIDIA’s 10-Q for the quarter ended 2026-04-26: $3.5 billion of facility lease guarantees (as of 2026-01-25) and $32.4 billion of leases to commence."
+    },
+    {
+      "path": "fixtures/credit/obligations/nvidia-10q-2026-07-26.html",
+      "source_id": "credit-periodic-0001045810-26-000075",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm",
+      "fetched_at": "2026-11-29T15:44:23Z",
+      "http_status": 200,
+      "raw_bytes": 1517157,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1517157 -> 92145 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "NVIDIA’s 10-Q for the quarter ended 2026-07-26: guarantees of $108.5 billion in total, $105 billion of them the SB Energy guarantees entered in August 2026 (also tagged as a subsequent event), and data-center leases not commenced for itself ($25 billion) and for third parties ($20 billion)."
+    },
+    {
+      "path": "fixtures/credit/obligations/amazon-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001018724-26-000040",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+      "fetched_at": "2026-11-29T15:43:21Z",
+      "http_status": 200,
+      "raw_bytes": 1646115,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1646115 -> 23066 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Amazon’s 10-Q for the quarter ended 2026-09-30: leases not yet commenced ($164,922 million) as a row of its commitments table, on a member."
+    },
+    {
+      "path": "fixtures/credit/obligations/coreweave-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001769628-26-000465",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
+      "fetched_at": "2026-11-29T15:43:45Z",
+      "http_status": 200,
+      "raw_bytes": 2440224,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 2440224 -> 106429 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "CoreWeave’s 10-Q for the quarter ended 2026-09-30: $47.4 billion of leases not yet commenced, whose sentence leans on the one before it, a surety bond and several maximum-loss figures."
+    },
+    {
+      "path": "fixtures/credit/obligations/amd-10q-2026-03-28.html",
+      "source_id": "credit-periodic-0000002488-26-000076",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000076/amd-20260328.htm",
+      "fetched_at": "2026-11-29T15:43:17Z",
+      "http_status": 200,
+      "raw_bytes": 1142406,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1142406 -> 35463 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "AMD’s 10-Q for the quarter ended 2026-03-28: leases that have not yet commenced ($4.4 billion) stated in words with no tag, and $4.1 billion of lease guarantees."
+    },
+    {
+      "path": "fixtures/credit/obligations/core-scientific-10q-2026-09-30.html",
+      "source_id": "credit-periodic-0001839341-26-000030",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm",
+      "fetched_at": "2026-11-29T15:43:40Z",
+      "http_status": 200,
+      "raw_bytes": 1711224,
+      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1711224 -> 58368 bytes; the obligations parser reads the same rows from the whole document",
+      "note": "Core Scientific’s 10-Q for the quarter ended 2026-09-30: it is the lessor, so its CoreWeave leases not yet commenced are payments it will receive, and the reader takes none."
+    },
+    {
+      "path": "fixtures/credit/obligations/nvidia-submissions.json",
+      "source_id": "credit-submissions-nvda",
+      "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+      "fetched_at": "2026-11-29T15:33:52Z",
+      "http_status": 200,
+      "raw_bytes": 160578,
+      "trim": "filings.recent cut to nine filings (the two 10-Qs above, a 10-Q from 2023, two 8-Ks and four Form 4s), every array kept in step, and filings.files emptied, 160578 -> 2713 bytes",
+      "note": "NVIDIA’s EDGAR submissions feed, the obligations reader’s list of 10-Qs, 10-Ks and 20-Fs."
     }
   ]
 }
