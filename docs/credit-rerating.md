@@ -1,8 +1,9 @@
 # Credit re-rating
 
 A plan for a `credit` dataset: how the market prices the debt behind the AI build, read from
-the issuers' own SEC filings. It is a proposal for the owner to approve, change or cut, and
-nothing in it is built. Figures were read from EDGAR on 2026-11-29.
+the issuers' own SEC filings. The owner approved it on 2026-11-29 (see
+[Decisions](#decisions-owner-2026-11-29)). Nothing in it is built yet. Figures were read from
+EDGAR on 2026-11-29.
 
 ## Summary
 
@@ -101,6 +102,11 @@ Three things the parser has to handle, seen in these files:
   2.03, with the indenture) gives size, coupon and maturity but no spread. We can derive one
   as coupon minus the Treasury par yield at the same tenor on the pricing date. That
   approximation assumes the notes sold at par, so these rows are labelled `derived`.
+  CoreWeave has 48 8-Ks naming "senior notes due" since 2025. Its pricing release of
+  2026-09-18 (`0001769628-26-000432`, EX-99.1) lists its straight notes: 9.250% due 2030,
+  9.000% and 9.750% due 2031, 9.625% and 8.500% due 2032. Convertible notes (2.875% due
+  2033, 1.75% due 2031 and 2032) carry a low coupon because of the conversion option, so
+  they get no spread.
 - **The campus debt is mostly invisible.** Meta's Hyperion bonds, Stargate construction loans
   and similar vehicles are 144A or bank loans with no public filing. We show the payers'
   credit, which is the article's own point.
@@ -114,16 +120,21 @@ Three things the parser has to handle, seen in these files:
 | --- | --- | --- | --- |
 | EDGAR FWP pricing term sheets (and 424B2/424B5 final supplements, for the rare deal with no FWP) | Spread, benchmark, coupon, size, maturity, CUSIP, ratings, trade date | `ours` | **Include.** The core of the dataset |
 | EDGAR 8-K items 1.01/2.03 with indenture exhibits | Size, coupon and maturity of 144A notes and loans | `ours` | **Include.** Spread derived |
-| US Treasury daily par yield curve (home.treasury.gov) | Benchmark for derived spreads, and the 10-year | `upstream`, public domain | **Include** |
+| US Treasury daily par yield curve (home.treasury.gov `daily-treasury-rates.csv`, keyless, read 2026-11-29: 10-year 4.94% on 2026-11-27) | Benchmark for derived spreads, and the 10-year | `upstream`, public domain | **Include** |
 | Every issuer's FWPs (all of EDGAR, not just ours) | Our own investment-grade (IG) new-issue curve by rating and tenor, the baseline | `ours` | **Include, step 5** |
 | ICE BofA OAS (option-adjusted spread) indices via FRED (e.g. `BAMLC0A4CBBB`, 1.24% on 2026-11-26) | Market-wide BBB and high-yield spread | FRED's note: "internal use only … not authorized … to publish." History starts 2023-11-28 | **Internal only**, like Databento. The harness may read it. No page, export or MCP tool |
 | DTCC SBSDR public price dissemination (single-name CDS trades reported under SEC Reg SBSR) | CDS trade prints for ORCL, CRWV, META, NVDA | Unknown | **Spike, step 0.** `pddata.dtcc.com/ppd/secdashboard` returned a 503 sign-in error page from a cloud container. Try through the relay, then read the terms |
-| FINRA TRACE | Bond trade prices | Free for non-commercial use. Redistribution is $1 per CUSIP per year, capped at $1,000, under a separate agreement | **Cut for now.** Owner decision if wanted |
+| FINRA TRACE | Bond trade prices | Free for non-commercial use only. Paid keys make us commercial. Redistributing delayed data is $2,000 to set up, $2,000 a year, and $1 per CUSIP a year (capped at $1,000) | **Cut on cost** (owner, 2026-11-29) |
+| TRACE resellers (Cbonds, Xignite, QUODD) | The same trade prices | Licensed, redistribution extra | **Cut on cost** |
+| Databento | No corporate bond data that we can find (its TRACE page is a glossary entry) | | **Not a source** for bonds |
+| Credit implied from the stock price (Merton distance to default, from Databento daily bars and debt in `filed_facts`) | A daily credit reading for every listed payer, CoreWeave included | A model on Databento prices. Databento's derived-data terms aren't read yet | **Candidate, step 8.** Internal only until those terms are read |
 | Agency press releases (Moody's, S&P, Fitch) | Rating actions | Publisher prose, `not-cleared` | **Cut.** We read the ratings the issuer prints on its own term sheet |
 | Bloomberg, Markit, ICE CDS | CDS levels | Licensed | **Cut.** Link only |
 
-Each included source gets a `sources.yaml` entry (a new `credit` axis in `SourceAxis`) and a
-`docs/source-audit.md` addendum with its terms, robots.txt and read date.
+Each included source gets a `docs/source-audit.md` addendum with its terms, robots.txt and
+read date, and a `sources.yaml` entry with a new `credit` axis in `SourceAxis`. The entries go
+in their own block (`credit_sources`, like `power_site_sources`), added in step 1 with the
+reader. An entry under `sources:` would ride the survey tick as a lane with no parser.
 
 ## Issuers
 
@@ -133,8 +144,12 @@ master):
 - **Term sheets:** Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD.
 - **144A via 8-K:** CoreWeave, Nebius (foreign filer, 6-K), Applied Digital, Core Scientific,
   Cipher, TeraWulf, Galaxy, Hut 8, IREN.
-- **Later, owner's call:** Blue Owl (OWL is not in `MARKET_SYMBOLS`), SoftBank (no SEC
-  filings) and Digital Realty and Equinix (tied to the build, but not payers).
+- **Also in (owner, 2026-11-29: any company that matters to the AI build):** Blue Owl,
+  Digital Realty and Equinix. Each needs its CIK from `company_tickers_exchange.json`, and
+  OWL, DLR and EQIX join `MARKET_SYMBOLS` and the Databento daily pull so the signal can
+  test them. Daily bars for three symbols cost little.
+- **Out:** SoftBank and the private labs and neoclouds (Lambda, Crusoe, Nscale), which file
+  nothing with the SEC.
 
 ## Data model
 
@@ -221,7 +236,7 @@ Each step is one PR.
 
 | Step | What | Size | Depends on |
 | --- | --- | --- | --- |
-| 0 | Source audit: FWP terms, Treasury curve, DTCC SBSDR through the relay, CoreWeave 8-K check. `sources.yaml` entries. Owner decisions below | S | None |
+| 0 | Source audit. Done 2026-11-29: FWP layouts, the Treasury curve, CoreWeave's 8-Ks, TRACE and Databento. Left: DTCC SBSDR through the relay, then the `docs/source-audit.md` addendum | S | None |
 | 1 | `credit` layer, tables, the term-sheet parser (both layouts, floating tranches, non-USD), fixtures (the six filings above), the side reader on the `filings` tick (as `runSupplierReads`), backfill from 2018 for the eight IG issuers | M | 0 |
 | 2 | `/api/credit`, the `/credit` page, MCP tool, export tables, waivers | M | 1 |
 | 3 | `new-issue-floor` alert and its `termsOf` case | S | 1 |
@@ -229,6 +244,7 @@ Each step is one PR.
 | 5 | The IG curve: every issuer's FWP on EDGAR (a few hundred deals a year), median spread by printed rating and tenor, by month. Re-rating net of it, and the rating gap | L | 1 |
 | 6 | Signal registration and the per-event ticker in the harness | M | 3, 5 |
 | 7 | Only if step 0 clears it: DTCC CDS prints for the tracked names | M | 0 |
+| 8 | Optional: credit implied from the stock price, internal until Databento's derived-data terms allow showing it | M | 1 |
 
 Steps 1 to 3 answer the question on their own. Step 5 makes the answer fair, because it
 separates "Oracle is being re-rated" from "every BBB issuer is paying more this month."
@@ -238,16 +254,42 @@ Not in the plan: the article's campus marks. They need lease terms we hold for f
 and building premium we would be choosing. If wanted later, it belongs in `layers/theses` as a
 "mark to new issue" claim, built on steps 1 and 5 and labelled a model.
 
-## Open decisions
+## Decisions (owner, 2026-11-29)
 
-1. **Layer.** A new `credit` layer (recommended), or tables inside `companies`?
-2. **Thresholds.** 50bp notable and 100bp critical, before and after netting the IG median?
-3. **ICE OAS.** May the harness read it internally, under the Databento pattern?
-4. **TRACE.** Leave it cut, or sign FINRA's agreement and pay the redistribution fee
-   (at most $1,000 a year) for trade prices on the tracked CUSIPs?
-5. **Issuer universe.** Add Blue Owl to `MARKET_SYMBOLS` and the Databento pull? Add
-   Digital Realty and Equinix?
-6. **Social posts.** A `critical` alert posts to X and Bluesky. Should a fallen-angel term
-   sheet be one?
+- **Worth building.** Built only from free sources. No paid data.
+- **Layer.** A new `credit` layer.
+- **Thresholds.** As written: 50bp notable, 100bp or a fallen angel critical.
+- **Licensed data.** May be read wherever its terms allow, and shown or distributed only as
+  those terms allow. ICE OAS is read by the harness and never shown.
+- **TRACE.** Cut on cost, resellers too.
+- **Issuers.** Any company that matters to the AI build. Blue Owl, Digital Realty and
+  Equinix are in.
+- **Social posts.** Yes. A `critical` credit alert, a fallen angel included, posts to X and
+  Bluesky like any other.
+
+## Open
+
+1. **DTCC.** Whether its public CDS trade reports can be fetched through the relay, and on
+   what terms (step 0). Read 2026-11-29:
+   - `pddata.dtcc.com/ppd/` answered 503 to two different cloud fetchers, so the relay is the
+     likely way in. Adding the host to `RELAYED_HOSTS` is a production change, so it waits
+     on the terms.
+   - DTCC's rulebook (SEC exhibit HH-1, 2024, section 5.1.3) says single-name CDS prints are
+     disseminated as soon as they are processed, with notional capped at $5 million. The
+     rulebook binds the firms that report trades. It sets no terms for readers.
+   - The reader terms are on the dashboard, which we couldn't load. A third-party client
+     (`davidawad/cftc-rs`) says they allow "internal or personal use only" and "Do not
+     redistribute raw data or derived records, prints, or aggregates." Its history starts
+     2025-01-06 for the SEC feed. If that holds, DTCC is internal only, stricter than
+     Databento, and step 7 shrinks to an internal check that new-issue spreads track CDS.
+   - Next: read the terms on the dashboard itself, from the Mac mini.
+2. **Databento's derived-data terms.** Whether a number computed from its prices (step 8)
+   may be shown. Read 2026-11-29: `databento.com/terms` is a 404 and `/legal` renders no
+   text. Its blog says historical (T+1) data needs no license "unless you plan to
+   redistribute," and that some exchanges charge a redistribution fee even on historical
+   data. No page we read defines derived data. `/signals` already shows statistics from
+   these prices on the same untested reading. Next: ask Databento in writing whether a
+   public site may show statistics computed from EQUS.SUMMARY and XNAS.ITCH daily bars,
+   never the prices. Ask too whether Nasdaq's derived-data policy applies to XNAS.ITCH.
 
 Not investment advice.
