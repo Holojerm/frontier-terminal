@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The tracked companies' new-issue debt: one row per company with its newest deal, then
 // every deal by company. A spread is what the market charged the day the deal priced.
-// An 8-K note's spread is derived from its coupon and says so on its row.
+// An 8-K note's spread is derived from its coupon and says so on its row, and a campus
+// builder's notes name the campus they fund.
 
 const stamps = useStamps()
 
@@ -168,6 +169,15 @@ const market5 = computed(() => {
         <span class="text-muted">{{ row.notes }}</span>
         <span v-if="row.derived" class="mt-1 block text-xs text-muted">
           Sold to institutions, no term sheet: ≈ is the coupon less the Treasury yield.
+        </span>
+        <span v-if="row.deal.campus" class="mt-1 block text-xs text-default">
+          Funds {{ row.deal.campus.campus }}
+          <NuxtLink
+            v-if="row.deal.campus.sites.length"
+            to="/power#campus-debt"
+            class="ml-1 whitespace-nowrap text-primary underline underline-offset-2"
+            >site debt</NuxtLink
+          >
         </span>
       </template>
       <template #cell-source="{ row }">

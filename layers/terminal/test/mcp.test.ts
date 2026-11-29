@@ -693,7 +693,7 @@ describe('tools/call', () => {
     })
     const views = {
       utilization: recipeRunsStamp(db, UTILIZATION_RECIPES),
-      datacenters: recipeRunsStamp(db, DATACENTER_RECIPES.datacenters),
+      datacenters: dataCentersStamp(db),
       'power-sites': powerSitesStamp(db),
       adoption: recipeRunsStamp(db, ADOPTION_RECIPE_IDS),
       limits: recipeRunsStamp(db, LIMIT_RECIPE_IDS),

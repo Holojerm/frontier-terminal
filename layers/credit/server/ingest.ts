@@ -3,7 +3,8 @@
 //      earlier year from 2018 (treasury.ts parses it).
 //   2. Discovery: EDGAR full-text search lists every Form FWP the tracked term-sheet
 //      issuers filed, and the 8-K and 6-K press-release exhibits of the tracked 144A
-//      issuers that speak of notes, since a fortnight before the newest one stored.
+//      issuers that speak of notes, since a fortnight before the newest one stored (and,
+//      for a subsidiary's "has priced" release, since 2018).
 //      The sweep (sweep.ts) adds one month of every other issuer's term sheets.
 //   3. Reads: the newest pending documents, tracked before sweep, each stored in R2,
 //      parsed, and written as a deal and its tranches, or marked unparsed, not-debt or
@@ -29,6 +30,7 @@ import {
   HISTORY_FROM,
   isoDay,
   RateLimited,
+  RELEASE_PHRASES,
   searchAll,
   searchUrl,
   type CreditDeps,
@@ -76,6 +78,19 @@ async function discoverTracked(db: PipelineDb, deps: CreditDeps, kind: DocKind):
     kind,
     tracked,
   )
+  if (kind === 'pricing-release') {
+    // From 2018 every run: the window above starts at the newest release stored, so it
+    // would never reach back to the subsidiaries' deals the first phrase missed, and the
+    // whole answer is one page.
+    const priced = await searchAll(
+      deps.fetcher,
+      `credit-search-${kind}-priced`,
+      (from) => searchUrl(kind, ciks, HISTORY_FROM, enddt, from, RELEASE_PHRASES[1]),
+      kind,
+      tracked,
+    )
+    docs.push(...priced.docs.filter((d) => !docs.some((x) => x.document_id === d.document_id)))
+  }
   return addPending(
     db,
     docs.filter((d) => tracked(d.cik)),
@@ -318,8 +333,8 @@ async function readDocument(
 /**
  * The 8-K notes' spread over Treasuries, once the curve covers their trade date: the
  * coupon less the par yield at the note's tenor. Only for a USD note that is not an
- * add-on and was sold at par or at a price the release doesn't state; anything else
- * keeps a null spread, since its coupon isn't its yield.
+ * add-on, not amortizing, and was sold at par or at a price the release doesn't state;
+ * anything else keeps a null spread, since its coupon isn't its yield at that tenor.
  */
 export async function fillDerivedSpreads(db: PipelineDb): Promise<number> {
   const open = await db
@@ -329,6 +344,7 @@ export async function fillDerivedSpreads(db: PipelineDb): Promise<number> {
       coupon: tables.debtTranches.coupon,
       tenor_years: tables.debtTranches.tenor_years,
       price: tables.debtTranches.price_to_public,
+      label: tables.debtTranches.label,
       quote: tables.debtTranches.quote,
     })
     .from(tables.debtTranches)
@@ -346,6 +362,7 @@ export async function fillDerivedSpreads(db: PipelineDb): Promise<number> {
     if (t.coupon === null) continue
     if (t.price !== null && t.price !== 100) continue
     if (/\badditional\b/i.test(t.quote)) continue
+    if (/\bamortizing\b/.test(t.label)) continue
     const curve = await parCurveOn(db, t.trade_date)
     if (!curve) continue
     const par = curve.at(t.tenor_years)

@@ -3347,14 +3347,19 @@ credit_sources:
     terms: >-
       As credit-sec-term-sheets. Taken: the size, coupon and maturity of
       straight notes the release says were priced, and an issue price where it
-      states one. Convertible and exchangeable notes are left out. Read
-      2026-11-29.
+      states one. Convertible and exchangeable notes are left out. Two
+      searches find them: "aggregate principal amount" for a company's own
+      notes, and "has priced" for a campus subsidiary's secured notes. For
+      those, the campus the release says the proceeds fund, and the tenant and
+      backstop the same company's lease 8-K names, are read by hand
+      (layers/credit/server/campuses.ts). Read 2026-11-29.
     rights: ours
     caveats: >-
       These notes file no term sheet, so their spread is derived: the coupon
       less the Treasury par yield at the note's tenor on the trade date. That
       assumes the note sold at par, so it is filled only for a USD note that
-      is not an add-on with no other price stated, and labelled derived.
+      is not an add-on or amortizing, with no other price stated, and labelled
+      derived.
   credit-sec-periodic-filings:
     publisher: SEC EDGAR filings (the companies' own 10-Q, 10-K and 20-F primary documents, and their submissions feeds)
     url: https://www.sec.gov/Archives/edgar/data/

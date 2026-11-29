@@ -16,6 +16,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         'labs gives, per lab, the megawatts and H100-equivalents of the sites Epoch names it as a user of at #confident or #likely, with the site names. ' +
         'A shared site counts in full for every lab that uses it (shared counts them), so the labs don’t add up to the total: never sum them. ' +
         'speculative_only lists labs Epoch names only at #speculative, a stated gap and never counted. site_list is every site, largest first, with Epoch’s owner and users verbatim. ' +
+        'Each site’s debt lists the notes a listed campus builder filed with the SEC whose release names the site’s campus, newest first: issuer_entity (the subsidiary that issued them), campus and quote (the release’s words on what the proceeds fund), principal_usd, notes (coupon, maturity, price_to_public, spread_bp with spread_basis derived: the coupon less the Treasury par yield, assuming par), and parties, the tenant and backstop the issuer’s lease 8-K names, each with its quote and filing. debt_gaps says what it can’t show: most hyperscaler campus debt is private and filed nowhere. ' +
         'These are estimates (80% of power estimates fall within a factor of 1.4) and coverage starts with sites operational in 2024 or later. Cite Epoch AI beside any figure. ' +
         PROVENANCE,
       annotations: READ_ONLY,
@@ -25,7 +26,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         await deps.serve(
           'datacenters',
           () => queryDataCenters(deps.db),
-          await recipeRunsStamp(deps.db, DATACENTER_RECIPES.datacenters),
+          await dataCentersStamp(deps.db),
         ),
       ),
   )
