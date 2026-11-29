@@ -12,13 +12,18 @@ const signedBp = (v: number | null) => (v === null ? '—' : `${v > 0 ? '+' : ''
 const ratings = (d: CreditDeal) =>
   [d.moodys, d.sp, d.fitch].filter((r): r is string => r !== null).join(' / ') || '—'
 
-const latest = (i: CreditIssuerView) => i.deals.at(-1) ?? null
+/**
+ * The deal a company's row reads: its newest with a spread over Treasuries, so a newer euro
+ * or floating-rate-only deal doesn't blank the row; else its newest deal.
+ */
+const latest = (i: CreditIssuerView) =>
+  i.deals.find((d) => d.offering_id === i.latest_priced) ?? i.deals.at(-1) ?? null
 const derived = (d: CreditDeal) => d.basis === 'pricing-release'
 
 const summaryColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'role', label: 'Role' },
-  { key: 'date', label: 'Last deal' },
+  { key: 'date', label: 'Last priced', hint: 'over Treasuries' },
   { key: 'rating', label: 'Rating', hint: 'composite' },
   { key: 's5', label: '5-year', numeric: true, hint: 'over Treasuries' },
   { key: 's10', label: '10-year', numeric: true, hint: 'over Treasuries' },

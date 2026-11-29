@@ -145,6 +145,8 @@ export async function queryCredit(db: PipelineDb): Promise<CreditData> {
       role: issuer.role,
       filings: issuer.filings,
       deals,
+      latest_priced:
+        deals.findLast((d) => d.spread_5y !== null || d.spread_10y !== null)?.offering_id ?? null,
       change_5y: change('spread_5y'),
       change_10y: change('spread_10y'),
     }
