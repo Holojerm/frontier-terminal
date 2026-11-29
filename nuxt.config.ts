@@ -179,6 +179,9 @@ const securityHeaders = {
 //   23 * * * * — calls:read, the earnings-call reader: EDGAR exhibits, company
 //                transcripts and AssemblyAI replays, and the XBRL that scores them
 //                (layers/companies/server/calls/ingest.ts).
+//   35 * * * * — credit:read, new pricing term sheets and 8-K note pricing releases, the
+//                Treasury par curve, and one month of every issuer's term sheets
+//                (layers/credit/server/ingest.ts).
 const SCHEDULED_TASKS: Record<string, string[]> = {
   '*/30 * * * *': ['ops:watch', 'poll:edgar'],
   '0 */6 * * *': ['poll:survey'],
@@ -200,6 +203,7 @@ const SCHEDULED_TASKS: Record<string, string[]> = {
   '10 7 * * *': ['signals:run'],
   '53 */6 * * *': ['power:grid-load'],
   '23 * * * *': ['calls:read'],
+  '35 * * * *': ['credit:read'],
 }
 
 /**

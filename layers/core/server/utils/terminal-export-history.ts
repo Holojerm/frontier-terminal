@@ -250,6 +250,13 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
   ),
   forward_call_scores: whole('every score is served, with the call it settles.'),
   supplier_passages: whole('it’s a table of passages read by hand and kept in code.', null),
+  debt_offerings: windowed(
+    ['first_seen_at'],
+    'first_seen_at, when we first held the deal',
+    'first_seen_at',
+    tables.debtOfferings.first_seen_at,
+  ),
+  debt_tranches: windowed(['fetched_at'], 'fetched_at, when we read the filing', 'fetched_at'),
   power_site_ties: whole(
     'rows are restamped to newer filings and ended in place, so the table holds the ties as read now.',
     null,

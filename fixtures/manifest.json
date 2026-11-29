@@ -2742,6 +2742,196 @@
       "raw_bytes": 1968447,
       "trim": "only the p, div and td blocks that name Anthropic kept, 1968447 -> 10881 bytes; the text reader gives the same figures on the whole document",
       "note": "Amazon’s 10-K filed 2026-02-06, its primary document. Read for filed_text_facts (layers/companies/server/exposure/text-facts.ts)."
+    },
+    {
+      "path": "fixtures/credit/oracle-fwp-2026-02-02.html",
+      "source_id": "credit-oracle-fwp-2026-02-02",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526033882/d44245dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:24Z",
+      "http_status": 200,
+      "raw_bytes": 94428,
+      "trim": "none, committed whole",
+      "note": "Oracle’s pricing term sheet for its $25 billion deal of 2026-02-02 (accession 0001193125-26-033882): one block of fields per tranche, a floating-rate tranche with no Treasury spread, ratings in a Moody’s / S&P / Fitch order list. The 5-year (2031) prints +115 basis points."
+    },
+    {
+      "path": "fixtures/credit/oracle-fwp-2026-11-02.html",
+      "source_id": "credit-oracle-fwp-2026-11-02",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526443918/d87441dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:25Z",
+      "http_status": 200,
+      "raw_bytes": 65154,
+      "trim": "none, committed whole",
+      "note": "Oracle’s pricing term sheet of 2026-11-02 (accession 0001193125-26-443918), after S&P’s cut to BBB-. The 5-year (2031) prints +275 basis points."
+    },
+    {
+      "path": "fixtures/credit/meta-fwp-2025-10-30.html",
+      "source_id": "credit-meta-fwp-2025-10-30",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000119312525258837/d61769dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:26Z",
+      "http_status": 200,
+      "raw_bytes": 26007,
+      "trim": "none, committed whole",
+      "note": "Meta’s pricing term sheet of 2025-10-30 (accession 0001193125-25-258837): each field once with every tranche inside it (\"2030 Notes: T + 50 bps …\"), the agency named after each rating."
+    },
+    {
+      "path": "fixtures/credit/meta-fwp-2026-04-30.html",
+      "source_id": "credit-meta-fwp-2026-04-30",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526197902/d148113dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:26Z",
+      "http_status": 200,
+      "raw_bytes": 24500,
+      "trim": "none, committed whole",
+      "note": "Meta’s pricing term sheet of 2026-04-30 (accession 0001193125-26-197902), same layout. The 5-year (2031) prints T + 53 bps."
+    },
+    {
+      "path": "fixtures/credit/meta-fwp-2026-11-03.html",
+      "source_id": "credit-meta-fwp-2026-11-03",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526445646/d186765dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:27Z",
+      "http_status": 200,
+      "raw_bytes": 26030,
+      "trim": "none, committed whole",
+      "note": "Meta’s pricing term sheet of 2026-11-03 (accession 0001193125-26-445646), with S&P’s outlook now negative. The 5-year (2031) prints T + 110 basis points."
+    },
+    {
+      "path": "fixtures/credit/meta-fwp-2026-11-04-eur.html",
+      "source_id": "credit-meta-fwp-2026-11-04-eur",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526447522/d154804dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:27Z",
+      "http_status": 200,
+      "raw_bytes": 36226,
+      "trim": "none, committed whole",
+      "note": "Meta’s euro pricing term sheet of 2026-11-04 (accession 0001193125-26-447522): spreads over Bunds and mid-swaps, principal printed bare, its euro sign written as the Windows-1252 reference &#128;."
+    },
+    {
+      "path": "fixtures/credit/nvidia-fwp-2026-06-15.html",
+      "source_id": "credit-nvidia-fwp-2026-06-15",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000119312526271326/d49394dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:28Z",
+      "http_status": 200,
+      "raw_bytes": 30668,
+      "trim": "none, committed whole",
+      "note": "NVIDIA’s pricing term sheet of 2026-06-15 (accession 0001193125-26-271326): a deal-size line beside the per-tranche principal list, the agency named before each rating with a colon."
+    },
+    {
+      "path": "fixtures/credit/coreweave-8k-pricing-2026-09-18.html",
+      "source_id": "credit-coreweave-8k-pricing-2026-09-18",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000432/ex991pricing.htm",
+      "fetched_at": "2026-11-29T07:01:28Z",
+      "http_status": 200,
+      "raw_bytes": 20290,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K EX-99.1 of 2026-09-18 (accession 0001769628-26-000432): it prices convertible notes, which the credit reader leaves out, and lists the straight notes they share guarantors with."
+    },
+    {
+      "path": "fixtures/credit/abbvie-fwp-2026-02-25.html",
+      "source_id": "credit-abbvie-fwp-2026-02-25",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1551152/000110465926019303/tm266774d3_fwp.htm",
+      "fetched_at": "2026-11-29T07:01:29Z",
+      "http_status": 200,
+      "raw_bytes": 44484,
+      "trim": "none, committed whole",
+      "note": "AbbVie’s pricing term sheet of 2026-02-24 (accession 0001104659-26-019303), a sweep issuer: \"Terms Applicable to\" blocks, \"T+33 bps\", ratings with \"by Moody’s\"."
+    },
+    {
+      "path": "fixtures/credit/intel-fwp-2026-04-27.html",
+      "source_id": "credit-intel-fwp-2026-04-27",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000119312526182442/d123222dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:29Z",
+      "http_status": 200,
+      "raw_bytes": 35013,
+      "trim": "none, committed whole",
+      "note": "Intel’s pricing term sheet of 2026-04-27 (accession 0001193125-26-182442), a sweep issuer: \"Size\" for principal and ratings with no agency named (\"Baa2 (stable) / BBB (stable), BBB (negative)\")."
+    },
+    {
+      "path": "fixtures/credit/pg-fwp-2026-10-26.html",
+      "source_id": "credit-pg-fwp-2026-10-26",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/80424/000162828026067324/pg-usdfwpoct2026xnew.htm",
+      "fetched_at": "2026-11-29T07:01:30Z",
+      "http_status": 200,
+      "raw_bytes": 77652,
+      "trim": "none, committed whole",
+      "note": "Procter & Gamble’s pricing term sheet of 2026-10-26 (accession 0001628280-26-067324), a sweep issuer: labels and values in neighbouring table cells."
+    },
+    {
+      "path": "fixtures/credit/amd-fwp-2026-08-13.html",
+      "source_id": "credit-amd-fwp-2026-08-13",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312526349669/d323988dfwp.htm",
+      "fetched_at": "2026-11-29T07:01:31Z",
+      "http_status": 200,
+      "raw_bytes": 43734,
+      "trim": "none, committed whole",
+      "note": "AMD’s pricing term sheet of 2026-08-13 (accession 0001193125-26-349669): labels in table cells with no colon, ratings followed by \"(Moody’s / S&P)\"."
+    },
+    {
+      "path": "fixtures/credit/treasury-par-curve-2026.csv",
+      "source_id": "credit-treasury-par-curve-2026",
+      "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv",
+      "fetched_at": "2026-11-29T07:01:49Z",
+      "http_status": 200,
+      "raw_bytes": 18497,
+      "trim": "none, committed whole",
+      "note": "The US Treasury’s daily par yield curve for 2026 through 2026-11-27 (public domain), the benchmark for the 8-K notes’ derived spreads."
+    },
+    {
+      "path": "fixtures/credit/coreweave-8k-pricing-2025-05-21.html",
+      "source_id": "credit-coreweave-8k-pricing-2025-05-21",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962825000019/coreweave-pressreleasepric.htm",
+      "fetched_at": "2026-11-29T07:09:20Z",
+      "http_status": 200,
+      "raw_bytes": 8286,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K EX-99.1 of 2025-05-21 (accession 0001769628-25-000019): it prices $2,000 million of 9.250% senior notes due 2030 under Rule 144A, no term sheet, no issue price stated."
+    },
+    {
+      "path": "fixtures/credit/coreweave-8k-pricing-2025-07-22.html",
+      "source_id": "credit-coreweave-8k-pricing-2025-07-22",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962825000030/coreweave-pressreleasepric.htm",
+      "fetched_at": "2026-11-29T07:09:21Z",
+      "http_status": 200,
+      "raw_bytes": 7881,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K EX-99.1 of 2025-07-22 (accession 0001769628-25-000030): $1,750 million of 9.000% senior notes due 2031."
+    },
+    {
+      "path": "fixtures/credit/coreweave-8k-pricing-2026-04-16.html",
+      "source_id": "credit-coreweave-8k-pricing-2026-04-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000183/ex992.htm",
+      "fetched_at": "2026-11-29T07:09:21Z",
+      "http_status": 200,
+      "raw_bytes": 8463,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K EX-99.2 of 2026-04-16 (accession 0001769628-26-000183): $1,000 million more of its 9.750% notes due 2031 at an issue price of 102.000%, so its coupon is not its yield and no spread is derived."
+    },
+    {
+      "path": "fixtures/credit/treasury-par-curve-2025.csv",
+      "source_id": "credit-treasury-par-curve-2025",
+      "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_yield_curve&field_tdr_date_value=2025&page&_format=csv",
+      "fetched_at": "2026-11-29T07:09:38Z",
+      "http_status": 200,
+      "raw_bytes": 20155,
+      "trim": "none, committed whole",
+      "note": "The US Treasury’s daily par yield curve for 2025 (public domain)."
+    },
+    {
+      "path": "fixtures/credit/amazon-fwp-2026-03-11-eur.html",
+      "source_id": "credit-amazon-fwp-2026-03-11-eur",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926026393/tm266670d7_fwp.htm",
+      "fetched_at": "2026-11-29T07:38:56Z",
+      "http_status": 200,
+      "raw_bytes": 53156,
+      "trim": "none, committed whole",
+      "note": "Amazon’s euro pricing term sheet of 2026-03-11 (accession 0001104659-26-026393): a floating-rate block of its own, then each field once with every fixed tranche inside it, and its euro sign as &euro;. It prints a Bund spread beside a mid-swap yield, so its tranches read as mismatch and count nowhere."
+    },
+    {
+      "path": "fixtures/credit/baker-hughes-fwp-2026-03-05.html",
+      "source_id": "credit-baker-hughes-fwp-2026-03-05",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1701605/000119312526094686/d253627dfwp.htm",
+      "fetched_at": "2026-11-29T07:38:56Z",
+      "http_status": 200,
+      "raw_bytes": 31325,
+      "trim": "none, committed whole",
+      "note": "Baker Hughes’ pricing term sheet of 2026-03-05 (accession 0001193125-26-094686), a sweep issuer: each value names its tranche after it (\"+45 bps for the 2029 Notes\"), and the maturities come before the principal."
     }
   ]
 }

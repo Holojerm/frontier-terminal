@@ -27,6 +27,8 @@ const BAND_OF: Readonly<Record<AlertAxis, BandAxis | null>> = {
   demand: null,
   exposure: 'sec',
   compute: null,
+  // A company's bond sale is the market's price on its credit, not something a lab did.
+  credit: null,
 }
 
 /**

@@ -125,6 +125,8 @@ describe('the table registry', () => {
       'entity_identifiers',
       'supplier_passages',
       'power_site_ties',
+      'debt_offerings',
+      'debt_tranches',
       'signal_results',
       'forward_calls',
       'forward_call_scores',

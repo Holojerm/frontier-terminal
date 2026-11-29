@@ -13,6 +13,7 @@ import { PRIMARY_PLACEMENT } from '../../../reliability/server/pipeline/probes/p
 import { KCS } from '#layers/compute/server/prints/ingest'
 import { shiftPeriod } from '#layers/compute/server/prints/parse'
 import { readDownloadSeries, seriesById } from '#layers/adoption/server/recipes/download-series'
+import { repriceEvents } from '#layers/credit/server/spreads'
 import { factsOf, filedGrowth, filerQuarters } from './filed-growth'
 import type { EventPoint, Point } from './harness'
 import type { SignalSource } from './registry'
@@ -361,6 +362,9 @@ export function createLoader(deps: LoadDeps) {
             })),
         }
       }
+      case 'credit_reprice':
+        // One event per term sheet: the change in its 5-year spread on the company's last deal.
+        return { kind: 'events', events: await repriceEvents(deps.db, source.ticker) }
       case 'limit_raises': {
         // Archived copies to the live start, then the live recipe's
         // snapshots: each limit or cap raised between two readings. The live

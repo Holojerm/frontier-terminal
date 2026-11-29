@@ -456,6 +456,16 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Wave 1 of the alpha program joins the signal scorecard: hyperscaler capex and remaining performance obligations from filed_facts, each quarter as first filed (capex-hyperscalers-yoy, capex-orcl-yoy, rpo-msft, rpo-googl, rpo-amzn, rpo-orcl, rpo-hpe, rpo-cien). signal_results gains their rows. /api/signals and get_signals gain families: each wave’s cells as registered before they were run, with its own bonferroni_p over those cells, beside the all-tests one. No columns changed.',
   },
+  {
+    version: '1.31.0',
+    date: '2026-11-29',
+    summary:
+      'Two tables for new-issue debt, read from each company’s own SEC filing: debt_offerings (one row per deal, with the ratings the issuer printed on it) and debt_tranches (one row per tranche, with its coupon, maturity and spread over Treasuries). Registered notes come from their pricing term sheets (Form FWP), notes sold to institutions under Rule 144A from 8-K pricing releases, with a spread derived from the coupon. /api/credit and get_credit serve them with each deal’s spread at 5 and 10 years and the market median by rating. The dictionary’s sources gain credit_sources.',
+    tables: {
+      debt_offerings: { note: 'New table.' },
+      debt_tranches: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

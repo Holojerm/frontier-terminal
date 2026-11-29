@@ -46,6 +46,7 @@ const HIRING = ['hiring', 'jobs', 'job cuts', 'layoffs', 'roles']
 const IPO = ['IPO', 'initial public offering', 'S-1', 'prospectus']
 const CAPEX = ['capex', 'capital expenditures']
 const GUIDANCE = ['guidance', 'outlook']
+const BONDS = ['bond sale', 'bond offering', 'debt offering', 'notes offering']
 
 /** What the press calls an SEC form's event. */
 function formTerms(form: string): string[] {
@@ -223,6 +224,11 @@ function termsOf(change: ChangeRow): SearchTerms | null {
       // searched, as the GKG vocabulary keeps rows naming a lab, a tracked filer or a model.
       const company = str(p.company)
       return lab.length && company ? { who: lab, what: [company], also: [] } : null
+    }
+    case 'debt_offering': {
+      // A company's new bond sale: a story names the company and the sale.
+      const issuer = str(p.issuer)
+      return issuer ? { who: [issuer], what: BONDS, also: [] } : null
     }
     default:
       return null

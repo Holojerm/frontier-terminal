@@ -174,6 +174,7 @@ export interface SourceLicensing {
     | 'prints'
     | 'calls'
     | 'listed_hiring'
+    | 'credit'
   rights: SourceRights | null
   /** The licence the source states, verbatim, or null. */
   license: string | null

@@ -1,6 +1,6 @@
 // Fill a store from the committed fixtures, offline: the polls a cron runs, then the
 // filed-facts reader, the suppliers table, the recipes, the power table, the hardware
-// prints and the theses, each answered from fixtures/ by URL. dev:fixtures
+// prints, the credit deals and the theses, each answered from fixtures/ by URL. dev:fixtures
 // (tasks/dev/fixtures.ts) calls it with the dev bindings, test/server/fill.ts with the
 // browser suites' local D1 and R2, and fixture-fill.test.ts against the test database, so
 // a page that would sweep empty in the browser suites fails a unit test first.
@@ -18,6 +18,7 @@ import type { FetchSource } from '#layers/core/server/utils/pipeline-sources'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { runPowerSiteReads, type PowerReadReport } from '#layers/compute/server/power/ingest'
 import { runPrintReads, type PrintReadReport } from '#layers/compute/server/prints/ingest'
+import { runCreditReads, type CreditReadReport } from '#layers/credit/server/ingest'
 import {
   runSupplierReads,
   type SupplierReadReport,
@@ -97,6 +98,8 @@ export interface FixtureFillReport {
   power: PowerReadReport
   /** The exchange feed, Accton’s page, the three committed TSMC 6-Ks and the four KCS releases. */
   prints: PrintReadReport
+  /** The committed term sheets and 8-K releases (fixtures/credit/), found by a search built from them. */
+  credit: CreditReadReport
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
@@ -108,6 +111,57 @@ function fixtureFetcher(read: FixtureFillDeps['read'], pick: Choose): SourceFetc
     if (!fixture) return NO_FIXTURE
     const text = await read(fixture.path)
     return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
+ * EDGAR full-text search answered from the committed credit filings: a term-sheet search
+ * lists every Form FWP under fixtures/credit/, a pricing-release search every 8-K exhibit,
+ * each dated by the date in its file name. Everything else is answered by URL.
+ */
+function creditFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const credit = manifestFixtures.filter((f) => f.path.startsWith('fixtures/credit/'))
+  const hit = (f: ManifestFixture, form: string, file_type: string) => {
+    const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/([^/]+)$/.exec(f.source_url)
+    const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
+    if (!m || !date) return null
+    const [, cik, a, b, c, file] = m
+    return {
+      _id: `${a}-${b}-${c}:${file}`,
+      _source: {
+        ciks: [cik!.padStart(10, '0')],
+        display_names: [`CIK ${cik}`],
+        form,
+        file_type,
+        file_date: date,
+      },
+    }
+  }
+  const answer = (hits: unknown[]) => {
+    const text = JSON.stringify({ hits: { total: { value: hits.length }, hits } })
+    return { ok: true as const, status: 200, text, bytes: text.length }
+  }
+  return async (source) => {
+    if (!source.url.startsWith('https://efts.sec.gov/')) return byUrl(source)
+    if (source.url.includes('from=')) return answer([])
+    if (source.url.includes('forms=FWP&ciks=')) {
+      return answer(
+        credit
+          .filter((f) => f.path.includes('-fwp-'))
+          .map((f) => hit(f, 'FWP', 'FWP'))
+          .filter(Boolean),
+      )
+    }
+    if (source.url.includes('forms=8-K,6-K')) {
+      return answer(
+        credit
+          .filter((f) => f.path.includes('-8k-'))
+          .map((f) => hit(f, '8-K', 'EX-99.1'))
+          .filter(Boolean),
+      )
+    }
+    return answer([])
   }
 }
 
@@ -146,6 +200,13 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     fetcher: fixtureFetcher(deps.read, forPoll),
     now: now(),
   })
+  const credit = await runCreditReads(db, {
+    raw,
+    fetcher: creditFetcher(deps.read),
+    now: now(),
+    trackedPerRun: 50,
+    sweep: false,
+  })
   const theses = await evaluateTheses(db, { sourcesYaml, now })
-  return { polls, filed_facts, suppliers, recipes: recipes.length, power, prints, theses }
+  return { polls, filed_facts, suppliers, recipes: recipes.length, power, prints, credit, theses }
 }

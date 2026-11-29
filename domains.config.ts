@@ -178,9 +178,29 @@ export const DOMAIN_LAYERS = {
       'server/theses/evaluate.ts',
     ],
   },
+  credit: {
+    // New-issue debt read from the issuers' own SEC filings. Builds on core's fetcher, raw
+    // store and alert contracts, nothing in companies yet beyond the CIKs it repeats.
+    uses: ['core'],
+    public: [
+      // The repricing events the signals harness tests, and the reader the fixture fill runs.
+      'server/spreads.ts',
+      'server/ingest.ts',
+    ],
+  },
   signals: {
     // The series it tests come from every domain but models. It uses no theses code.
-    uses: ['core', 'companies', 'compute', 'pricing', 'talent', 'reliability', 'adoption', 'press'],
+    uses: [
+      'core',
+      'companies',
+      'compute',
+      'pricing',
+      'talent',
+      'reliability',
+      'adoption',
+      'press',
+      'credit',
+    ],
     // Nothing beyond its shared/ types: the call reader gets its concepts through the app's
     // server/registries/call-concepts.ts, and its tools and tables register there too.
     public: [],
@@ -198,6 +218,7 @@ export const DOMAIN_LAYERS = {
       'press',
       'alerts',
       'theses',
+      'credit',
     ],
   },
 } satisfies LayerTable

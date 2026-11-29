@@ -519,6 +519,13 @@
       "when": 1795488803733,
       "tag": "0073_secret_nighthawk",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1795936511733,
+      "tag": "0074_odd_snowbird",
+      "breakpoints": true
     }
   ]
 }
