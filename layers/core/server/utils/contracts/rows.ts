@@ -90,6 +90,10 @@ export const entityTypeEnum = z.enum([
   // one supplier filing. Written only as the change its alert cites; the passages live in
   // supplier_passages.
   'supplier_passage',
+  // The new-issue rule (layers/credit/server/alerts.ts): a tracked company's new pricing term
+  // sheet against its previous one. Written only as the change its alert cites; the deals
+  // live in debt_offerings and debt_tranches.
+  'debt_offering',
 ])
 export const changeTypeEnum = z.enum(['added', 'removed', 'modified'])
 export const severityEnum = z.enum(['info', 'notable', 'critical'])
@@ -113,6 +117,7 @@ export const alertRuleEnum = z.enum([
   'deal-score-floor',
   'revenue-score-floor',
   'supplier-passage-floor',
+  'new-issue-floor',
 ])
 // 'skipped': the source needs a credential the deploy does not have, so
 // nothing was attempted. Kept apart from 'failed' so a missing key is a

@@ -160,6 +160,7 @@ describe('tools/list', () => {
       'get_alerts',
       'get_call_guidance',
       'get_coverage',
+      'get_credit',
       'get_datacenters',
       'get_dependencies',
       'get_disclosures',
@@ -228,6 +229,10 @@ describe('tools/list', () => {
       'never a utilization rate',
     )
     expect(tools.find((t) => t.name === 'get_reported')!.description).toContain('get_revenue')
+    // A new-issue spread is the day the deal priced, and the tool says so.
+    expect(tools.find((t) => t.name === 'get_credit')!.description).toContain(
+      'not where the bonds trade now',
+    )
   })
 
   it('names every data tool in the server instructions', async () => {
@@ -252,6 +257,7 @@ describe('tools/list', () => {
       'get_listed_hiring',
       'get_parents',
       'get_signals',
+      'get_credit',
     ]) {
       expect(instructions, name).toContain(name)
     }

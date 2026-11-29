@@ -74,6 +74,8 @@ export type SignalSource =
    * like across filers, as log growth on a year or a quarter before. Public
    * on the filing date (./filed-growth.ts).
    */
+  /** A tracked company's term sheets (debt_offerings): each one's 5-year spread less its last deal's, dated its filing day. */
+  | { kind: 'credit_reprice'; ticker: string }
   | {
       kind: 'filed_growth'
       filers: readonly FiledGrowthFiler[]
@@ -453,6 +455,28 @@ const krChips = (window: PrintWindow, label: string, lag: number): SignalDef => 
  * gave the guidance is earlier. Foreign filers' quarters carry no XBRL, so
  * they have no events. History starts with the first calls read.
  */
+/** A company's new-issue repricing: a wider spread than its last deal, as an event (layers/credit). */
+const creditReprice = (ticker: string, company: string): SignalDef => ({
+  id: `credit-reprice-${ticker.toLowerCase()}`,
+  label: `${company}’s new notes against its last deal, 5-year spread`,
+  entity: { kind: 'listed', id: ticker },
+  tickers: [ticker],
+  source: { kind: 'credit_reprice', ticker },
+  transform: 'change',
+  frequency: 'event',
+  test: 'event',
+  signed: true,
+  available_after_days: 0,
+  history_from: '2018-01-01',
+})
+
+export const CREDIT_SIGNAL_COMPANIES: readonly (readonly [string, string])[] = [
+  ['ORCL', 'Oracle'],
+  ['META', 'Meta'],
+  ['AMZN', 'Amazon'],
+  ['AVGO', 'Broadcom'],
+]
+
 const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
   id: `guidance-surprise-${ticker.toLowerCase()}`,
   label: `${company} filed results against its call guidance`,
@@ -694,6 +718,7 @@ export const SIGNALS: readonly SignalDef[] = [
   krChips('month', 'Korea chip exports, month, year on year', 20),
   krHs8542,
   ...GUIDANCE_SIGNAL_COMPANIES.map(([ticker, company]) => guidanceSurprise(ticker, company)),
+  ...CREDIT_SIGNAL_COMPANIES.map(([ticker, company]) => creditReprice(ticker, company)),
   // Amazon guides net capex, which isn't scored (calls/actuals.ts).
   capexSurprise('MSFT', 'Microsoft'),
   capexSurprise('GOOGL', 'Alphabet'),
@@ -736,6 +761,8 @@ export function sourceLabel(source: SignalSource): string {
       return `listed_hiring_reads: ${source.board}, ${source.metric === 'total' ? 'open roles' : 'data-center roles'}`
     case 'filed_quarters':
       return `filed_facts: ${source.ticker} ${source.concept} on ${source.member}${source.text_metric ? `, before that filed_text_facts: ${source.text_metric}` : ''}, 3 months, first filed`
+    case 'credit_reprice':
+      return `debt_offerings: ${source.ticker} term sheets, 5-year spread less the last deal’s, dated the filing day`
     case 'limit_raises':
       return `archived_rate_limits, then recipe_observations: ${source.recipe}, each limit raised`
     case 'quarterly_growth':

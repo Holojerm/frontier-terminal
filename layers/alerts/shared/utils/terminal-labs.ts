@@ -16,6 +16,7 @@ export type AlertAxis =
   | 'demand'
   | 'exposure'
   | 'compute'
+  | 'credit'
 
 export const AXIS_DISPLAY: Record<AlertAxis, string> = {
   pricing: 'Prices',
@@ -27,6 +28,7 @@ export const AXIS_DISPLAY: Record<AlertAxis, string> = {
   demand: 'Demand',
   exposure: 'Exposure',
   compute: 'Compute',
+  credit: 'Credit',
 }
 
 /** Where each axis reads in full. */
@@ -40,6 +42,7 @@ export const AXIS_PATH: Record<AlertAxis, string> = {
   demand: '/rankings',
   exposure: '/exposure',
   compute: '/compute',
+  credit: '/credit',
 }
 
 /**
@@ -89,6 +92,7 @@ export const ENTITY_AXIS: Record<ChangeView['entity_type'], AlertAxis> = {
   deal_score: 'revenue',
   revenue_score: 'revenue',
   supplier_passage: 'exposure',
+  debt_offering: 'credit',
 }
 
 export const ALERT_AXES = Object.keys(AXIS_DISPLAY) as [AlertAxis, ...AlertAxis[]]

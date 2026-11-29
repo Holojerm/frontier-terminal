@@ -54,4 +54,21 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
       { series: 'rpo-cien', tickers: ['CIEN'], direction: 'up', horizons: SLOW },
     ],
   },
+  {
+    id: 'wave-credit',
+    label: 'Credit: new-issue repricing',
+    registered: '2026-11-29',
+    doc: 'docs/credit-rerating.md#the-signal',
+    hypotheses: [
+      // A company whose new notes price wider at five years than its last deal is being
+      // charged more for its credit, and its stock should do worse after the term sheet is
+      // public. The series is the 5-year spread change, so a rise leads a fall.
+      ...(['ORCL', 'META', 'AMZN', 'AVGO'] as const).map((t) => ({
+        series: `credit-reprice-${t.toLowerCase()}`,
+        tickers: [t],
+        direction: 'down' as const,
+        horizons: [1, 5, 20] as const,
+      })),
+    ],
+  },
 ]
