@@ -128,6 +128,9 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   // The power-sites reader (layers/compute/server/power/ingest.ts): a search
   // it could not run or parse, a 429, or the run itself throwing.
   power_site_read_failed: { severity: 'warning' },
+  // The credit reader (layers/credit/server/ingest.ts): a document it could not read, a
+  // search that failed, or a 429.
+  credit_read_failed: { severity: 'warning' },
   // The print reader (layers/compute/server/prints/ingest.ts): a feed or 6-K
   // it could not fetch or parse, a 429, or a step throwing.
   print_read_failed: { severity: 'warning' },

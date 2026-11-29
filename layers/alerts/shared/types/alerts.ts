@@ -33,6 +33,7 @@ export interface ChangeView extends Prov {
     | 'deal_score'
     | 'revenue_score'
     | 'supplier_passage'
+    | 'debt_offering'
   provider: ProviderId
   change_type: 'added' | 'removed' | 'modified'
   detected_at: string
@@ -65,6 +66,7 @@ export interface AlertView extends Prov {
     | 'deal-score-floor'
     | 'revenue-score-floor'
     | 'supplier-passage-floor'
+    | 'new-issue-floor'
   created_at: string
   change_ids: string[]
   /** The cited rows, resolved; ids that resolve to nothing are listed in `missing`. */

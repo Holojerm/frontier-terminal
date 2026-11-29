@@ -1,0 +1,52 @@
+// The companies whose debt the credit reader tracks, with the CIKs SEC's
+// company_tickers_exchange.json gives (read 2026-11-29; they match SUPPLIER_FILERS and
+// cik_whitelist where those list the same company). `filings` says where their new-issue
+// pricing is filed: registered deals file a pricing term sheet (Form FWP); notes sold to
+// institutions under Rule 144A file only an 8-K (6-K for a foreign filer) pricing release.
+// The owner's rule (2026-11-29): any company that matters to the AI build.
+
+export interface CreditIssuer {
+  ticker: string
+  /** Ten digits, zero-padded, as EDGAR's full-text search takes it. */
+  cik: string
+  name: string
+  /** Why it is here, in a few words. */
+  role: string
+  filings: 'term-sheet' | 'pricing-release'
+}
+
+const issuer = (
+  ticker: string,
+  cik: number,
+  name: string,
+  role: string,
+  filings: CreditIssuer['filings'],
+): CreditIssuer => ({ ticker, cik: String(cik).padStart(10, '0'), name, role, filings })
+
+export const CREDIT_ISSUERS: readonly CreditIssuer[] = [
+  issuer('ORCL', 1341439, 'Oracle', 'OpenAI’s data-center lessee', 'term-sheet'),
+  issuer('META', 1326801, 'Meta', 'hyperscaler, campus guarantor', 'term-sheet'),
+  issuer('MSFT', 789019, 'Microsoft', 'hyperscaler, OpenAI’s backer', 'term-sheet'),
+  issuer('GOOGL', 1652044, 'Alphabet', 'hyperscaler, Anthropic’s backer', 'term-sheet'),
+  issuer('AMZN', 1018724, 'Amazon', 'hyperscaler, Anthropic’s backer', 'term-sheet'),
+  issuer('NVDA', 1045810, 'NVIDIA', 'chips, lease guarantor', 'term-sheet'),
+  issuer('AVGO', 1730168, 'Broadcom', 'chips', 'term-sheet'),
+  issuer('AMD', 2488, 'AMD', 'chips', 'term-sheet'),
+  issuer('OWL', 1823945, 'Blue Owl', 'campus financier', 'term-sheet'),
+  issuer('DLR', 1297996, 'Digital Realty', 'data-center landlord', 'term-sheet'),
+  issuer('EQIX', 1101239, 'Equinix', 'data-center landlord', 'term-sheet'),
+  issuer('CRWV', 1769628, 'CoreWeave', 'neocloud', 'pricing-release'),
+  issuer('NBIS', 1513845, 'Nebius', 'neocloud', 'pricing-release'),
+  issuer('IREN', 1878848, 'IREN', 'neocloud', 'pricing-release'),
+  issuer('APLD', 1144879, 'Applied Digital', 'campus builder', 'pricing-release'),
+  issuer('CORZ', 1839341, 'Core Scientific', 'campus builder', 'pricing-release'),
+  issuer('CIFR', 1819989, 'Cipher Digital', 'campus builder', 'pricing-release'),
+  issuer('WULF', 1083301, 'TeraWulf', 'campus builder', 'pricing-release'),
+  issuer('GLXY', 1859392, 'Galaxy Digital', 'campus builder', 'pricing-release'),
+  issuer('HUT', 1964789, 'Hut 8', 'campus builder', 'pricing-release'),
+]
+
+/** CIK without leading zeros (as EDGAR's archive paths and the tables carry it) → issuer. */
+export const ISSUER_BY_CIK: ReadonlyMap<string, CreditIssuer> = new Map(
+  CREDIT_ISSUERS.map((i) => [String(Number(i.cik)), i]),
+)

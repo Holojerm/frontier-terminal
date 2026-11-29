@@ -77,6 +77,9 @@ export const SURFACE_WAIVERS = {
     bulk_grants: 'internal: S3 tokens for the licensed bucket',
     class_map_decisions: 'internal: the judge’s overrides of the price matrix class map',
     deploy_checks: 'internal: post-deploy smoke runs, summarized on /api/reliability',
+    credit_documents:
+      'internal: the credit reader’s fetch log; each debt_offerings row names its filing',
+    credit_sweep_months: 'internal: the sweep’s cursor over months of term sheets',
     filed_fact_reads: 'internal: the fetch log behind filed_facts',
     filing_detections: 'internal: EDGAR-to-alert timing, summarized on /api/reliability',
     filing_readings:
@@ -93,6 +96,8 @@ export const SURFACE_WAIVERS = {
       'internal: Databento closes licensed for internal use only; signal_results exports what is derived from them',
     market_fetches: 'internal: the Databento pull cursor behind market_bars',
     poll_ticks: 'internal: poll tick log behind the freshness gaps',
+    treasury_par_curve:
+      'internal: the Treasury’s own public curve (home.treasury.gov), kept only to derive the 8-K notes’ spreads',
     price_readings:
       'internal: the judge’s re-reads of failing price pages; the prices land in prices_latest',
     recipe_runs: 'internal: the recipe fetch log; recipe_observations is exported',

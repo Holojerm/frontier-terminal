@@ -123,6 +123,9 @@ describe('readSourceRegistry', () => {
       'census-hs-847150',
       'call-webcast-players',
       'call-ir-sites-blocked',
+      'finra-trace',
+      'ice-bofa-oas',
+      'dtcc-ppd',
     ])
   })
 

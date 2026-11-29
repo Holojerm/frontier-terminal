@@ -1186,3 +1186,30 @@ The differing days are nearly the same dates for every package (the first is 202
 **Not checked.** Whether the production Worker can reach `sql-clickhouse.clickhouse.com`. Other hosts have refused Workers egress before (Mistral's status page, ERCOT, Korea Customs). If this one does, each tick records `recipe_failed` for the walk and the pypistats read is unaffected.
 
 **Verdict: include**, as the history behind the pypistats series. Rights stay `upstream`, on the pypistats precedent: the numbers are the PSF dataset's, under CC BY 4.0, and each `pypi-*` entry in `sources.yaml` states the ClickPy reading and its own agreement figures.
+
+## Addendum, 2026-11-29: new-issue debt (credit)
+
+Read for `layers/credit/` (`docs/credit-rerating.md`). Entries under `credit_sources` and
+`cut` in `sources.yaml`.
+
+- **Pricing term sheets (Form FWP), include, `rights: ours`.** EDGAR full-text search for
+  `"spread to benchmark treasury"` in FWP finds 618 documents filed in 2026 (fewer deals, since
+  co-registrants each file a copy). Twelve were fetched and parsed: Oracle (two), Meta (four,
+  one in euro), NVIDIA, AbbVie, Intel, Procter & Gamble and AMD. Every stated spread matched
+  the sheet's own benchmark yield and yield within 0.03 points. Five layouts are read. Meta's
+  euro sheet writes its euro sign as `&#128;`.
+- **8-K pricing releases, include, `rights: ours`.** CoreWeave files none of its notes on a
+  term sheet. Its 8-K exhibits price them in one sentence each ("priced a private offering of
+  $2,000 million aggregate principal amount of 9.250% senior notes due 2030"). Its April 2026
+  release prices an add-on at 102.000%, and its September 2026 release prices convertibles.
+- **Treasury daily par yield curve, include, `rights: upstream`.** One keyless CSV a year at
+  home.treasury.gov, robots.txt allows all, a U.S. government work. Kept to derive the 8-K
+  spreads, not exported.
+- **FINRA TRACE, cut on cost.** Free for non-commercial use. Redistributing delayed data costs
+  $2,000 to set up, $2,000 a year and up to $1,000 in CUSIP fees.
+- **ICE BofA OAS on FRED, cut from publication.** FRED's series notes: "provided for your
+  internal use only".
+- **DTCC public swap prices, not yet.** 503 from cloud fetchers. A third-party client reports
+  internal or personal use only. To be read from the Mac mini.
+- **Databento.** No corporate bond data found. Its terms page is a 404 and its legal page
+  renders no text, so whether a number computed from its prices may be shown is still open.

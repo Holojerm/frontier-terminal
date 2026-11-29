@@ -368,6 +368,18 @@ export function readPowerSiteSources(sourcesYaml: string): ArchiveSourceEntry[] 
   }))
 }
 
+/** sources.yaml `credit_sources`: the filings and the Treasury curve the credit tables are read from. */
+export function readCreditSources(sourcesYaml: string): ArchiveSourceEntry[] {
+  return readBlock(sourcesYaml.split('\n'), 'credit_sources').map((block) => ({
+    id: block.id,
+    url: block.fields.url ?? null,
+    verdict: block.fields.verdict ?? '',
+    terms: block.fields.terms ?? null,
+    rights: rightsOf(block.id, block.fields.rights),
+    caveat: block.fields.caveats ?? null,
+  }))
+}
+
 /** sources.yaml `grid_load_sources`: EIA's and ERCOT's files behind /api/grid-load, under what terms. */
 export function readGridLoadSources(sourcesYaml: string): ArchiveSourceEntry[] {
   return readBlock(sourcesYaml.split('\n'), 'grid_load_sources').map((block) => ({
