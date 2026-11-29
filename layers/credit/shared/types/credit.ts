@@ -51,6 +51,12 @@ export interface CreditIssuerView {
   role: string
   filings: 'term-sheet' | 'pricing-release'
   deals: CreditDeal[]
+  /**
+   * The newest deal with a spread over Treasuries at 5 or 10 years (offering_id): what the
+   * company's row reads. A newer deal in another currency, or floating-rate only, has none.
+   * Null when no deal has one.
+   */
+  latest_priced: string | null
   /** The newest deal's 5-year and 10-year spread less the deal before it's, where both have one. */
   change_5y: number | null
   change_10y: number | null
