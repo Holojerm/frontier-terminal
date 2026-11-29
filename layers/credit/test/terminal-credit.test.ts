@@ -151,8 +151,27 @@ describe('the market median', () => {
     expect(oracle.deals.map((d) => d.spread_5y)).toEqual([115, 275])
     expect(oracle.change_5y).toBe(160)
     expect(oracle.deals[1]).toMatchObject({ composite: 'BBB', grade: 'investment grade' })
+    expect(oracle.latest_priced).toBe('orcl-nov')
     // A company with no deal read is a gap, never a zero.
     expect(data.gaps.some((g) => g.id === 'issuer:MSFT')).toBe(true)
+  })
+})
+
+describe('a company’s summary row', () => {
+  it('reads its newest deal with a Treasury spread, past a newer euro deal', async () => {
+    await deal({
+      id: 'orcl-eur',
+      cik: '1341439',
+      ticker: 'ORCL',
+      scope: 'tracked',
+      trade_date: '2026-11-04',
+      notch: 9,
+      spreads: [],
+    })
+    const oracle = (await queryCredit(db)).issuers.find((i) => i.ticker === 'ORCL')!
+    expect(oracle.deals.at(-1)?.offering_id).toBe('orcl-eur')
+    expect(oracle.latest_priced).toBe('orcl-nov')
+    expect(oracle.change_5y).toBe(160)
   })
 })
 
