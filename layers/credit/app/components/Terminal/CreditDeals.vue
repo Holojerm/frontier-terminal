@@ -20,16 +20,18 @@ const latest = (i: CreditIssuerView) =>
   i.deals.find((d) => d.offering_id === i.latest_priced) ?? i.deals.at(-1) ?? null
 const derived = (d: CreditDeal) => d.basis === 'pricing-release'
 
+// On a phone both tables stack, so the spreads sit under the company instead of off
+// the right edge.
 const summaryColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
-  { key: 'role', label: 'Role' },
+  { key: 'role', label: 'Role', stack: 'inline', class: 'max-sm:text-muted' },
   { key: 'date', label: 'Last priced', hint: 'over Treasuries' },
   { key: 'rating', label: 'Rating', hint: 'composite' },
   { key: 's5', label: '5-year', numeric: true, hint: 'over Treasuries' },
   { key: 's10', label: '10-year', numeric: true, hint: 'over Treasuries' },
   { key: 'change', label: 'Change', numeric: true, hint: '5-year, vs deal before' },
   { key: 'market', label: 'Market', numeric: true, hint: '5-year, same rating' },
-  { key: 'source', label: 'Source', keep: true },
+  { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 const summary = computed(() =>
   props.data.issuers.map((i) => {
@@ -52,15 +54,15 @@ const summary = computed(() =>
   }),
 )
 
+// The company heads each group, so a row is named by its date.
 const dealColumns: TableColumn[] = [
-  { key: 'company', label: 'Company' },
-  { key: 'date', label: 'Priced' },
+  { key: 'date', label: 'Priced', class: 'whitespace-nowrap' },
   { key: 'ratings', label: 'Ratings printed', hint: 'Moody’s / S&P / Fitch' },
   { key: 's5', label: '5-year', numeric: true },
   { key: 's10', label: '10-year', numeric: true },
   { key: 'size', label: 'Size', numeric: true, hint: 'USD tranches' },
-  { key: 'notes', label: 'Tranches' },
-  { key: 'source', label: 'Source' },
+  { key: 'notes', label: 'Tranches', class: 'min-w-48' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const deals = computed(() =>
   props.data.issuers.flatMap((i) =>
@@ -87,7 +89,6 @@ const deals = computed(() =>
   ),
 )
 
-const monthLabel = (m: string) => stamps.date(`${m}-01`).replace(/^\d{1,2}\s/, '')
 const market5 = computed(() => {
   const series = props.data.market.filter((s) => s.tenor === 5 && s.points.length > 0)
   const months = [...new Set(series.flatMap((s) => s.points.map((p) => p.month)))].sort()
@@ -110,7 +111,10 @@ const market5 = computed(() => {
       :rows="summary"
       :row-key="(r) => r.key"
       :gap="(r) => r.deal === null"
+      :fold-gaps="() => 'no-deal'"
+      :row-name="(r) => r.company"
       nested
+      stack
     >
       <template #cell-company="{ row }">
         {{ row.company }}
@@ -126,7 +130,7 @@ const market5 = computed(() => {
         <span v-if="row.derived" class="ml-1 text-muted">derived</span>
       </template>
       <template #gap>
-        <span class="text-muted">No deal read yet.</span>
+        <span class="text-muted">No deal read yet</span>
       </template>
       <template #cell-source="{ row }">
         <TerminalProvenanceTag
@@ -142,7 +146,7 @@ const market5 = computed(() => {
         :x="market5.months"
         :series="market5.series"
         :format="(v) => `${count(v)}bp`"
-        :x-label="monthLabel"
+        :x-label="monthYear"
         title="Median 5-year new-issue spread over Treasuries a month, by rating, every issuer’s term sheets"
       />
       <p class="text-xs text-muted">
@@ -158,6 +162,7 @@ const market5 = computed(() => {
       :group="(r) => r.company"
       align="top"
       nested
+      stack
     >
       <template #cell-notes="{ row }">
         <span class="text-muted">{{ row.notes }}</span>
