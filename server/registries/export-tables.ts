@@ -47,6 +47,7 @@ import { RUN_TABLES } from '#layers/core/server/export-tables/runs'
 import { COMPANY_REFERENCE_TABLES } from '#layers/companies/server/export-tables/reference'
 import { POWER_SITE_TABLES } from '#layers/compute/server/export-tables/power-sites'
 import { SIGNAL_TABLES } from '#layers/signals/server/export-tables/signals'
+import { CREDIT_TABLES } from '#layers/credit/server/export-tables/credit'
 import type { ExportTable } from '#layers/core/server/utils/terminal-export-views'
 
 /**
@@ -72,6 +73,7 @@ export const EXPORT_TABLES: Readonly<Record<string, ExportTable>> = {
   ...RUN_TABLES,
   ...COMPANY_REFERENCE_TABLES,
   ...POWER_SITE_TABLES,
+  ...CREDIT_TABLES,
   ...SIGNAL_TABLES,
   ...GRID_LOAD_TABLES,
   ...LISTED_HIRING_TABLES,

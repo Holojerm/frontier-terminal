@@ -2,8 +2,26 @@
 
 A plan for a `credit` dataset: how the market prices the debt behind the AI build, read from
 the issuers' own SEC filings. The owner approved it on 2026-11-29 (see
-[Decisions](#decisions-owner-2026-11-29)). Nothing in it is built yet. Figures were read from
-EDGAR on 2026-11-29.
+[Decisions](#decisions-owner-2026-11-29)). Figures were read from EDGAR on 2026-11-29.
+
+Built (2026-11-29): steps 1 to 6, in `layers/credit/`, reached at `/credit`, `/api/credit` and
+`get_credit`. Not built: step 7 (DTCC) and step 8 (credit implied from the stock price), both
+waiting on terms. Where the build differs from the plan below:
+
+- **Its own task.** The reader is `credit:read`, hourly at :35, in its own invocation, not a
+  side reader on the `filings` tick.
+- **8-K notes never alert.** Their spread is derived from a coupon, so they are shown and
+  exported, and the rule reads only term sheets.
+- **Derived spreads are cautious.** A note gets one only when it is in USD, not an add-on, and
+  sold at par or at a price the release doesn't state. CoreWeave's April 2026 add-on at 102%
+  gets none.
+- **The market median includes every issuer.** It is the median 5- or 10-year spread of every
+  term sheet in the rating bucket over the 45 days to a date, five deals at least.
+- **The rule reports the larger move.** On the real filings, Oracle's November deal is +160bp
+  at 5 years and +165bp at 10, so its alert names the 10-year.
+- **Signal, per company.** The repricing series is registered for ORCL, META, AMZN and AVGO,
+  one series each (`wave-credit` in `waves.ts`), so the harness needs no change. The pooled
+  test across companies still waits on the per-event ticker that wave 3 needs.
 
 ## Summary
 

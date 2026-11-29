@@ -15,6 +15,7 @@ import { PRESS_DICTIONARY } from '#layers/press/server/dictionary'
 import { ADOPTION_DICTIONARY } from '#layers/adoption/server/dictionary'
 import { COMPUTE_DICTIONARY } from '#layers/compute/server/dictionary'
 import { SIGNALS_DICTIONARY } from '#layers/signals/server/dictionary'
+import { CREDIT_DICTIONARY } from '#layers/credit/server/dictionary'
 
 /** Every export table's entry, by table name. */
 export const DICTIONARY_ENTRIES: Readonly<Record<string, DictionaryEntry>> = {
@@ -29,6 +30,7 @@ export const DICTIONARY_ENTRIES: Readonly<Record<string, DictionaryEntry>> = {
   ...ADOPTION_DICTIONARY,
   ...COMPUTE_DICTIONARY,
   ...SIGNALS_DICTIONARY,
+  ...CREDIT_DICTIONARY,
 }
 
 /** The dictionary /export/dictionary.<format> serves. */

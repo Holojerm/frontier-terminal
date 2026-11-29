@@ -55,6 +55,7 @@ export type DictionaryFeed =
   | 'prints'
   | 'calls'
   | 'listed_hiring'
+  | 'credit'
   | { axes: readonly SourceAxis[] }
   /** Named sources, by id. */
   | { ids: readonly string[] }
@@ -149,6 +150,7 @@ function ratedSources(sourcesYaml: string, parts: DictionaryParts): Rated[] {
     })),
     ...readPowerSiteSources(sourcesYaml).map(flat('power_sites')),
     ...readGridLoadSources(sourcesYaml).map(flat('grid_load')),
+    ...readCreditSources(sourcesYaml).map(flat('credit')),
     ...readPrintSources(sourcesYaml).map((s) => ({
       ...flat('prints')(s),
       license: s.license,

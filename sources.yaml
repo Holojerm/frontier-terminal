@@ -3320,6 +3320,56 @@ grid_load_sources:
       report is a vintage. The queue's breakdown is a chart in the PDFs and
       isn't read.
 
+credit_sources:
+  credit-sec-term-sheets:
+    publisher: SEC EDGAR filings (the issuers' pricing term sheets, Form FWP)
+    url: https://www.sec.gov/Archives/edgar/data/
+    format: HTML, one Form FWP per deal, its labelled fields read per tranche (layers/credit/server/parse/term-sheet.ts)
+    verdict: include
+    terms: >-
+      SEC fair-access policy, as recorded under sec-msft-openai.
+      www.sec.gov/robots.txt allows /Archives/edgar/data (read 2026-11-19).
+      Taken: each tranche's principal, maturity, coupon, issue price, benchmark,
+      spread, yield and CUSIP, and the ratings line, from the issuer's own
+      filing, with the filing kept in R2. Found by EDGAR full-text search
+      (efts.sec.gov): one search for the tracked companies and one month of
+      every issuer's term sheets an hour, at most 50 documents an hour, through
+      the SEC pacer. Read 2026-11-29.
+    rights: ours
+    caveats: >-
+      A spread is what the market charged the day a deal priced, not where the
+      bonds trade since. Ratings are as the issuer printed them on the deal.
+  credit-sec-pricing-releases:
+    publisher: SEC EDGAR filings (8-K and 6-K press-release exhibits for notes sold under Rule 144A)
+    url: https://www.sec.gov/Archives/edgar/data/
+    format: HTML, the sentence pricing the notes (layers/credit/server/parse/pricing-release.ts)
+    verdict: include
+    terms: >-
+      As credit-sec-term-sheets. Taken: the size, coupon and maturity of
+      straight notes the release says were priced, and an issue price where it
+      states one. Convertible and exchangeable notes are left out. Read
+      2026-11-29.
+    rights: ours
+    caveats: >-
+      These notes file no term sheet, so their spread is derived: the coupon
+      less the Treasury par yield at the note's tenor on the trade date. That
+      assumes the note sold at par, so it is filled only for a USD note that
+      is not an add-on with no other price stated, and labelled derived.
+  credit-treasury-par-curve:
+    publisher: U.S. Department of the Treasury
+    url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/
+    format: CSV, one file a year, the daily par yield curve from 1 month to 30 years
+    verdict: include
+    terms: >-
+      A U.S. government work, which 17 U.S.C. 105 leaves outside copyright.
+      home.treasury.gov/robots.txt allows every path (read 2026-11-29). The
+      site policies page did not render its text to a plain fetch, so no
+      further term was read. Taken: the whole-month tenors of each year from
+      2018, this year's file re-read when it is two days behind. Kept only to
+      derive the 8-K notes' spreads, and not exported. Read 2026-11-29.
+    rights: upstream
+    license: Public domain (U.S. government work). Source - U.S. Department of the Treasury.
+
 print_sources:
   twse-monthly-revenue:
     publisher: Taiwan Stock Exchange (TWSE OpenAPI, data.gov.tw dataset 18420)
@@ -3912,6 +3962,34 @@ department_clusters:
 
 # Deliberate cuts — honesty is the feature (docs/source-audit.md verdicts).
 cut:
+  finra-trace:
+    verdict: cut (cost)
+    reason: >-
+      FINRA's TRACE bond trade prices are free for non-commercial use only
+      (finra.org/finra-data/fixed-income, read 2026-11-29). Our paid API keys
+      make us commercial, and redistributing delayed TRACE data is $2,000 to
+      set up, $2,000 a year and $1 a CUSIP a year (capped at $1,000)
+      (finra.org/filing-reporting/trace/pricing). The owner decided on
+      2026-11-29 not to pay for credit data. Resellers (Cbonds, Xignite,
+      QUODD) are cut on the same grounds.
+  ice-bofa-oas:
+    verdict: cut (not published; may be read internally)
+    reason: >-
+      FRED's ICE BofA option-adjusted spread series (BAMLC0A4CBBB and the
+      rest, read 2026-11-29) carry ICE's notice that the data are "provided for
+      your internal use only" and not to be published or redistributed
+      without ICE's written permission. History on FRED starts 2023-11-28.
+      Nothing is read today. If the signals harness reads it, it follows the
+      Databento pattern: stored, never served.
+  dtcc-ppd:
+    verdict: not yet (terms unread)
+    reason: >-
+      DTCC's public price dissemination of single-name credit default swap
+      trades (pddata.dtcc.com/ppd/) answered 503 to cloud fetchers on
+      2026-11-29, and its own terms could not be read. A third-party client
+      (github.com/davidawad/cftc-rs) says the terms allow "internal or personal
+      use only" and no redistribution of "derived records, prints, or
+      aggregates". Read the dashboard's terms from the Mac mini before any use.
   artificial-analysis:
     verdict: cut (link only, nothing stored)
     reason: >-
