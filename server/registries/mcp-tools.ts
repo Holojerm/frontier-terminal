@@ -57,7 +57,7 @@ export const MCP_INSTRUCTIONS =
   'Around the labs: hyperscaler exposure, what Microsoft and Amazon file about OpenAI and Anthropic (get_parents), who sells to and funds whom, suppliers, listed companies, ' +
   'compute (GPU rental prices, utilization readings in get_utilization), hardware (the monthly prints of the foundry and server makers, point in time, in get_hardware_prints), ' +
   'power (Epoch AI’s data-center power in get_datacenters, who powers each lab site in get_power_sites, grid load where those sites are in get_grid_load), ' +
-  'credit (what the market charged Oracle, the hyperscalers, the chip makers and the neoclouds for new debt, from their own term sheets and 8-Ks, in get_credit), ' +
+  'credit (what the market charged Oracle, the hyperscalers, the chip makers and the neoclouds for new debt, from their own term sheets and 8-Ks, in get_credit, and the leases, guarantees and backstops they keep off their balance sheets, from their 10-Qs and 10-Ks, in get_off_balance_obligations), ' +
   'press-reported revenue, valuations and funding (get_reported), and those reports scored against later filings (get_ground_truth), and what the listed companies guided on their earnings calls, scored the same way (get_call_guidance). ' +
   'Theses (get_theses) are arguments built on this data, each claim checked against a kill condition. ' +
   'The signal scorecard (get_signals) tests each series against the stocks it is expected to lead, with a held-out sample. ' +

@@ -466,6 +466,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       debt_tranches: { note: 'New table.' },
     },
   },
+  {
+    version: '1.32.0',
+    date: '2026-11-29',
+    summary:
+      'off_balance_obligations: what the companies behind the AI build have signed for but keep off their balance sheets, from their own 10-Qs, 10-Ks and 20-Fs since 2024. One row per figure and date: leases signed but not yet started, leases signed for others, maximum exposure under guarantees, residual value guarantees, backstops of others’ leases and power contracts, and the most a company could lose in entities it doesn’t consolidate, each with its XBRL concept and the filing’s own words. /api/credit/obligations and get_off_balance_obligations serve them by company and kind.',
+    tables: {
+      off_balance_obligations: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

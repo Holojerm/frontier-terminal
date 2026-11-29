@@ -1,6 +1,6 @@
 // Fill a store from the committed fixtures, offline: the polls a cron runs, then the
 // filed-facts reader, the suppliers table, the recipes, the power table, the hardware
-// prints, the credit deals and the theses, each answered from fixtures/ by URL. dev:fixtures
+// prints, the credit deals and off-balance-sheet obligations, and the theses, each answered from fixtures/ by URL. dev:fixtures
 // (tasks/dev/fixtures.ts) calls it with the dev bindings, test/server/fill.ts with the
 // browser suites' local D1 and R2, and fixture-fill.test.ts against the test database, so
 // a page that would sweep empty in the browser suites fails a unit test first.
@@ -19,6 +19,7 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { runPowerSiteReads, type PowerReadReport } from '#layers/compute/server/power/ingest'
 import { runPrintReads, type PrintReadReport } from '#layers/compute/server/prints/ingest'
 import { runCreditReads, type CreditReadReport } from '#layers/credit/server/ingest'
+import { runObligationReads, type ObligationReadReport } from '#layers/credit/server/obligations'
 import {
   runSupplierReads,
   type SupplierReadReport,
@@ -100,6 +101,8 @@ export interface FixtureFillReport {
   prints: PrintReadReport
   /** The committed term sheets and 8-K releases (fixtures/credit/), found by a search built from them. */
   credit: CreditReadReport
+  /** The committed 10-Qs (fixtures/credit/obligations/), listed by feeds built from them. */
+  obligations: ObligationReadReport
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
@@ -110,6 +113,41 @@ function fixtureFetcher(read: FixtureFillDeps['read'], pick: Choose): SourceFetc
     const fixture = pick(byUrl.get(source.url) ?? [], source)
     if (!fixture) return NO_FIXTURE
     const text = await read(fixture.path)
+    return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
+ * EDGAR submissions feeds answered from the committed 10-Qs under fixtures/credit/obligations/:
+ * each company's feed lists its own, filed (for this fill) on the period date in the file
+ * name. Everything else is answered by URL.
+ */
+function obligationsFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const filings = manifestFixtures.filter(
+    (f) => f.path.startsWith('fixtures/credit/obligations/') && f.path.endsWith('.html'),
+  )
+  return async (source) => {
+    const cik = /^https:\/\/data\.sec\.gov\/submissions\/CIK(\d{10})\.json$/.exec(source.url)?.[1]
+    if (!cik) return byUrl(source)
+    const recent = {
+      form: [],
+      accessionNumber: [],
+      filingDate: [],
+      reportDate: [],
+      primaryDocument: [],
+    } as Record<string, string[]>
+    for (const f of filings) {
+      const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/([^/]+)$/.exec(f.source_url)
+      const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
+      if (!m || !date || Number(m[1]) !== Number(cik)) continue
+      recent.form!.push('10-Q')
+      recent.accessionNumber!.push(`${m[2]}-${m[3]}-${m[4]}`)
+      recent.filingDate!.push(date)
+      recent.reportDate!.push(date)
+      recent.primaryDocument!.push(m[5]!)
+    }
+    const text = JSON.stringify({ cik, filings: { recent } })
     return { ok: true, status: 200, text, bytes: text.length }
   }
 }
@@ -207,6 +245,23 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     trackedPerRun: 50,
     sweep: false,
   })
+  const obligations = await runObligationReads(db, {
+    raw,
+    fetcher: obligationsFetcher(deps.read),
+    now: now(),
+    allFeeds: true,
+    filingsPerRun: 50,
+  })
   const theses = await evaluateTheses(db, { sourcesYaml, now })
-  return { polls, filed_facts, suppliers, recipes: recipes.length, power, prints, credit, theses }
+  return {
+    polls,
+    filed_facts,
+    suppliers,
+    recipes: recipes.length,
+    power,
+    prints,
+    credit,
+    obligations,
+    theses,
+  }
 }

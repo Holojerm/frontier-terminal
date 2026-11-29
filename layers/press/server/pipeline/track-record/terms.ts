@@ -47,6 +47,7 @@ const IPO = ['IPO', 'initial public offering', 'S-1', 'prospectus']
 const CAPEX = ['capex', 'capital expenditures']
 const GUIDANCE = ['guidance', 'outlook']
 const BONDS = ['bond sale', 'bond offering', 'debt offering', 'notes offering']
+const OFF_BALANCE = ['off-balance-sheet', 'off balance sheet', 'lease commitments', 'guarantees']
 
 /** What the press calls an SEC form's event. */
 function formTerms(form: string): string[] {
@@ -229,6 +230,12 @@ function termsOf(change: ChangeRow): SearchTerms | null {
       // A company's new bond sale: a story names the company and the sale.
       const issuer = str(p.issuer)
       return issuer ? { who: [issuer], what: BONDS, also: [] } : null
+    }
+    case 'off_balance_obligation': {
+      // A company's off-balance-sheet obligations: a story names the company and the leases
+      // or guarantees.
+      const issuer = str(p.issuer)
+      return issuer ? { who: [issuer], what: OFF_BALANCE, also: [] } : null
     }
     default:
       return null

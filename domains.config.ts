@@ -179,13 +179,15 @@ export const DOMAIN_LAYERS = {
     ],
   },
   credit: {
-    // New-issue debt read from the issuers' own SEC filings. Builds on core's fetcher, raw
-    // store and alert contracts, nothing in companies yet beyond the CIKs it repeats.
+    // New-issue debt and off-balance-sheet obligations read from the issuers' own SEC filings.
+    // Builds on core's fetcher, raw store and alert contracts, nothing in companies yet
+    // beyond the CIKs it repeats.
     uses: ['core'],
     public: [
-      // The repricing events the signals harness tests, and the reader the fixture fill runs.
+      // The repricing events the signals harness tests, and the readers the fixture fill runs.
       'server/spreads.ts',
       'server/ingest.ts',
+      'server/obligations.ts',
     ],
   },
   signals: {

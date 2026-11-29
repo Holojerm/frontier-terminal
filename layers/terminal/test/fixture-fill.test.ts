@@ -85,6 +85,17 @@ describe('the fixture fill', () => {
     expect(coreweave.deals.length).toBeGreaterThan(0)
   })
 
+  it('gives /credit the committed 10-Qs’ off-balance-sheet obligations', async () => {
+    expect(report.obligations.rate_limited).toBe(false)
+    expect(report.obligations.read.filter((r) => r.status === 'failed')).toEqual([])
+    const data = await queryObligations(db)
+    const latest = (ticker: string, kind: ObligationKind) =>
+      data.issuers.find((i) => i.ticker === ticker)!.series.find((s) => s.kind === kind)!.latest
+    expect(latest('ORCL', 'lease-not-commenced').value).toBe(288e9)
+    expect(latest('NVDA', 'guarantee').value).toBe(108.5e9)
+    expect(latest('META', 'residual-value-guarantee').value).toBe(41_493e6)
+  })
+
   it('gives /revenue a lab’s prospectus, both registration filings read', async () => {
     const { issuers } = await queryProspectus(db, ctx())
     expect(issuers.map((i) => i.provider)).toEqual(['anthropic'])
