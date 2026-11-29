@@ -5,9 +5,9 @@
 # This workflow used to run it on a schedule, but GitHub's scheduler dropped
 # most triggers: hourly, it fired 2 of 12 on 2026-11-06 and none from 08:03Z to
 # 18:52Z on 2026-11-09 (issues #301, #323); twice an hour, 4 from 2026-11-19 to
-# 2026-11-21 03:30Z. It stays for 'Run workflow' while the mini is down: a run
-# goes to ubuntu-latest then (pick-runner.yml). Don't start one while the mini's
-# job is running; the two would read the same files.
+# 2026-11-21 03:30Z. It stays for 'Run workflow' while the mini is down, so it
+# runs on ubuntu-latest. Don't start one while the mini's job is running; the
+# two would read the same files.
 #
 # Each run asks the site for the GDELT GKG files it has not read (one per
 # quarter hour, ~5 MB zipped), reads them oldest first, and posts back the
@@ -41,20 +41,11 @@ permissions:
   contents: read
 
 jobs:
-  # The owner's Mac mini, light slot, or ubuntu-latest while the mini is down
-  # (pick-runner.yml). The GKG files are static, with no per-IP limit, so a
-  # shared GitHub IP reads them as well as the mini does.
-  route:
-    # Forks have no production to search for.
-    if: github.repository == 'Holojerm/frontier-terminal'
-    uses: ./.github/workflows/pick-runner.yml
-    with:
-      label: mini-light
-
+  # The GKG files are static, with no per-IP limit, so a shared GitHub IP reads
+  # them as well as the mini does.
   search:
-    needs: route
-    if: ${{ !cancelled() && github.repository == 'Holojerm/frontier-terminal' }}
-    runs-on: ${{ fromJSON(needs.route.outputs.runner || '"ubuntu-latest"') }}
+    if: ${{ github.repository == 'Holojerm/frontier-terminal' }}
+    runs-on: ubuntu-latest
     # The script stops itself at 40 minutes; this is the backstop.
     timeout-minutes: 50
 

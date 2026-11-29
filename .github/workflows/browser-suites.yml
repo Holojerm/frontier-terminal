@@ -52,27 +52,15 @@ jobs:
   # Fork PRs stay on GitHub-hosted runners. This expression is not the security
   # boundary — a fork can edit it — the "approve all external contributors"
   # setting is; this keeps honest fork PRs off the mini without an approval.
-  # While the mini is down, trusted runs fall back to ubuntu-latest too
-  # (pick-runner.yml).
+  # While the mini is down, trusted runs wait for it.
   #
   # Two-step CI: the suites run only on the merge queue's draft PRs, which test
   # them on top of main before anything merges. On any other PR both jobs are
   # skipped, which a required check counts as passing; an install that ran no
   # test held a mini slot for nothing. Run `bun run test:a11y` locally first.
-  route:
-    if: startsWith(github.head_ref, 'mergify/merge-queue/')
-    uses: ./.github/workflows/pick-runner.yml
-    with:
-      label: mini
-      trusted: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
-
   browser-suites:
-    needs: route
-    # `browser-suites` is a required check, and a job skipped because its
-    # `needs` failed reports as passing. So on a queue draft it runs even if
-    # routing failed, on ubuntu-latest.
-    if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
-    runs-on: ${{ fromJSON(needs.route.outputs.runner || '"ubuntu-latest"') }}
+    if: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","ARM64","mini"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
 
     steps:
