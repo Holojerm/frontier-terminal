@@ -15,7 +15,7 @@ export const judgeRuns = sqliteTable(
     accepted: integer('accepted').notNull(),
     rejected: integer('rejected').notNull(),
     rejection_reason: text('rejection_reason'),
-    source: text('source').notNull(), // 'routine' today; anything else that judges says who
+    source: text('source').notNull(), // 'routine' (claude.ai) or 'api' (the judge:run task)
   },
   (t) => [
     index('judge_runs_started_at_idx').on(t.started_at),

@@ -182,6 +182,8 @@ const securityHeaders = {
 //   35 * * * * — credit:read, new pricing term sheets and 8-K note pricing releases, the
 //                Treasury par curve, and one month of every issuer's term sheets
 //                (layers/credit/server/ingest.ts).
+//   13 * * * * — judge:run, the judge on the Claude API (layers/core/server/pipeline/judge/api-run.ts),
+//                alone in its invocation because one model call can take minutes.
 const SCHEDULED_TASKS: Record<string, string[]> = {
   '*/30 * * * *': ['ops:watch', 'poll:edgar'],
   '0 */6 * * *': ['poll:survey'],
@@ -204,6 +206,7 @@ const SCHEDULED_TASKS: Record<string, string[]> = {
   '53 */6 * * *': ['power:grid-load'],
   '23 * * * *': ['calls:read'],
   '35 * * * *': ['credit:read'],
+  '13 * * * *': ['judge:run'],
 }
 
 /**
