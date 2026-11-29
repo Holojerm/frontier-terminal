@@ -127,7 +127,16 @@ Three things the parser has to handle, seen in these files:
   they get no spread.
 - **The campus debt is mostly invisible.** Meta's Hyperion bonds, Stargate construction loans
   and similar vehicles are 144A or bank loans with no public filing. We show the payers'
-  credit, which is the article's own point.
+  credit, which is the article's own point. The listed builders are the exception: their
+  campus subsidiaries' secured notes file an 8-K pricing release that names the campus.
+  Eleven did by 2026-11-29 (TeraWulf's WULF Compute, Cipher's Cipher Compute, Black Pearl and
+  Stingray, Applied Digital's three ComputeCos, Galaxy's Helios II, Hut 8's River Bend and
+  Beacon Point, Core Scientific's Finance I). `layers/credit/server/campuses.ts` ties each to
+  its campus by the release's own sentence, and to the tenant and backstop the company's
+  lease 8-K names (Fluidstack with Google behind it at Lake Mariner, Barber Lake and River
+  Bend, CoreWeave at Ellendale). Seven fund a site Epoch lists, shown on `/power` and in
+  `/api/datacenters`. Cipher's $333 million Barber Lake add-on of November 2025 filed only an
+  8-K cover with no press-release exhibit, so the reader doesn't find it.
 - **New issues are sparse.** Oracle priced twice in 2026 and NVIDIA once. A new-issue record
   says what the market charged on the day, not where the bonds trade now. That is why CDS
   and bond trade prices matter, and why step 0 checks the free ones.

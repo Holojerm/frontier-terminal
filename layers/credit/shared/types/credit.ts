@@ -41,6 +41,8 @@ export interface CreditDeal {
   market_5y: number | null
   principal_usd: number | null
   tranches: CreditTranche[]
+  /** The campus a campus builder's notes fund, where its release names one (campus-debt.ts). */
+  campus: CreditCampus | null
   source_url: string
   fetched_at: string
 }

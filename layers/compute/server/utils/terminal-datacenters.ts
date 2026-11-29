@@ -4,6 +4,7 @@
 import { inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { campusDebtBySite, campusDebtStamp } from '#server/registries/campus-debt'
 import { pendingDocuments as pendingPowerDocuments } from '../power/ingest'
 import { attributedLabs } from '../power/sites'
 import { currentTies, type StoredTie } from '../power/store'
@@ -39,8 +40,19 @@ export const DATACENTERS_CAVEAT =
 
 const ATTRIBUTED = /#(confident|likely)\b/
 
+/** What the filed debt on the sites never shows, whatever is read. */
+const DEBT_GAPS: DataCentersData['debt_gaps'] = [
+  {
+    id: 'private-campus-debt',
+    title: 'Most campus debt is private',
+    reason:
+      'Hyperscaler campus vehicles (Meta’s Hyperion, the Stargate sites) borrow through private bonds and bank loans with no SEC filing. A site shows debt only where a listed builder’s filing names its campus.',
+  },
+]
+
 export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData> {
-  const rows = (await rowsOf(db, [EPOCH_DATA_CENTERS.id])).filter((r) => r.value !== null)
+  const [all, debt] = await Promise.all([rowsOf(db, [EPOCH_DATA_CENTERS.id]), campusDebtBySite(db)])
+  const rows = all.filter((r) => r.value !== null)
   const snapshot = rows.reduce((m, r) => (r.date > m ? r.date : m), '')
   const now = rows.filter((r) => r.date === snapshot)
   const labs = new Map<LabId, DataCentersData['labs'][number]>()
@@ -100,9 +112,11 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
           owner: p.owner ?? '',
           users: p.users ?? '',
           country: p.country ?? '',
+          debt: debt.get(r.key) ?? [],
         }
       })
       .sort((a, b) => b.mw - a.mw),
+    debt_gaps: DEBT_GAPS,
     source: newest ? cite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
     caveat: DATACENTERS_CAVEAT,
   }
@@ -280,3 +294,12 @@ export const DATACENTER_RECIPES = {
   datacenters: [EPOCH_DATA_CENTERS.id],
   powerSites: [EPOCH_DATA_CENTERS.id, EPOCH_DATA_CENTER_TIMELINES.id],
 } as const
+
+/** /api/datacenters' cache key: Epoch's recipe runs and the credit reads behind the site debt. */
+export async function dataCentersStamp(db: PipelineDb): Promise<string> {
+  const [recipes, debt] = await Promise.all([
+    recipeRunsStamp(db, DATACENTER_RECIPES.datacenters),
+    campusDebtStamp(db),
+  ])
+  return `${recipes}|${debt}`
+}

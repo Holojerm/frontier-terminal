@@ -29,9 +29,53 @@ export interface DataCentersData {
     owner: string
     users: string
     country: string
+    /** The filed debt behind the site: notes whose filing names its campus, newest first. */
+    debt: SiteDebt[]
   }[]
+  /** What the debt on the sites can't show. */
+  debt_gaps: { id: string; title: string; reason: string }[]
   source: RecipeCitation | null
   caveat: string
+}
+
+/**
+ * One filed deal behind a site, as the credit layer reads it (its campus-debt.ts, composed
+ * by server/registries/campus-debt.ts, which typechecks the two shapes against each other).
+ */
+export interface SiteDebt {
+  ticker: string
+  /** The listed company whose subsidiary issued the notes. */
+  company: string
+  /** The subsidiary that issued them, as the release names it. */
+  issuer_entity: string
+  /** The campus, as the release names it. */
+  campus: string
+  /** Epoch's names for the sites the deal funds. */
+  sites: string[]
+  /** The release's words on what the proceeds fund. */
+  quote: string
+  trade_date: string
+  principal_usd: number | null
+  notes: {
+    label: string
+    coupon: number | null
+    maturity: string
+    price_to_public: number | null
+    spread_bp: number | null
+    spread_basis: string | null
+  }[]
+  /** The tenant and backstop the issuer's lease filing names, each with its words. */
+  parties: {
+    role: 'tenant' | 'backstop'
+    name: string
+    quote: string
+    accession_no: string
+    source_url: string
+    fetched_at: string
+  }[]
+  accession_no: string
+  source_url: string
+  fetched_at: string
 }
 
 // ── Compute utilization: spot prices, implied load, revenue per MW ──────────

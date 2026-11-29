@@ -466,6 +466,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       debt_tranches: { note: 'New table.' },
     },
   },
+  {
+    version: '1.32.0',
+    date: '2026-11-29',
+    summary:
+      'Campus builders’ secured notes join the credit record, and each names the campus it funds. The 8-K reader also finds a subsidiary’s release that says it has priced an offering of notes (TeraWulf, Cipher, Applied Digital, Galaxy, Hut 8), so debt_offerings and debt_tranches gain those deals. A fully amortizing note says so in its label and gets no derived spread. /api/credit and get_credit gain campus on each deal: the issuing subsidiary, the campus and the release’s sentence on its proceeds, Epoch AI’s names for the sites, and the tenant and backstop the company’s lease 8-K names. /api/datacenters and get_datacenters gain debt on each site_list entry and debt_gaps. No columns changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

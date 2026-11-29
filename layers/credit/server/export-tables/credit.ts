@@ -106,7 +106,11 @@ export const CREDIT_TABLES = {
       cik: { type: 'text', meaning: 'The issuer’s SEC CIK, without leading zeros.' },
       ticker: { type: 'text', nullable: true, meaning: 'The tracked company’s ticker, or null.' },
       trade_date: { type: 'date', meaning: 'The day the deal priced.' },
-      label: { type: 'text', meaning: 'The tranche: "4.950% notes due 2031".' },
+      label: {
+        type: 'text',
+        meaning:
+          'The tranche: "4.950% notes due 2031", or "6.192% amortizing notes due 2042" for notes repaid in instalments.',
+      },
       currency: { type: 'text', meaning: 'USD, EUR, GBP and so on.' },
       principal: {
         type: 'number',

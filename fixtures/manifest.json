@@ -2904,6 +2904,166 @@
       "note": "CoreWeave’s 8-K EX-99.2 of 2026-04-16 (accession 0001769628-26-000183): $1,000 million more of its 9.750% notes due 2031 at an issue price of 102.000%, so its coupon is not its yield and no spread is derived."
     },
     {
+      "path": "fixtures/credit/terawulf-8k-pricing-2025-10-16.html",
+      "source_id": "credit-terawulf-8k-pricing-2025-10-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000110465925100142/tm2528904d1_ex99-1.htm",
+      "fetched_at": "2026-11-29T16:19:13Z",
+      "http_status": 200,
+      "raw_bytes": 11580,
+      "trim": "none, committed whole",
+      "note": "TeraWulf’s 8-K EX-99.1 of 2025-10-16 (accession 0001104659-25-100142): its subsidiary WULF Compute LLC prices $3.2 billion of 7.750% senior secured notes due 2030 at par for the Lake Mariner campus, “has priced a … offering of”, no “aggregate principal amount”."
+    },
+    {
+      "path": "fixtures/credit/cipher-8k-pricing-2025-11-06.html",
+      "source_id": "credit-cipher-8k-pricing-2025-11-06",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000095010325014401/dp237015_ex9901.htm",
+      "fetched_at": "2026-11-29T16:19:13Z",
+      "http_status": 200,
+      "raw_bytes": 10934,
+      "trim": "none, committed whole",
+      "note": "Cipher’s 8-K EX-99.1 of 2025-11-06 (accession 0000950103-25-014401): Cipher Compute LLC prices $1.4 billion of 7.125% senior secured notes due 2030 at par for the Barber Lake Facility."
+    },
+    {
+      "path": "fixtures/credit/cipher-8k-pricing-2026-02-05.html",
+      "source_id": "credit-cipher-8k-pricing-2026-02-05",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000095010326001659/dp241116_ex9901.htm",
+      "fetched_at": "2026-11-29T16:19:13Z",
+      "http_status": 200,
+      "raw_bytes": 11569,
+      "trim": "none, committed whole",
+      "note": "Cipher’s 8-K EX-99.1 of 2026-02-05 (accession 0000950103-26-001659): Black Pearl Compute LLC prices $2.0 billion of 6.125% senior secured notes due 2031 at par for the Black Pearl Facility in Wink, Texas."
+    },
+    {
+      "path": "fixtures/credit/cipher-8k-pricing-2026-06-09.html",
+      "source_id": "credit-cipher-8k-pricing-2026-06-09",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000095010326008678/dp248139_ex9901.htm",
+      "fetched_at": "2026-11-29T16:19:13Z",
+      "http_status": 200,
+      "raw_bytes": 12370,
+      "trim": "none, committed whole",
+      "note": "Cipher’s 8-K EX-99.1 of 2026-06-09 (accession 0000950103-26-008678): Stingray Compute LLC prices $810.0 million of 6.000% senior secured notes due 2031 “at a price equal to 99.750%”."
+    },
+    {
+      "path": "fixtures/credit/applied-digital-8k-pricing-2025-11-14.html",
+      "source_id": "credit-applied-digital-8k-pricing-2025-11-14",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315225022506/ex99-1.htm",
+      "fetched_at": "2026-11-29T16:19:14Z",
+      "http_status": 200,
+      "raw_bytes": 19862,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K EX-99.1 of 2025-11-14 (accession 0001493152-25-022506): APLD ComputeCo LLC prices $2.35 billion of 9.250% senior secured notes due 2030 at an issue price of 97% for ELN-02 and ELN-03 at Polaris Forge 1, Ellendale."
+    },
+    {
+      "path": "fixtures/credit/applied-digital-8k-pricing-2026-03-04.html",
+      "source_id": "credit-applied-digital-8k-pricing-2026-03-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315226008772/ex99-1.htm",
+      "fetched_at": "2026-11-29T16:19:14Z",
+      "http_status": 200,
+      "raw_bytes": 14788,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K EX-99.1 of 2026-03-04 (accession 0001493152-26-008772): APLD ComputeCo 2 LLC prices $2.15 billion of 6.750% senior secured notes due 2031 at 98% for Polaris Forge 2, Harwood."
+    },
+    {
+      "path": "fixtures/credit/applied-digital-8k-pricing-2026-06-09.html",
+      "source_id": "credit-applied-digital-8k-pricing-2026-06-09",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315226027979/ex99-1.htm",
+      "fetched_at": "2026-11-29T16:19:14Z",
+      "http_status": 200,
+      "raw_bytes": 14843,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K EX-99.1 of 2026-06-09 (accession 0001493152-26-027979): APLD ComputeCo 3 LLC prices $1.59 billion of 7.000% senior secured notes due 2031 at par for ELN-04 at Polaris Forge 1."
+    },
+    {
+      "path": "fixtures/credit/galaxy-8k-pricing-2026-07-24.html",
+      "source_id": "credit-galaxy-8k-pricing-2026-07-24",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1859392/000185939226000074/exhibit991-pressreleasepri.htm",
+      "fetched_at": "2026-11-29T16:19:15Z",
+      "http_status": 200,
+      "raw_bytes": 11974,
+      "trim": "none, committed whole",
+      "note": "Galaxy’s 8-K EX-99.1 of 2026-07-24 (accession 0001859392-26-000074): Galaxy Helios Data Centers II LLC prices $3.507 billion of 9.875% senior secured notes due 2031 for two buildings in Dickens County, Texas, no issue price stated."
+    },
+    {
+      "path": "fixtures/credit/hut8-8k-pricing-2026-04-28.html",
+      "source_id": "credit-hut8-8k-pricing-2026-04-28",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000110465926049810/tm2612880d1_ex99-1.htm",
+      "fetched_at": "2026-11-29T16:20:45Z",
+      "http_status": 200,
+      "raw_bytes": 12670,
+      "trim": "none, committed whole",
+      "note": "Hut 8’s 8-K EX-99.1 of 2026-04-28 (accession 0001104659-26-049810): Hut 8 DC LLC prices $3.25 billion of fully amortizing 6.192% senior secured notes due 2042 for River Bend, the maturity day stated."
+    },
+    {
+      "path": "fixtures/credit/hut8-8k-pricing-2026-06-05.html",
+      "source_id": "credit-hut8-8k-pricing-2026-06-05",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000110465926070744/tm2616926d1_ex99-1.htm",
+      "fetched_at": "2026-11-29T16:20:45Z",
+      "http_status": 200,
+      "raw_bytes": 13929,
+      "trim": "none, committed whole",
+      "note": "Hut 8’s 8-K EX-99.1 of 2026-06-05 (accession 0001104659-26-070744): Beacon Point DC LLC prices $4.25 billion of fully amortizing 6.129% senior secured notes due 2042 for a campus in Nueces County, Texas."
+    },
+    {
+      "path": "fixtures/credit/core-scientific-8k-pricing-2026-05-06.html",
+      "source_id": "credit-core-scientific-8k-pricing-2026-05-06",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000119312526208905/d47435dex991.htm",
+      "fetched_at": "2026-11-29T16:19:15Z",
+      "http_status": 200,
+      "raw_bytes": 10744,
+      "trim": "none, committed whole",
+      "note": "Core Scientific’s 8-K EX-99.1 of 2026-05-06 (accession 0001193125-26-208905): Core Scientific Finance I LLC prices $3.3 billion of 7.750% senior secured notes due 2031 at 99.250%, guaranteed by its Austin, Denton, Dalton, Marble and Muskogee subsidiaries."
+    },
+    {
+      "path": "fixtures/credit/leases/terawulf-lease-2025-08-14.html",
+      "source_id": "credit-terawulf-lease-2025-08-14",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000110465925078084/tm2523008d2_8k.htm",
+      "fetched_at": "2026-11-29T16:23:42Z",
+      "http_status": 200,
+      "raw_bytes": 40003,
+      "trim": "none, committed whole",
+      "note": "TeraWulf’s 8-K of 2025-08-14 (accession 0001104659-25-078084): Akela Data LLC’s leases to Fluidstack at Lake Mariner and Google’s backstop. Read for the campus link’s tenant and backstop, not by the credit reader."
+    },
+    {
+      "path": "fixtures/credit/leases/cipher-lease-2025-09-25.html",
+      "source_id": "credit-cipher-lease-2025-09-25",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000095010325012168/dp234624_8k.htm",
+      "fetched_at": "2026-11-29T16:23:42Z",
+      "http_status": 200,
+      "raw_bytes": 42127,
+      "trim": "none, committed whole",
+      "note": "Cipher’s 8-K of 2025-09-25 (accession 0000950103-25-012168): Cipher Barber Lake LLC’s lease to Fluidstack and Google’s backstop. Read for the campus link’s tenant and backstop."
+    },
+    {
+      "path": "fixtures/credit/leases/hut8-lease-2025-12-17.html",
+      "source_id": "credit-hut8-lease-2025-12-17",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000110465925122052/hut-20251217x8k.htm",
+      "fetched_at": "2026-11-29T16:23:43Z",
+      "http_status": 200,
+      "raw_bytes": 42999,
+      "trim": "none, committed whole",
+      "note": "Hut 8’s 8-K of 2025-12-17 (accession 0001104659-25-122052): the 15-year Fluidstack lease at River Bend and Google’s backstop. Read for the campus link’s tenant and backstop."
+    },
+    {
+      "path": "fixtures/credit/leases/applied-digital-lease-2025-06-02.html",
+      "source_id": "credit-applied-digital-lease-2025-06-02",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000164117225013199/form8-k.htm",
+      "fetched_at": "2026-11-29T16:24:09Z",
+      "http_status": 200,
+      "raw_bytes": 75195,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K of 2025-06-02 (accession 0001641172-25-013199): APLD ELN-02 and ELN-03’s leases to CoreWeave at Ellendale. Read for the campus link’s tenant."
+    },
+    {
+      "path": "fixtures/credit/leases/applied-digital-lease-2025-08-29.html",
+      "source_id": "credit-applied-digital-lease-2025-08-29",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315225012458/form8-k.htm",
+      "fetched_at": "2026-11-29T16:24:09Z",
+      "http_status": 200,
+      "raw_bytes": 53250,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K of 2025-08-29 (accession 0001493152-25-012458): the Building 4 lease to CoreWeave at Polaris Forge 1. Read for the campus link’s tenant."
+    },
+    {
       "path": "fixtures/credit/treasury-par-curve-2025.csv",
       "source_id": "credit-treasury-par-curve-2025",
       "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2025/all?type=daily_treasury_yield_curve&field_tdr_date_value=2025&page&_format=csv",
