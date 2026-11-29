@@ -91,7 +91,9 @@ rather than retrying.
    empty.
 
    A 404 means the Worker has no judge token set; a 401 means the token does not match.
-   Either is a configuration gap: journal it and stop.
+   Either is a configuration gap: journal it and stop. A 410 means the Worker judges on the
+   Claude API itself (the `judge:run` task): journal `- no action needed (judge runs in the
+   Worker)` and stop.
 
 3. **If `changes` is an empty array, `class_map_review.cells` is empty, and `claim_review`,
    `track_record_review`, `figure_review`, `filing_review`, `price_review`,

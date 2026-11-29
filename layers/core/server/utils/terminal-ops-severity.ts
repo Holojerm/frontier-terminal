@@ -19,7 +19,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   judge_silent: {
     severity: 'critical',
     action:
-      "No alerts are being published. Open the frontier-terminal-judge routine's latest session at claude.ai/code/routines; a 403 on /api/judge/pending means its environment's network allowlist lost the Worker host.",
+      "No alerts are being published. With NUXT_ANTHROPIC_API_KEY set, the judge:run task judges: read its judge_api_failed events and the Worker logs. Without it, open the frontier-terminal-judge routine's latest session at claude.ai/code/routines; a 403 on /api/judge/pending means its environment's network allowlist lost the Worker host.",
   },
   all_sources_failed: {
     severity: 'critical',
@@ -58,6 +58,12 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
       'A filer listed as "registered" has filed its final prospectus (424B4), so the site still says its shares are not trading. Check the listing, then update its rows in layers/companies/server/utils/terminal-identifiers.ts and terminal-entities.ts (listing_status, exchange, note).',
   },
   freshness_check_failed: { severity: 'warning' },
+  // Spooled by judge:run (layers/core/server/pipeline/judge/api-run.ts).
+  judge_api_failed: {
+    severity: 'warning',
+    action:
+      "The judge's Claude API call failed or its reply stopped early; the detail says which. A 400 about the credit balance means this month's API credits ran out (platform.claude.com › Billing; they refresh with the plan's billing cycle). A 401 means NUXT_ANTHROPIC_API_KEY is wrong or revoked. stop_reason max_tokens means the backlog outgrew one reply. Nothing was submitted, so the next hour retries the same changes.",
+  },
   // tasks/probes/latency.ts: a latency probe was refused for a reason of ours.
   probe_setup_failed: {
     severity: 'warning',
