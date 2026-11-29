@@ -5,77 +5,49 @@ import {
   type Provenance,
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
-import { tableAfterHeading } from './md-table'
+import { apiName, isThirdParty, listedModels } from './mistral-catalog'
 
-// mistral-models-md — https://docs.mistral.ai/models.md
+// mistral-models-md — https://docs.mistral.ai/models (the id predates the move off models.md)
 // Catalog parser: prints no prices (they come from mistral-pricing-md), so every price field
-// stays null. Only the first table (current models) is read; the deprecated-and-retired table
-// below it is not a catalog. A row with no API name (Shieldstral, Timestral) is not callable
-// and is skipped.
-//
-// Mistral resells other labs' models. This page labels each one "A third-party … model from
-// <maker>" in its summary; those rows are never Mistral SKUs. The pricing page has no such
-// label and skips the same rows by maker name (THIRD_PARTY_MAKERS), so this parser checks that
-// list against the page's own word: a third-party row from an unlisted maker, or a listed
-// maker's row without the label, fails the parse.
+// stays null. Reads the listed models from the page's model records (mistral-catalog.ts); the
+// deprecated-and-retired list is not a catalog. A model with no API name (Shieldstral,
+// Timestral) is not callable and is skipped, as are the models Mistral resells.
 
-export const THIRD_PARTY_MAKERS = ['Z.ai', 'DeepSeek'] as const
+const STATUS: Record<string, string> = {
+  ga: 'GA',
+  publicPreview: 'Public Preview',
+}
 
-/** Whether a model's display name starts with a maker Mistral resells. */
-export const isThirdPartyName = (name: string): boolean =>
-  THIRD_PARTY_MAKERS.some((maker) => name.startsWith(`${maker} `))
-
-const HEADING = '# Models Overview'
-const HEADER = ['Model', 'API name', 'Status', 'Context', 'Summary']
-const THIRD_PARTY = /\bthird-party\b/i
-
-/** "[Mistral Large 4](/models/mistral-large-4-0)" -> "Mistral Large 4". */
-export const linkText = (cell: string): string => cell.match(/^\[([^\]]+)\]/)?.[1] ?? cell
-
-/** "`mistral-large-4`" -> "mistral-large-4"; an empty cell -> null. */
-export const apiName = (cell: string): string | null => cell.match(/^`([^`]+)`$/)?.[1] ?? null
+/** 1000000 -> "1M", 256000 -> "256k": the page's own shorthand for its context column. */
+export function contextLabel(tokens: number | null): string | null {
+  if (tokens === null) return null
+  if (tokens % 1_000_000 === 0) return `${tokens / 1_000_000}M`
+  if (tokens % 1_000 === 0) return `${tokens / 1_000}k`
+  return String(tokens)
+}
 
 // One-argument calls read the fixture's provenance, keeping the determinism gate byte-identical.
 export function parseMistralModelsMd(
   text: string,
   prov: Provenance = fixtureProvenance('mistral-models-md'),
 ) {
-  const table = tableAfterHeading(text, HEADING)
-  if (table[0]?.join('|') !== HEADER.join('|')) {
-    throw new Error(`${HEADING}: unrecognized header ${table[0]?.join('|')}`)
-  }
-
   const rows: PriceRow[] = []
-  for (const cells of table.slice(1)) {
-    const [model = '', api = '', status = '', context = '', summary = ''] = cells
-    const name = linkText(model)
-    const labelled = THIRD_PARTY.test(summary)
-    if (labelled !== isThirdPartyName(name)) {
-      throw new Error(
-        labelled
-          ? `${name}: labelled third-party, but its maker is not in THIRD_PARTY_MAKERS`
-          : `${name}: named for a third-party maker, but not labelled third-party`,
-      )
-    }
-    if (labelled) continue
-
-    const slug = apiName(api)
-    if (!slug) {
-      if (api !== '') throw new Error(`${name}: unrecognized API name cell: ${api}`)
-      continue
-    }
+  for (const m of listedModels(text)) {
+    if (isThirdParty(m)) continue
+    const slug = apiName(m)
+    if (!slug) continue
     rows.push({
       provider: 'mistral',
       model_slug: slug,
       tier: null,
-      context_window: context === '' || context === '--' ? null : context, // as printed
+      context_window: contextLabel(m.contextWindow),
       input_per_mtok: null, // page prints no prices — stays null, never guessed
       cached_input_per_mtok: null,
       output_per_mtok: null,
       currency: 'USD',
       effective_from: null,
       effective_until: null,
-      notes: `${name}; ${status}`,
+      notes: `${m.name}; ${STATUS[m.status]}`,
       ...prov,
     })
   }
@@ -88,7 +60,7 @@ export function parseMistralModelsMd(
 registerParser({
   name: 'mistral-models-md',
   lane: 'vendor-md',
-  fixturePath: 'fixtures/pricing/mistral-models.md',
+  fixturePath: 'fixtures/pricing/mistral-models.html',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,
   parse: (text) => parseMistralModelsMd(text),

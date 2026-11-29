@@ -31,13 +31,10 @@ import { judgeReview } from '#layers/core/server/pipeline/judge/review'
  * DeepSeek print a table per model with the prices down a column, and Google
  * a table per model under tabs; there a quote long enough to hold the name
  * and the prices holds other models' too, and nothing here could tell a
- * Contributor price from a Standard one. Those wait for the parser fix.
+ * Contributor price from a Standard one. Mistral's page is over the size limit below, and its
+ * rows print no API name. Those wait for the parser fix.
  */
-const PRICE_REVIEW_SOURCES: readonly string[] = [
-  'openai-pricing-md',
-  'anthropic-pricing-md',
-  'mistral-pricing-md',
-]
+const PRICE_REVIEW_SOURCES: readonly string[] = ['openai-pricing-md', 'anthropic-pricing-md']
 
 /** A page longer than this is not offered: a cut page reads as rows gone. */
 const PRICE_REVIEW_MAX_CHARS = 120_000
