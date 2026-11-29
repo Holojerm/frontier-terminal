@@ -183,8 +183,9 @@ export const DOMAIN_LAYERS = {
     // store and alert contracts, nothing in companies yet beyond the CIKs it repeats.
     uses: ['core'],
     public: [
-      // The repricing events the signals harness tests.
+      // The repricing events the signals harness tests, and the reader the fixture fill runs.
       'server/spreads.ts',
+      'server/ingest.ts',
     ],
   },
   signals: {
@@ -217,6 +218,7 @@ export const DOMAIN_LAYERS = {
       'press',
       'alerts',
       'theses',
+      'credit',
     ],
   },
 } satisfies LayerTable

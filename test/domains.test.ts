@@ -104,6 +104,7 @@ describe('the domain table', () => {
       'press',
       'alerts',
       'theses',
+      'credit',
     ])
   })
 })

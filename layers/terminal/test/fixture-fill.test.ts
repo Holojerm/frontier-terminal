@@ -75,6 +75,16 @@ describe('the fixture fill', () => {
     expect(series.some((s) => s.group === 'anthropic' && s.ticker === 'AMZN')).toBe(true)
   })
 
+  it('gives /credit the committed term sheets and CoreWeave’s notes', async () => {
+    expect(report.credit.rate_limited).toBe(false)
+    expect(report.credit.read.filter((r) => r.status === 'failed')).toEqual([])
+    const data = await queryCredit(db)
+    const oracle = data.issuers.find((i) => i.ticker === 'ORCL')!
+    expect(oracle.deals.map((d) => d.spread_5y)).toEqual([115, 275])
+    const coreweave = data.issuers.find((i) => i.ticker === 'CRWV')!
+    expect(coreweave.deals.length).toBeGreaterThan(0)
+  })
+
   it('gives /revenue a lab’s prospectus, both registration filings read', async () => {
     const { issuers } = await queryProspectus(db, ctx())
     expect(issuers.map((i) => i.provider)).toEqual(['anthropic'])
