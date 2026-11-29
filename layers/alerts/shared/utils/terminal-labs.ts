@@ -93,6 +93,7 @@ export const ENTITY_AXIS: Record<ChangeView['entity_type'], AlertAxis> = {
   revenue_score: 'revenue',
   supplier_passage: 'exposure',
   debt_offering: 'credit',
+  off_balance_obligation: 'credit',
 }
 
 export const ALERT_AXES = Object.keys(AXIS_DISPLAY) as [AlertAxis, ...AlertAxis[]]

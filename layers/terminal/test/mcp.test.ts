@@ -175,6 +175,7 @@ describe('tools/list', () => {
       'get_incidents',
       'get_listed_companies',
       'get_listed_hiring',
+      'get_off_balance_obligations',
       'get_overview',
       'get_parents',
       'get_pay',
@@ -233,6 +234,10 @@ describe('tools/list', () => {
     expect(tools.find((t) => t.name === 'get_credit')!.description).toContain(
       'not where the bonds trade now',
     )
+    // The figures overlap, and the tool says they are never added up.
+    expect(tools.find((t) => t.name === 'get_off_balance_obligations')!.description).toContain(
+      'never a sum',
+    )
   })
 
   it('names every data tool in the server instructions', async () => {
@@ -258,6 +263,7 @@ describe('tools/list', () => {
       'get_parents',
       'get_signals',
       'get_credit',
+      'get_off_balance_obligations',
     ]) {
       expect(instructions, name).toContain(name)
     }

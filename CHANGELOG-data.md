@@ -23,7 +23,7 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
-## 1.32.0 (2026-11-29)
+## 1.33.0 (2026-11-29)
 
 Campus builders' secured notes join the credit record, and each names the
 campus it funds. The 8-K reader also finds a subsidiary's release that says it
@@ -35,6 +35,19 @@ subsidiary, the campus and the release's sentence on its proceeds, Epoch AI's
 names for the sites, and the tenant and backstop the company's lease 8-K
 names. `/api/datacenters` and `get_datacenters` gain `debt` on each
 `site_list` entry, and `debt_gaps`. No columns changed.
+
+## 1.32.0 (2026-11-29)
+
+One table for what the companies behind the AI build have signed for but keep
+off their balance sheets, from their own 10-Qs, 10-Ks and 20-Fs since 2024:
+`off_balance_obligations`, one row per figure and date. Leases signed but not
+yet started, leases signed for others, maximum exposure under guarantees,
+residual value guarantees, backstops of others' leases and power contracts, and
+the most a company could lose in entities it doesn't consolidate, each with its
+XBRL concept and the filing's own words. `/api/credit/obligations` and
+`get_off_balance_obligations` serve them by company and kind.
+
+- `off_balance_obligations`: new table.
 
 ## 1.31.0 (2026-11-29)
 

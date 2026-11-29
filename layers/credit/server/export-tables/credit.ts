@@ -191,4 +191,59 @@ export const CREDIT_TABLES = {
     [tables.debtTranches.id],
     'an 8-K note’s derived spread is filled in place once the Treasury curve covers its trade date, so the table’s past isn’t kept.',
   ),
+  off_balance_obligations: plainTable(
+    'off_balance_obligations',
+    'One row per obligation a tracked company’s 10-Q, 10-K or 20-F states and keeps off its balance sheet, since 2024: leases signed but not yet started, leases signed for others, maximum exposure under guarantees, residual value guarantees, backstops of others’ leases and power contracts, and the most it could lose in entities it doesn’t consolidate. Most are XBRL facts, read with the sentence or table row they sit in. A filing that tags no lease not yet started may say one in words, read as basis text. Figures overlap (a total beside its parts, a guarantee inside a loss exposure), so don’t add them up.',
+    tables.offBalanceObligations,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>|<concept, or text>|<dims>|<as_of>.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      issuer: { type: 'text', meaning: 'The company’s name.' },
+      kind: {
+        type: 'text',
+        meaning:
+          'lease-not-commenced, lease-for-others (to assign or sublease to others), guarantee, residual-value-guarantee, credit-backstop or vie-exposure.',
+      },
+      concept: {
+        type: 'text',
+        nullable: true,
+        meaning:
+          'The XBRL concept as tagged, prefix included (orcl:… is Oracle’s own). Null for a figure stated only in words.',
+      },
+      dims: {
+        type: 'text',
+        meaning:
+          'The tag’s dimensions as axis=member pairs, sorted and joined with ;. Empty for none.',
+      },
+      as_of: {
+        type: 'date',
+        meaning:
+          'The date the figure is as of. It can be after period_end, for an obligation signed after the period.',
+      },
+      value: { type: 'number', unit: 'USD', meaning: 'The figure, in dollars.' },
+      basis: {
+        type: 'text',
+        meaning: 'xbrl (a tagged fact) or text (stated only in words).',
+      },
+      quote: {
+        type: 'text',
+        meaning:
+          'The filing’s words: the sentence or table row the figure is in, with the sentence before it where it leans on one.',
+      },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      period_end: { type: 'date', meaning: 'The end of the period the filing reports.' },
+      raw_key: { type: 'text', meaning: 'Where the filing’s bytes are kept in our object store.' },
+      first_seen_at: { type: 'timestamp', meaning: 'When the row entered the table, in UTC.' },
+      ...provenance('filing’s primary document the figure was read from'),
+    },
+    [tables.offBalanceObligations.id],
+    byColumn(tables.offBalanceObligations.first_seen_at),
+  ),
 } satisfies Record<string, ExportTable>

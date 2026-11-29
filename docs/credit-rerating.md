@@ -5,8 +5,11 @@ the issuers' own SEC filings. The owner approved it on 2026-11-29 (see
 [Decisions](#decisions-owner-2026-11-29)). Figures were read from EDGAR on 2026-11-29.
 
 Built (2026-11-29): steps 1 to 6, in `layers/credit/`, reached at `/credit`, `/api/credit` and
-`get_credit`. Not built: step 7 (DTCC) and step 8 (credit implied from the stock price), both
-waiting on terms. Where the build differs from the plan below:
+`get_credit`. Also built: the off-balance-sheet obligations the same companies state in
+their 10-Qs, 10-Ks and 20-Fs (`layers/credit/server/obligations.ts`, `/api/credit/obligations`,
+`get_off_balance_obligations`, the `off_balance_obligations` export and the `off-balance-floor`
+alert, audited in `docs/source-audit.md`). Not built: step 7 (DTCC) and step 8 (credit implied
+from the stock price), both waiting on terms. Where the build differs from the plan below:
 
 - **Its own task.** The reader is `credit:read`, hourly at :35, in its own invocation, not a
   side reader on the `filings` tick.

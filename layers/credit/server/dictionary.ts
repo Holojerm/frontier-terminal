@@ -24,4 +24,16 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     joins: [{ column: 'ticker', to: 'your security master' }],
     feeds: ['credit'],
   },
+  off_balance_obligations: {
+    grain:
+      'One row per off-balance-sheet obligation a filing states, per date: a company’s 10-Q, 10-K or 20-F can state several dates (a comparative year-end, a lease signed after the period).',
+    cadence:
+      'Hourly. We check a quarter of the companies’ EDGAR submissions feeds a run and read a few new filings, back to 2024.',
+    event: 'as_of',
+    knowledge: 'first_seen_at',
+    cut: 'Rows with first_seen_at at or before as_of: each figure as we held it then. For a date stated by several filings, the first filed is the one /api/credit/obligations shows.',
+    start: '10-Qs, 10-Ks and 20-Fs filed from 2024-01-01.',
+    joins: [{ column: 'ticker', to: 'your security master' }],
+    feeds: ['credit'],
+  },
 }

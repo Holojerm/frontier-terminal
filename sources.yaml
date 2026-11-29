@@ -3360,6 +3360,29 @@ credit_sources:
       assumes the note sold at par, so it is filled only for a USD note that
       is not an add-on or amortizing, with no other price stated, and labelled
       derived.
+  credit-sec-periodic-filings:
+    publisher: SEC EDGAR filings (the companies' own 10-Q, 10-K and 20-F primary documents, and their submissions feeds)
+    url: https://www.sec.gov/Archives/edgar/data/
+    format: Inline XBRL HTML, each obligation a tagged fact read with its sentence or table row (layers/credit/server/parse/obligations.ts), and the filing list from data.sec.gov/submissions/CIK##########.json
+    verdict: include
+    terms: >-
+      SEC fair-access policy, as recorded under sec-msft-openai.
+      www.sec.gov/robots.txt allows /Archives/edgar/data (read 2026-11-19).
+      data.sec.gov has no robots.txt (404). Taken: each obligation a filing
+      states and keeps off its balance sheet (leases signed but not yet
+      commenced, guarantees' maximum exposure, residual value guarantees,
+      backstops, and the maximum loss in unconsolidated entities), with its
+      value, date, XBRL concept and dimensions, and the sentence or table row
+      it sits in, from the companies in layers/credit/server/issuers.ts, for
+      filings since 2024-01-01. A quarter of the companies' submissions feeds
+      an hour and at most four filings, through the SEC pacer. A filing that
+      states an obligation is kept in R2. Read 2026-11-29.
+    rights: ours
+    caveats: >-
+      Each figure is one the filing states, never a sum: filers tag a total
+      beside its parts, and one obligation can sit in two kinds. A guarantee,
+      backstop or loss exposure is read only where the filing tags it. A lease
+      not yet commenced is also read from words when no tag states one.
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/

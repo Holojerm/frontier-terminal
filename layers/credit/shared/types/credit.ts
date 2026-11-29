@@ -93,3 +93,65 @@ export interface CreditData {
   gaps: CreditGap[]
   caveat: string
 }
+
+// /api/credit/obligations and get_off_balance_obligations: what the same companies have
+// signed for but keep off their balance sheets, from their 10-Qs, 10-Ks and 20-Fs
+// (layers/credit/server/utils/terminal-obligations.ts).
+
+export type ObligationKind =
+  | 'lease-not-commenced'
+  | 'lease-for-others'
+  | 'guarantee'
+  | 'residual-value-guarantee'
+  | 'credit-backstop'
+  | 'vie-exposure'
+
+/** One figure as the filing states it. */
+export interface ObligationFigure {
+  value: number
+  /** The XBRL concept as tagged; null for a figure stated only in words. */
+  concept: string | null
+  /** `axis=member` pairs as tagged; '' for none. */
+  dims: string
+  quote: string
+}
+
+/** A date's figures for one kind, from the first filing that stated them. */
+export interface ObligationPoint {
+  as_of: string
+  /** The largest figure the filing states for the date. Never a sum of figures. */
+  value: number
+  /** The date is after the end of the period the filing reports (a subsequent event). */
+  after_period: boolean
+  accession_no: string
+  form: string
+  filed: string
+  source_url: string
+  fetched_at: string
+}
+
+export interface ObligationSeries {
+  kind: ObligationKind
+  label: string
+  /** The newest date inside a filing's period, with every figure stated for it. */
+  latest: ObligationPoint & { figures: ObligationFigure[] }
+  /** Every date, oldest first, the latest among them. */
+  history: ObligationPoint[]
+}
+
+export interface ObligationIssuer {
+  ticker: string
+  name: string
+  role: string
+  /** 10-Qs, 10-Ks and 20-Fs read since 2024, and those still to read. */
+  filings_read: number
+  filings_pending: number
+  series: ObligationSeries[]
+}
+
+export interface ObligationsData {
+  as_of: string | null
+  issuers: ObligationIssuer[]
+  gaps: CreditGap[]
+  caveat: string
+}

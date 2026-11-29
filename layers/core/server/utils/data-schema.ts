@@ -470,6 +470,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     version: '1.32.0',
     date: '2026-11-29',
     summary:
+      'off_balance_obligations: what the companies behind the AI build have signed for but keep off their balance sheets, from their own 10-Qs, 10-Ks and 20-Fs since 2024. One row per figure and date: leases signed but not yet started, leases signed for others, maximum exposure under guarantees, residual value guarantees, backstops of others’ leases and power contracts, and the most a company could lose in entities it doesn’t consolidate, each with its XBRL concept and the filing’s own words. /api/credit/obligations and get_off_balance_obligations serve them by company and kind.',
+    tables: {
+      off_balance_obligations: { note: 'New table.' },
+    },
+  },
+  {
+    version: '1.33.0',
+    date: '2026-11-29',
+    summary:
       'Campus builders’ secured notes join the credit record, and each names the campus it funds. The 8-K reader also finds a subsidiary’s release that says it has priced an offering of notes (TeraWulf, Cipher, Applied Digital, Galaxy, Hut 8), so debt_offerings and debt_tranches gain those deals. A fully amortizing note says so in its label and gets no derived spread. /api/credit and get_credit gain campus on each deal: the issuing subsidiary, the campus and the release’s sentence on its proceeds, Epoch AI’s names for the sites, and the tenant and backstop the company’s lease 8-K names. /api/datacenters and get_datacenters gain debt on each site_list entry and debt_gaps. No columns changed.',
   },
 ]

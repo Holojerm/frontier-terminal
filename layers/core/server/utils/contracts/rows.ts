@@ -94,6 +94,11 @@ export const entityTypeEnum = z.enum([
   // sheet against its previous one. Written only as the change its alert cites; the deals
   // live in debt_offerings and debt_tranches.
   'debt_offering',
+  // The off-balance rule (layers/credit/server/obligation-alerts.ts): a tracked company's new
+  // 10-Q, 10-K or 20-F figure for one kind of off-balance-sheet obligation against the date
+  // before. Written only as the change its alert cites; the figures live in
+  // off_balance_obligations.
+  'off_balance_obligation',
 ])
 export const changeTypeEnum = z.enum(['added', 'removed', 'modified'])
 export const severityEnum = z.enum(['info', 'notable', 'critical'])
@@ -118,6 +123,7 @@ export const alertRuleEnum = z.enum([
   'revenue-score-floor',
   'supplier-passage-floor',
   'new-issue-floor',
+  'off-balance-floor',
 ])
 // 'skipped': the source needs a credential the deploy does not have, so
 // nothing was attempted. Kept apart from 'failed' so a missing key is a

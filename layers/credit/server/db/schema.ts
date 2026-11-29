@@ -3,3 +3,4 @@
 // neither bundler resolves `#layers` aliases.
 
 export * from './tables/credit'
+export * from './tables/obligations'
