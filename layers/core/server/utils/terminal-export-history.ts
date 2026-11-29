@@ -257,6 +257,12 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
     tables.debtOfferings.first_seen_at,
   ),
   debt_tranches: windowed(['fetched_at'], 'fetched_at, when we read the filing', 'fetched_at'),
+  off_balance_obligations: windowed(
+    ['first_seen_at'],
+    'first_seen_at, when we first held the figure',
+    'first_seen_at',
+    tables.offBalanceObligations.first_seen_at,
+  ),
   power_site_ties: whole(
     'rows are restamped to newer filings and ended in place, so the table holds the ties as read now.',
     null,

@@ -127,6 +127,7 @@ describe('the table registry', () => {
       'power_site_ties',
       'debt_offerings',
       'debt_tranches',
+      'off_balance_obligations',
       'signal_results',
       'forward_calls',
       'forward_call_scores',

@@ -1213,3 +1213,48 @@ Read for `layers/credit/` (`docs/credit-rerating.md`). Entries under `credit_sou
   internal or personal use only. To be read from the Mac mini.
 - **Databento.** No corporate bond data found. Its terms page is a 404 and its legal page
   renders no text, so whether a number computed from its prices may be shown is still open.
+
+## Addendum, 2026-11-29: off-balance-sheet obligations (credit)
+
+Read for `layers/credit/server/obligations.ts`. Entry `credit-sec-periodic-filings` under
+`credit_sources` in `sources.yaml`. Terms: the SEC fair-access policy (a declared User-Agent
+naming a contact, under 10 requests a second), US government work outside copyright
+(17 U.S.C. 105), www.sec.gov/robots.txt allows `/Archives/edgar/data`, data.sec.gov has no
+robots.txt. `rights: ours`. Read 2026-11-29.
+
+- **Company facts don't carry these figures.** The companyfacts JSON of all 20 companies in
+  `issuers.ts` was read. It drops every fact on a dimension and every company concept, and
+  that is where most of these are: Oracle's $288 billion of leases not yet commenced is
+  `orcl:LesseeOperatingLeaseLeaseNotYetCommencedLeaseCommitments`, Amazon's and Alphabet's
+  sit on a member, Meta's residual value guarantees are a `meta:` concept on its ventures.
+  So `filed_facts` (company facts plus five hyperscalers' instances) can't hold them.
+- **The XBRL instance doesn't say what a generic tag means.** Microsoft, Meta, CoreWeave,
+  Equinix and Blue Owl tag leases not yet commenced with the generic
+  `UnrecordedUnconditionalPurchaseObligationBalanceSheetAmount`, which Oracle, Broadcom and
+  AMD use for supply contracts. Only the sentence around the number tells them apart, so the
+  reader takes the filing's primary document (inline XBRL), where each tag sits in its text.
+- **Coverage, every 10-Q, 10-K and 20-F filed 2024-01-01 to 2026-11-29 (208 filings).** All
+  208 parse. Leases not yet commenced: Oracle, Microsoft, Meta, Alphabet, Amazon, NVIDIA,
+  AMD, CoreWeave, Nebius (its 2025 20-F), Equinix, Blue Owl, Applied Digital, Cipher.
+  Guarantees: NVIDIA ($0.86 billion at 2025-10-26, $3.5 billion at 2026-01-25, $108.5
+  billion at 2026-07-26, $105 billion of it the SB Energy guarantees signed in August 2026),
+  AMD, Broadcom ($29 billion, its "Backstop"), Alphabet, CoreWeave (a surety bond). Residual
+  value guarantees: Meta's on its data-center ventures ($28 billion signed in October 2025,
+  $41.5 billion at 2026-09-30). No El Paso figure is tagged apart from the ventures.
+  Backstops: Alphabet's $10.0 billion Crux AI commitment and the credit derivatives it books
+  its third-party data-center backstops as ($48.0 billion notional at 2026-09-30, down from
+  the MD&A's $75.7 billion of "financial support in the form of backstop obligations", which
+  is untagged and not read). Maximum loss in unconsolidated entities: Meta ($68.4 billion in
+  the ventures), NVIDIA, CoreWeave, Equinix, Galaxy, Alphabet, TeraWulf.
+- **Stated in words only.** AMD (2025-12 to 2026-06), Alphabet (2024), Blue Owl (2023-12 to
+  2024-09) and Applied Digital say their leases not yet commenced in a sentence with no tag,
+  which the reader takes as `basis: text`. Oracle's 10-Qs of 2024-08 and 2024-11 give the
+  figure in a sentence whose "expected to commence" comes after it, which isn't read.
+- **None stated.** Digital Realty, Hut 8 and IREN tag none of these and say none in words.
+  IREN's, Core Scientific's, Cipher's and TeraWulf's leases not yet commenced are leases they
+  grant (they are the lessor), so they are income and left out.
+- **Leads checked.** Oracle's ~$261 billion is its 2026-02-28 figure ($288 billion at
+  2026-08-31). NVIDIA's ~$118 billion is not in a filing yet: its newest 10-Q (quarter ended
+  2026-07-26) states $108.5 billion. Alphabet's ~$10.0 billion "credit derivative" tied to
+  Crux AI is a backstop commitment on Crux AI. The credit derivatives are third-party
+  data-center backstops, $48.0 billion notional.

@@ -80,6 +80,8 @@ export const SURFACE_WAIVERS = {
     credit_documents:
       'internal: the credit reader’s fetch log; each debt_offerings row names its filing',
     credit_sweep_months: 'internal: the sweep’s cursor over months of term sheets',
+    obligation_filings:
+      'internal: the obligations reader’s fetch log; each off_balance_obligations row names its filing',
     filed_fact_reads: 'internal: the fetch log behind filed_facts',
     filing_detections: 'internal: EDGAR-to-alert timing, summarized on /api/reliability',
     filing_readings:
