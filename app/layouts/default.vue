@@ -56,6 +56,11 @@ const GROUPS: NavGroup[] = [
         description: 'Hyperscaler capex, backlog and lab stakes.',
       },
       {
+        label: 'Credit',
+        to: '/credit',
+        description: 'What new debt cost, deal by deal, from filings.',
+      },
+      {
         label: 'Dependencies',
         to: '/dependencies',
         description: 'Who buys from and funds whom, as a graph.',
