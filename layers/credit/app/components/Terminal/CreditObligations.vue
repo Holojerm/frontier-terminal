@@ -127,9 +127,7 @@ const details = computed(() =>
     >
       <template #cell-quote="{ row }">
         <span class="text-muted">{{ row.quote }}</span>
-        <span v-if="row.words" class="mt-1 block text-xs text-muted"
-          >Stated in words only.</span
-        >
+        <span v-if="row.words" class="mt-1 block text-xs text-muted">Stated in words only.</span>
       </template>
       <template #cell-source="{ row }">
         <TerminalProvenanceTag
