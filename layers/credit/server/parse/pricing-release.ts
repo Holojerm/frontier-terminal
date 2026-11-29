@@ -1,6 +1,10 @@
 // An 8-K pricing release for notes sold to institutions under Rule 144A, which file no
 // term sheet (CoreWeave's, for one). Read: the sentence that says the notes were priced,
 // with their size, coupon and maturity, and the issue price when the release states it.
+// A campus subsidiary's release words it as "has priced a $3.2 billion offering … of
+// 7.750% senior secured notes due 2030", with no "aggregate principal amount", and a
+// project financing may be fully amortizing, which the label says (no spread is derived
+// for one: its average life is far shorter than its maturity).
 // Convertible and exchangeable notes are kept out: their coupon is low because of the
 // option, so it says nothing about the issuer's credit. A sentence that doesn't say
 // "priced" or "pricing" (an earlier issue recalled, a closing) is not read.
@@ -30,7 +34,7 @@ export interface PricingRelease {
 }
 
 const NOTE =
-  /((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?\s+(?:in\s+)?aggregate principal amount of\s+((?:[^.$€£%]{0,80}?\s)?)(\d{1,2}(?:\.\d{1,3})?)%\s+((?:[A-Za-z-]+\s+){0,4}?)notes\s+due\s+((?:[A-Z][a-z]+\.?\s+\d{1,2},\s+)?\d{4})/gi
+  /((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?\s+(?:in\s+)?(?:aggregate principal amount of|(?:private\s+)?offering\s+(?:\([^)]{0,40}\)\s+)?of)\s+((?:[^.$€£%]{0,80}?\s)?)(\d{1,2}(?:\.\d{1,3})?)%\s+((?:[A-Za-z-]+\s+){0,4}?)notes\s+due\s+((?:[A-Z][a-z]+\.?\s+\d{1,2},\s+)?\d{4})/gi
 
 /** The sentence around a match: from the last full stop before it to the next after. */
 function sentenceAt(text: string, start: number, end: number): string {
@@ -56,15 +60,21 @@ export function parsePricingRelease(text: string, filed: string): PricingRelease
     if (!amount) continue
     const coupon = Number(m[5])
     const due = m[7]!
-    const day = /([A-Z][a-z]+)\.?\s+(\d{1,2}),\s+(\d{4})/.exec(due)
+    // A release that names only the year may state the day elsewhere ("will mature on …").
+    const stated = /\bwill mature on ([A-Z][a-z]+)\.?\s+(\d{1,2}),\s+(\d{4})/.exec(text)
+    const day =
+      /([A-Z][a-z]+)\.?\s+(\d{1,2}),\s+(\d{4})/.exec(due) ?? (stated?.[3] === due ? stated : null)
     const maturity = day ? isoDate(day[1]!, day[2]!, day[3]!) : `${due}-07-01`
     if (!maturity || maturity <= trade_date) continue
     const key = `${amount.currency}|${coupon}|${maturity}`
     if (seen.has(key)) continue
     seen.add(key)
-    const price = /issue price (?:equal to |of )?(\d{2,3}(?:\.\d+)?)%/i.exec(text)
+    const price = /\b(?:issue price|at a price)\s+(?:equal to\s+|of\s+)?(\d{2,3}(?:\.\d+)?)%/i.exec(
+      text,
+    )
+    const amortizing = /\bfully amortizing\b/i.test(text)
     notes.push({
-      label: `${coupon.toFixed(3)}% notes due ${maturity.slice(0, 4)}`,
+      label: `${coupon.toFixed(3)}% ${amortizing ? 'amortizing ' : ''}notes due ${maturity.slice(0, 4)}`,
       currency: amount.currency,
       principal: amount.amount,
       coupon,

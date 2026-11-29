@@ -6,6 +6,7 @@ import { and, count, eq, inArray, max, min, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { campusOf } from '../campuses'
 import { CREDIT_ISSUERS } from '../issuers'
 import {
   bucketOf,
@@ -128,6 +129,7 @@ export async function queryCredit(db: PipelineDb): Promise<CreditData> {
             cusip: t.cusip,
             quote: t.quote,
           })),
+          campus: campusOf(o.accession_no),
           source_url: o.source_url,
           fetched_at: o.fetched_at,
         }

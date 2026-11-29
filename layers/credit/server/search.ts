@@ -93,17 +93,26 @@ export const creditFilerName = (display: string): string =>
 
 export const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
+/**
+ * The phrases a pricing-release search asks for. A parent's own notes are priced in
+ * "aggregate principal amount" of them; a campus subsidiary's release says it "has priced
+ * a $… offering" of notes and never uses that phrase (TeraWulf's, Cipher's, Applied
+ * Digital's, Galaxy's and Hut 8's secured notes).
+ */
+export const RELEASE_PHRASES = [
+  '"aggregate principal amount" "notes due"',
+  '"has priced" "notes due"',
+] as const
+
 export function searchUrl(
   kind: DocKind,
   ciks: readonly string[],
   startdt: string,
   enddt: string,
   from = 0,
+  phrase: string = RELEASE_PHRASES[0],
 ): string {
-  const q =
-    kind === 'pricing-release'
-      ? `&q=${encodeURIComponent('"aggregate principal amount" "notes due"')}`
-      : ''
+  const q = kind === 'pricing-release' ? `&q=${encodeURIComponent(phrase)}` : ''
   const forms = kind === 'term-sheet' ? 'FWP' : '8-K,6-K'
   const page = from ? `&from=${from}` : ''
   return `https://efts.sec.gov/LATEST/search-index?${q.slice(1)}${q ? '&' : ''}forms=${forms}&ciks=${ciks.join(',')}&dateRange=custom&startdt=${startdt}&enddt=${enddt}${page}`

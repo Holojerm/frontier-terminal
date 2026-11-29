@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The power layer: Epoch AI's data-center power, who powers each lab site
-// (layers/compute/shared/utils/power-sites.ts) and the grid load around them
+// (layers/compute/shared/utils/power-sites.ts), the filed debt behind the sites, and the grid load around them
 // (layers/compute/shared/utils/grid-load.ts). The site list runs with the page, not in a box.
 
 definePageMeta({
@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Power',
     summary:
-      'Epoch AI’s estimate of data-center power per frontier lab and per site, the utilities, generators and equipment makers tied to each lab’s sites, average demand on each grid that holds a lab site against a year before (EIA-930), and the large load ERCOT has approved to energize, each with its source page.',
+      'Epoch AI’s estimate of data-center power per frontier lab and per site, the utilities, generators and equipment makers tied to each lab’s sites, the notes campus builders filed to fund them with each tenant and backstop, average demand on each grid that holds a lab site against a year before (EIA-930), and the large load ERCOT has approved to energize, each with its source page.',
   },
 })
 
@@ -70,6 +70,15 @@ const sites = computed(() =>
       note="The utility, generator, equipment maker or site host for each lab site. Planned is Epoch’s furthest estimate."
     >
       <TerminalPowerSites :data="suppliers" />
+    </TerminalPanel>
+
+    <TerminalPanel
+      v-if="power?.site_list.some((s) => s.debt.length)"
+      id="campus-debt"
+      title="Filed debt behind the sites"
+      note="Notes a listed builder sold to fund a site’s campus, from its own SEC filings."
+    >
+      <TerminalCampusDebt :data="power" />
     </TerminalPanel>
 
     <TerminalPanel
