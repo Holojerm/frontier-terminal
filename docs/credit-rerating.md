@@ -270,8 +270,26 @@ and building premium we would be choosing. If wanted later, it belongs in `layer
 ## Open
 
 1. **DTCC.** Whether its public CDS trade reports can be fetched through the relay, and on
-   what terms (step 0).
+   what terms (step 0). Read 2026-11-29:
+   - `pddata.dtcc.com/ppd/` answered 503 to two different cloud fetchers, so the relay is the
+     likely way in. Adding the host to `RELAYED_HOSTS` is a production change, so it waits
+     on the terms.
+   - DTCC's rulebook (SEC exhibit HH-1, 2024, section 5.1.3) says single-name CDS prints are
+     disseminated as soon as they are processed, with notional capped at $5 million. The
+     rulebook binds the firms that report trades. It sets no terms for readers.
+   - The reader terms are on the dashboard, which we couldn't load. A third-party client
+     (`davidawad/cftc-rs`) says they allow "internal or personal use only" and "Do not
+     redistribute raw data or derived records, prints, or aggregates." Its history starts
+     2025-01-06 for the SEC feed. If that holds, DTCC is internal only, stricter than
+     Databento, and step 7 shrinks to an internal check that new-issue spreads track CDS.
+   - Next: read the terms on the dashboard itself, from the Mac mini.
 2. **Databento's derived-data terms.** Whether a number computed from its prices (step 8)
-   may be shown.
+   may be shown. Read 2026-11-29: `databento.com/terms` is a 404 and `/legal` renders no
+   text. Its blog says historical (T+1) data needs no license "unless you plan to
+   redistribute," and that some exchanges charge a redistribution fee even on historical
+   data. No page we read defines derived data. `/signals` already shows statistics from
+   these prices on the same untested reading. Next: ask Databento in writing whether a
+   public site may show statistics computed from EQUS.SUMMARY and XNAS.ITCH daily bars,
+   never the prices. Ask too whether Nasdaq's derived-data policy applies to XNAS.ITCH.
 
 Not investment advice.
