@@ -1,5 +1,5 @@
 // The judge's reading of a supplier's new SEC document, offered on
-// /api/judge/pending as a SUPPLIER REVIEW entry (excerpts and the company's current
+// readJudgePending as a SUPPLIER REVIEW entry (excerpts and the company's current
 // rows). The model only finds a passage; the Worker checks it against the R2 copy:
 // offered and unsettled, quoted verbatim (see contains), counterparty named in the
 // quote or by a defined alias, every figure written in its unit. Ticker, company,

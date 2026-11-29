@@ -1,6 +1,6 @@
-// The judge's half of the track record. GET /api/judge/pending offers each
-// alert's unrated candidates as a TRACK RECORD REVIEW block; POST
-// /api/judge/alerts sends back one same-event rating per candidate, gated the way
+// The judge's half of the track record. readJudgePending offers each
+// alert's unrated candidates as a TRACK RECORD REVIEW block; submitJudgeRun
+// sends back one same-event rating per candidate, gated the way
 // claim verdicts are (theses/verdicts.ts): the candidate must exist, and the
 // rationale must be grounded in its title and snippet plus the alert's own change
 // rows. A verdict is written once per candidate.

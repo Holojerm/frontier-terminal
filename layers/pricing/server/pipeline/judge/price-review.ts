@@ -7,7 +7,7 @@ import { normalizePrice } from '../normalize'
 import { judgeReview } from '#layers/core/server/pipeline/judge/review'
 
 // The judge's fallback for a price list whose parser is failing. Until the parser is fixed the
-// terminal shows the last prices it read; meanwhile GET /api/judge/pending offers the page as a
+// terminal shows the last prices it read; meanwhile readJudgePending offers the page as a
 // PRICE REVIEW entry, and the judge sends back, per SKU the terminal already lists, the run of
 // the page that states its prices.
 //

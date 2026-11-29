@@ -3,7 +3,7 @@
 
 /**
  * The public read path: 60/60s for every /api/* route the pages fetch (core's
- * RATE_LIMITER, 30/60s, carries the export and judge writers). This is the
+ * RATE_LIMITER, 30/60s, carries the export routes). This is the
  * `[[ratelimits]]` block RATE_LIMITER_60 in wrangler.toml and MUST match its
  * numbers: a mismatch doesn't throw, it silently stops the native path.
  * layers/core/test/rate-limits.test.ts probes the real binding.

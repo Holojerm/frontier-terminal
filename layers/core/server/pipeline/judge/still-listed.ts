@@ -11,8 +11,8 @@ import type { JudgeAlert } from '#layers/core/server/pipeline/judge/alerts'
 // claude-fable-5-1, launches claude-fable-5-2 and claude-mythos-5-2" while the
 // pricing page and API still had it.
 //
-// GET /api/judge/pending hands the judge, per pending model removal, the pages
-// still listing it (STILL LISTED). POST /api/judge/alerts rejects an alert that
+// readJudgePending hands the judge, per pending model removal, the pages
+// still listing it (STILL LISTED). submitJudgeRun rejects an alert that
 // puts a delisting word next to a still-listed model, and stores as `info` one
 // citing only such removals (severity-gates.ts). "Still listed" is the same
 // provider and model_slug in `entities` on any page, any tier.

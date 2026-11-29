@@ -11,17 +11,17 @@ import {
 import { JUDGE_OPS_PATH } from './submit'
 
 // The judge's freshness check (layers/core/server/utils/freshness.ts). The
-// routine runs on the owner's claude.ai account, out of the Worker's sight,
-// and a blocked run (a 403 from its proxy) still reports success, so missing
-// judge_runs rows are the only evidence. Three hours of owed changes with no
-// run is an outage (judge_silent, layers/core/server/utils/terminal-ops-severity.ts).
+// judge:run task's heartbeat says the task ran, not that a run was stored: a
+// failed API call or a rejected body still completes, so judge_runs rows are
+// the evidence. Three hours of owed changes with no run is an outage
+// (judge_silent, layers/core/server/utils/terminal-ops-severity.ts).
 
 const HOUR_MS = 60 * 60 * 1000
 const JUDGE_SILENCE_MS = 3 * HOUR_MS
 
 export const judgeFreshnessCheck: FreshnessCheck = {
   key: 'judge',
-  label: 'The judge routine',
+  label: 'The judge',
   kind: 'judge_silent',
   maxAgeMs: JUDGE_SILENCE_MS,
   path: JUDGE_OPS_PATH,

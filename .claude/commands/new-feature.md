@@ -21,7 +21,7 @@ Settle these first, and ask if the answer isn't clear:
 3. **Headline or not.** Would a visitor to the home page miss it? Then it also gets a figure on
    `app/pages/index.vue`.
 4. **Does a change matter?** Decide whether a move in this data should raise an alert, and how
-   it would be judged (a deterministic rule or the judge routine). See
+   it would be judged (a deterministic rule or the judge). See
    `layers/core/shared/utils/terminal-tiers.ts`.
 
 Product code goes in its domain's layer, `layers/<domain>/` (`layers/terminal/` only for what

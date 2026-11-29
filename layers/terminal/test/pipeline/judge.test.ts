@@ -423,7 +423,7 @@ describe('submitJudgeRun', () => {
       accepted: 2,
       rejected: 0,
       rejection_reason: null,
-      source: 'routine',
+      source: 'api',
     })
     expect(await opsKinds()).toEqual([])
 
@@ -466,7 +466,7 @@ describe('submitJudgeRun', () => {
     const events = await db.select().from(schema.opsEvents)
     expect(events.map((e) => e.kind)).toEqual(['judge_rejected'])
     expect(events[0]!.detail).toContain('ungrounded-number')
-    expect(events[0]!.path).toBe('/api/judge/alerts')
+    expect(events[0]!.path).toBe('task:judge:run')
   })
 
   it('unknown change_id: citing a record the model was never given is rejected', async () => {
@@ -785,25 +785,5 @@ describe('the judge freshness check', () => {
     await insertRows(db, 'changes', [change(0, OLD)])
     await recordRun('run-old', '2026-08-25T13:00:00Z', OLD) // started before the window
     expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('not-owed')
-  })
-})
-
-describe('verifyJudgeToken', () => {
-  const TOKEN = 'judge-token-0123456789abcdef0123456789abcdef'
-
-  it('is a 404 when no token is configured, whatever the request says', async () => {
-    expect(await verifyJudgeToken(`Bearer ${TOKEN}`, '')).toEqual({ ok: false, status: 404 })
-    expect(await verifyJudgeToken(`Bearer ${TOKEN}`, undefined)).toEqual({ ok: false, status: 404 })
-    expect(await verifyJudgeToken(`Bearer short`, 'short')).toEqual({ ok: false, status: 404 })
-  })
-
-  it('is a 401 for a missing, malformed, or wrong bearer', async () => {
-    expect(await verifyJudgeToken(undefined, TOKEN)).toEqual({ ok: false, status: 401 })
-    expect(await verifyJudgeToken(`Basic ${TOKEN}`, TOKEN)).toEqual({ ok: false, status: 401 })
-    expect(await verifyJudgeToken(`Bearer ${TOKEN}x`, TOKEN)).toEqual({ ok: false, status: 401 })
-  })
-
-  it('is ok for the configured token', async () => {
-    expect(await verifyJudgeToken(`Bearer ${TOKEN}`, TOKEN)).toEqual({ ok: true })
   })
 })

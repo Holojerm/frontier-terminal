@@ -11,8 +11,8 @@ import { judgeReview } from '#layers/core/server/pipeline/judge/review'
 
 // The judge's fallback for a registration filing the parser could not fully
 // read. When the revenue or the cover terms of a fresh S-1 fail to parse
-// (refresh.ts stores the rest and marks the read incomplete), GET
-// /api/judge/pending offers the document's text as a FILING REVIEW entry, and
+// (refresh.ts stores the rest and marks the read incomplete), readJudgePending
+// offers the document's text as a FILING REVIEW entry, and
 // the judge sends back the sentence it read each figure from.
 //
 // The model only finds the sentence. The Worker decides, against the

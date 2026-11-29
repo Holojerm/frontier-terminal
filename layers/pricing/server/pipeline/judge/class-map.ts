@@ -240,7 +240,7 @@ interface ClassMapReview {
   pages: SourcePage[]
 }
 
-/** What GET /api/judge/pending adds: the cells to re-map and the pages to re-map them from. */
+/** What readJudgePending adds: the cells to re-map and the pages to re-map them from. */
 export async function classMapReview(
   db: PipelineDb,
   readRaw: RawReader,
@@ -321,7 +321,7 @@ export interface ClassMapResult {
 export const requotedKey = (cell: { provider: string; class: string; model_slug: string }) =>
   `${cell.provider}:${cell.class}:${cell.model_slug}`
 
-const CLASS_MAP_OPS_PATH = '/api/judge/alerts'
+const CLASS_MAP_OPS_PATH = 'task:judge:run'
 
 /** The provider's current model rows: slug -> catalog descriptions printed for it. */
 async function listedModels(db: PipelineDb, provider: string): Promise<Map<string, Set<string>>> {
@@ -471,7 +471,7 @@ export async function applyClassMappings(
 }
 
 /**
- * The class-map review (server/registries/judge.ts): the routine's re-mappings
+ * The class-map review (server/registries/judge.ts): the judge's re-mappings
  * of matrix cells under review. The shell's alert screen applies them, before
  * the alerts are stored (layers/terminal/server/pipeline/judge/screen.ts).
  */

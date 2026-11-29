@@ -217,9 +217,8 @@ One-line versions; each links to its full contract.
   depth axis of this project; never trade it for a feature.
 - **Errors**: `<UAlert>` on the client, `createError({ statusCode })` on the server, never a raw
   error message to a user. → [`patterns.md`](.claude/docs/patterns.md)
-- **Public API**: every `/api/*` route is public and read-only, except five bearer-gated ones:
+- **Public API**: every `/api/*` route is public and read-only, except four bearer-gated ones:
   - `/api/fleet`: the portfolio dashboard;
-  - `/api/judge/*`: the judge routine, a writer (`layers/core/server/utils/judge-auth.ts`);
   - `/api/ops/events`: the ops-triage routine's read of the ops spool (`NUXT_OPS_TOKEN`);
   - `/api/gdelt/*`: the Mac mini job that reads GDELT's 15-minute GKG files and posts back the
     rows naming a tracked lab, filer or model family, a writer (`NUXT_GDELT_TOKEN`);

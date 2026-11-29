@@ -20,7 +20,7 @@ const task = defineTask({
       'Spool an ops event for each part that went quiet or a launch the site hides, then prune the spool',
   },
   async run() {
-    // One check per scheduled task, plus the judge routine, the GDELT job, and
+    // One check per scheduled task, plus the judge, the GDELT job, and
     // the deploy of main: this build's sha against main's head
     // (layers/terminal/server/utils/terminal-freshness.ts).
     const config = useRuntimeConfig()

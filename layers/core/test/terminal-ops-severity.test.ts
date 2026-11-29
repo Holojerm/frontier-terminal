@@ -7,7 +7,7 @@ describe('registerTerminalOpsSeverity', () => {
     registerTerminalOpsSeverity()
     expect(classifyOps('judge_silent', 1).severity).toBe('critical')
     expect(classifyOps('all_sources_failed', 1).severity).toBe('critical')
-    expect(classifyOps('judge_silent', 1).action).toContain('/api/judge/pending')
+    expect(classifyOps('judge_silent', 1).action).toContain('judge_api_failed')
   })
 
   it("leaves server errors to core's burst rule", () => {

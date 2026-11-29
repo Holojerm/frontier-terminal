@@ -1,8 +1,7 @@
 import type { JudgePending } from './payload'
 
-// The judge run on the Claude API (the judge:run task): the same prompt and
-// data the routine was handed, one model call, and the same POST body, gated by
-// submitJudgeRun like any other run. The model call is injected, so the run is
+// The judge run on the Claude API (the judge:run task): the prompt and the
+// pending data, one model call, and a JSON body gated by submitJudgeRun. The model call is injected, so the run is
 // testable without the API; api-client.ts is the real one.
 
 /**
@@ -63,9 +62,9 @@ export function judgeData(pending: JudgePending): string {
 }
 
 /**
- * The POST body from the model's text: its JSON object plus the cursor. Text
- * that is not a JSON object goes through unchanged, so the schema gate rejects
- * it, records the run and spools judge_rejected, as it would for the routine.
+ * The submission body from the model's text: its JSON object plus the cursor.
+ * Text that is not a JSON object goes through unchanged, so the schema gate
+ * rejects it, records the run and spools judge_rejected.
  */
 export function judgeBody(text: string, pending: JudgePending, now: Date): string {
   const trimmed = text
