@@ -62,6 +62,8 @@ const task = defineTask({
       },
     )
     await warmAfterPoll(context)
+    // The lane's changes and the documents its reviews read are the judge's input.
+    await requestJudgeRun()
     return { result, recipes, gpuMedians, observationAlerts, theses }
   },
 })

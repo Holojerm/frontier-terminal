@@ -12,6 +12,9 @@ export default defineNuxtConfig({
     // monthly API credits. Unset = every run fails (task_failed) and nothing is judged.
     // A Worker secret: `wrangler secret put NUXT_ANTHROPIC_API_KEY`.
     anthropicApiKey: '',
+    // US dollars a UTC day of queued judge runs may spend (judge-trigger.ts); past it
+    // only the hourly cron judges. 0 = no cap. Override with NUXT_JUDGE_DAILY_USD.
+    judgeDailyUsd: 5,
     // Owner mail (layers/core/server/utils/owner-mail.ts): the weekly thesis
     // digest and the press brief. `to` must be the verified destination the
     // [[send_email]] OWNER_EMAIL binding is pinned to; `from` must be on a zone

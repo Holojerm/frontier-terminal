@@ -12,8 +12,10 @@ import type { JudgeComplete } from './api-run'
 //   invocation has fifteen of wall time.
 // - Server-side fallbacks: a safety-classifier decline (a filing excerpt about
 //   chips, say) is re-run on the model the API picks, inside the same call.
-// - No prompt caching: runs are an hour apart, past the longest cache TTL,
-//   and a run is one request, so a cache write would never be read.
+// - The prompt (~11k tokens, the same every run) is cached for an hour: runs
+//   follow each tick that stores new data (judge-trigger.ts), minutes apart
+//   on a busy hour, so the 2x write is read back at a twentieth of the price.
+//   The data after it changes every run and is never cached.
 
 export const JUDGE_MODEL = 'claude-opus-5-5'
 const JUDGE_EFFORT = 'high'
@@ -33,7 +35,7 @@ export function anthropicJudge(apiKey: string): JudgeComplete {
           {
             role: 'user',
             content: [
-              { type: 'text', text: prompt },
+              { type: 'text', text: prompt, cache_control: { type: 'ephemeral', ttl: '1h' } },
               { type: 'text', text: data },
             ],
           },
@@ -50,6 +52,7 @@ export function anthropicJudge(apiKey: string): JudgeComplete {
         input_tokens: message.usage.input_tokens,
         output_tokens: message.usage.output_tokens,
         cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+        cache_creation_input_tokens: message.usage.cache_creation_input_tokens ?? 0,
       },
     }
   }

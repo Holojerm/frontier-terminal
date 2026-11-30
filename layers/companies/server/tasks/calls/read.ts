@@ -22,6 +22,8 @@ const task = defineTask({
       assemblyKey: config.assemblyaiApiKey,
       now: new Date(),
     })
+    // New guidance waits for the judge's GUIDANCE REVIEW.
+    await requestJudgeRun()
     return { result }
   },
 })
