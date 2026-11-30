@@ -82,6 +82,8 @@ function newsroom(id: string, company: Recipe['company'], name: string, url: str
     description: `${name}’s newsroom feed: post titles, links and publication times`,
     url: () => url,
     ext: 'xml',
+    // A lab's own post is the first word of a launch, so it rides the fast tick.
+    cadence: 'fast',
     extract: extractNewsroom,
     // A feed's lastBuildDate moves on every fetch; only its posts are a change.
     fingerprint: (body) => contentHashOfText(JSON.stringify(extractNewsroom(body))),

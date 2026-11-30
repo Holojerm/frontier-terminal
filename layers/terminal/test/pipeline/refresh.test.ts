@@ -127,6 +127,8 @@ beforeEach(async () => {
 })
 
 describe('scopes', () => {
+  const SIX_HOURLY_AT = new Date('2026-11-30T06:00:04Z')
+  const HOURLY_AT = new Date('2026-11-30T07:00:04Z')
   it('edgar is the SEC feeds and the model catalogs; survey is every include source', () => {
     expect(sourceIdsForScope('edgar', ALL)).toEqual([
       'edgar-fts',
@@ -167,8 +169,26 @@ describe('scopes', () => {
     expect(sourceIdsForScope('filings', [...ALL, ...filings])).toEqual(
       filings.map((s) => s.source_id),
     )
-    expect(sourceIdsForScope('survey', [...ALL, ...filings])).toEqual(
-      ALL_IDS.filter((id) => id !== 'google-careers'),
+    // The fast tick takes the status pages, OpenRouter's model list and Meta's model
+    // pages; the survey leaves them to it, and leaves its six-hourly share to 00/06/12/18.
+    const fast = sourceIdsForScope('fast', ALL)
+    expect(fast).toEqual([
+      'openai-status',
+      'anthropic-status',
+      'google-cloud-status',
+      'mistral-status',
+      'deepseek-status',
+      'deepseek-status-atom',
+      'xai-status',
+      'openrouter-models',
+      'meta-muse-wonder-md',
+      'meta-muse-spark-md',
+      'meta-muse-ember-md',
+    ])
+    const surveyed = ALL_IDS.filter((id) => id !== 'google-careers' && !fast.includes(id))
+    expect(sourceIdsForScope('survey', [...ALL, ...filings], SIX_HOURLY_AT)).toEqual(surveyed)
+    expect(sourceIdsForScope('survey', ALL, HOURLY_AT)).toEqual(
+      surveyed.filter((id) => id !== 'openrouter-rankings-daily'),
     )
   })
 })

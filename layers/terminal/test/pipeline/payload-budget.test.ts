@@ -5,7 +5,7 @@ import sourcesYaml from '~~/sources.yaml?raw'
 
 import { parseDerivedSourcesBlock } from '#layers/core/server/pipeline/derived'
 import { DERIVED_FROM } from '#server/registries/derived'
-import { sourceIdsForScope } from '../../../core/server/pipeline/scopes'
+import { recipesForScope, sourceIdsForScope } from '../../../core/server/pipeline/scopes'
 import { CAREERS_SOURCES } from '../../../talent/server/pipeline/scopes'
 import { isRegistrationSource } from '../../../companies/server/pipeline/scopes'
 import { TRIPWIRE_REFRESH } from '../../../models/server/pipeline/tripwire'
@@ -221,6 +221,7 @@ function edgarWorstNow(): Date {
 }
 
 const SCOPES = 'server/registries/scopes.ts'
+const SIX_HOURLY_AT = new Date('2026-11-30T00:00:00Z')
 const productionLanes: readonly Lane[] = [
   {
     name: 'edgar',
@@ -229,11 +230,19 @@ const productionLanes: readonly Lane[] = [
   },
   {
     name: 'survey',
-    where: `${SCOPES} + server/registries/recipes.ts, 0 */6`,
+    where: `${SCOPES} + server/registries/recipes.ts, 0 * (its six-hourly instant, the heaviest)`,
     ids: [
-      ...sourceIdsForScope('survey', known),
+      ...sourceIdsForScope('survey', known, SIX_HOURLY_AT),
       ...productionExtras('survey'),
-      ...RECIPES.map((r) => r.id),
+      ...recipesForScope('survey', RECIPES, SIX_HOURLY_AT).map((r) => r.id),
+    ],
+  },
+  {
+    name: 'fast',
+    where: `${SCOPES} + server/registries/recipes.ts, 9,24,39,54`,
+    ids: [
+      ...sourceIdsForScope('fast', known),
+      ...recipesForScope('fast', RECIPES, SIX_HOURLY_AT).map((r) => r.id),
     ],
   },
   { name: 'careers', where: `${SCOPES}, 17 */6`, ids: sourceIdsForScope('careers', known) },

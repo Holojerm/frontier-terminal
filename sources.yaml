@@ -256,7 +256,7 @@ sources:
     terms: >-
       Same terms and robots.txt as meta-models-md. Taken: the Availability
       table (variant, id, whether pay-as-you-go serves it) and the preview
-      note, whenever meta-models-md is read. Read 2026-11-06.
+      note, every 15 minutes. Read 2026-11-06.
     rights: restricted
     fixture: fixtures/pricing/meta-muse-wonder.md
     caveats: >-
@@ -273,8 +273,8 @@ sources:
     terms: >-
       Same terms and robots.txt as meta-models-md. Taken: the Availability
       table (version, id, Standard or Contributor mode on pay-as-you-go),
-      and the one sentence Meta's balanced cell quotes, whenever
-      meta-models-md is read. Read 2026-11-06.
+      and the one sentence Meta's balanced cell quotes, every 15 minutes.
+      Read 2026-11-06.
     rights: restricted
     fixture: fixtures/pricing/meta-muse-spark.md
     caveats: >-
@@ -294,7 +294,7 @@ sources:
     terms: >-
       Same terms and robots.txt as meta-models-md. Taken: the Availability
       table (id, Standard mode on pay-as-you-go) and the At a glance context
-      window, whenever meta-models-md is read. Read 2026-11-09.
+      window, every 15 minutes. Read 2026-11-09.
     rights: restricted
     fixture: fixtures/pricing/meta-muse-ember.md
     caveats: >-
@@ -525,7 +525,7 @@ sources:
       processes … to scrape or copy any information on the Site or the
       Services"; the CC BY 4.0 grant covers the Data API datasets only, not
       this endpoint. robots.txt allows /. Taken: per-model list prices, every
-      6 hours, as a cross-check that is never a source of record. Not covered by
+      15 minutes, as a cross-check that is never a source of record. Not covered by
       our license. Read 2026-11-04.
     rights: not-cleared
     fixture: fixtures/pricing/openrouter-models.json
@@ -585,7 +585,7 @@ sources:
       (developers.ashbyhq.com/docs/public-job-posting-api); Ashby's terms say
       nothing about reading it. api.ashbyhq.com has no robots.txt (401).
       Taken: title, department, team, location and dates per open role, every
-      6 hours; no posting body and no names of people. Postings are facts the
+      hour; no posting body and no names of people. Postings are facts the
       employer publishes. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/openai-ashby.json
@@ -602,7 +602,7 @@ sources:
       Greenhouse (developers.greenhouse.io/job-board.html): "Job Board data is
       publicly available, so authentication is not required for any GET
       endpoints." robots.txt disallows only /embed/. Taken: title, department,
-      location and dates per open role, every 6 hours; no posting body and no
+      location and dates per open role, every hour; no posting body and no
       names of people. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/anthropic-greenhouse.json
@@ -619,7 +619,7 @@ sources:
     verdict: include (join table for anthropic-greenhouse)
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: department
-      names and the job ids under each, every 6 hours. Read 2026-11-04.
+      names and the job ids under each, every hour. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/anthropic-greenhouse-departments.json
     caveats: null
@@ -633,8 +633,7 @@ sources:
     verdict: include with disclosed caveat
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: title,
-      department, location, dates and company_name per open role, every 6
-      hours; no posting body and no names of people. The SpaceX/xAI blend
+      department, location, dates and company_name per open role, every hour; no posting body and no names of people. The SpaceX/xAI blend
       caveat travels with every row. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/xai-greenhouse.json
@@ -660,7 +659,7 @@ sources:
     verdict: include (join table for xai-greenhouse)
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: department
-      names and the job ids under each, every 6 hours. Read 2026-11-04.
+      names and the job ids under each, every hour. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/xai-greenhouse-departments.json
     caveats: >-
@@ -677,7 +676,7 @@ sources:
     verdict: include
     terms: >-
       Same API, terms and robots.txt as openai-ashby. Taken: title,
-      department, team, location and dates per open role, every 6 hours; no
+      department, team, location and dates per open role, every hour; no
       posting body and no names of people. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/mistral-ashby.json
@@ -957,7 +956,7 @@ sources:
       cover "associated software applications and websites" and bar users who
       "Automatically or programmatically extract data or Output".
       status.openai.com has no robots.txt (404). Taken: incident id, title,
-      impact, status, start and resolution, every 6 hours. Restricted: our license
+      impact, status, start and resolution, every 15 minutes. Restricted: our license
       covers our compilation of these rows with this terms reading
       disclosed, never the saved pages. Verdict set 2026-11-11. Read
       2026-11-04.
@@ -986,7 +985,7 @@ sources:
       source moved here from the JSON API on 2026-11-04. Anthropic's Consumer
       Terms bar scraping its Services (see anthropic-models-md). Taken:
       incident id, title, status, start and resolution (no impact is
-      published), every 6 hours. Restricted: our license covers our
+      published), every 15 minutes. Restricted: our license covers our
       compilation of these rows with this terms reading disclosed, never the
       saved pages. Verdict set 2026-11-11. Read 2026-11-04.
     rights: restricted
@@ -1025,7 +1024,7 @@ sources:
       pages (for example, robots.txt files…)";
       status.cloud.google.com/robots.txt allows everything. Taken: Gemini and
       Vertex AI incidents only (id, title, severity, status, start, end),
-      every 6 hours. Read 2026-11-04.
+      every 15 minutes. Read 2026-11-04.
     rights: ours
     fixture: fixtures/status/google-cloud-status.json
     caveats: >-
@@ -1052,11 +1051,12 @@ sources:
       Mistral's terms say nothing about automated access;
       status.mistral.ai/robots.txt answers a Cloudflare challenge (403), so
       there is no file to read. Taken: incident id, title, impact, status,
-      start and resolution, every 6 hours. Not covered by our license until
+      start and resolution, every 15 minutes. Not covered by our license until
       robots.txt can be read. Read 2026-11-04. From 2026-11-20 the host
       answered every Worker poll 429 while answering the Mac mini 200 with
       the same User-Agent, so the feed is fetched by the mini's relay job
-      (layers/core/server/pipeline/relay.ts), at the same cadence.
+      (layers/core/server/pipeline/relay.ts) every 30 minutes, and each
+      15-minute poll reads the relay's newest copy.
     rights: not-cleared
     fixture: fixtures/status/mistral-status.json
     caveats: >-
@@ -1079,7 +1079,7 @@ sources:
       DeepSeek's Terms of Use bar robots and spiders that capture the content
       of its websites (see deepseek-pricing-md). status.deepseek.com has no
       robots.txt (the path answers the status app's own page). Taken: incident
-      id, title, status, components, start and end, every 6 hours. Restricted:
+      id, title, status, components, start and end, every 15 minutes. Restricted:
       our license covers our compilation of these rows with this terms
       reading disclosed, never the saved pages. Verdict set 2026-11-11. Read
       2026-11-04.
@@ -1104,7 +1104,7 @@ sources:
     verdict: include (join table for deepseek-status)
     terms: >-
       Same terms and robots.txt as deepseek-status. Taken: each incident's
-      newest update time, every 6 hours. Read 2026-11-04.
+      newest update time, every 15 minutes. Read 2026-11-04.
     rights: restricted
     fixture: fixtures/status/deepseek-status-atom.xml
     caveats: >-
@@ -1127,7 +1127,7 @@ sources:
       unauthorized automated or non-human means" (read in a browser; x.ai
       answers 403 headless). robots.txt allows the feed and disallows /api/.
       Taken: incident guid, title, severity, components, start and end, every
-      6 hours. A published feed robots.txt allows is read as authorized for
+      15 minutes. A published feed robots.txt allows is read as authorized for
       the free site. Restricted: our license covers our compilation of
       these rows with this terms reading disclosed, never the saved pages.
       Verdict set 2026-11-11. Read 2026-11-04.
@@ -1166,7 +1166,7 @@ sources:
       "Automatically or programmatically extract data or Output".
       openai.com/robots.txt allows every path but /microsoft-for-startups/
       (read 2026-11-21). Taken: each entry's title and one-sentence summary
-      verbatim, every 6 hours. Short quotations of OpenAI's own words, with
+      verbatim, every hour. Short quotations of OpenAI's own words, with
       the link. Not covered by our license: the entries are OpenAI's own
       words, not facts about a price or a role. Read 2026-11-04; the page
       moved from alignment.openai.com (now a 308) on 2026-11-20.
@@ -1309,7 +1309,7 @@ derived_sources:
       Both hold for all 13 Alphabet 10-Q/10-K in the feed at 2026-11-01; a
       filer whose names differ 404s and fails the source rather than
       storing a wrong period. Only revenue on a context whose one dimension
-      is the segment member is kept. Fetched on the six-hourly survey: a
+      is the segment member is kept. Fetched on the survey's six-hourly ticks: a
       filing never changes after it is accepted.
   filing-index:
     url: https://www.sec.gov/Archives/edgar/data/{cik_number}/{accession_digits}/{accession_no}-index.htm
@@ -1320,7 +1320,7 @@ derived_sources:
       submissions feed. Read only for the primary document's name — the
       sequence-1 document whose Type is the filing's form — which the
       submissions feed does not carry. The page's CIK and form must match
-      the filing it was derived for. Fetched on the six-hourly survey.
+      the filing it was derived for. Fetched on the six-hourly filings lane.
   prospectus-revenue:
     url: https://www.sec.gov/Archives/edgar/data/{cik_number}/{accession_digits}/{document}
     from: registration-document
@@ -1335,7 +1335,7 @@ derived_sources:
       interim financials are. Stored under the statement's row label
       ("Revenue"), not an XBRL tag. A later filing's value for the same
       period — an S-1/A, or the first 10-Q's XBRL — supersedes it. Fetched
-      on the six-hourly survey.
+      on the six-hourly filings lane.
   openai-model-md:
     url: https://developers.openai.com/api/docs/models/{slug}.md
     from: openai-priced-model
@@ -1349,7 +1349,7 @@ derived_sources:
       catalog and pricing pages answered, so on a 403 every
       developers.openai.com source reads the Mac mini relay's copy instead
       (layers/core/server/pipeline/relay.ts); the first refused run has no
-      copy yet and fails.
+      copy yet and fails. Fetched on the survey's six-hourly ticks.
   google-model-md:
     url: https://aistudio.google.com/docs/models/{slug}.md
     from: google-priced-model
@@ -1365,7 +1365,8 @@ derived_sources:
       tier of the slug, citing this page. A priced id Google wrote no page
       for (a -customtools variant, a live-only endpoint) 404s and reads as
       absent. A page can carry several model tables; the one read must name
-      the slug it was derived for, or the source fails.
+      the slug it was derived for, or the source fails. Fetched on the
+      survey's six-hourly ticks.
   openai-misalignment-report:
     url: https://openai.com/safety-alignment/misalignment-reports/{slug}/
     from: openai-misalignment-report
@@ -1384,7 +1385,8 @@ derived_sources:
       earliest date the index has shown for the report.
 
 # Thesis recipes (server/registries/recipes.ts) audited in docs/source-audit.md.
-# A recipe runs on the survey tick and stores into recipe_observations, never
+# A recipe runs on the survey tick (or the fast tick, or only the survey's
+# six-hourly ticks: Recipe.cadence) and stores into recipe_observations, never
 # the lab tables, so it is registered here rather than under `sources:`;
 # /api/coverage lists every recipe and reads its caveat and terms from this
 # block. Every recipe in the registry has an entry here;
@@ -1403,7 +1405,7 @@ recipe_sources:
       access: "Current max request rate: 10 requests/second", with a
       declared User-Agent naming a contact
       (layers/core/server/utils/pipeline-fetch.ts). data.sec.gov has no
-      robots.txt (404). Taken: quarterly revenue facts, every 6 hours. Read
+      robots.txt (404). Taken: quarterly revenue facts, every hour. Read
       2026-11-04.
     rights: ours
     caveats: >-
@@ -1420,7 +1422,7 @@ recipe_sources:
       access: "Current max request rate: 10 requests/second", with a
       declared User-Agent naming a contact
       (layers/core/server/utils/pipeline-fetch.ts). data.sec.gov has no
-      robots.txt (404). Taken: quarterly revenue facts, every 6 hours. Read
+      robots.txt (404). Taken: quarterly revenue facts, every hour. Read
       2026-11-04.
     rights: ours
     caveats: >-
@@ -1438,7 +1440,7 @@ recipe_sources:
       access: "Current max request rate: 10 requests/second", with a
       declared User-Agent naming a contact
       (layers/core/server/utils/pipeline-fetch.ts). data.sec.gov has no
-      robots.txt (404). Taken: quarterly revenue facts, every 6 hours. Read
+      robots.txt (404). Taken: quarterly revenue facts, every hour. Read
       2026-11-04.
     rights: ours
     caveats: >-
@@ -1472,7 +1474,7 @@ recipe_sources:
       Greenhouse: "Job Board data is publicly available, so authentication
       is not required for any GET endpoints." robots.txt disallows only
       /embed/. Taken: department names and the count of open roles under
-      each, every 6 hours; the payload carries no job metadata and no names
+      each, every hour; the payload carries no job metadata and no names
       of people. Read 2026-11-04.
     rights: ours
     caveats: >-
@@ -1498,7 +1500,7 @@ recipe_sources:
       routine rates each entry from its text, and the pipeline's
       User-Agent is not AI-only, so the two read differently. Taken: title,
       products, link and the first 400 characters of each Workers AI or
-      Agents entry, every 6 hours. Read 2026-11-04.
+      Agents entry, every hour. Read 2026-11-04.
     rights: not-cleared
     caveats: >-
       Only entries tagged Workers AI or Agents are kept. The judge rates
@@ -2421,7 +2423,7 @@ recipe_sources:
       programmatically extract data or Output". openai.com/robots.txt
       disallows only /microsoft-for-startups/. Taken: title, link,
       publication time and the first 400 characters of each post's
-      description, every 6 hours. Not covered by our license while the terms bar
+      description, every 15 minutes. Not covered by our license while the terms bar
       automated extraction. Read 2026-11-04.
     rights: not-cleared
     caveats: >-
@@ -2439,7 +2441,7 @@ recipe_sources:
       access "in violation of the machine-readable instructions on our web
       pages (for example, robots.txt files…)"; deepmind.google/robots.txt
       allows everything. Taken: title, link, publication time and the first
-      400 characters of each post's description, every 6 hours. Read
+      400 characters of each post's description, every 15 minutes. Read
       2026-11-04.
     rights: ours
     caveats: >-
@@ -2459,7 +2461,7 @@ recipe_sources:
       automated means is prohibited unless you have express written
       permission". about.fb.com/robots.txt allows /feed/. Taken: title,
       link, publication time and the first 400 characters of each post's
-      description, every 6 hours. Not covered by our license until the
+      description, every 15 minutes. Not covered by our license until the
       terms are read. Read 2026-11-04.
     rights: not-cleared
     caveats: >-
@@ -2476,7 +2478,7 @@ recipe_sources:
       Mistral's terms (legal.mistral.ai: consumer, commercial, usage policy)
       say nothing about automated access to its site. mistral.ai/robots.txt
       allows everything. Taken: title, link, publication time and the first
-      400 characters of each post's description, every 6 hours. Read
+      400 characters of each post's description, every 15 minutes. Read
       2026-11-04.
     rights: ours
     caveats: >-
@@ -2492,7 +2494,7 @@ recipe_sources:
       requests a second (layers/core/server/utils/pipeline-fetch.ts).
       www.sec.gov/robots.txt allows /Archives/edgar/data;
       efts.sec.gov/robots.txt answers 403. Taken: one figure and the
-      sentence that states it, from one release per run, every 6 hours. Read
+      sentence that states it, from one release per run, every hour. Read
       2026-11-19.
     rights: ours
     caveats: >-
@@ -2518,7 +2520,7 @@ recipe_sources:
       requests a second (layers/core/server/utils/pipeline-fetch.ts).
       www.sec.gov/robots.txt allows /Archives/edgar/data;
       efts.sec.gov/robots.txt answers 403. Taken: one figure and the
-      sentence that states it, from one release per run, every 6 hours. Read
+      sentence that states it, from one release per run, every hour. Read
       2026-11-19.
     rights: ours
     caveats: >-
@@ -2548,7 +2550,7 @@ recipe_sources:
       MLPerf metrics. You must follow the rules above for citing an unverified
       score." raw.githubusercontent.com has no robots.txt (404). Taken:
       closed-division, available, Server results in tokens per second. A past
-      round is read once; the newest is re-read every 6 hours. Read 2026-11-19
+      round is read once; the newest is re-read every hour. Read 2026-11-19
       (v6.0) and 2026-11-20 (v5.1).
     rights: upstream
     license: >-

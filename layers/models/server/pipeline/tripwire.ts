@@ -64,7 +64,7 @@ const TRIPWIRE_COOLDOWN_SECONDS = 25 * 60
 const cooldownKey = (sourceId: string) => `tripwire:cooldown:${sourceId}`
 
 /**
- * True on the half-hour ticks, when poll:edgar (and every sixth hour
+ * True on the half-hour ticks, when poll:edgar (and on the hour
  * poll:survey) runs. The tripwire yields rather than race them for the poll
  * lock: edgar does not retry, so losing the lock would cost it a whole tick.
  */

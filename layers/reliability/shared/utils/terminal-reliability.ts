@@ -25,9 +25,18 @@ export const EDGAR_RELEASE_HOUR_ET = 6
 /**
  * How often the site says each kind of data is checked (/about#latency), and
  * how late a check can be before we count the gap. `scopes` are the poll
- * scopes whose ticks refresh it.
+ * scopes whose ticks refresh it. `since` is when the stated interval took
+ * effect: ticks before it ran on an older, longer cadence and are not read
+ * against this one.
  */
-export const FRESHNESS_LANES = [
+export const FRESHNESS_LANES: readonly {
+  id: 'sec' | 'fast' | 'all'
+  label: string
+  scopes: readonly string[]
+  stated_minutes: number
+  grace_minutes: number
+  since?: string
+}[] = [
   {
     id: 'sec',
     label: 'SEC filings, model catalogs and price lists',
@@ -36,13 +45,22 @@ export const FRESHNESS_LANES = [
     grace_minutes: 15,
   },
   {
-    id: 'all',
-    label: 'Every source',
-    scopes: ['survey'],
-    stated_minutes: 360,
-    grace_minutes: 30,
+    id: 'fast',
+    label: 'Status pages and newsroom feeds',
+    scopes: ['fast'],
+    stated_minutes: 15,
+    grace_minutes: 10,
   },
-] as const
+  {
+    id: 'all',
+    label: 'Every other source',
+    scopes: ['survey'],
+    stated_minutes: 60,
+    grace_minutes: 30,
+    // Six-hourly until the hourly survey shipped (2026-11-30).
+    since: '2026-12-01T00:00:00.000Z',
+  },
+]
 
 export type FreshnessLaneId = (typeof FRESHNESS_LANES)[number]['id']
 

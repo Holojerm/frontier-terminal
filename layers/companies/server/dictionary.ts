@@ -3,7 +3,7 @@
 
 const { byProvider, entityId: ID } = DICTIONARY_COMMON
 
-const SEC_FEEDS = 'Every 30 minutes with the SEC feeds, and again every 6 hours.'
+const SEC_FEEDS = 'Every 30 minutes with the SEC feeds, and again every hour.'
 const sec: DictionaryFeed = { axes: ['sec'] }
 const byCik: DictionaryJoin = { column: 'cik', to: 'entity_identifiers.cik' }
 const byTicker: DictionaryJoin = { column: 'ticker', to: 'entity_identifiers.ticker' }

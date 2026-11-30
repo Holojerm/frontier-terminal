@@ -1,6 +1,6 @@
 import type { Storage } from 'unstorage'
 
-// Poll mutex shared by poll:edgar and poll:survey. poll.ts decides the shared :00 slot
+// Poll mutex shared by every poll tick. poll.ts decides the shared :00 slot
 // (edgar yields), so this only handles overruns, stale keys and KV lag. The 10-minute
 // TTL frees a lock a crashed tick held.
 //

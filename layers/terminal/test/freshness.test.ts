@@ -136,13 +136,17 @@ describe('the rule', () => {
     expect(cronIntervalMs('*/5 * * * *')).toBe(5 * 60_000)
     expect(cronIntervalMs('*/30 * * * *')).toBe(30 * 60_000)
     expect(cronIntervalMs('41 * * * *')).toBe(H)
+    expect(cronIntervalMs('0 * * * *')).toBe(H)
     expect(cronIntervalMs('0 */6 * * *')).toBe(6 * H)
     expect(cronIntervalMs('17 */6 * * *')).toBe(6 * H)
     expect(cronIntervalMs('0 4 * * *')).toBe(24 * H)
     expect(cronIntervalMs('0 13 * * MON')).toBe(7 * 24 * H)
     expect(() => cronIntervalMs('0 13 * * 1')).toThrow('not a shape')
     expect(() => cronIntervalMs('0 13 1 * *')).toThrow('day-of-month')
-    expect(() => cronIntervalMs('0,30 * * * *')).toThrow('not a shape')
+    expect(cronIntervalMs('9,24,39,54 * * * *')).toBe(15 * 60_000)
+    expect(cronIntervalMs('0,30 * * * *')).toBe(30 * 60_000)
+    expect(() => cronIntervalMs('0,20 * * * *')).toThrow('not a shape')
+    expect(() => cronIntervalMs('9,24,39 * * * *')).toThrow('not a shape')
   })
 
   it('allows one missed run plus half an interval, at least 30 minutes', () => {

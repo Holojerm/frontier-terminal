@@ -83,6 +83,8 @@ function pypiRecipe(id: PypiRecipeId, company: CompanyId, pkg: string, what: str
     description: `Daily PyPI downloads of ${pkg}, ${what}, without mirrors`,
     url: () => `https://pypistats.org/api/packages/${pkg}/overall?mirrors=false`,
     ext: 'json',
+    // One row per UTC day; ClickPy's backfill allows 20 queries an hour.
+    cadence: 'six-hourly',
     extract: (body) => extractPypiDownloads(body, pkg),
     license:
       'CC BY 4.0 (PSF PyPI downloads dataset, docs.pypi.org/api/bigquery/), via pypistats.org, and via ClickPy (clickpy.clickhouse.com) for days before pypistats’ window',

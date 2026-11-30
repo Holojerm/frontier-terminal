@@ -9,10 +9,10 @@ import { includeSources } from '../utils/pipeline-sources'
 import { sourcesWithGoodRun } from '../utils/pipeline-store'
 
 // What a poll task does, minus the bindings: claim the tick, take the lock,
-// resolve the scope, run the refresh, log one line. At the shared six-hourly
-// instant edgar yields without touching the lock, since the survey re-fetches
-// its sources (scopes.ts); letting whichever won the lock run left pricing and
-// hiring twelve hours stale.
+// resolve the scope, run the refresh, log one line. At the shared :00 instant
+// edgar yields without touching the lock, since the survey re-fetches its
+// sources (scopes.ts); letting whichever won the lock run left pricing and
+// hiring a whole survey period stale (2026-09-09).
 
 export interface PollDeps extends Omit<RefreshDeps, 'db'> {
   db: RefreshDeps['db']
@@ -24,14 +24,15 @@ export interface PollDeps extends Omit<RefreshDeps, 'db'> {
 /**
  * How long the survey keeps trying for the lock: 5 × 15 s, well inside one
  * cron invocation. Covers KV's eventual consistency and a stale key from a
- * crashed tick (at most the 10-min TTL). Edgar never retries: at the shared
- * instant it has already yielded, and otherwise its next tick is thirty
- * minutes away. The six-hourly careers and filings lanes retry the same way.
+ * crashed tick (at most the 10-min TTL). Edgar and the fast tick never retry:
+ * at the shared instant edgar has already yielded, and otherwise each one's
+ * next tick is at most thirty minutes away. The six-hourly careers and filings
+ * lanes retry the same way as the survey.
  */
 const SURVEY_LOCK_RETRY: LockRetry = { retries: 5, delayMs: 15_000 }
 
-/** The six-hourly scopes: a lost tick is six hours stale, so they retry the lock and report a skip. */
-const SIX_HOURLY: ReadonlySet<PollScope> = new Set(['survey', 'careers', 'filings'])
+/** The scopes whose lost tick costs an hour or more: they retry the lock and report a skip. */
+const RETRYING: ReadonlySet<PollScope> = new Set(['survey', 'careers', 'filings'])
 
 export type PollOutcome =
   | { status: 'ran'; result: RefreshReport }
@@ -48,7 +49,7 @@ export async function runPoll(scope: PollScope, deps: PollDeps): Promise<PollOut
     return { status: 'yielded', to: 'survey' }
   }
 
-  const retry: LockRetry = SIX_HOURLY.has(scope)
+  const retry: LockRetry = RETRYING.has(scope)
     ? (surveyLockRetry ?? SURVEY_LOCK_RETRY)
     : { retries: 0, delayMs: 0 }
   const sources = [
@@ -77,9 +78,10 @@ export async function runPoll(scope: PollScope, deps: PollDeps): Promise<PollOut
 
   if (outcome.skipped) {
     console.warn(JSON.stringify({ kind: 'poll_skipped', scope, heldBy: outcome.heldBy }))
-    // A skipped survey is six hours of stale pricing and hiring, so the owner
-    // hears about it. A skipped edgar tick is covered thirty minutes later.
-    if (SIX_HOURLY.has(scope)) {
+    // A skipped survey is an hour of stale hiring and the rest (six for the
+    // careers and filings lanes), so the owner hears about it. A skipped edgar
+    // or fast tick is covered by the next one, at most thirty minutes later.
+    if (RETRYING.has(scope)) {
       await recordOpsEvent(deps.db, {
         kind: 'poll_skipped',
         detail: `${scope}: lock held by ${outcome.heldBy} after ${retry.retries} retries`,

@@ -84,7 +84,7 @@ const ENTITY_ID = 'entity_identifiers.entity_id'
 /** Words and joins several layers' entries share. */
 export const DICTIONARY_COMMON = {
   live: 'From our first check of each source.',
-  survey: 'Every 6 hours, with the full check of every source.',
+  survey: 'Every hour, with the full check of every source.',
   entityId: ENTITY_ID,
   byProvider: { column: 'provider', to: ENTITY_ID } satisfies DictionaryJoin,
 } as const

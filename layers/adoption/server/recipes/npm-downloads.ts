@@ -102,6 +102,8 @@ function npmRecipe(
     description: `Daily npm downloads of ${pkg}, ${what}`,
     url: ({ now, newest }) => range(npmRange(now, newest)),
     ext: 'json',
+    // One row per UTC day.
+    cadence: 'six-hourly',
     extract: extractDownloads,
     // 1: outage days flagged in the payload.
     revision: 1,
