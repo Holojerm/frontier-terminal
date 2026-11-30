@@ -102,9 +102,9 @@ Real lines from the site, rewritten.
 > **After:** Every number links to the page we read it from and shows when we read it (UTC).
 > If we can't fetch it again, we don't store it.
 
-> **Before:** Every source, EDGAR included, is polled every 6 hours. The overlap is
+> **Before:** Every source, EDGAR included, is polled every hour. The overlap is
 > deliberate: a stalled feed stays covered.
-> **After:** We also check every source, EDGAR included, every 6 hours. That way a stuck feed
+> **After:** We also check every source, EDGAR included, every hour. That way a stuck feed
 > still gets picked up.
 
 > **Before:** Share of OpenRouter tokens, newest 7 days. A proxy, not market share.

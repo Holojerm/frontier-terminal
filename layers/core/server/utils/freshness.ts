@@ -171,6 +171,13 @@ export function cronIntervalMs(expression: string): number {
   }
   const minuteStep = every(minute)
   if (minuteStep && hour === '*' && dayOfWeek === '*') return Number(minuteStep) * MINUTE_MS
+  // An evenly spaced minute list ("9,24,39,54"): a step off the :00 the */N form is tied to.
+  const minuteList = /^\d+(,\d+)+$/.test(minute) ? minute.split(',').map(Number) : null
+  if (minuteList && hour === '*' && dayOfWeek === '*') {
+    const step = 60 / minuteList.length
+    const even = minuteList.every((m, i) => m < 60 && (i === 0 || m - minuteList[i - 1]! === step))
+    if (even && Number.isInteger(step)) return step * MINUTE_MS
+  }
   if (fixed(minute)) {
     const hourStep = every(hour)
     if (hour === '*' && dayOfWeek === '*') return HOUR_MS

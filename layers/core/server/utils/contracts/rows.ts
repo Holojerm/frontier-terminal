@@ -140,10 +140,11 @@ export const sourceRunStatusEnum = z.enum([
   'skipped',
   'absent',
 ])
+// 'fast': the fifteen-minute tick for status pages and other small pages that change within the hour (layers/core/server/pipeline/scopes.ts).
 // 'tripwire': an off-cycle poll of the model catalogs (layers/models/server/pipeline/tripwire.ts).
 // 'careers': the sources too big to share the survey's invocation (layers/talent/server/pipeline/scopes.ts › CAREERS_SOURCES).
 // 'filings': the registration filings, ~14 MB a prospectus (layers/companies/server/pipeline/scopes.ts › REGISTRATION_PREFIXES).
-export const pollScopeEnum = z.enum(['edgar', 'survey', 'tripwire', 'careers', 'filings'])
+export const pollScopeEnum = z.enum(['edgar', 'survey', 'fast', 'tripwire', 'careers', 'filings'])
 export type PollScope = z.infer<typeof pollScopeEnum>
 
 const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/)

@@ -1,25 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runPoll, type PollDeps } from '../../server/pipeline/poll'
-import { isSurveyInstant } from '../../server/pipeline/scopes'
+import { isSixHourlyInstant, isSurveyInstant } from '../../server/pipeline/scopes'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 
 // The cron-collision policy: edgar and the survey are both due at :00 of
-// every sixth hour, and the survey must be the one that runs there. Observed
+// every hour, and the survey must be the one that runs there. Observed
 // failing in production 2026-09-09T00:00Z, when edgar won the lock twice in a
-// row and the survey's sources went twelve hours stale.
+// row and the survey's sources went a whole survey period stale.
 
 describe('isSurveyInstant', () => {
   it.each([
     ['2026-09-09T00:00:05Z', true], // cron fired at :00, task started 5 s later
     ['2026-09-09T05:59:40Z', true], // an early start rounds forward to 06:00
     ['2026-09-09T06:00:00Z', true],
+    ['2026-09-09T03:00:02Z', true], // every hour now, not only every sixth
     ['2026-09-09T12:29:59Z', false], // rounds to 12:30 — an edgar-only tick
     ['2026-09-09T12:30:00Z', false],
     ['2026-09-09T23:59:59Z', true], // rounds to the next day's 00:00
-    ['2026-09-09T03:00:02Z', false], // the middle of a survey window
   ])('%s → %s', (iso, expected) => {
     expect(isSurveyInstant(new Date(iso))).toBe(expected)
+  })
+})
+
+describe('isSixHourlyInstant', () => {
+  it.each([
+    ['2026-09-09T00:00:05Z', true],
+    ['2026-09-09T17:59:40Z', true], // rounds forward to 18:00
+    ['2026-09-09T03:00:02Z', false], // an hourly survey without the six-hourly share
+    ['2026-09-09T06:30:00Z', false],
+  ])('%s → %s', (iso, expected) => {
+    expect(isSixHourlyInstant(new Date(iso))).toBe(expected)
   })
 })
 

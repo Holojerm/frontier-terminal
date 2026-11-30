@@ -136,8 +136,12 @@ const securityHeaders = {
 //                launch-coverage checks (they spool ops events) and the 7-day spool prune.
 //              — EDGAR tick, layers/companies/server/tasks/poll/edgar.ts: the SEC feeds and
 //                the model catalogs, the two axes where latency is worth polling for.
-//   0 */6      — full survey, layers/terminal/server/tasks/poll/survey.ts: every include
-//                source but the careers and filings lanes'. Scope policy:
+//   9,24,39,54 — fast tick, layers/terminal/server/tasks/poll/fast.ts: the status pages,
+//                OpenRouter's model list, Meta's model pages and the newsroom feeds, every
+//                fifteen minutes on minutes no other trigger uses.
+//   0 * * * *  — survey, layers/terminal/server/tasks/poll/survey.ts: every include
+//                source but the fast, careers and filings ticks', hourly; the daily
+//                series and never-changing pages only at 00/06/12/18 UTC. Scope policy:
 //                layers/core/server/pipeline/scopes.ts.
 //   17 */6     — careers lane, layers/talent/server/tasks/poll/careers.ts: the ~20 MB
 //                Google careers feed in its own invocation, so it never shares the
@@ -188,7 +192,8 @@ const securityHeaders = {
 //                (layers/core/server/utils/judge-trigger.ts).
 const SCHEDULED_TASKS: Record<string, string[]> = {
   '*/30 * * * *': ['ops:watch', 'poll:edgar'],
-  '0 */6 * * *': ['poll:survey'],
+  '9,24,39,54 * * * *': ['poll:fast'],
+  '0 * * * *': ['poll:survey'],
   '17 */6 * * *': ['poll:careers'],
   '47 */6 * * *': ['poll:filings'],
   '*/5 * * * *': ['poll:tripwire', 'cache:warm', 'track-record:search'],

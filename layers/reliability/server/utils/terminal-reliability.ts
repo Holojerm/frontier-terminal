@@ -265,8 +265,9 @@ async function freshnessLanes(
   return Promise.all(
     FRESHNESS_LANES.map(async (lane): Promise<FreshnessLane> => {
       // A check counts when most of its sources answered.
+      const from = lane.since && lane.since > longFromIso ? lane.since : longFromIso
       const counted = and(
-        gte(t.started_at, longFromIso),
+        gte(t.started_at, from),
         inArray(t.scope, [...lane.scopes]),
         sql`${t.good} * 2 > ${t.runs}`,
       )

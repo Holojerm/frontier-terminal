@@ -202,7 +202,13 @@ describe('Google Cloud segment end to end', () => {
     ])
     const all = [...ALL, ...segments]
     expect(sourceIdsForScope('edgar', all)).not.toContain(SEGMENT_FIXTURE.sourceId)
-    expect(sourceIdsForScope('survey', all)).toContain(SEGMENT_FIXTURE.sourceId)
+    // A filed instance never changes: only the survey's six-hourly ticks read it.
+    expect(sourceIdsForScope('survey', all, new Date('2026-11-30T12:00:02Z'))).toContain(
+      SEGMENT_FIXTURE.sourceId,
+    )
+    expect(sourceIdsForScope('survey', all, new Date('2026-11-30T13:00:02Z'))).not.toContain(
+      SEGMENT_FIXTURE.sourceId,
+    )
 
     const report = await runRefresh({ db, raw, fetcher, sourcesYaml, now }, 'survey', [
       SEGMENT_FIXTURE.sourceId,
