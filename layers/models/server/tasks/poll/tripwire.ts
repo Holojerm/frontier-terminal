@@ -36,6 +36,8 @@ const task = defineTask({
       )
     }
     await warmAfterPoll(context)
+    // A trip polled the catalogs off-cycle; judge their changes now.
+    if (result.status === 'tripped') await requestJudgeRun()
     return { result }
   },
 })

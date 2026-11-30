@@ -69,6 +69,7 @@ function deps(overrides: Partial<EventDeps> = {}, now = NOW): EventDeps {
     webhooks: null,
     press: null,
     record: async () => {},
+    judge: async () => null,
     ...overrides,
   }
 }
@@ -438,6 +439,19 @@ describe('handleEventBatch', () => {
     await handleEventBatch({ queue: 'q', messages: [a.m, b.m] }, 'q', () => d)
     expect(posts).toHaveLength(1)
     expect([...a.calls, ...b.calls]).toEqual(['ack', 'ack'])
+  })
+
+  it('runs the judge after every other type in the batch', async () => {
+    const order: string[] = []
+    const d = deps({
+      judge: async () => void order.push('judge'),
+      now: () => (order.push('alerts'), NOW),
+    })
+    const j = message(body('judge.run'), 'j')
+    const a = message(body('alerts.new'), 'a')
+    await handleEventBatch({ queue: 'q', messages: [j.m, a.m] }, 'q', () => d)
+    expect(order).toEqual(['alerts', 'judge'])
+    expect([...j.calls, ...a.calls]).toEqual(['ack', 'ack'])
   })
 
   it('retries the messages of a step that throws', async () => {

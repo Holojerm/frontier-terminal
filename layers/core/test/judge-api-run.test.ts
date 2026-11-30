@@ -39,7 +39,12 @@ const completion = (over: Partial<JudgeCompletion> = {}): JudgeCompletion => ({
   text: '{"alerts":[]}',
   stopReason: 'end_turn',
   model: 'claude-opus-5-5',
-  usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 },
+  usage: {
+    input_tokens: 1,
+    output_tokens: 1,
+    cache_read_input_tokens: 0,
+    cache_creation_input_tokens: 0,
+  },
   ...over,
 })
 

@@ -70,6 +70,8 @@ export interface EventDeps {
   press: PressDeps | null
   /** Spools an ops event; recordOpsEvent in production. */
   record: (kind: string, detail: string) => Promise<void>
+  /** Runs the judge for a `judge.run` message: the judge:run task in production. */
+  judge: () => Promise<unknown>
 }
 
 export const briefedKey = (id: string) => `press:briefed:${id}`

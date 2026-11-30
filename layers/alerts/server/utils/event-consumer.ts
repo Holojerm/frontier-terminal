@@ -28,7 +28,14 @@ const HANDLERS: Record<EventType, (deps: EventDeps) => Promise<unknown>> = {
   'alerts.new': fanOutAlerts,
   'social.drain': runSocialDrain,
   'webhooks.drain': runWebhookDrain,
+  'judge.run': (deps) => deps.judge(),
 }
+
+/**
+ * The judge streams for minutes, so it goes last: an `alerts.new` in the same
+ * batch is fanned out first.
+ */
+const LAST: ReadonlySet<EventType> = new Set(['judge.run'])
 
 export async function handleEventBatch(
   batch: QueueBatchLike,
@@ -64,7 +71,8 @@ export async function handleEventBatch(
 
   if (!byType.size) return 'handled'
   const built = deps()
-  for (const [type, messages] of byType) {
+  const ordered = [...byType].sort(([a], [b]) => Number(LAST.has(a)) - Number(LAST.has(b)))
+  for (const [type, messages] of ordered) {
     try {
       const result = await HANDLERS[type](built)
       logEvent('info', 'events_queue_handled', { type, messages: messages.length, result })
