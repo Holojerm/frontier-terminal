@@ -96,7 +96,27 @@ export interface JudgeCompletion {
     input_tokens: number
     output_tokens: number
     cache_read_input_tokens: number
+    cache_creation_input_tokens: number
   }
+}
+
+/**
+ * Claude Opus 5.5's list prices per million tokens: input, output, cache read,
+ * and the one-hour cache write (2x input). The spend ledger
+ * (judge-trigger.ts) prices each run with them; a fallback model bills at its
+ * own rates, which this over- or under-counts by a run's worth at most.
+ */
+const USD_PER_MTOK = { input: 4, output: 20, cacheRead: 0.2, cacheWrite1h: 8 }
+
+/** What one completion cost, in US dollars. */
+export function judgeCostUsd(usage: JudgeCompletion['usage']): number {
+  return (
+    (usage.input_tokens * USD_PER_MTOK.input +
+      usage.output_tokens * USD_PER_MTOK.output +
+      usage.cache_read_input_tokens * USD_PER_MTOK.cacheRead +
+      usage.cache_creation_input_tokens * USD_PER_MTOK.cacheWrite1h) /
+    1_000_000
+  )
 }
 
 export type JudgeComplete = (prompt: string, data: string) => Promise<JudgeCompletion>
@@ -105,7 +125,7 @@ export const JUDGE_API_OPS_PATH = 'task:judge:run'
 
 export type JudgeApiRunResult =
   | { outcome: 'idle' }
-  | { outcome: 'failed'; detail: string }
+  | { outcome: 'failed'; detail: string; usage?: JudgeCompletion['usage'] }
   | {
       outcome: 'submitted'
       model: string
@@ -114,8 +134,8 @@ export type JudgeApiRunResult =
     }
 
 /**
- * One hourly run. A failed call or a reply cut short spools judge_api_failed
- * and submits nothing: the cursor stays put, so the next hour retries the same
+ * One run. A failed call or a reply cut short spools judge_api_failed
+ * and submits nothing: the cursor stays put, so the next run retries the same
  * changes. Everything the model did reply goes through `submit`.
  */
 export async function runJudgeOnApi(deps: {
@@ -141,7 +161,7 @@ export async function runJudgeOnApi(deps: {
   if (completion.stopReason !== 'end_turn') {
     const detail = `Claude API reply stopped at ${completion.stopReason ?? 'null'} (${completion.model}, ${completion.usage.output_tokens} output tokens); nothing submitted`
     await deps.spool(detail)
-    return { outcome: 'failed', detail }
+    return { outcome: 'failed', detail, usage: completion.usage }
   }
 
   const report = await deps.submit(judgeBody(completion.text, pending, deps.now))

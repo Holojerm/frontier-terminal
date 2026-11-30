@@ -1,10 +1,12 @@
-// The EVENTS queue drives alert delivery. Alert writers emit `alerts.new`; the
-// consumer (layers/alerts/server/plugins/events-queue.ts) fans out to the social
-// and webhook outboxes and the press briefs, then schedules a delayed drain per
-// outbox at its earliest due row, so a quiet day costs no D1 reads. The queue
-// carries triggers, never state: the outbox tables and press KV markers are the
-// record and every handler is idempotent, so a duplicate is harmless and a lost
-// message is caught by the hourly events:sweep. The sender is module-level and
+// The EVENTS queue drives alert delivery and the judge. Alert writers emit
+// `alerts.new`; the consumer (layers/alerts/server/plugins/events-queue.ts) fans
+// out to the social and webhook outboxes and the press briefs, then schedules a
+// delayed drain per outbox at its earliest due row, so a quiet day costs no D1
+// reads. A tick that stored new data schedules `judge.run` (judge-trigger.ts).
+// The queue carries triggers, never state: the outbox tables and press KV
+// markers are the record and every handler is idempotent, so a duplicate is
+// harmless and a lost message is caught by the hourly events:sweep (a lost
+// `judge.run`, by the hourly judge:run cron). The sender is module-level and
 // null by default, so pipeline code and tests need no Worker env.
 
 import { z } from 'zod'
@@ -19,7 +21,7 @@ export const EVENTS_QUEUE_BINDING = 'EVENTS'
 /** Queues refuses a longer delay. */
 export const MAX_DELAY_SECONDS = 86_400
 
-export const EVENT_TYPES = ['alerts.new', 'social.drain', 'webhooks.drain'] as const
+export const EVENT_TYPES = ['alerts.new', 'social.drain', 'webhooks.drain', 'judge.run'] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
 /**
@@ -76,14 +78,14 @@ export function delaySecondsUntil(
 export const scheduledKey = (type: EventType) => `events:scheduled:${type}`
 
 /**
- * Schedule a drain at `delaySeconds` unless one is already due by then. Every
- * alert in a poll emits `alerts.new`; the KV marker collapses their drain
- * chains to about one. KV lag can still start two, which idempotent drains
- * tolerate.
+ * Schedule a drain (or a judge run) at `delaySeconds` unless one is already due
+ * by then. Every alert in a poll emits `alerts.new`; the KV marker collapses
+ * their drain chains to about one. KV lag can still start two, which
+ * idempotent drains and the judge's lease tolerate.
  */
 export async function scheduleDrain(
   store: CacheStore,
-  type: Extract<EventType, 'social.drain' | 'webhooks.drain'>,
+  type: Exclude<EventType, 'alerts.new'>,
   delaySeconds: number,
   now: Date,
 ): Promise<'scheduled' | 'already' | 'unsent'> {

@@ -183,7 +183,9 @@ const securityHeaders = {
 //                Treasury par curve, and one month of every issuer's term sheets
 //                (layers/credit/server/ingest.ts).
 //   13 * * * * — judge:run, the judge on the Claude API (layers/core/server/pipeline/judge/api-run.ts),
-//                alone in its invocation because one model call can take minutes.
+//                alone in its invocation because one model call can take minutes. The backstop:
+//                each poll lane and review feeder queues a run once it stores new data
+//                (layers/core/server/utils/judge-trigger.ts).
 const SCHEDULED_TASKS: Record<string, string[]> = {
   '*/30 * * * *': ['ops:watch', 'poll:edgar'],
   '0 */6 * * *': ['poll:survey'],

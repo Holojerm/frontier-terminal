@@ -5,11 +5,6 @@
 
 import { parsePressList } from '../../../press/server/pipeline/press'
 
-export const kvStore: CacheStore = {
-  get: (key) => kv.getItem(key),
-  set: (key, value, opts) => kv.setItem(key, value as never, opts),
-}
-
 export function eventDeps(env: Record<string, unknown> | undefined): EventDeps {
   const runtime = useRuntimeConfig()
   const origin = runtime.public.appUrl
@@ -46,6 +41,7 @@ export function eventDeps(env: Record<string, unknown> | undefined): EventDeps {
           }
         : null,
     record: (kind, detail) => recordOpsEvent(db, { kind, detail }),
+    judge: () => runTask('judge:run', { payload: { trigger: 'event' } }),
   }
 }
 

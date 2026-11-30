@@ -48,26 +48,43 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * apart. The lock is released when `fn` settles, so the next tick doesn't wait
  * out the TTL.
  */
-export async function withPollLock<T>(
+export function withPollLock<T>(
   store: LockStore,
   holder: string,
   fn: () => Promise<T>,
   retry: LockRetry = { retries: 0, delayMs: 0 },
 ): Promise<LockOutcome<T>> {
-  let current = await store.get(POLL_LOCK_KEY)
+  return withLock(
+    store,
+    { key: POLL_LOCK_KEY, ttlSeconds: POLL_LOCK_TTL_SECONDS },
+    holder,
+    fn,
+    retry,
+  )
+}
+
+/** withPollLock on any key: the same acquire, token and release. */
+export async function withLock<T>(
+  store: LockStore,
+  lock: { key: string; ttlSeconds: number },
+  holder: string,
+  fn: () => Promise<T>,
+  retry: LockRetry = { retries: 0, delayMs: 0 },
+): Promise<LockOutcome<T>> {
+  let current = await store.get(lock.key)
   for (let attempt = 0; current !== null && attempt < retry.retries; attempt++) {
     await sleep(retry.delayMs)
-    current = await store.get(POLL_LOCK_KEY)
+    current = await store.get(lock.key)
   }
   if (current !== null) return { skipped: true, heldBy: holderOf(current) }
   const value = `${holder}${TOKEN_SEPARATOR}${crypto.randomUUID()}`
-  await store.put(POLL_LOCK_KEY, value, POLL_LOCK_TTL_SECONDS)
+  await store.put(lock.key, value, lock.ttlSeconds)
   try {
     return { skipped: false, result: await fn() }
   } finally {
     // KV has no compare-and-delete, so a holder could still slip in between
     // this read and the delete; the window is one round trip, not the TTL.
-    if ((await store.get(POLL_LOCK_KEY)) === value) await store.delete(POLL_LOCK_KEY)
+    if ((await store.get(lock.key)) === value) await store.delete(lock.key)
   }
 }
 

@@ -14,7 +14,10 @@ const task = defineTask({
       'Search the lab newsrooms, and close the GDELT side once its files are read, for each material alert',
   },
   async run() {
-    return { result: await runTrackRecordSearch(db, { now: () => new Date() }) }
+    const result = await runTrackRecordSearch(db, { now: () => new Date() })
+    // New candidates wait for the judge's TRACK RECORD REVIEW.
+    if (result.candidates > 0) await requestJudgeRun()
+    return { result }
   },
 })
 
