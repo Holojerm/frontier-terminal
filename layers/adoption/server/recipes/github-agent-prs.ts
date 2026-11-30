@@ -69,6 +69,8 @@ export function githubPrRecipe(
     description: `Public GitHub pull requests per day from ${agent} (search: ${query})`,
     url: ({ now }) => searchUrl(query, dayBefore(now.toISOString().slice(0, 10))),
     ext: 'json',
+    // One count per UTC day, under GitHub's search rate limit.
+    cadence: 'six-hourly',
     // The run's date is the day after the one counted.
     extract: (body, ctx) => extractSearchCount(body, agent, dayBefore(ctx.date)),
     // From yesterday: a live body identical to the last one (a day with no

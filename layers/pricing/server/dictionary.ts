@@ -7,7 +7,7 @@ export const PRICING_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   prices_latest: {
     grain: 'One row per SKU per source, as of the last check.',
     cadence:
-      'Model catalogs every 5 minutes when they change, lab price lists every 30 minutes, every source every 6 hours.',
+      'Model catalogs every 5 minutes when they change, OpenRouter every 15 minutes, lab price lists every 30 minutes, per-model pages every 6 hours.',
     event: 'effective_from',
     knowledge: 'first_seen_at',
     start:

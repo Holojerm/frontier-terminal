@@ -163,10 +163,16 @@ useSeo({
         <dd class="text-default">
           We read the labs’ model catalogs every 5 minutes and their price lists every 30 minutes.
         </dd>
+        <dt class="text-muted">Status pages and newsrooms</dt>
+        <dd class="text-default">
+          We read the labs’ status pages and newsroom feeds every 15 minutes.
+        </dd>
         <dt class="text-muted">Everything else</dt>
         <dd class="text-default">
-          We check every other source, hiring included, every 6 hours. EDGAR and the price lists get
-          that check too, so a stuck feed still gets picked up.
+          We check every other source, hiring included, every hour. EDGAR and the price lists get
+          that check too, so a stuck feed still gets picked up. Daily series (package downloads,
+          OpenRouter’s rankings), the Google careers feed and filed documents are read every 6
+          hours.
         </dd>
         <dt class="text-muted">Pages</dt>
         <dd class="text-default">

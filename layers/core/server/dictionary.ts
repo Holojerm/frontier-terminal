@@ -7,7 +7,7 @@ export const CORE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   snapshots: {
     grain: 'One row per fetch of a source.',
     cadence:
-      'Model catalogs up to every 5 minutes, SEC feeds and lab price lists every 30, everything else every 6 hours.',
+      'Model catalogs up to every 5 minutes, status pages and newsrooms every 15, SEC feeds and lab price lists every 30, most other sources hourly, and download counts, the large careers feed and filed documents every 6 hours.',
     event: null,
     knowledge: 'fetched_at',
     cut: 'Rows with fetched_at at or before as_of.',
@@ -60,7 +60,7 @@ export const CORE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   source_runs: {
     grain: 'One row per check of a source.',
     cadence:
-      'Model catalogs up to every 5 minutes, SEC feeds and lab price lists every 30, everything else every 6 hours.',
+      'Model catalogs up to every 5 minutes, status pages and newsrooms every 15, SEC feeds and lab price lists every 30, most other sources hourly, and download counts, the large careers feed and filed documents every 6 hours.',
     event: null,
     knowledge: 'started_at',
     cut: 'Rows with started_at at or before as_of.',

@@ -153,7 +153,7 @@ Built, as `guidance-floor` (the `guidance` and `guidance_check` entity types).
 The median half is built (`gpu-median-floor`). What is left is a single provider's price.
 
 - **Change row.** GPU rental prices are thesis recipe observations
-  (`layers/compute/server/recipes/gpu-prices.ts`), read every six hours on the survey tick:
+  (`layers/compute/server/recipes/gpu-prices.ts`), read every hour on the survey tick:
   166 prices from 9 providers. A `gpu_price` change row when a provider's price for one
   configuration changes between two reads.
 - **Rule or judge.** The judge, through a new block in the pending payload, because a provider

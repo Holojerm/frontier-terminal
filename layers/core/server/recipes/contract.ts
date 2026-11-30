@@ -25,6 +25,13 @@ export interface Recipe {
   url(ctx: { now: Date; newest: string | null }): string
   /** Stored raw-payload extension: json, xml, md, html. */
   ext: string
+  /**
+   * Which tick runs it (layers/core/server/pipeline/scopes.ts › recipesForScope):
+   * unset, the hourly survey; 'fast', the fifteen-minute tick, for a small feed
+   * that changes within the hour; 'six-hourly', the survey's 00/06/12/18 UTC
+   * ticks only, for a series with one row a day or longer.
+   */
+  cadence?: 'fast' | 'six-hourly'
   /** `date` is the run's UTC date (YYYY-MM-DD), for sources that report a current state, not a dated series. */
   extract(body: string, ctx: { date: string }): Observation[]
   /** The source's terms, where it states a license the data carries. */

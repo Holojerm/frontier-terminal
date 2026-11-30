@@ -36,3 +36,6 @@ export const EDGAR_SCOPE: ScopeEntry = {
 
 /** The registration filings, alone in their own invocation. */
 export const FILINGS_SCOPE: ScopeEntry = { prefixes: REGISTRATION_PREFIXES }
+
+/** A segment's XBRL instance never changes once filed, so it rides the survey's six-hourly ticks. */
+export const COMPANIES_SIX_HOURLY: ScopeEntry = { prefixes: ['xbrl-segment-'] }

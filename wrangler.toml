@@ -166,8 +166,12 @@ enabled = true
 #
 #   "*/30 * * * *"  ops:watch  — freshness + launch-coverage checks, then prunes ops_events
 #                   poll:edgar — the two SEC feeds (layers/core/server/pipeline/scopes.ts)
-#   "0 */6 * * *"   poll:survey — every include source: pricing, hiring, EDGAR,
-#                   status pages, OpenRouter rankings — except the careers and filings lanes
+#   "9,24,39,54 * * * *"  poll:fast — status pages, OpenRouter's model list, Meta's
+#                   model pages and the newsroom feeds, every 15 minutes on minutes no
+#                   other trigger uses (layers/core/server/pipeline/scopes.ts)
+#   "0 * * * *"     poll:survey — every include source: pricing, hiring, EDGAR, disclosures —
+#                   except the fast, careers and filings ticks'; download counts, the
+#                   OpenRouter rankings and never-changing pages only at 00/06/12/18 UTC
 #   "17 */6 * * *"  poll:careers — the ~20 MB Google careers feed, alone, so its
 #                   memory never shares the survey's invocation
 #                   (CAREERS_SOURCES in layers/talent/server/pipeline/scopes.ts)
@@ -214,7 +218,8 @@ enabled = true
 [triggers]
 crons = [
   "*/30 * * * *",
-  "0 */6 * * *",
+  "9,24,39,54 * * * *",
+  "0 * * * *",
   "17 */6 * * *",
   "47 */6 * * *",
   "*/5 * * * *",

@@ -105,6 +105,8 @@ export const RAMP_AI_INDEX: Recipe = {
     'Ramp AI Index: monthly share of US businesses on Ramp paying for AI, overall and by vendor',
   url: () => 'https://ramp.com/data/ai-index',
   ext: 'html',
+  // A monthly series.
+  cadence: 'six-hourly',
   extract: extractAiIndex,
   // The page carries a per-request trace id, so its bytes differ on every
   // fetch; a release is new only when the series or its version is.

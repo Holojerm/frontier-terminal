@@ -1,9 +1,12 @@
-// Cron task: poll every include source every six hours (layers/core/server/pipeline/scopes.ts).
+// Cron task: poll every include source but the other ticks' every hour, and the
+// six-hourly share at 00/06/12/18 UTC (layers/core/server/pipeline/scopes.ts).
 // Same wiring and the same reasons as poll/edgar.ts.
 
 import sourcesYaml from 'raw:~~/sources.yaml'
 
 import { runPoll } from '#layers/core/server/pipeline/poll'
+import { recipesForScope } from '#layers/core/server/pipeline/scopes'
+import { RECIPES } from '#server/registries/recipes'
 import { writeGpuMedianAlerts } from '#layers/compute/server/pipeline/gpu-median-floor'
 import { runObservationAlerts } from '../../pipeline/observation-alerts'
 import { paceSec } from '#layers/core/server/pipeline/sec-pace'
@@ -18,6 +21,8 @@ const task = defineTask({
   },
   async run({ context }) {
     const config = useRuntimeConfig()
+    // The tick's own instant picks its recipes: they run minutes after it starts.
+    const tickAt = new Date()
     // One paced fetcher for the poll and the recipes, so the SEC spacing
     // counts the whole tick (layers/core/server/pipeline/sec-pace.ts).
     const fetcher = paceSec(
@@ -38,11 +43,11 @@ const task = defineTask({
     // The theses read what this tick stored, so they run after it: recipes
     // first (their own fetches), then the evaluation. A failure here must not
     // undo or hide the poll, so it is spooled for the digest.
-    const recipes = await runRecipes(db, {
-      raw: blobRawStore(blob),
-      fetcher,
-      now: () => new Date(),
-    }).catch(async (error: unknown) => {
+    const recipes = await runRecipes(
+      db,
+      { raw: blobRawStore(blob), fetcher, now: () => new Date() },
+      recipesForScope('survey', RECIPES, tickAt),
+    ).catch(async (error: unknown) => {
       await recordOpsEvent(db, { kind: 'recipes_run_failed', detail: String(error) })
       return null
     })

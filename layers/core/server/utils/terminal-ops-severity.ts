@@ -120,7 +120,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   poll_skipped: {
     severity: 'warning',
     action:
-      'A six-hourly survey was skipped; hiring and the other survey-only sources are six hours staler. Price lists and catalogs keep their 30- and 5-minute polls.',
+      'A survey, careers or filings tick was skipped; its sources are one tick staler (an hour for the survey, six for the careers and filings lanes). Price lists, catalogs and status pages keep their 30-, 5- and 15-minute polls.',
   },
   class_basis_still_stale: { severity: 'warning' },
   source_failed: { severity: 'warning' },

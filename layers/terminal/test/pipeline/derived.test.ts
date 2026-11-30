@@ -393,8 +393,11 @@ describe('CIK resolution end to end', () => {
     const all = [...ALL, ...derived]
     const next = sourceIdsForScope('edgar', all)
     expect(next).toContain('edgar-companyfacts-anthropic')
-    expect(sourceIdsForScope('survey', all)).toEqual(
-      all.map((s) => s.source_id).filter((id) => !CAREERS_SOURCES.includes(id)),
+    const fast = sourceIdsForScope('fast', all)
+    expect(sourceIdsForScope('survey', all, new Date('2026-11-30T00:00:03Z'))).toEqual(
+      all
+        .map((s) => s.source_id)
+        .filter((id) => !CAREERS_SOURCES.includes(id) && !fast.includes(id)),
     )
 
     const second = await run(next, fetcher())
