@@ -93,7 +93,9 @@ export async function querySignals(db: PipelineDb, ctx: QueryContext): Promise<S
     }
   })
 
-  const tests = results.filter((r) => r.status === 'ok' && r.sample === 'out').length
+  // Counted over the registered series' cells, so a retired series' rows left from the
+  // last run before it was retired don't widen the divisor.
+  const tests = series.reduce((n, s) => n + s.cells.filter((c) => c.out.status === 'ok').length, 0)
   const bonferroniP = tests > 0 ? 0.05 / tests : null
   return {
     as_of: run?.finished_at ?? null,

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// The signal scorecard: every registered series tested against the stocks it
-// is expected to lead, failures included, and the forward calls. Method detail
-// is in the signal_results description on /data and the API's `method`.
+// The signals page, in the order the claims are worth: the waves (predictions
+// committed before they ran, each corrected over its own cells), then every
+// registered series against every ticker and horizon, failures included, and
+// the forward calls. Method detail is in the signal_results description on
+// /data and the API's `method`.
 
 definePageMeta({
   publicPage: {
@@ -43,7 +45,7 @@ const note = computed(() => {
 <template>
   <TerminalPage
     title="Signals"
-    lede="Each series we track, tested against the stocks it should lead. The newest third of every series is held out. A result needs 10 held-out periods or 4 held-out event days before it gets a number."
+    lede="Predictions written down before they were run, then every series we track tested against the stocks it should lead. The newest third of every series is held out."
     :as-of="data?.as_of"
     :error="Boolean(error)"
     error-title="Signals didn’t load"
@@ -56,17 +58,16 @@ const note = computed(() => {
         reason="The scorecard is computed once a day after the US close."
       />
       <TerminalPanel
-        id="scorecard"
-        title="Scorecard"
-        :note="note"
-        :more="{ label: 'Method and download', to: '/data#signal_results' }"
+        v-if="data.families.length"
+        id="waves"
+        title="Registered waves"
+        note="Each wave’s cells were written down before they were run."
         flush
       >
-        <TerminalSignalScorecard :data="data" />
+        <TerminalSignalWaves :families="data.families" />
         <template #foot>
-          Highlighted: the held-out result clears 0.05 divided by the number of held-out tests, with
-          the same sign in sample. Most series are too short to clear it yet, so a miss doesn’t rule
-          a series out. {{ data.credit }}
+          A cell holds when its held-out result clears 0.05 divided by the wave’s own held-out
+          tests, with the sign the wave predicted and the same sign in sample.
         </template>
       </TerminalPanel>
       <TerminalPanel
@@ -83,6 +84,22 @@ const note = computed(() => {
           same sign in sample. The wave bar divides 0.05 by the wave's own held-out tests. The
           all-tests bar divides it by every held-out test on this page. Research, not investment
           advice.
+        </template>
+      </TerminalPanel>
+      <TerminalPanel
+        id="scorecard"
+        title="Every series"
+        :note="note"
+        :more="{ label: 'Method and download', to: '/data#signal_results' }"
+        flush
+      >
+        <TerminalSignalScorecard :data="data" />
+        <template #foot>
+          Every series against every ticker and horizon, with nothing predicted first. A result
+          needs 10 held-out periods or 4 held-out event days before it gets a number. Highlighted:
+          the held-out result clears 0.05 divided by the number of held-out tests, with the same
+          sign in sample. Most series are too short to clear it yet, so a miss doesn’t rule a series
+          out. {{ data.credit }}
         </template>
       </TerminalPanel>
       <TerminalPanel

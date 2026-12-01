@@ -493,6 +493,17 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.35.0',
+    date: '2026-12-01',
+    summary:
+      'signal_results loses the rows of 41 series, guidance-surprise-<ticker>, one a company. They dated each event at the 10-Q or 10-K, after the earnings release had the number, and mixed revenue, capex and margin errors. The pooled release series from 1.34.0 replace them, and their ids are never reused. The four guidance-capex-surprise series stay. Two pooled series join: credit-reprice-pooled and credit-reprice-drift-pooled, every priced term-sheet issuer’s new-issue repricing at once. tests on /api/signals and get_signals counts the registered series’ held-out results. No columns changed.',
+    tables: {
+      signal_results: {
+        note: 'Rows of the 41 guidance-surprise-<ticker> series are gone. No column changed.',
+      },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
