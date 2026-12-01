@@ -2,7 +2,8 @@
 // call exists for each quarter without anyone writing it:
 //
 //   guidance-bias  each revenue, capex or backlog figure a company guided for
-//                  a period still running, first read on or after RULES_FROM:
+//                  a period still running or starting within a year, first
+//                  read on or after RULES_FROM:
 //                  the guided midpoint, and the midpoint moved by the median
 //                  error of the company's own settled guidance and of every
 //                  company's. A year's guide with three quarters filed becomes
@@ -37,6 +38,8 @@ const OWN_BIAS_MIN = 2
 const POOLED_BIAS_MIN = 5
 /** A guided figure this far from the last comparable filed one is a misread, not a forecast. */
 const PLAUSIBLE = [0.4, 3] as const
+/** A period starting later than this is a long-range target (Intel's 2030 figure on a 2023 call). */
+const STARTS_WITHIN_DAYS = 366
 /** A prints call is recorded at most this many days after its quarter ends. */
 const PRINT_WINDOW_DAYS = 14
 /** History pairs for the median ratio. */
@@ -150,6 +153,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     const metric = g.metric as ForwardMetric
     const filer = forwardFiler(g.ticker)
     if (!filer || !g.period_start || !g.period_end || unscorable(g.ticker, g)) continue
+    if (daysBetween(today, g.period_start) > STARTS_WITHIN_DAYS) continue
     const fy = filer.fy_end_month
     if (!facts.has(g.ticker)) facts.set(g.ticker, await conceptFacts(db, g.ticker))
     const held = facts.get(g.ticker)!

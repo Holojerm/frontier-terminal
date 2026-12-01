@@ -10,7 +10,15 @@ export type SignalHorizon = (typeof SIGNAL_HORIZONS)[number]
 export const MIN_SAMPLE = {
   lead_lag: { in: 20, out: 10 },
   event: { in: 8, out: 4 },
+  /** Calendar quarters with an event, for a pooled series. */
+  pooled: { in: 8, out: 4 },
 } as const
+
+/**
+ * The ticker a pooled series' cells are filed under: one result a horizon over
+ * every company's events, each measured on its own stock.
+ */
+export const POOLED_TICKER = 'POOLED'
 
 /** The newest share of each series held out of sample. */
 export const HOLDOUT_FRACTION = 1 / 3
@@ -18,8 +26,9 @@ export const HOLDOUT_FRACTION = 1 / 3
 /**
  * listed: a US symbol we price. supplier: a company listed only abroad (a Taiwan filer), by
  * its hardware-prints id. grid: a balancing authority by its EIA-930 code (ERCO, PJM, MISO).
+ * group: several listed companies at once (a pooled series), by a short id.
  */
-export type SignalEntityKind = 'lab' | 'listed' | 'site' | 'grid' | 'supplier'
+export type SignalEntityKind = 'lab' | 'listed' | 'site' | 'grid' | 'supplier' | 'group'
 export type SignalTransform = 'level' | 'change' | 'share' | 'normalized'
 export type SignalFrequency = 'daily' | 'weekly' | 'monthly' | 'event'
 export type SignalTest = 'lead_lag' | 'event'
@@ -44,7 +53,9 @@ export interface SignalSeriesView {
   id: string
   label: string
   entity: { kind: SignalEntityKind; id: string; label: string }
+  /** The stocks it is tested against. A pooled series has one cell a horizon, under POOLED_TICKER. */
   tickers: string[]
+  pooled: boolean
   /** The table and recipe the series is read from, as a reader can look it up on /data. */
   source: string
   transform: SignalTransform
@@ -134,7 +145,10 @@ export interface SignalsData extends Stamp {
   } | null
   /** Newest US session the harness had a close for. */
   prices_through: string | null
-  /** Results with enough sample to compute: what a reader should divide 0.05 by. */
+  /**
+   * Held-out results with enough sample to compute: what 0.05 is divided by.
+   * Only a held-out p is ever compared with the bar, so in-sample results don't count.
+   */
   tests: number
   bonferroni_p: number | null
   horizons: readonly number[]
@@ -169,7 +183,7 @@ export interface SignalFamilyView {
   registered: string
   /** Where the wave is argued, in the repository. */
   doc: string
-  /** Registered cells' results with enough sample, in and out: the family's divisor. */
+  /** Registered cells' held-out results with enough sample: the family's divisor. */
   tests: number
   bonferroni_p: number | null
   /** Registered cells that hold at the family's bar in the predicted direction. */

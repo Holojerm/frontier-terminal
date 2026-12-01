@@ -13,6 +13,7 @@ import { PYPI_FIRST_DAY } from '../../../adoption/server/recipes/pypi-downloads'
 import { FOREIGN_FILERS } from '../../../companies/server/calls/actuals'
 import { curatedCalls } from '../../../companies/server/calls/curated'
 import type { FiledGrowthFiler } from './filed-growth'
+import type { EventEntry } from './harness'
 import { FILED_GROWTH_SIGNALS } from './filed-growth-signals'
 
 export type SignalSource =
@@ -46,6 +47,13 @@ export type SignalSource =
   | { kind: 'prints'; series: PrintSeries; entity: string; window?: PrintWindow; yoy?: 'derived' }
   /** Each filing that settles a company's call guidance (guidance_resolutions), signed: the error against the guided midpoint, positive for a beat. */
   | { kind: 'guidance_surprise'; ticker: string; metric?: 'capex' }
+  /**
+   * Revenue against call guidance for every company in `tickers`, pooled: one
+   * event a company a release, dated the earnings 8-K, its error less the
+   * company's usual one (./release-surprise.ts). `entry` is where the return
+   * starts: the close before the release date, or the close of the session after it.
+   */
+  | { kind: 'release_surprise'; metric: 'revenue'; tickers: readonly string[]; entry: EventEntry }
   /** A listed company's job board (listed_hiring_reads): every open role, or its data-center roles. */
   | { kind: 'listed_hiring'; board: string; metric: 'total' | 'datacenter' }
   /**
@@ -491,6 +499,43 @@ const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
   history_from: '2018-01-01',
 })
 
+/** What a group entity is called on the page, by its id. */
+export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
+  'guided-companies': 'Companies that guide revenue',
+}
+
+/** A pooled series has one cell a horizon, over every company's events (harness.ts › pooledEventStudy). */
+export const isPooled = (def: Pick<SignalDef, 'source'>) => def.source.kind === 'release_surprise'
+
+/** The tickers a series' cells are filed under: its own, or the pooled one. */
+export const cellTickers = (def: Pick<SignalDef, 'source' | 'tickers'>): readonly string[] =>
+  isPooled(def) ? [POOLED_TICKER] : def.tickers
+
+/**
+ * Revenue against guidance at the earnings release, over every company whose
+ * calls are read. Two series on the same events: the return from the close
+ * before the release, which holds the market's reaction, and the return from
+ * the close after it, which is what the surprise leads.
+ */
+const releaseSurprise = (id: string, label: string, entry: EventEntry): SignalDef => ({
+  id,
+  label,
+  entity: { kind: 'group', id: 'guided-companies' },
+  tickers: GUIDANCE_SIGNAL_COMPANIES.map(([ticker]) => ticker),
+  source: {
+    kind: 'release_surprise',
+    metric: 'revenue',
+    tickers: GUIDANCE_SIGNAL_COMPANIES.map(([ticker]) => ticker),
+    entry,
+  },
+  transform: 'change',
+  frequency: 'event',
+  test: 'event',
+  signed: true,
+  available_after_days: 0,
+  history_from: '2018-01-01',
+})
+
 /** The chip and network makers a hyperscaler's capex is expected to lead. */
 const CAPEX_LEADS: readonly string[] = ['NVDA', 'AVGO', 'AMD', 'ANET']
 
@@ -718,6 +763,16 @@ export const SIGNALS: readonly SignalDef[] = [
   krChips('month', 'Korea chip exports, month, year on year', 20),
   krHs8542,
   ...GUIDANCE_SIGNAL_COMPANIES.map(([ticker, company]) => guidanceSurprise(ticker, company)),
+  releaseSurprise(
+    'release-surprise-revenue',
+    'Revenue against guidance, from the close before the earnings release',
+    'before',
+  ),
+  releaseSurprise(
+    'release-drift-revenue',
+    'Revenue against guidance, from the close after the earnings release',
+    'after',
+  ),
   ...CREDIT_SIGNAL_COMPANIES.map(([ticker, company]) => creditReprice(ticker, company)),
   // Amazon guides net capex, which isn't scored (calls/actuals.ts).
   capexSurprise('MSFT', 'Microsoft'),
@@ -757,6 +812,8 @@ export function sourceLabel(source: SignalSource): string {
       return `hardware_prints: ${source.series} ${source.entity}${source.window && source.window !== 'month' ? ` ${source.window}` : ''}, ${source.yoy === 'derived' ? 'year-on-year change computed from the values as public' : 'stated year-on-year change'}, first release`
     case 'guidance_surprise':
       return `guidance_resolutions: ${source.ticker}${source.metric ? ` ${source.metric}` : ''}, error against the guided midpoint`
+    case 'release_surprise':
+      return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, dated the earnings 8-K (call_documents), from the close ${source.entry === 'before' ? 'before' : 'of the session after'} it, pooled by calendar quarter`
     case 'listed_hiring':
       return `listed_hiring_reads: ${source.board}, ${source.metric === 'total' ? 'open roles' : 'data-center roles'}`
     case 'filed_quarters':

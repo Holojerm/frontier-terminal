@@ -8,11 +8,11 @@ import { count } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { familyViews } from '../signals/families'
 import { forwardCallViews } from '../signals/forward-calls'
-import { SIGNALS, sourceLabel } from '../signals/registry'
+import { cellTickers, isPooled, SIGNAL_GROUPS, SIGNALS, sourceLabel } from '../signals/registry'
 import { latestRun, type SeriesCoverage } from '../signals/run'
 
 export const SIGNALS_METHOD =
-  'For each series and each ticker it is expected to lead: the correlation between the series’ change each period and the ticker’s return over the next 1, 5, 20 and 60 trading days less SPY’s, measured from the first session after the figure was public. For event series (launches, price cuts, filings), the mean of that abnormal return from the close before each event. The newest third of each series is held out of sample. Figures older than the price history are left out, and figures made public on the same day count as one. P-values shrink the sample where returns overlap. Prices are Databento daily closes, split-adjusted, without dividends, used internally and never published.'
+  'For each series and each ticker it is expected to lead: the correlation between the series’ change each period and the ticker’s return over the next 1, 5, 20 and 60 trading days less SPY’s, measured from the first session after the figure was public. For event series (launches, price cuts, filings), the mean of that abnormal return from the close before each event. A pooled series (ticker POOLED) has one result a horizon over every company’s events, each signed and measured on its own stock, averaged within each calendar quarter and tested across quarters. The newest third of each series is held out of sample, split on each ticker’s own history. Figures older than a ticker’s price history are left out, and figures made public on the same day count as one. P-values shrink the sample where returns overlap. tests counts held-out results only, since only a held-out p is compared with the bar. Prices are Databento daily closes, split-adjusted, without dividends, used internally and never published.'
 
 export const FORWARD_CALLS_RULE =
   'Each call is dated and holds every method we ran, with its inputs as they stood, and is never edited. It is scored against the 10-Q or 10-K filed after it: each method’s error, and whether the actual landed between the lowest and highest non-control estimate. Research, not investment advice.'
@@ -45,6 +45,7 @@ function entityLabel(kind: string, id: string): string {
   if (kind === 'lab') return labName(id)
   if (kind === 'grid') return GRID_AREAS.find((a) => a.ba === id)?.short ?? id
   if (kind === 'supplier') return PRINT_ENTITIES.find((e) => e.id === id)?.name ?? id
+  if (kind === 'group') return SIGNAL_GROUPS[id] ?? id
   return id
 }
 
@@ -71,6 +72,7 @@ export async function querySignals(db: PipelineDb, ctx: QueryContext): Promise<S
       label: def.label,
       entity: { ...def.entity, label: entityLabel(def.entity.kind, def.entity.id) },
       tickers: [...def.tickers],
+      pooled: isPooled(def),
       source: sourceLabel(def.source),
       transform: def.transform,
       frequency: def.frequency,
@@ -80,7 +82,7 @@ export async function querySignals(db: PipelineDb, ctx: QueryContext): Promise<S
       from: cov?.from ?? null,
       to: cov?.to ?? null,
       error: cov?.error ?? null,
-      cells: def.tickers.flatMap((ticker) =>
+      cells: cellTickers(def).flatMap((ticker) =>
         SIGNAL_HORIZONS.map((horizon: SignalHorizon) => ({
           ticker,
           horizon,
@@ -91,7 +93,7 @@ export async function querySignals(db: PipelineDb, ctx: QueryContext): Promise<S
     }
   })
 
-  const tests = results.filter((r) => r.status === 'ok').length
+  const tests = results.filter((r) => r.status === 'ok' && r.sample === 'out').length
   const bonferroniP = tests > 0 ? 0.05 / tests : null
   return {
     as_of: run?.finished_at ?? null,

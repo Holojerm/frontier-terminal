@@ -313,17 +313,17 @@ describe('the guidance rule', () => {
     expect(c.methods).toHaveLength(2)
   })
 
-  it('leaves out guidance read before the rule began, a period already over and a misread', async () => {
+  it('leaves out guidance read before the rule began, a period already over, a misread and a far target', async () => {
     await db
       .insert(schema.filedFacts)
       .values(fact({ start: '2026-07-01', end: '2026-09-30', value: 4e9, filed: '2026-11-12' }))
-    await db
-      .insert(schema.filedGuidance)
-      .values([
-        guidance({ first_seen_at: '2026-11-21T00:00:00Z' }),
-        guidance({ period_end: '2026-09-30', period_start: '2026-07-01', fiscal_quarter: 3 }),
-        guidance({ low: 0.9e9, high: 1.1e9, fiscal_quarter: 4, period_start: '2026-10-01' }),
-      ])
+    await db.insert(schema.filedGuidance).values([
+      guidance({ first_seen_at: '2026-11-21T00:00:00Z' }),
+      guidance({ period_end: '2026-09-30', period_start: '2026-07-01', fiscal_quarter: 3 }),
+      guidance({ low: 0.9e9, high: 1.1e9, fiscal_quarter: 4, period_start: '2026-10-01' }),
+      // A 2030 target on this year's call: years out, so no call on it.
+      guidance({ fiscal_year: 2030, period_start: '2030-01-01', period_end: '2030-12-31' }),
+    ])
     expect(await guidanceBiasCalls(db, new Date('2026-11-26T07:10:00Z'))).toEqual([])
   })
 })

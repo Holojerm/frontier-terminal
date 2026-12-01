@@ -33,7 +33,7 @@ const callsNote = computed(() => {
 const note = computed(() => {
   const d = data.value
   if (!d) return ''
-  const parts = [`${d.series.length} series`, `${d.tests} tests with enough history`]
+  const parts = [`${d.series.length} series`, `${d.tests} held-out tests with enough history`]
   if (d.bonferroni_p !== null) parts.push(`0.05 / ${d.tests} = ${d.bonferroni_p.toPrecision(2)}`)
   if (d.prices_through) parts.push(`closes through ${stamps.date(d.prices_through)}`)
   return `${parts.join(', ')}.`
@@ -64,8 +64,9 @@ const note = computed(() => {
       >
         <TerminalSignalScorecard :data="data" />
         <template #foot>
-          Highlighted: clears 0.05 divided by the number of tests, held out, with the same sign in
-          sample. {{ data.credit }}
+          Highlighted: the held-out result clears 0.05 divided by the number of held-out tests, with
+          the same sign in sample. Most series are too short to clear it yet, so a miss doesn’t rule
+          a series out. {{ data.credit }}
         </template>
       </TerminalPanel>
       <TerminalPanel
@@ -79,8 +80,9 @@ const note = computed(() => {
         <TerminalSignalFamily :data="data" :family="family" />
         <template #foot>
           A cell holds when its held-out p clears the bar, with the sign the wave predicted and the
-          same sign in sample. The wave bar divides 0.05 by the wave's own tests only; the all-tests
-          bar divides it by every test on this page. Research, not investment advice.
+          same sign in sample. The wave bar divides 0.05 by the wave's own held-out tests. The
+          all-tests bar divides it by every held-out test on this page. Research, not investment
+          advice.
         </template>
       </TerminalPanel>
       <TerminalPanel
