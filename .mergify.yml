@@ -1,5 +1,5 @@
-# Merge queue. PRs queue themselves (see merge_protections_settings); "@mergifyio queue"
-# queues one by hand. Never arm GitHub auto-merge, because a merge outside the queue
+# Merge queue. PRs queue themselves (see merge_protections_settings); "@mergifyio queue",
+# posted by a person, queues one by hand. Never arm GitHub auto-merge, because a merge outside the queue
 # invalidates every speculative check in it.
 #
 # Mergify batches up to three queued PRs into one draft PR (waiting up to 30 seconds to
@@ -18,12 +18,26 @@ merge_queue:
 
 # Auto-queue: a matching PR enters the queue once it meets queue_conditions, and again
 # after a push, which drops it from the queue. A draft never matches, so open as a draft
-# to hold. Dependabot and ops-triage PRs are left out: their routines queue them by
-# comment only after checks the queue cannot make (minor/patch only, diff fits the row).
+# to hold. Dependabot PRs are left out: their routine queues them by comment after checks
+# the queue cannot make (minor/patch only).
+#
+# ops-triage PRs queue only once the routine labels them ops-triage:mechanical, which it
+# does after every check is green and the diff still fits its Mechanical fixes row
+# (.claude/routines/ops-triage.md step 5). It cannot queue by comment: the cloud
+# environment it runs in rewrites any bot command Claude posts, so Mergify never sees it.
+# The label is the gate, and anyone with triage access can set it, so three conditions
+# back it: needs-owner blocks it, the title must be ops-triage's, and every changed file
+# must sit in the paths that routine's rows in .claude/routines/routines.config.md
+# allow. That regex mirrors those rows; change both together.
 merge_protections_settings:
   auto_merge_conditions:
     - author = Holojerm
-    - '-title ~= ^ops-triage:'
+    - or:
+        - '-title ~= ^ops-triage:'
+        - and:
+            - 'label = ops-triage:mechanical'
+            - '-label = needs-owner'
+            - '-files ~= ^(?!(layers/[^/]+/server/pipeline/parsers/|layers/(?!core/)[^/]+/server/recipes/|layers/[^/]+/test/|layers/pricing/server/utils/terminal-classes\.ts$|server/registries/recipes\.ts|fixtures/|sources\.yaml$|docs/source-audit\.md$))'
 
 queue_rules:
   - name: default

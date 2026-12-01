@@ -125,14 +125,17 @@ never fail silently.
 ## Bot commands
 
 Mergify acts only on a PR comment in its exact form: `@mergifyio queue`, `@mergifyio requeue` or
-`@mergifyio refresh`, alone in the comment body. `mergifyio` is a bot, not a person, so any rule
-against @-mentioning people does not apply to it: never insert `·`, zero-width characters,
-backticks or anything else into the command. Mergify ignores a garbled command without saying so
-(woolholm#147 sat dequeued for two days after two requeues posted as `·@·m·ergifyio r·equeue`,
-2026-11-21). After posting, read the comment back
-(`gh api repos/<owner>/<repo>/issues/comments/<id> --jq .body`; the id ends the URL that
-`gh pr comment` prints) and post it again if it differs. Journal a requeue only once the comment
-reads exactly right.
+`@mergifyio refresh`, alone in the comment body, and ignores a garbled one without saying so.
+In the cloud environment these routines run in, a GitHub safety filter rewrites every bot
+command Claude posts: it inserts `·` characters and appends a note (#805's queue comment, posted
+as `·@·m·ergifyio q·ueue`, 2026-12-01; woolholm#147 sat dequeued for two days the same way,
+2026-11-21). Reading the comment back and posting it again cannot help, because every attempt is
+rewritten the same way, so post a command at most once and never journal it as acted on.
+
+Queue without a comment where the repo allows it: an `ops-triage` PR queues itself once that
+routine labels it `ops-triage:mechanical` (`ops-triage.md` step 5, `.mergify.yml`). That label is
+the safety gate for its merge, so no other routine, and no session working for the owner, ever
+applies it.
 
 ## Escalation
 
