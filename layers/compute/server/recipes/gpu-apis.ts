@@ -14,6 +14,8 @@ interface AzureItem {
   skuName: string
   productName: string
   type: string
+  /** Set on a price that has ended; its successor on the same meter carries none. */
+  effectiveEndDate?: string
 }
 
 /**
@@ -37,7 +39,10 @@ function azureRows(body: string): GpuRow[] {
     (i) =>
       i.type === 'Consumption' &&
       i.currencyCode === 'USD' &&
-      !/Windows|\bWin\b/.test(i.productName),
+      !/Windows|\bWin\b/.test(i.productName) &&
+      // An ended price stays listed beside the one that replaced it (Spot
+      // reprices monthly), so only a meter's open-ended price is read.
+      !i.effectiveEndDate,
   )
   // One Spot meter per size and region; two that disagree fail the run.
   const spot = new Map<string, number>()

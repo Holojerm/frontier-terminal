@@ -6,6 +6,7 @@ import chipTypes from '~~/fixtures/recipes/epoch-chip-types.csv?raw'
 import chipUsers from '~~/fixtures/recipes/epoch-chip-users.csv?raw'
 import epochSites from '~~/fixtures/recipes/epoch-data-centers.csv?raw'
 import azure from '~~/fixtures/recipes/gpu-azure.json?raw'
+import azureDec from '~~/fixtures/recipes/gpu-azure.2026-12-01.json?raw'
 import coreweave from '~~/fixtures/recipes/gpu-coreweave.html?raw'
 import mlperf51 from '~~/fixtures/recipes/mlperf-inference-datacenter-v5.1.json?raw'
 import mlperf from '~~/fixtures/recipes/mlperf-inference-datacenter-v6.0.json?raw'
@@ -403,6 +404,24 @@ describe('GPU spot prices', () => {
     expect(row.value).toBe(12.29)
     expect(row.payload.spot_low_usd_per_gpu_hour).toBe(2.2712)
     expect(row.payload.spot_high_usd_per_gpu_hour).toBe(2.2712)
+  })
+
+  it('reads only the open-ended price when Azure lists an ended one beside it', () => {
+    // 2026-12-01: November's Spot prices stay listed with an effectiveEndDate
+    // of 2026-11-30T23:59, beside December's; new eastus3 meters carry a
+    // voided $0.01 / $0.002 entry beside their real price.
+    const rows = GPU_AZURE.extract(azureDec, { date: '2026-12-01' })
+    const nc40 = rows.find(
+      (o) => o.payload.label === 'Standard_NC40ads_H100_v5' && o.payload.region === 'eastus',
+    )!
+    expect(nc40.value).toBe(6.98)
+    // NC40adsH100v5 Spot: $1.56003 from December, not November's $1.418336.
+    expect(nc40.payload.spot_low_usd_per_gpu_hour).toBe(1.56)
+    const eastus3 = rows.filter(
+      (o) => o.payload.label === 'Standard_NC80adis_H100_v5' && o.payload.region === 'eastus3',
+    )
+    expect(eastus3.map((o) => o.value)).toEqual([6.98])
+    expect(rows.every((o) => o.value > 1)).toBe(true)
   })
 
   it('reads a row stored before spot prices were kept', () => {
