@@ -20,7 +20,7 @@
 // credits, or AssemblyAI refusing the key, spools its own event and stops submitting until
 // a run finds credits again.
 
-import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import {
@@ -244,7 +244,15 @@ interface Listed {
   form: '8-K' | '6-K'
   filed: string
   cik: string
+  /** When EDGAR accepted the filing, in UTC. Absent on rows listed before it was kept. */
+  accepted?: string | null
 }
+
+/**
+ * A paged submissions file read before this didn't keep each filing's
+ * acceptance time, so it is read once more to fill call_documents.accepted_at.
+ */
+const ACCEPTED_FROM = '2026-12-01'
 
 const READ_COLUMNS = 10
 export const LISTED_ROWS_PER_STATEMENT = Math.floor(D1_MAX_BOUND_PARAMS / READ_COLUMNS)
@@ -313,9 +321,21 @@ export async function listFilings(db: PipelineDb, deps: CallDeps): Promise<numbe
               eq(tables.filedFactReads.ticker, ticker),
               eq(tables.filedFactReads.kind, 'call-submissions-page'),
               eq(tables.filedFactReads.status, 'ok'),
+              gte(tables.filedFactReads.started_at, ACCEPTED_FROM),
             ),
           )
       ).map((r) => r.url),
+    )
+    // Documents stored before the acceptance time was kept: filled from the feed below.
+    const untimed = new Set(
+      (
+        await db
+          .selectDistinct({ accession_no: tables.callDocuments.accession_no })
+          .from(tables.callDocuments)
+          .where(
+            and(eq(tables.callDocuments.ticker, ticker), isNull(tables.callDocuments.accepted_at)),
+          )
+      ).flatMap((r) => (r.accession_no ? [r.accession_no] : [])),
     )
     let found = 0
     let failed: string | null = null
@@ -354,6 +374,17 @@ export async function listFilings(db: PipelineDb, deps: CallDeps): Promise<numbe
         filings.push(...rows)
         pageReads.push({ url: page, detail, facts: rows.length })
       }
+      const timed = filings.flatMap((f) =>
+        f.accepted && untimed.has(f.accession_no)
+          ? [
+              db
+                .update(tables.callDocuments)
+                .set({ accepted_at: f.accepted })
+                .where(eq(tables.callDocuments.accession_no, f.accession_no)),
+            ]
+          : [],
+      )
+      if (timed.length) await runStatements(db, timed)
       const fresh = filings.filter(
         (f) => !known.has(f.accession_no) && (feed.until === null || f.filed <= feed.until),
       )
@@ -363,7 +394,12 @@ export async function listFilings(db: PipelineDb, deps: CallDeps): Promise<numbe
         kind: 'call-filing',
         accession_no: f.accession_no,
         status: 'listed',
-        detail: JSON.stringify({ form: f.form, filed: f.filed, cik: feed.cik } satisfies Listed),
+        detail: JSON.stringify({
+          form: f.form,
+          filed: f.filed,
+          cik: feed.cik,
+          accepted: f.accepted,
+        } satisfies Listed),
         content_hash: null,
         facts: 0,
         started_at: at,
@@ -467,6 +503,7 @@ export async function readFilingIndexes(
           id: docId(e.url),
           ticker: row.ticker,
           call_date: f.filed,
+          accepted_at: f.accepted ?? null,
           period_label: label,
           fiscal_year: q.fiscal_year,
           fiscal_quarter: q.quarter!,

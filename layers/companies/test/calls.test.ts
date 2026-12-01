@@ -458,6 +458,14 @@ describe('EDGAR back to 2018', () => {
     // Item 2.02 only, and nothing filed before 2018.
     expect(old.map((f) => f.filed)).toEqual(['2018-01-31', '2018-04-25', '2018-07-25'])
     expect(old[0]!.index_url).toMatch(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/804328\//)
+    // When EDGAR accepted each, in UTC: 16:05 Eastern, after the close.
+    expect(old.map((f) => f.accepted)).toEqual([
+      '2018-01-31T21:06:11.000Z',
+      '2018-04-25T20:04:05.000Z',
+      '2018-07-25T20:05:40.000Z',
+    ])
+    // A feed without the column has no time to give.
+    expect(earningsFilings(QCOM_FEED, '0000804328', BACKFILL_SINCE)[0]!.accepted).toBeNull()
     expect(() => pageFilings('{"form":[]}', '0000804328', BACKFILL_SINCE)).toThrow()
   })
 
@@ -820,7 +828,11 @@ describe('the reader', () => {
       asked.push(s.url)
       return pages(s)
     }
-    const deps = depsWith({ fetcher, limits: { submissions: 1, indexPages: 1 } })
+    const deps = depsWith({
+      fetcher,
+      limits: { submissions: 1, indexPages: 1 },
+      now: new Date('2026-12-02T09:00:00Z'),
+    })
     expect(await listFilings(db, deps)).toBe(5)
     expect(asked).toEqual(['https://data.sec.gov/submissions/CIK0000804328.json', QCOM_PAGE_URL])
     asked.length = 0
@@ -839,8 +851,64 @@ describe('the reader', () => {
           eq(schema.filedFactReads.kind, 'call-submissions'),
         ),
       )
-    expect(await listFilings(db, { ...deps, now: new Date('2026-11-22T09:00:00Z') })).toBe(1)
+    expect(await listFilings(db, { ...deps, now: new Date('2026-12-03T09:00:00Z') })).toBe(1)
     expect(asked).toEqual(['https://data.sec.gov/submissions/CIK0000804328.json'])
+  })
+
+  it('reads a page once more for the acceptance times it didn’t keep, and fills the stored documents', async () => {
+    await readAllBut('QCOM')
+    // A page read, and a document stored, before the acceptance time was kept.
+    await db.insert(schema.filedFactReads).values({
+      id: 'old-page',
+      ticker: 'QCOM',
+      kind: 'call-submissions-page',
+      accession_no: null,
+      status: 'ok',
+      detail: null,
+      content_hash: null,
+      facts: 3,
+      started_at: '2026-11-21T09:00:00Z',
+      source_url: QCOM_PAGE_URL,
+    })
+    await db.insert(schema.callDocuments).values([
+      docRow({
+        id: 'old-doc',
+        ticker: 'QCOM',
+        call_date: '2018-07-25',
+        accession_no: '0001728949-18-000074',
+      }),
+      docRow({ id: 'other-doc', ticker: 'QCOM', call_date: '2018-07-25', accession_no: 'x' }),
+    ])
+    const asked: string[] = []
+    const pages = fetcherOf({
+      'https://data.sec.gov/submissions/CIK0000804328.json': QCOM_FEED,
+      [QCOM_PAGE_URL]: QCOM_PAGE,
+    })
+    const fetcher: SourceFetcher = async (s) => {
+      asked.push(s.url)
+      return pages(s)
+    }
+    const deps = depsWith({
+      fetcher,
+      limits: { submissions: 1 },
+      now: new Date('2026-12-02T09:00:00Z'),
+    })
+    await listFilings(db, deps)
+    expect(asked).toContain(QCOM_PAGE_URL)
+    const docs = await db
+      .select({ id: schema.callDocuments.id, accepted_at: schema.callDocuments.accepted_at })
+      .from(schema.callDocuments)
+      .where(eq(schema.callDocuments.ticker, 'QCOM'))
+    expect(Object.fromEntries(docs.map((d) => [d.id, d.accepted_at]))).toEqual({
+      'old-doc': '2018-07-25T20:05:40.000Z',
+      'other-doc': null,
+    })
+    // A filing listed from here on keeps its time for the documents read off it.
+    const [listed] = await db
+      .select({ detail: schema.filedFactReads.detail })
+      .from(schema.filedFactReads)
+      .where(eq(schema.filedFactReads.accession_no, '0001728949-18-000038'))
+    expect(JSON.parse(listed!.detail!)).toMatchObject({ accepted: '2018-04-25T20:04:05.000Z' })
   })
 
   it('keeps the backfill’s spend apart from the month’s, and stops it at its ceiling', async () => {

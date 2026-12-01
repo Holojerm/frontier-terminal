@@ -12,6 +12,7 @@ import {
   eventStudy,
   leadLag,
   pooledEventStudy,
+  UNIVERSE,
   resample,
   type CellResult,
   type Period,
@@ -50,8 +51,9 @@ async function scoreSeries(
   try {
     const loaded = await load(def.source)
     if (loaded.kind === 'pooled') {
-      if (def.source.kind !== 'release_surprise')
+      if (def.source.kind !== 'release_surprise' && def.source.kind !== 'guidance_revision') {
         throw new Error('a pooled series without an entry')
+      }
       const dates = loaded.events.map((e) => e.date).sort()
       return {
         def,
@@ -61,7 +63,12 @@ async function scoreSeries(
           to: dates.at(-1) ?? null,
           error: null,
         },
-        cells: pooledEventStudy(loaded.events, panel, BENCHMARK, def.source.entry),
+        cells: pooledEventStudy(
+          loaded.events,
+          panel,
+          def.source.benchmark === 'universe' ? UNIVERSE : BENCHMARK,
+          def.source.entry,
+        ),
       }
     }
     if (loaded.kind === 'events') {

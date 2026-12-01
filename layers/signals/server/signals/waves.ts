@@ -79,6 +79,43 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     ],
   },
   {
+    id: 'wave-release-timed',
+    label: 'Earnings release, timed: surprise and guidance revisions',
+    registered: '2026-12-01',
+    doc: 'docs/alpha-waves.md#wave-release-timed-surprise-and-guidance-revisions',
+    hypotheses: [
+      // The same surprise as wave-release, on the one session that first trades it and
+      // less the other stocks we price. Registered after wave-release's first run, so its
+      // reaction cell sharpens a result already seen and doesn't confirm it afresh.
+      {
+        series: 'release-timed-surprise-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [1],
+      },
+      {
+        series: 'release-timed-drift-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [20],
+      },
+      // A company that raises the revenue it guided for a period rises that session, and
+      // one that cuts it falls. Whether either carries past the close is the open question.
+      {
+        series: 'guidance-revision-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [1],
+      },
+      {
+        series: 'guidance-revision-drift-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [20],
+      },
+    ],
+  },
+  {
     id: 'wave-credit',
     label: 'Credit: new-issue repricing',
     registered: '2026-11-29',

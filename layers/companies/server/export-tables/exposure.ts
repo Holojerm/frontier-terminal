@@ -458,6 +458,12 @@ export const EXPOSURE_TABLES = {
       id: { type: 'text', key: true, meaning: 'SHA-256 (hex) of the document URL.' },
       ticker: { type: 'text', meaning: 'The company’s ticker.' },
       call_date: { type: 'date', meaning: 'The call’s date, or its earnings filing’s.' },
+      accepted_at: {
+        type: 'timestamp',
+        nullable: true,
+        meaning:
+          'When EDGAR accepted the earnings filing, in UTC. Null for a transcript, remarks or replay, and for a filing whose time we haven’t read yet.',
+      },
       period_label: { type: 'text', meaning: 'The quarter the call reported, e.g. Q3 FY2027.' },
       fiscal_year: { type: 'integer', meaning: 'That quarter’s fiscal year.' },
       fiscal_quarter: { type: 'integer', meaning: 'That quarter, 1 to 4.' },
