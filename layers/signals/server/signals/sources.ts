@@ -14,9 +14,10 @@ import { KCS } from '#layers/compute/server/prints/ingest'
 import { shiftPeriod } from '#layers/compute/server/prints/parse'
 import { readDownloadSeries, seriesById } from '#layers/adoption/server/recipes/download-series'
 import { repriceEvents } from '#layers/credit/server/spreads'
+import { archivedGpuPoints, hiringWithArchive, incidentMonths } from './archive-series'
 import { factsOf, filedGrowth, filerQuarters } from './filed-growth'
 import type { EventPoint, Point, TickerEvent } from './harness'
-import { releaseSurprises } from './release-surprise'
+import { guidanceRevisions, releaseSurprises, type ReleaseDay } from './release-surprise'
 import type { SignalSource } from './registry'
 
 type Loaded =
@@ -84,6 +85,7 @@ const memo = <T>(f: () => Promise<T>) => {
 export function createLoader(deps: LoadDeps) {
   const gpu = memo(() => queryGpuPrices(deps.db, deps.ctx))
   const hiring = memo(() => queryHiringHistory(deps.db, deps.ctx))
+  const incidents = memo(() => queryIncidents(deps.db, deps.ctx))
   const weeks = memo(() => rankingWeeks(deps.db))
   const downloads = memo(() => readDownloadSeries(deps.db))
   const truth = memo(() => queryGroundTruth(deps.db, deps.ctx))
@@ -119,6 +121,17 @@ export function createLoader(deps: LoadDeps) {
     })
   })
   const archived = memo(() => archivedPriceEvents(deps.db))
+  // Each day a company filed an earnings 8-K or 6-K, with when EDGAR accepted it.
+  const releaseDays = memo((): Promise<ReleaseDay[]> =>
+    deps.db
+      .selectDistinct({
+        ticker: tables.callDocuments.ticker,
+        date: tables.callDocuments.call_date,
+        accepted: tables.callDocuments.accepted_at,
+      })
+      .from(tables.callDocuments)
+      .where(eq(tables.callDocuments.kind, 'exhibit')),
+  )
   const modelChanges = memo(() =>
     deps.db
       .select({
@@ -200,7 +213,25 @@ export function createLoader(deps: LoadDeps) {
           date: date.slice(0, 10),
           value: provider!.total[i]!,
         }))
-        return { kind: 'points', points: points.filter((p) => p.value > 0) }
+        const live = points.filter((p) => p.value > 0)
+        if (!source.archived) return { kind: 'points', points: live }
+        return { kind: 'points', points: hiringWithArchive(provider?.archived ?? [], live) }
+      }
+      case 'archived_incidents': {
+        const view = (await incidents()).archived
+        return {
+          kind: 'points',
+          points: incidentMonths(
+            view?.months ?? [],
+            view?.labs.find((l) => l.provider === source.lab),
+          ),
+        }
+      }
+      case 'archived_gpu': {
+        const provider = (await gpu()).archived?.providers.find(
+          (p) => p.provider === source.provider,
+        )
+        return { kind: 'points', points: archivedGpuPoints(provider?.points ?? [], source.gpu) }
       }
       case 'launches':
         return {
@@ -384,13 +415,7 @@ export function createLoader(deps: LoadDeps) {
               eq(tables.guidanceResolutions.guidance_id, tables.filedGuidance.id),
             )
             .where(eq(tables.guidanceResolutions.metric, source.metric)),
-          deps.db
-            .selectDistinct({
-              ticker: tables.callDocuments.ticker,
-              date: tables.callDocuments.call_date,
-            })
-            .from(tables.callDocuments)
-            .where(eq(tables.callDocuments.kind, 'exhibit')),
+          releaseDays(),
         ])
         const tickers = new Set(source.tickers)
         return {
@@ -402,8 +427,48 @@ export function createLoader(deps: LoadDeps) {
                 : [],
             ),
             releases,
+            source.timed ?? false,
           ),
         }
+      }
+      case 'guidance_revision': {
+        const [figures, releases] = await Promise.all([
+          deps.db
+            .select({
+              ticker: tables.filedGuidance.ticker,
+              guided: tables.filedGuidance.filed,
+              period_start: tables.filedGuidance.period_start,
+              period_end: tables.filedGuidance.period_end,
+              low: tables.filedGuidance.low,
+              high: tables.filedGuidance.high,
+              unit: tables.filedGuidance.unit,
+              bound: tables.filedGuidance.bound,
+            })
+            .from(tables.filedGuidance)
+            .where(eq(tables.filedGuidance.metric, source.metric)),
+          releaseDays(),
+        ])
+        const tickers = new Set(source.tickers)
+        return {
+          kind: 'pooled',
+          events: guidanceRevisions(
+            figures.flatMap((f) =>
+              tickers.has(f.ticker) && f.period_start && f.period_end
+                ? [{ ...f, period_start: f.period_start, period_end: f.period_end }]
+                : [],
+            ),
+            releases,
+          ),
+        }
+      }
+      case 'credit_reprice_pooled': {
+        const events: TickerEvent[] = []
+        for (const ticker of source.tickers) {
+          for (const e of await repriceEvents(deps.db, ticker)) {
+            events.push({ date: e.date.slice(0, 10), ticker, value: e.value })
+          }
+        }
+        return { kind: 'pooled', events }
       }
       case 'credit_reprice':
         // One event per term sheet: the change in its 5-year spread on the company's last deal.

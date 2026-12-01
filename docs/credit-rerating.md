@@ -253,8 +253,14 @@ as its own family:
 - **Series** `credit-new-issue-reprice`: one event per deal, signed by the re-rating (wider
   is negative), tested against the issuer's own stock at 1, 5, 20 and 60 sessions.
 - **Pooled across issuers.** No single issuer has enough deals for the event test (8 in
-  sample, 4 out). The pooled test needs the per-event ticker that wave 3 of
-  `docs/alpha-waves.md` also needs, so the harness change is shared.
+  sample, 4 out). `wave-credit-pooled`, registered 2026-12-01 before any run, tests every
+  priced term-sheet issuer's events at once (ORCL, META, MSFT, GOOGL, AMZN, NVDA, AVGO, AMD),
+  each on its own stock and less the other stocks we price, averaged by calendar quarter
+  (`harness.ts` › `pooledEventStudy`). Two cells, both predicted down: 5 sessions from the
+  close before the term sheet's filing day (`credit-reprice-pooled`), and 20 sessions from
+  the close of the session after it (`credit-reprice-drift-pooled`). It needs 8 quarters
+  with a deal in sample and 4 held out. On 2026-12-01 the four issuers tested alone had 17
+  events between them.
 - **Honest expectation.** Deals are announced intraday and priced that evening, so much of
   the move may be in the stock before the term sheet files. A null result is still a result.
 - **Internal check.** The harness may also read ICE's BBB OAS to test whether a name's

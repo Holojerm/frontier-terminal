@@ -34,15 +34,16 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 | --- | --- | --- | --- | --- |
 | 1 | Hyperscaler capex, as first filed | Capex growth leads NVDA, AVGO, AMD, ANET, up, 20–60 days | New source kind on stored `filed_facts` | None |
 | 1 | Remaining performance obligations, as first filed | Backlog growth leads the filer's own stock, up, 20–60 days | Same source kind | None |
-| 2 | Archived open roles (Internet Archive) | Hiring growth leads the lab's tickers, up, 20–60 days | Extend the `hiring` loader | Owner: may the harness read `basis: archived` rows |
-| 2 | Archived GPU rental prices | H100 price change leads NVDA, CRWV, NBIS, ORCL, up, 5–60 days | Extend the `gpu` loader | Same |
-| 2 | Archived status-page incidents | Incident count leads the lab's tickers, two-sided, 5–20 days | New `incidents` source kind | Same |
-| 2 | Ramp AI Index, unregistered keys | Overall adoption leads MSFT, GOOGL, AMZN, up, 20–60 days | Registry entries only | Same PR as the archives |
+| 2 | Archived open roles (Internet Archive) | Hiring growth leads the lab's tickers, up, 20 days | Registered 2026-12-01 | None |
+| 2 | Archived GPU rental prices | Lambda's H100 price leads NVDA, CRWV, NBIS, ORCL, up, 20 days | Registered 2026-12-01 | None |
+| 2 | Archived status-page incidents | Incident count leads the lab's tickers, either way, 20 days | Registered 2026-12-01 | None |
+| 2 | Ramp AI Index, any AI product | Overall adoption leads MSFT, GOOGL, AMZN, up, 20 days | Registered 2026-12-01 | None |
 | 3 | Press-reported compute deals | First report of a deal lifts the named counterparty, 1–20 days | Event dedup plus a per-event-ticker test in the harness | None, but the largest build |
 | 3 | Press-reported rounds and valuations | A valuation step-up lifts the lab's stakeholders, 1–20 days | Same dedup | None |
 | 4 | GitHub agent pull requests | PR volume leads the agent's lab tickers, up, 20–60 days | Registry entries | The backfill reaches its floor (mid-December) |
 | 4 | Earnings-release dates | Re-dates wave 1 from the 10-Q to the release | Small EDGAR reader | None |
 | Release | Revenue against call guidance, dated at the earnings 8-K, every guided company pooled | A larger beat than the company's usual one lifts its stock into the release (5 days) and after it (5, 20, 60 days) | Registered 2026-12-01 | None |
+| Release, timed | The same surprise, and revenue guidance raised or cut, on the session that first trades the release, less the other stocks we price | Rises that session (1 day) and after its close (20 days) | Registered 2026-12-01; `call_documents.accepted_at` | The reader fills the times over about a day |
 | Blocked | Six TWSE monthly-revenue series | Taiwan ODM revenue leads NVDA, SMCI, DELL, HPE | Registered; one month each | TWSE consent (request unsent) |
 | Blocked | KCS 10- and 20-day chip exports | Early exports lead MU, NVDA | Registered; no rows | KCS petition (unsent) |
 | Blocked | Cloudflare (npm `wrangler`, careers, revenue) | Developer adoption leads NET | Stored | Owner: add NET to the listed universe |
@@ -58,12 +59,18 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 
 ### Wave 2: the Internet Archive histories
 
-All three tables were filled as one-off backfills with `rights: not-cleared` (`docs/source-audit.md` addenda of 2026-11-05, 2026-11-20 and 2026-11-21). Each verdict lists what the archived rows never reach (the hiring floor, the median floor, the incident windows, alerts, the judge, theses). The harness isn't on either list, which is the owner's decision below. The harness publishes only statistics, as it does for the Databento prices.
+Registered 2026-12-01, before any run (`waves.ts` › `wave-2`), on the owner's decision that day that the harness may read archived rows. The three tables were filled as one-off backfills with `rights: not-cleared` (`docs/source-audit.md` addenda of 2026-11-05, 2026-11-20 and 2026-11-21). Their rows still reach nothing those verdicts list (the hiring floor, the median floor, the incident windows, alerts, the judge, theses). The harness publishes statistics only, as it does for the Databento prices.
 
-- **Open roles.** `archived_hiring`, 2023-01 to 2026-08: Anthropic 1,152 captures, OpenAI 1,276, Google (DeepMind) 325, Mistral 476, xAI 231. Today's `hiring-open-roles-*` series start 2026-08-24 with 14 weeks and no OK cell. Read archived captures before the live history, weekly, last value, captures far apart left as gaps.
-- **GPU rental prices.** `archived_gpu_prices`, 2023-05 on, mostly Lambda (455 captures), then Verda, CoreWeave, Nebius. `gpu-h100-median` starts 2026-11-02 with 4 weeks. A cross-provider median from sparse captures mixes providers week to week, so the archived part is Lambda's H100 price alone, as its own series.
-- **Status-page incidents.** `archived_incidents`: OpenAI 862 from 2022-09, Anthropic 790 from 2023-03, xAI 236 from 2025-01. The probe strain series has 2 weeks. Weekly incident count per lab against the lab's tickers. The sign is open: strain can mean demand past capacity (good for the compute suppliers) or an outage that costs customers, so it is read two-sided.
-- **Ramp keys.** `ramp-ai-index` stores `overall`, `deepseek` and `mistral-ai` beside the three registered labs. `overall` (any AI, share of businesses) goes against MSFT, GOOGL, AMZN. Ramp is `not-cleared` too, and already registered on that basis.
+A copy says what a page showed the day the Archive took it, which was public that day. So an archived point reads nothing ahead, though we read the copy back years later.
+
+Every series is by month, and every cell is at 20 sessions. The plan said weekly and 20 to 60 days. The copies are too far apart for a weekly chain (OpenAI's board has 53 copies in 44 months), and at 60 sessions a monthly series' returns overlap three deep, which leaves about four held out. Counts below are from production on 2026-12-01, read with the loaders' own rules before the wave ran. No return was looked at.
+
+- **Open roles** (`hiring-open-roles-<lab>-monthly`, up). Each month's last count on the archived copies of the lab's board, then on our own reads (`archive-series.ts` › `hiringWithArchive`). The archived board and the live one can be different boards (DeepMind's own against Google's careers site), so the copies stop a whole month before the month of our first read and no change crosses the join. Anthropic 41 monthly changes, Google 33, xAI 33, OpenAI 28. OpenAI is two short of the 30 a result needs and gets there as live months add. Against each lab's tickers. The weekly `hiring-open-roles-*` series stay as they are.
+- **Incidents** (`incidents-monthly-<lab>`, either way). Incidents a lab's status feed listed each month, for the months the copies reach in full: a month partly out of reach would read as a quiet one. OpenAI 38 changes; Anthropic 21, which is too few and may stay so, since the series ends where our own reads of the feed begin. The sign is open (strain can mean demand past capacity, or an outage that costs customers), so a cell holds on either sign if the two samples agree. Google, xAI and DeepSeek have too few months or incidents to register.
+- **Lambda's H100 price** (`gpu-h100-lambda-archived`, up). One provider alone, because a median over sparse copies moves when a provider's copies start or stop. 36 monthly changes, 5 of them not zero, so this is five price moves and little else. It ends where the live price record begins (2026-11-01).
+- **Ramp, any AI product** (`ramp-ai-index-overall`, up). The share of US businesses on Ramp paying for any AI product, against MSFT, GOOGL and AMZN. The same recipe as the three lab series, another key.
+
+29 cells. Expect none to hold: with 9 to 13 held-out months a correlation has to reach about 0.8. What the wave buys is that these four datasets are tested at all, on the record, and that the monthly hiring series grow from here.
 
 ### Wave 3: press-reported figures
 
@@ -83,12 +90,35 @@ All three tables were filled as one-off backfills with `rights: not-cleared` (`d
 Registered 2026-12-01, before any run (`waves.ts` › `wave-release`). No result for either series existed when this was written.
 
 - **The data.** `guidance_resolutions` (revenue only) joined to its guidance. One event a company a release: the newest guidance given before the release, for the shortest period it settles.
-- **The date.** The earnings 8-K (item 2.02) filed after the period ended, from `call_documents`, which the call reader already fills. The per-company `guidance-surprise-*` series stay dated at the 10-Q or 10-K, as registered.
+- **The date.** The earnings 8-K (item 2.02) filed after the period ended, from `call_documents`, which the call reader already fills. The per-company `guidance-surprise-*` series were dated at the 10-Q or 10-K and were retired later the same day (see the decisions of 2026-12-01).
 - **The surprise.** The error against the guided midpoint less the median of that company's earlier errors (at least four). The companies read so far beat their own revenue guidance by a median of 2.2% (619 settled figures on 2026-11-25, from the forward calls' inputs), so a plain beat is expected and only a larger one is news.
 - **Two series, four cells.** `release-surprise-revenue` runs from the close before the release date, at 5 days, which covers a release before the open or after the close. It holds the market's own reaction, so it checks that the sign means something. `release-drift-revenue` runs from the close of the session after the release date, at 5, 20 and 60 days. That is the part a reader could have acted on. Both predicted up.
 - **The statistic.** Each event's abnormal return is signed by its surprise and averaged within its calendar quarter. The test is across quarter means, with the newest third of quarters held out. Companies report in the same weeks and their stocks move together, so a season counts once.
 - **What to expect.** The per-company series hold 523 filing days from 2018 on, so about 30 quarters, 10 of them held out. At the wave's bar (0.05 / 4) the held-out quarter means need a t of about 3.1. The reaction cell can get there if the average signed move is around 2%. Published studies find the drift after an earnings surprise small in large companies, smaller than this sample can confirm. A null on drift is the likely result and is worth having.
 - **Not done.** We don't store the time of day a release was filed. The two entry points are chosen so neither needs it.
+
+### Wave release, timed: surprise and guidance revisions
+
+Registered 2026-12-01, after the release wave's first run and before any run of its own (`waves.ts` › `wave-release-timed`).
+
+**What had been seen.** The release wave ran on 2026-12-01 (448 events, 2019-04 to 2026-11). Its 5-day reaction read +2.7% in sample (p 0.013) and +2.9% held out (p 0.018), against a bar of 0.0125, so it didn't hold. Its three drift cells were null. The 1-day reaction read +0.5% and +1.0%, which fits most releases landing after the close: the session after the release date holds the move, and a 1-day window from the close before the date misses it. This wave measures the same surprise more sharply, so its surprise cells are not an independent confirmation of the release wave. The revision cells are new: no revision series had been run.
+
+Three changes from the release wave:
+
+- **The session that first trades the release.** `call_documents.accepted_at` keeps when EDGAR accepted each earnings 8-K, in UTC (the submissions feed's `acceptanceDateTime`; the fixtures show 16:01 to 16:47 Eastern for Meta, Amazon, Oracle and Alphabet). An event is dated to its Eastern date when accepted before 16:00, else the day after (`release-surprise.ts` › `reactionSession`). A release with no time on record gives no event. The call reader fills the times for filings already stored as it comes back round to each company, three an hour.
+- **Returns less the other stocks we price.** The equal-weight average of every other stock in the panel over the same sessions, in place of SPY (`harness.ts` › `UNIVERSE`). Nearly every company here moves with the rest of the AI trade, and SPY leaves that shared move in as noise.
+- **Guidance revisions.** One event a company a call: the revenue midpoint it guided for a period against the midpoint it gave for the same period on its call before, positive for a raise (`release-surprise.ts` › `guidanceRevisions`). Same period, same unit, a range or an about. A reaffirmed figure is no event, and a dollar midpoint that moves by more than half is treated as a different measure. Where one call revises a year and a quarter, the year counts. It isn't adjusted for a company's habit of raising.
+
+Four cells, all predicted up, at the wave's bar of 0.05 / 4:
+
+| Series | From | Horizon |
+| --- | --- | --- |
+| `release-timed-surprise-revenue` | The close before the session that first trades the release | 1 day |
+| `release-timed-drift-revenue` | That session's close | 20 days |
+| `guidance-revision-revenue` | The close before the session that first trades the release | 1 day |
+| `guidance-revision-drift-revenue` | That session's close | 20 days |
+
+What to expect: both 1-day cells have a fair chance once the times are filled. Both drift cells are likely null, as the release wave's were. Until the reader has filled the times (about a day after deploy) the series are short and read as waiting or thin.
 
 ### Not testable yet
 
@@ -119,6 +149,12 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 ## Decisions (owner, 2026-12-01)
 
 - **Fix what the check found.** The three changes above and the release wave.
+- **Retire the 41 per-company `guidance-surprise-<ticker>` series.** They dated each event at the 10-Q or 10-K, after the market had the number, and averaged revenue, capex and margin errors into one sign. They were in no wave. The pooled release series replace them, and their ids are never reused. The four `guidance-capex-surprise-*` series stay: capex against guidance, tested on the suppliers, is a different question.
+- **The page leads with the waves.** `/signals` opens with a table of every wave, then each wave's cells, then every series against every ticker and horizon. The all-tests grid is exploration: nothing in it was predicted first, and at these sample sizes almost nothing in it can clear.
+- **Pool the credit wave.** `wave-credit-pooled`, registered 2026-12-01 before any run: every priced term-sheet issuer's repricing events at once, each on its own stock (`docs/credit-rerating.md` › The signal). The per-issuer `wave-credit` stays as registered.
+- **The harness may read archived rows.** Open roles, GPU prices and incidents from the Internet Archive, and Ramp's overall key: wave 2, registered the same day by month and at 20 sessions where the plan said weekly and 20 to 60 (the wave's section says why). The harness publishes statistics only, and the rows reach nothing else they didn't already.
+- **TWSE consent and the KCS petition: not for now.** Their series stay registered and empty.
+- **Build the timed wave.** Acceptance times, returns less the other stocks we price, and guidance revisions, as one wave registered before it runs. Testing a registered wave on its whole sample was raised and not taken up: the release wave's result was already known, and the rule would have been chosen with it in view.
 
 ## Decisions (owner, 2026-11-23)
 
@@ -129,5 +165,5 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 ## Open decisions
 
 1. **NET.** Add Cloudflare to the listed universe (and the Databento pull), so its stored series can be graded?
-2. **What a press "event" is.** The 30-day dedup window, and whether wave 3's pooled counterparty test is worth a harness change.
-3. **The two unsent requests.** TWSE consent and the KCS petition stay the owner's to send; until then their series stay registered and empty.
+2. **What a press "event" is.** The 30-day dedup window. The pooled test wave 3 needs is built (`harness.ts` › `pooledEventStudy`).
+3. **Whole-sample tests for registered waves.** A wave written down before it runs has nothing fitted, so its hold-out costs sample for little. Raised 2026-12-01 and not decided.

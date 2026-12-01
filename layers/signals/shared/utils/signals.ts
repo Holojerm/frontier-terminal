@@ -168,7 +168,8 @@ export interface SignalFamilyCell {
   series: string
   ticker: string
   horizon: SignalHorizon
-  direction: 'up' | 'down'
+  /** either: the wave predicted a relation and not its sign. */
+  direction: 'up' | 'down' | 'either'
   /** The run's result for it; null while the series has no cell for that ticker. */
   cell: SignalCell | null
 }
@@ -196,6 +197,7 @@ export interface SignalFamilyView {
 /** Holds at `bonferroniP` (as signalCellHolds) with the held-out sign the wave predicted. */
 export function signalFamilyCellHolds(c: SignalFamilyCell, bonferroniP: number | null): boolean {
   if (!c.cell || !signalCellHolds(c.cell, bonferroniP)) return false
+  if (c.direction === 'either') return true
   return Math.sign(c.cell.out.estimate ?? 0) === (c.direction === 'up' ? 1 : -1)
 }
 

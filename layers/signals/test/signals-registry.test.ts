@@ -7,6 +7,7 @@ import { BENCHMARKS, MARKET_SYMBOLS } from '../server/signals/market'
 import {
   cellTickers,
   isPooled,
+  pooledMeasure,
   LAB_TICKERS,
   SIGNAL_GROUPS,
   SIGNALS,
@@ -39,16 +40,46 @@ describe('signal registry', () => {
 
   it('files a pooled series’ results under one ticker, and tests it on the stocks its events name', () => {
     const pooled = SIGNALS.filter(isPooled)
-    expect(pooled.map((s) => s.id)).toEqual(['release-surprise-revenue', 'release-drift-revenue'])
+    expect(pooled.map((s) => s.id)).toEqual([
+      'release-surprise-revenue',
+      'release-drift-revenue',
+      'release-timed-surprise-revenue',
+      'release-timed-drift-revenue',
+      'guidance-revision-revenue',
+      'guidance-revision-drift-revenue',
+      'credit-reprice-pooled',
+      'credit-reprice-drift-pooled',
+    ])
     for (const s of pooled) {
       expect(cellTickers(s)).toEqual([POOLED_TICKER])
       expect(s.test).toBe('event')
       expect(s.signed).toBe(true)
-      if (s.source.kind === 'release_surprise') expect(s.source.tickers).toEqual(s.tickers)
+      const measure = pooledMeasure(s.source)!
+      expect(measure.tickers).toEqual(s.tickers)
+      if (s.source.kind === 'credit_reprice_pooled') {
+        // Every priced company that files a term sheet, the four tested alone among them.
+        expect(s.tickers).toEqual(['ORCL', 'META', 'MSFT', 'GOOGL', 'AMZN', 'NVDA', 'AVGO', 'AMD'])
+        expect(measure.benchmark).toBe('universe')
+        continue
+      }
+      if (s.source.kind !== 'release_surprise' && s.source.kind !== 'guidance_revision') continue
+      // The first release wave stays as registered: the release day, less SPY.
+      const first = s.id === 'release-surprise-revenue' || s.id === 'release-drift-revenue'
+      expect(s.source.benchmark).toBe(first ? undefined : 'universe')
+      if (s.source.kind === 'release_surprise') expect(s.source.timed ?? false).toBe(!first)
+      // A timed drift starts at the reaction session's close, so its label must not say "before".
+      expect(sourceLabel(s.source)).toContain(first ? 'dated the earnings 8-K' : 'accepted_at')
     }
     expect(symbols.has(POOLED_TICKER)).toBe(false)
     const plain = SIGNALS.find((s) => !isPooled(s))!
     expect(cellTickers(plain)).toEqual(plain.tickers)
+  })
+
+  it('keeps the per-company guidance series retired, and never reuses their ids', () => {
+    // Retired 2026-12-01: dated at the 10-Q, after the release, and mixed metrics.
+    expect(SIGNALS.filter((s) => /^guidance-surprise-/.test(s.id))).toEqual([])
+    // Capex against guidance, tested on the suppliers, is a different series and stays.
+    expect(SIGNALS.filter((s) => /^guidance-capex-surprise-/.test(s.id))).toHaveLength(4)
   })
 
   it('pulls every ticker the curated supplier and power tables name', () => {

@@ -23,6 +23,51 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.36.0 (2026-12-01)
+
+Wave 2 of the alpha program joins the signal scorecard: eight monthly series
+read back through the Internet Archive's copies. Open roles by month for
+Anthropic, OpenAI, Google DeepMind and xAI (`hiring-open-roles-<lab>-monthly`),
+incidents a month on OpenAI's and Anthropic's status feeds
+(`incidents-monthly-<lab>`), Lambda's H100 price (`gpu-h100-lambda-archived`),
+and the Ramp AI Index for any AI product (`ramp-ai-index-overall`).
+`signal_results` gains their rows. A family cell's `direction` on
+`/api/signals` and `get_signals` can be `either`, where a wave predicted a
+relation and not its sign. No columns changed.
+
+## 1.35.0 (2026-12-01)
+
+`signal_results` loses the rows of 41 series, `guidance-surprise-<ticker>`,
+one a company. They dated each event at the 10-Q or 10-K, after the earnings
+release had the number, and mixed revenue, capex and margin errors. The pooled
+release series from 1.34.0 replace them, and their ids are never reused. The
+four `guidance-capex-surprise-*` series stay.
+
+Two pooled series join: `credit-reprice-pooled` and
+`credit-reprice-drift-pooled`, every priced term-sheet issuer's new-issue
+repricing at once. `tests` on `/api/signals` and `get_signals` counts the
+registered series' held-out results. No columns changed.
+
+## 1.34.0 (2026-12-01)
+
+`call_documents` gains `accepted_at`: when EDGAR accepted each earnings
+filing, in UTC, so a release filed after the 16:00 Eastern close can be told
+from one filed before it. It is null for a transcript, remarks or replay, and
+for a filing whose time we haven't read yet.
+
+Also the signal scorecard as it has been since earlier the same day:
+
+- `tests` and `bonferroni_p` on `/api/signals` and `get_signals` count
+  held-out results only, which about halves the divisor.
+- The hold-out split is each ticker's own history.
+- `signal_results` has rows under ticker `POOLED`: one result a horizon for a
+  series that tests every company's events at once, each on its own stock,
+  averaged by calendar quarter. Those series have `pooled: true` on
+  `/api/signals`, and `min_sample` gains `pooled`.
+- Six pooled series joined: revenue against guidance at the earnings release,
+  and revenue guidance raised or cut. Some are dated to the session that first
+  trades the release and measured less the other stocks we price.
+
 ## 1.33.0 (2026-11-29)
 
 Campus builders' secured notes join the credit record, and each names the

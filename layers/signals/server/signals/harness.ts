@@ -27,8 +27,13 @@
 // stock. Events are averaged within their calendar quarter first and the statistic is the
 // mean of the quarter means: companies report in the same weeks and their returns move
 // together, so one earnings season counts once. The hold-out is the newest third of quarters.
+//
+// Benchmark. A return is less SPY's, or with UNIVERSE less the equal-weight average of every
+// other stock in the panel over the same sessions. Nearly every ticker here is a chip,
+// hardware, cloud or power name that moves with the rest, so the second takes out the move
+// they share and leaves less noise.
 
-import { addDays, type PricePanel } from './market'
+import { addDays, BENCHMARKS, type PricePanel } from './market'
 
 export interface Point {
   date: string
@@ -168,6 +173,29 @@ export function sessionBefore(dates: readonly string[], date: string): number {
   return lo - 1
 }
 
+/** As a benchmark: the equal-weight average of every other stock in the panel. */
+export const UNIVERSE = 'UNIVERSE'
+
+/** Fewest other stocks with both closes for their average to stand as a benchmark. */
+const MIN_UNIVERSE = 5
+
+const INDEX_FUNDS = new Set<string>(BENCHMARKS)
+
+/** The mean gross return from session i to i + h of every stock but `ticker` and the index funds. */
+function universeReturn(panel: PricePanel, ticker: string, i: number, h: number): number | null {
+  let sum = 0
+  let n = 0
+  for (const [symbol, closes] of panel.close) {
+    if (symbol === ticker || INDEX_FUNDS.has(symbol)) continue
+    const c0 = closes[i]
+    const c1 = closes[i + h]
+    if (!c0 || !c1) continue
+    sum += c1 / c0
+    n++
+  }
+  return n >= MIN_UNIVERSE ? sum / n : null
+}
+
 /** The ticker's return from session i to i + h, less the benchmark's. Null where a close is missing. */
 export function abnormalReturn(
   panel: PricePanel,
@@ -177,13 +205,18 @@ export function abnormalReturn(
   h: number,
 ): number | null {
   const p = panel.close.get(ticker)
-  const b = panel.close.get(benchmark)
-  if (!p || !b || i < 0 || i + h >= panel.dates.length) return null
+  if (!p || i < 0 || i + h >= panel.dates.length) return null
   const p0 = p[i]
   const p1 = p[i + h]
-  const b0 = b[i]
-  const b1 = b[i + h]
-  if (!p0 || !p1 || !b0 || !b1) return null
+  if (!p0 || !p1) return null
+  if (benchmark === UNIVERSE) {
+    const u = universeReturn(panel, ticker, i, h)
+    return u === null ? null : p1 / p0 - u
+  }
+  const b = panel.close.get(benchmark)
+  const b0 = b?.[i]
+  const b1 = b?.[i + h]
+  if (!b0 || !b1) return null
   return p1 / p0 - b1 / b0
 }
 
@@ -534,9 +567,17 @@ export interface TickerEvent {
  * before: from the close of the last session before the event's date, so the
  * return holds the market's own reaction. after: from the close of the first
  * session after it, by when a release on that date has traded for a session
- * whether it came before the open or after the close.
+ * whether it came before the open or after the close. on: from the close of
+ * the first session on or after it, for an event dated to the session that
+ * first trades it.
  */
-export type EventEntry = 'before' | 'after'
+export type EventEntry = 'before' | 'after' | 'on'
+
+const ENTRY: Record<EventEntry, (dates: readonly string[], date: string) => number> = {
+  before: sessionBefore,
+  after: sessionAfter,
+  on: (dates, date) => sessionBefore(dates, date) + 1,
+}
 
 /** The calendar quarter a date falls in, e.g. 2026Q4. */
 export const quarterOf = (date: string) =>
@@ -569,8 +610,7 @@ export function pooledEventStudy(
   entry: EventEntry,
 ): CellResult[] {
   const dated = events.flatMap((e) => {
-    const base =
-      entry === 'before' ? sessionBefore(panel.dates, e.date) : sessionAfter(panel.dates, e.date)
+    const base = ENTRY[entry](panel.dates, e.date)
     // Past the panel's last session the entry close doesn't exist yet.
     if (e.value === 0 || base < 0 || base >= panel.dates.length) return []
     return [{ ...e, base, quarter: quarterOf(panel.dates[base]!) }]

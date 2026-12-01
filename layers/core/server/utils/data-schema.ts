@@ -481,6 +481,35 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Campus builders’ secured notes join the credit record, and each names the campus it funds. The 8-K reader also finds a subsidiary’s release that says it has priced an offering of notes (TeraWulf, Cipher, Applied Digital, Galaxy, Hut 8), so debt_offerings and debt_tranches gain those deals. A fully amortizing note says so in its label and gets no derived spread. /api/credit and get_credit gain campus on each deal: the issuing subsidiary, the campus and the release’s sentence on its proceeds, Epoch AI’s names for the sites, and the tenant and backstop the company’s lease 8-K names. /api/datacenters and get_datacenters gain debt on each site_list entry and debt_gaps. No columns changed.',
   },
+  {
+    version: '1.34.0',
+    date: '2026-12-01',
+    summary:
+      'call_documents gains accepted_at: when EDGAR accepted each earnings filing, in UTC, so a release filed after the 16:00 Eastern close can be told from one filed before it. It is null for a transcript, remarks or replay, and for a filing whose time we haven’t read yet. Also the signal scorecard as it has been since earlier the same day. tests and bonferroni_p on /api/signals and get_signals count held-out results only, which about halves the divisor. The hold-out split is each ticker’s own history. signal_results has rows under ticker POOLED: one result a horizon for a series that tests every company’s events at once, each on its own stock, averaged by calendar quarter. Those series have pooled true on /api/signals, and min_sample gains pooled. Six pooled series joined: revenue against guidance at the earnings release, and revenue guidance raised or cut, some dated to the session that first trades the release and measured less the other stocks we price.',
+    tables: {
+      call_documents: { added: ['accepted_at'] },
+      signal_results: {
+        note: 'ticker is POOLED for a pooled series. No column changed.',
+      },
+    },
+  },
+  {
+    version: '1.35.0',
+    date: '2026-12-01',
+    summary:
+      'signal_results loses the rows of 41 series, guidance-surprise-<ticker>, one a company. They dated each event at the 10-Q or 10-K, after the earnings release had the number, and mixed revenue, capex and margin errors. The pooled release series from 1.34.0 replace them, and their ids are never reused. The four guidance-capex-surprise series stay. Two pooled series join: credit-reprice-pooled and credit-reprice-drift-pooled, every priced term-sheet issuer’s new-issue repricing at once. tests on /api/signals and get_signals counts the registered series’ held-out results. No columns changed.',
+    tables: {
+      signal_results: {
+        note: 'Rows of the 41 guidance-surprise-<ticker> series are gone. No column changed.',
+      },
+    },
+  },
+  {
+    version: '1.36.0',
+    date: '2026-12-01',
+    summary:
+      'Wave 2 of the alpha program joins the signal scorecard: eight monthly series read back through the Internet Archive’s copies. Open roles by month for Anthropic, OpenAI, Google DeepMind and xAI (hiring-open-roles-<lab>-monthly), incidents a month on OpenAI’s and Anthropic’s status feeds (incidents-monthly-<lab>), Lambda’s H100 price (gpu-h100-lambda-archived), and the Ramp AI Index for any AI product (ramp-ai-index-overall). signal_results gains their rows. A family cell’s direction on /api/signals and get_signals can be either, where a wave predicted a relation and not its sign. No columns changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

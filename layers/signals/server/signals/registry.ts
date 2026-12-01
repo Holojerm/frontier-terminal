@@ -12,9 +12,11 @@ import { NPM_FIRST_DAY } from '../../../adoption/server/recipes/npm-downloads'
 import { PYPI_FIRST_DAY } from '../../../adoption/server/recipes/pypi-downloads'
 import { FOREIGN_FILERS } from '../../../companies/server/calls/actuals'
 import { curatedCalls } from '../../../companies/server/calls/curated'
+import { TERM_SHEET_TICKERS } from '../../../credit/server/spreads'
 import type { FiledGrowthFiler } from './filed-growth'
 import type { EventEntry } from './harness'
 import { FILED_GROWTH_SIGNALS } from './filed-growth-signals'
+import { MARKET_SYMBOLS } from './market'
 
 export type SignalSource =
   /** recipe_observations rows of one recipe and key. */
@@ -27,8 +29,20 @@ export type SignalSource =
   | { kind: 'openrouter_share'; lab: LabId }
   /** The daily GPU history behind /api/gpu-prices: the cross-provider median list price, or the spot share's midpoint. */
   | { kind: 'gpu'; gpu: 'H100' | 'B200'; metric: 'median' | 'spot_share' }
-  /** Open roles on the lab's job board, from the history behind /api/hiring/history. */
-  | { kind: 'hiring'; lab: LabId }
+  /**
+   * Open roles on the lab's job board, from the history behind /api/hiring/history.
+   * With `archived`, the Internet Archive's copies of the board come first, up to the
+   * week before our first read: the count a copy shows was public the day it was taken.
+   */
+  | { kind: 'hiring'; lab: LabId; archived?: boolean }
+  /**
+   * Incidents a lab's status feed listed, per month, from the Internet Archive's copies
+   * (archived_incidents). Only months the copies reach in full, and none from the month
+   * we began reading the feed ourselves.
+   */
+  | { kind: 'archived_incidents'; lab: LabId }
+  /** One provider's on-demand price for a GPU on the Internet Archive's copies of its price page (archived_gpu_prices). */
+  | { kind: 'archived_gpu'; provider: string; gpu: 'H100' | 'B200' }
   /** A new model on the lab's price list: model-floor alerts. */
   | { kind: 'launches'; lab: LabId }
   /** A listed model's input price moving on the lab's price list (changes on `model`). */
@@ -52,8 +66,24 @@ export type SignalSource =
    * event a company a release, dated the earnings 8-K, its error less the
    * company's usual one (./release-surprise.ts). `entry` is where the return
    * starts: the close before the release date, or the close of the session after it.
+   * With `timed`, each event is dated to the session that first trades the release, from
+   * EDGAR's acceptance time, and a release with no time on record is left out.
+   * `benchmark: 'universe'` measures against every other stock we price in place of SPY.
    */
-  | { kind: 'release_surprise'; metric: 'revenue'; tickers: readonly string[]; entry: EventEntry }
+  | ({ kind: 'release_surprise'; metric: 'revenue'; timed?: boolean } & PooledMeasure)
+  /**
+   * Revenue guidance raised or cut for every company in `tickers`, pooled: one
+   * event a company a call, the guided midpoint against the one it gave for
+   * the same period on the call before, dated to the session that first
+   * trades the earnings filing (./release-surprise.ts).
+   */
+  | ({ kind: 'guidance_revision'; metric: 'revenue' } & PooledMeasure)
+  /**
+   * New-issue repricing for every company in `tickers`, pooled: each term
+   * sheet's 5-year spread less its issuer's last deal's, dated its filing day,
+   * on the issuer's own stock (layers/credit › repriceEvents).
+   */
+  | ({ kind: 'credit_reprice_pooled' } & PooledMeasure)
   /** A listed company's job board (listed_hiring_reads): every open role, or its data-center roles. */
   | { kind: 'listed_hiring'; board: string; metric: 'total' | 'datacenter' }
   /**
@@ -90,6 +120,14 @@ export type SignalSource =
       measure: 'flow' | 'balance'
       versus: 'year' | 'quarter'
     }
+
+/** What every pooled source states: whose events, where each return starts and what it is measured against. */
+export interface PooledMeasure {
+  tickers: readonly string[]
+  entry: EventEntry
+  /** Absent: SPY. */
+  benchmark?: 'universe'
+}
 
 export interface SignalDef {
   /** Stable: results, exports and links key on it. Never reuse a retired id. */
@@ -238,6 +276,64 @@ const hiring = (labId: LabId, label: string): SignalDef => ({
   available_after_days: 1,
   history_from: '2026-08-25',
 })
+
+/**
+ * Open roles by month, back through the Internet Archive's copies of the board
+ * (2023 on). The copies are too far apart for a weekly chain, so the series is
+ * each month's last count. The weekly series above stays the live record.
+ */
+const hiringMonthly = (labId: LabId, label: string): SignalDef => ({
+  ...hiring(labId, label),
+  id: `hiring-open-roles-${labId}-monthly`,
+  source: { kind: 'hiring', lab: labId, archived: true },
+  frequency: 'monthly',
+  history_from: '2023-01-01',
+})
+
+/**
+ * Incidents a lab's status feed listed each month, on the Internet Archive's
+ * copies. A count can be zero, so the change is a difference. The sign is
+ * open: strain can mean demand past capacity or an outage that costs customers.
+ */
+const archivedIncidents = (labId: LabId, label: string, from: string): SignalDef => ({
+  id: `incidents-monthly-${labId}`,
+  label,
+  entity: lab(labId),
+  tickers: tickersOf(labId),
+  source: { kind: 'archived_incidents', lab: labId },
+  transform: 'share',
+  frequency: 'monthly',
+  test: 'lead_lag',
+  aggregate: 'last',
+  available_after_days: 0,
+  history_from: from,
+})
+
+/**
+ * Lambda's H100 price on the Internet Archive's copies of its price page. One
+ * provider alone: a median over sparse copies would move when a provider's
+ * copies start or stop. It ends where the live price record begins.
+ */
+const lambdaH100: SignalDef = {
+  id: 'gpu-h100-lambda-archived',
+  label: 'Lambda H100 on-demand price, archived copies',
+  entity: { kind: 'listed', id: 'NVDA' },
+  tickers: ['NVDA', 'CRWV', 'NBIS', 'ORCL'],
+  source: { kind: 'archived_gpu', provider: 'lambda', gpu: 'H100' },
+  transform: 'level',
+  frequency: 'monthly',
+  test: 'lead_lag',
+  aggregate: 'last',
+  available_after_days: 0,
+  history_from: '2023-05-01',
+}
+
+/** The share of US businesses on Ramp paying for any AI product, against the three clouds that sell it. */
+const rampOverall: SignalDef = {
+  ...ramp('overall', 'openai', 'Ramp AI Index, any AI product'),
+  entity: { kind: 'group', id: 'ramp-businesses' },
+  tickers: ['MSFT', 'GOOGL', 'AMZN'],
+}
 
 /**
  * Launches and price cuts run from the archived price lists (each lab's
@@ -456,13 +552,6 @@ const krChips = (window: PrintWindow, label: string, lag: number): SignalDef => 
   history_from: window === 'month' ? '2016-08-01' : '2021-08-01',
 })
 
-/**
- * A company's guidance surprise: each filing that settles a figure its
- * management guided on a call, the error against the midpoint (averaged when
- * one filing settles several). The 10-Q or 10-K is the event; the call that
- * gave the guidance is earlier. Foreign filers' quarters carry no XBRL, so
- * they have no events. History starts with the first calls read.
- */
 /** A company's new-issue repricing: a wider spread than its last deal, as an event (layers/credit). */
 const creditReprice = (ticker: string, company: string): SignalDef => ({
   id: `credit-reprice-${ticker.toLowerCase()}`,
@@ -485,6 +574,40 @@ export const CREDIT_SIGNAL_COMPANIES: readonly (readonly [string, string])[] = [
   ['AVGO', 'Broadcom'],
 ]
 
+/** The term-sheet issuers we price: the stocks the pooled repricing series is measured on. */
+const CREDIT_POOL = TERM_SHEET_TICKERS.filter((t) =>
+  (MARKET_SYMBOLS as readonly string[]).includes(t),
+)
+
+/**
+ * Every priced issuer's repricing events at once, each on its own stock. No
+ * issuer has enough deals to test alone (docs/credit-rerating.md › The
+ * signal). Two series: from the close before the term sheet's filing day,
+ * and from the close of the session after it.
+ */
+const creditRepricePooled = (id: string, label: string, entry: EventEntry): SignalDef => ({
+  id,
+  label,
+  entity: { kind: 'group', id: 'term-sheet-issuers' },
+  tickers: CREDIT_POOL,
+  source: { kind: 'credit_reprice_pooled', tickers: CREDIT_POOL, entry, benchmark: 'universe' },
+  transform: 'change',
+  frequency: 'event',
+  test: 'event',
+  signed: true,
+  available_after_days: 0,
+  history_from: '2018-01-01',
+})
+
+/**
+ * A company's filed capex against what it guided on a call: each filing that
+ * settles the figure, the error against the midpoint. The 10-Q or 10-K is the
+ * event; the call that gave the guidance is earlier. The same series over
+ * every guided figure, one a company, was retired on 2026-12-01
+ * (guidance-surprise-<ticker>): it dated the event after the market had the
+ * number and mixed revenue, capex and margin errors. The pooled release
+ * series above replace it. Those ids are never reused.
+ */
 const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
   id: `guidance-surprise-${ticker.toLowerCase()}`,
   label: `${company} filed results against its call guidance`,
@@ -501,11 +624,22 @@ const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
 
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
+  'ramp-businesses': 'US businesses on Ramp',
   'guided-companies': 'Companies that guide revenue',
+  'term-sheet-issuers': 'Companies that file term sheets',
 }
 
 /** A pooled series has one cell a horizon, over every company's events (harness.ts › pooledEventStudy). */
-export const isPooled = (def: Pick<SignalDef, 'source'>) => def.source.kind === 'release_surprise'
+/** A pooled source's measure, or null for a source tested ticker by ticker. */
+export function pooledMeasure(source: SignalSource): PooledMeasure | null {
+  return source.kind === 'release_surprise' ||
+    source.kind === 'guidance_revision' ||
+    source.kind === 'credit_reprice_pooled'
+    ? source
+    : null
+}
+
+export const isPooled = (def: Pick<SignalDef, 'source'>) => pooledMeasure(def.source) !== null
 
 /** The tickers a series' cells are filed under: its own, or the pooled one. */
 export const cellTickers = (def: Pick<SignalDef, 'source' | 'tickers'>): readonly string[] =>
@@ -535,6 +669,30 @@ const releaseSurprise = (id: string, label: string, entry: EventEntry): SignalDe
   available_after_days: 0,
   history_from: '2018-01-01',
 })
+
+/**
+ * The same two questions with each event on the session that first trades it
+ * and each return less the other stocks we price: the reaction that session,
+ * and what follows its close. For the surprise at the release, and for
+ * revenue guidance raised or cut on the call.
+ */
+const timedRelease = (
+  kind: 'release_surprise' | 'guidance_revision',
+  id: string,
+  label: string,
+  entry: EventEntry,
+): SignalDef => {
+  const measure = {
+    metric: 'revenue',
+    tickers: GUIDANCE_SIGNAL_COMPANIES.map(([ticker]) => ticker),
+    entry,
+    benchmark: 'universe',
+  } as const
+  return {
+    ...releaseSurprise(id, label, entry),
+    source: kind === 'release_surprise' ? { kind, timed: true, ...measure } : { kind, ...measure },
+  }
+}
 
 /** The chip and network makers a hyperscaler's capex is expected to lead. */
 const CAPEX_LEADS: readonly string[] = ['NVDA', 'AVGO', 'AMD', 'ANET']
@@ -632,6 +790,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ramp('anthropic', 'anthropic', 'Ramp AI Index, Anthropic adoption'),
   ramp('openai', 'openai', 'Ramp AI Index, OpenAI adoption'),
   ramp('xai', 'xai', 'Ramp AI Index, xAI adoption'),
+  rampOverall,
   openrouter('anthropic', 'OpenRouter token share, Anthropic'),
   openrouter('openai', 'OpenRouter token share, OpenAI'),
   openrouter('google', 'OpenRouter token share, Google'),
@@ -645,6 +804,16 @@ export const SIGNALS: readonly SignalDef[] = [
   hiring('google', 'Open roles, Google DeepMind'),
   hiring('xai', 'Open roles, xAI'),
   hiring('meta', 'Open roles, Meta'),
+  hiringMonthly('anthropic', 'Open roles by month, Anthropic, archived copies then live'),
+  hiringMonthly('openai', 'Open roles by month, OpenAI, archived copies then live'),
+  hiringMonthly('google', 'Open roles by month, Google DeepMind, archived copies then live'),
+  hiringMonthly('xai', 'Open roles by month, xAI, archived copies then live'),
+  archivedIncidents('openai', 'Incidents a month, OpenAI, archived status feed', '2023-01-01'),
+  archivedIncidents(
+    'anthropic',
+    'Incidents a month, Anthropic, archived status feed',
+    '2023-03-01',
+  ),
   launches('anthropic', 'Model launches, Anthropic', '2024-03-01'),
   launches('openai', 'Model launches, OpenAI', '2023-01-01'),
   launches('google', 'Model launches, Google', '2023-12-01'),
@@ -719,6 +888,7 @@ export const SIGNALS: readonly SignalDef[] = [
   gpu('gpu-h100-median', 'H100 median list price', 'H100', 'median'),
   gpu('gpu-b200-median', 'B200 median list price', 'B200', 'median'),
   gpu('gpu-h100-spot-share', 'H100 spot share', 'H100', 'spot_share'),
+  lambdaH100,
   {
     id: 'revenue-vs-reported-anthropic',
     label: 'Anthropic filed revenue against press reports',
@@ -762,7 +932,6 @@ export const SIGNALS: readonly SignalDef[] = [
   krChips('d20', 'Korea chip exports, first 20 days, year on year', 0),
   krChips('month', 'Korea chip exports, month, year on year', 20),
   krHs8542,
-  ...GUIDANCE_SIGNAL_COMPANIES.map(([ticker, company]) => guidanceSurprise(ticker, company)),
   releaseSurprise(
     'release-surprise-revenue',
     'Revenue against guidance, from the close before the earnings release',
@@ -773,7 +942,41 @@ export const SIGNALS: readonly SignalDef[] = [
     'Revenue against guidance, from the close after the earnings release',
     'after',
   ),
+  timedRelease(
+    'release_surprise',
+    'release-timed-surprise-revenue',
+    'Revenue against guidance, the session the release first trades',
+    'before',
+  ),
+  timedRelease(
+    'release_surprise',
+    'release-timed-drift-revenue',
+    'Revenue against guidance, from the close of the session the release first trades',
+    'on',
+  ),
+  timedRelease(
+    'guidance_revision',
+    'guidance-revision-revenue',
+    'Revenue guidance raised or cut, the session the release first trades',
+    'before',
+  ),
+  timedRelease(
+    'guidance_revision',
+    'guidance-revision-drift-revenue',
+    'Revenue guidance raised or cut, from the close of the session the release first trades',
+    'on',
+  ),
   ...CREDIT_SIGNAL_COMPANIES.map(([ticker, company]) => creditReprice(ticker, company)),
+  creditRepricePooled(
+    'credit-reprice-pooled',
+    'New notes against the issuer’s last deal, 5-year spread, from the close before the term sheet',
+    'before',
+  ),
+  creditRepricePooled(
+    'credit-reprice-drift-pooled',
+    'New notes against the issuer’s last deal, 5-year spread, from the close after the term sheet',
+    'after',
+  ),
   // Amazon guides net capex, which isn't scored (calls/actuals.ts).
   capexSurprise('MSFT', 'Microsoft'),
   capexSurprise('GOOGL', 'Alphabet'),
@@ -782,6 +985,16 @@ export const SIGNALS: readonly SignalDef[] = [
   ...LISTED_HIRING_SIGNALS,
   ...FILED_GROWTH_SIGNALS,
 ]
+
+const ENTRY_WORDS: Record<EventEntry, string> = {
+  before: 'from the close before it',
+  after: 'from the close of the session after it',
+  on: 'from that session’s close',
+}
+
+/** How a pooled source dates and measures its events, for its source label. */
+const pooledLabel = (source: PooledMeasure, timed: boolean) =>
+  `${timed ? 'dated the session that first trades the earnings 8-K (call_documents.accepted_at)' : 'dated the earnings 8-K (call_documents)'}, ${ENTRY_WORDS[source.entry]}, ${source.benchmark === 'universe' ? 'less the other stocks we price, ' : ''}pooled by calendar quarter`
 
 /** Where a series is read from, in the names /data and the exports use. */
 export function sourceLabel(source: SignalSource): string {
@@ -797,7 +1010,13 @@ export function sourceLabel(source: SignalSource): string {
     case 'gpu':
       return `gpu-prices history: ${source.gpu} ${source.metric === 'median' ? 'median' : 'spot share'}`
     case 'hiring':
-      return `jobs: ${source.lab} open roles`
+      return source.archived
+        ? `archived_hiring: ${source.lab} open roles on archived copies of its board, then jobs: ${source.lab} open roles`
+        : `jobs: ${source.lab} open roles`
+    case 'archived_incidents':
+      return `archived_incidents: ${source.lab} incidents started each month, months the copies reach in full`
+    case 'archived_gpu':
+      return `archived_gpu_prices: ${source.provider} ${source.gpu}, USD per GPU-hour on archived copies of its price page`
     case 'launches':
       return 'archived_prices: first listing, to 2026-08-25; then alerts: model-floor'
     case 'price_changes':
@@ -813,11 +1032,15 @@ export function sourceLabel(source: SignalSource): string {
     case 'guidance_surprise':
       return `guidance_resolutions: ${source.ticker}${source.metric ? ` ${source.metric}` : ''}, error against the guided midpoint`
     case 'release_surprise':
-      return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, dated the earnings 8-K (call_documents), from the close ${source.entry === 'before' ? 'before' : 'of the session after'} it, pooled by calendar quarter`
+      return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, ${pooledLabel(source, source.timed ?? false)}`
+    case 'guidance_revision':
+      return `filed_guidance: ${source.metric} midpoint against the one guided for the same period on the call before, ${pooledLabel(source, true)}`
     case 'listed_hiring':
       return `listed_hiring_reads: ${source.board}, ${source.metric === 'total' ? 'open roles' : 'data-center roles'}`
     case 'filed_quarters':
       return `filed_facts: ${source.ticker} ${source.concept} on ${source.member}${source.text_metric ? `, before that filed_text_facts: ${source.text_metric}` : ''}, 3 months, first filed`
+    case 'credit_reprice_pooled':
+      return `debt_offerings: term sheets of ${source.tickers.join(', ')}, 5-year spread less the issuer’s last deal’s, dated the filing day, ${ENTRY_WORDS[source.entry]}, ${source.benchmark === 'universe' ? 'less the other stocks we price, ' : ''}pooled by calendar quarter`
     case 'credit_reprice':
       return `debt_offerings: ${source.ticker} term sheets, 5-year spread less the last deal’s, dated the filing day`
     case 'limit_raises':
