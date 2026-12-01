@@ -77,16 +77,25 @@ a configuration gap: journal it and do not retry.
    - **It matches a row in › Mechanical fixes, and you are granted tier 2.** Follow
      `_shared.md` › Mechanical fixes:
      1. reproduce the failure;
-     2. fix it on `fix/ops-triage-<subject>`, touching only that row's paths;
+     2. fix it on `fix/ops-triage-<subject>`, touching only that row's paths. A page source's
+        fix lands in its parser (`layers/<domain>/server/pipeline/parsers/`); a recipe's
+        (`recipe_failed`, or a JSON API the survey tick reads) lands in its domain's
+        `layers/<domain>/server/recipes/` file, with its line in `server/registries/recipes.ts`
+        if the export it registers changes. Its fixture is the API's payload under
+        `fixtures/recipes/`, re-captured and dated like a page's;
      3. meet that row's done-bar;
      4. run `bun run ci`;
      5. open the PR, titled `ops-triage: <subject> — <cause>`;
-     6. wait with `gh pr checks <n> --watch --fail-fast`, and queue it with
-        `gh pr comment <n> --body "@mergifyio queue"` only when every check is green and the
-        diff still meets the row; Mergify merges it on top of main.
+     6. wait with `gh pr checks <n> --watch --fail-fast`. Only when every check is green and
+        the diff still meets the row, label it with
+        `gh api -X POST repos/<owner>/<repo>/issues/<n>/labels -f 'labels[]=ops-triage:mechanical'`.
+        The label is what queues it (`_shared.md` › Bot commands): `.mergify.yml` auto-queues an
+        `ops-triage:` PR that carries it, has no `needs-owner`, and touches no CI, config,
+        dependency, migration or routine file. Mergify merges it on top of main.
 
      If a check fails, make one fix attempt. If it fails again, leave the PR open, label it
-     `needs-owner`, and escalate.
+     `needs-owner`, and escalate. Never push to a PR that carries `ops-triage:mechanical`
+     without removing the label first: a push re-queues a labelled PR before its checks rerun.
    - **It matches a row, but you have no grant.** Do the same work and leave the PR open
      (tier 1).
    - **A code failure that matches no row** (for example `server_error` on a route). Open
@@ -102,14 +111,14 @@ a configuration gap: journal it and do not retry.
    At most two PRs per run. If more groups qualify, fix the two with the most events, and turn
    the rest into issues.
 
-6. Journal every group with its outcome: `fixed (#PR, queued)`, `PR open`, `issue #n`,
+6. Journal every group with its outcome: `fixed (#PR, labelled to queue)`, `PR open`, `issue #n`,
    `recovered`, or `transient`. Also journal the deploy check's result.
 
 ## Hard limits for this routine
 
-- Queue only a PR this run opened, under a Mechanical fixes row, at tier 2, with every check
-  green. Never merge directly, never use `--admin`, never enable GitHub auto-merge, and never
-  queue someone else's PR.
+- Label `ops-triage:mechanical` only a PR this run opened, under a Mechanical fixes row, at
+  tier 2, with every check green. Never merge directly, never use `--admin`, never enable
+  GitHub auto-merge, and never label or queue someone else's PR.
 - The only outbound call besides GitHub is the deploy hook POST in step 3. Never write to the
   Worker.
 - Never edit `.github/`, `wrangler.toml`, `nuxt.config.ts`, `AGENTS.md` or `.claude/`, and
