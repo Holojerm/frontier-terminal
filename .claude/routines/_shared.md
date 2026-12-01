@@ -124,18 +124,25 @@ never fail silently.
 
 ## Bot commands
 
-Mergify acts only on a PR comment in its exact form: `@mergifyio queue`, `@mergifyio requeue` or
-`@mergifyio refresh`, alone in the comment body, and ignores a garbled one without saying so.
-In the cloud environment these routines run in, a GitHub safety filter rewrites every bot
-command Claude posts: it inserts `·` characters and appends a note (#805's queue comment, posted
-as `·@·m·ergifyio q·ueue`, 2026-12-01; woolholm#147 sat dequeued for two days the same way,
-2026-11-21). Reading the comment back and posting it again cannot help, because every attempt is
-rewritten the same way, so post a command at most once and never journal it as acted on.
+Never post a bot command (`@mergifyio queue`, `@mergifyio requeue`, `@mergifyio refresh` or any
+other). The cloud environment routines run in passes every comment Claude posts through a GitHub
+safety filter that rewrites a bot command (it inserts `·` characters and appends a note), and
+Mergify ignores a garbled command without saying so. Posting it again is rewritten the same way
+(woolholm#147 sat dequeued for two days after two requeues, 2026-11-21; frontier-terminal#805's
+queue comment never reached Mergify, 2026-12-01).
 
-Queue without a comment where the repo allows it: an `ops-triage` PR queues itself once that
-routine labels it `ops-triage:mechanical` (`ops-triage.md` step 5, `.mergify.yml`). That label is
-the safety gate for its merge, so no other routine, and no session working for the owner, ever
-applies it.
+Routines move a PR into the merge queue without one:
+
+| To | Do | Who |
+| --- | --- | --- |
+| Queue an ops-triage PR | label it `ops-triage:mechanical` | `ops-triage.md` step 5, only |
+| Queue a Dependabot PR | label it `dependency-merge:approved` | `dependency-merge.md` step 3, only |
+| Requeue a PR the queue dropped | push one empty `ci: requeue` commit to its branch | `pr-shepherd.md` step 3, only |
+
+Any other PR of the owner's queues itself. `.mergify.yml` › `auto_merge_conditions` turns each
+label into a queue entry, so the label is the safety gate: only the routine named above ever
+applies it, and only once its own checks pass. A PR that needs a queue command no row covers
+goes to the owner: label it `needs-owner` and escalate.
 
 ## Escalation
 
