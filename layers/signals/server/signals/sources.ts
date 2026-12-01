@@ -441,6 +441,15 @@ export function createLoader(deps: LoadDeps) {
           ),
         }
       }
+      case 'credit_reprice_pooled': {
+        const events: TickerEvent[] = []
+        for (const ticker of source.tickers) {
+          for (const e of await repriceEvents(deps.db, ticker)) {
+            events.push({ date: e.date.slice(0, 10), ticker, value: e.value })
+          }
+        }
+        return { kind: 'pooled', events }
+      }
       case 'credit_reprice':
         // One event per term sheet: the change in its 5-year spread on the company's last deal.
         return { kind: 'events', events: await repriceEvents(deps.db, source.ticker) }

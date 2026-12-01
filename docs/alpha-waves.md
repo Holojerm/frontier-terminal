@@ -84,7 +84,7 @@ All three tables were filled as one-off backfills with `rights: not-cleared` (`d
 Registered 2026-12-01, before any run (`waves.ts` › `wave-release`). No result for either series existed when this was written.
 
 - **The data.** `guidance_resolutions` (revenue only) joined to its guidance. One event a company a release: the newest guidance given before the release, for the shortest period it settles.
-- **The date.** The earnings 8-K (item 2.02) filed after the period ended, from `call_documents`, which the call reader already fills. The per-company `guidance-surprise-*` series stay dated at the 10-Q or 10-K, as registered.
+- **The date.** The earnings 8-K (item 2.02) filed after the period ended, from `call_documents`, which the call reader already fills. The per-company `guidance-surprise-*` series were dated at the 10-Q or 10-K and were retired later the same day (see the decisions of 2026-12-01).
 - **The surprise.** The error against the guided midpoint less the median of that company's earlier errors (at least four). The companies read so far beat their own revenue guidance by a median of 2.2% (619 settled figures on 2026-11-25, from the forward calls' inputs), so a plain beat is expected and only a larger one is news.
 - **Two series, four cells.** `release-surprise-revenue` runs from the close before the release date, at 5 days, which covers a release before the open or after the close. It holds the market's own reaction, so it checks that the sign means something. `release-drift-revenue` runs from the close of the session after the release date, at 5, 20 and 60 days. That is the part a reader could have acted on. Both predicted up.
 - **The statistic.** Each event's abnormal return is signed by its surprise and averaged within its calendar quarter. The test is across quarter means, with the newest third of quarters held out. Companies report in the same weeks and their stocks move together, so a season counts once.
@@ -143,6 +143,11 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 ## Decisions (owner, 2026-12-01)
 
 - **Fix what the check found.** The three changes above and the release wave.
+- **Retire the 41 per-company `guidance-surprise-<ticker>` series.** They dated each event at the 10-Q or 10-K, after the market had the number, and averaged revenue, capex and margin errors into one sign. They were in no wave. The pooled release series replace them, and their ids are never reused. The four `guidance-capex-surprise-*` series stay: capex against guidance, tested on the suppliers, is a different question.
+- **The page leads with the waves.** `/signals` opens with a table of every wave, then each wave's cells, then every series against every ticker and horizon. The all-tests grid is exploration: nothing in it was predicted first, and at these sample sizes almost nothing in it can clear.
+- **Pool the credit wave.** `wave-credit-pooled`, registered 2026-12-01 before any run: every priced term-sheet issuer's repricing events at once, each on its own stock (`docs/credit-rerating.md` › The signal). The per-issuer `wave-credit` stays as registered.
+- **The harness may read archived rows.** Open roles, GPU prices and incidents from the Internet Archive, and Ramp's other keys: wave 2 as written. The harness publishes statistics only, and the rows reach nothing else they didn't already.
+- **TWSE consent and the KCS petition: not for now.** Their series stay registered and empty.
 - **Build the timed wave.** Acceptance times, returns less the other stocks we price, and guidance revisions, as one wave registered before it runs. Testing a registered wave on its whole sample was raised and not taken up: the release wave's result was already known, and the rule would have been chosen with it in view.
 
 ## Decisions (owner, 2026-11-23)
@@ -154,5 +159,5 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 ## Open decisions
 
 1. **NET.** Add Cloudflare to the listed universe (and the Databento pull), so its stored series can be graded?
-2. **What a press "event" is.** The 30-day dedup window, and whether wave 3's pooled counterparty test is worth a harness change.
-3. **The two unsent requests.** TWSE consent and the KCS petition stay the owner's to send; until then their series stay registered and empty.
+2. **What a press "event" is.** The 30-day dedup window. The pooled test wave 3 needs is built (`harness.ts` › `pooledEventStudy`).
+3. **Whole-sample tests for registered waves.** A wave written down before it runs has nothing fitted, so its hold-out costs sample for little. Raised 2026-12-01 and not decided.

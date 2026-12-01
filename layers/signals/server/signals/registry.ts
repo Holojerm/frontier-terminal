@@ -12,9 +12,11 @@ import { NPM_FIRST_DAY } from '../../../adoption/server/recipes/npm-downloads'
 import { PYPI_FIRST_DAY } from '../../../adoption/server/recipes/pypi-downloads'
 import { FOREIGN_FILERS } from '../../../companies/server/calls/actuals'
 import { curatedCalls } from '../../../companies/server/calls/curated'
+import { TERM_SHEET_TICKERS } from '../../../credit/server/spreads'
 import type { FiledGrowthFiler } from './filed-growth'
 import type { EventEntry } from './harness'
 import { FILED_GROWTH_SIGNALS } from './filed-growth-signals'
+import { MARKET_SYMBOLS } from './market'
 
 export type SignalSource =
   /** recipe_observations rows of one recipe and key. */
@@ -64,6 +66,12 @@ export type SignalSource =
    * trades the earnings filing (./release-surprise.ts).
    */
   | ({ kind: 'guidance_revision'; metric: 'revenue' } & PooledMeasure)
+  /**
+   * New-issue repricing for every company in `tickers`, pooled: each term
+   * sheet's 5-year spread less its issuer's last deal's, dated its filing day,
+   * on the issuer's own stock (layers/credit › repriceEvents).
+   */
+  | ({ kind: 'credit_reprice_pooled' } & PooledMeasure)
   /** A listed company's job board (listed_hiring_reads): every open role, or its data-center roles. */
   | { kind: 'listed_hiring'; board: string; metric: 'total' | 'datacenter' }
   /**
@@ -102,7 +110,7 @@ export type SignalSource =
     }
 
 /** What every pooled source states: whose events, where each return starts and what it is measured against. */
-interface PooledMeasure {
+export interface PooledMeasure {
   tickers: readonly string[]
   entry: EventEntry
   /** Absent: SPY. */
@@ -474,13 +482,6 @@ const krChips = (window: PrintWindow, label: string, lag: number): SignalDef => 
   history_from: window === 'month' ? '2016-08-01' : '2021-08-01',
 })
 
-/**
- * A company's guidance surprise: each filing that settles a figure its
- * management guided on a call, the error against the midpoint (averaged when
- * one filing settles several). The 10-Q or 10-K is the event; the call that
- * gave the guidance is earlier. Foreign filers' quarters carry no XBRL, so
- * they have no events. History starts with the first calls read.
- */
 /** A company's new-issue repricing: a wider spread than its last deal, as an event (layers/credit). */
 const creditReprice = (ticker: string, company: string): SignalDef => ({
   id: `credit-reprice-${ticker.toLowerCase()}`,
@@ -503,6 +504,40 @@ export const CREDIT_SIGNAL_COMPANIES: readonly (readonly [string, string])[] = [
   ['AVGO', 'Broadcom'],
 ]
 
+/** The term-sheet issuers we price: the stocks the pooled repricing series is measured on. */
+const CREDIT_POOL = TERM_SHEET_TICKERS.filter((t) =>
+  (MARKET_SYMBOLS as readonly string[]).includes(t),
+)
+
+/**
+ * Every priced issuer's repricing events at once, each on its own stock. No
+ * issuer has enough deals to test alone (docs/credit-rerating.md › The
+ * signal). Two series: from the close before the term sheet's filing day,
+ * and from the close of the session after it.
+ */
+const creditRepricePooled = (id: string, label: string, entry: EventEntry): SignalDef => ({
+  id,
+  label,
+  entity: { kind: 'group', id: 'term-sheet-issuers' },
+  tickers: CREDIT_POOL,
+  source: { kind: 'credit_reprice_pooled', tickers: CREDIT_POOL, entry, benchmark: 'universe' },
+  transform: 'change',
+  frequency: 'event',
+  test: 'event',
+  signed: true,
+  available_after_days: 0,
+  history_from: '2018-01-01',
+})
+
+/**
+ * A company's filed capex against what it guided on a call: each filing that
+ * settles the figure, the error against the midpoint. The 10-Q or 10-K is the
+ * event; the call that gave the guidance is earlier. The same series over
+ * every guided figure, one a company, was retired on 2026-12-01
+ * (guidance-surprise-<ticker>): it dated the event after the market had the
+ * number and mixed revenue, capex and margin errors. The pooled release
+ * series above replace it. Those ids are never reused.
+ */
 const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
   id: `guidance-surprise-${ticker.toLowerCase()}`,
   label: `${company} filed results against its call guidance`,
@@ -520,11 +555,20 @@ const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
   'guided-companies': 'Companies that guide revenue',
+  'term-sheet-issuers': 'Companies that file term sheets',
 }
 
 /** A pooled series has one cell a horizon, over every company's events (harness.ts › pooledEventStudy). */
-export const isPooled = (def: Pick<SignalDef, 'source'>) =>
-  def.source.kind === 'release_surprise' || def.source.kind === 'guidance_revision'
+/** A pooled source's measure, or null for a source tested ticker by ticker. */
+export function pooledMeasure(source: SignalSource): PooledMeasure | null {
+  return source.kind === 'release_surprise' ||
+    source.kind === 'guidance_revision' ||
+    source.kind === 'credit_reprice_pooled'
+    ? source
+    : null
+}
+
+export const isPooled = (def: Pick<SignalDef, 'source'>) => pooledMeasure(def.source) !== null
 
 /** The tickers a series' cells are filed under: its own, or the pooled one. */
 export const cellTickers = (def: Pick<SignalDef, 'source' | 'tickers'>): readonly string[] =>
@@ -805,7 +849,6 @@ export const SIGNALS: readonly SignalDef[] = [
   krChips('d20', 'Korea chip exports, first 20 days, year on year', 0),
   krChips('month', 'Korea chip exports, month, year on year', 20),
   krHs8542,
-  ...GUIDANCE_SIGNAL_COMPANIES.map(([ticker, company]) => guidanceSurprise(ticker, company)),
   releaseSurprise(
     'release-surprise-revenue',
     'Revenue against guidance, from the close before the earnings release',
@@ -841,6 +884,16 @@ export const SIGNALS: readonly SignalDef[] = [
     'on',
   ),
   ...CREDIT_SIGNAL_COMPANIES.map(([ticker, company]) => creditReprice(ticker, company)),
+  creditRepricePooled(
+    'credit-reprice-pooled',
+    'New notes against the issuer’s last deal, 5-year spread, from the close before the term sheet',
+    'before',
+  ),
+  creditRepricePooled(
+    'credit-reprice-drift-pooled',
+    'New notes against the issuer’s last deal, 5-year spread, from the close after the term sheet',
+    'after',
+  ),
   // Amazon guides net capex, which isn't scored (calls/actuals.ts).
   capexSurprise('MSFT', 'Microsoft'),
   capexSurprise('GOOGL', 'Alphabet'),
@@ -897,6 +950,8 @@ export function sourceLabel(source: SignalSource): string {
       return `listed_hiring_reads: ${source.board}, ${source.metric === 'total' ? 'open roles' : 'data-center roles'}`
     case 'filed_quarters':
       return `filed_facts: ${source.ticker} ${source.concept} on ${source.member}${source.text_metric ? `, before that filed_text_facts: ${source.text_metric}` : ''}, 3 months, first filed`
+    case 'credit_reprice_pooled':
+      return `debt_offerings: term sheets of ${source.tickers.join(', ')}, 5-year spread less the issuer’s last deal’s, dated the filing day, ${ENTRY_WORDS[source.entry]}, ${source.benchmark === 'universe' ? 'less the other stocks we price, ' : ''}pooled by calendar quarter`
     case 'credit_reprice':
       return `debt_offerings: ${source.ticker} term sheets, 5-year spread less the last deal’s, dated the filing day`
     case 'limit_raises':

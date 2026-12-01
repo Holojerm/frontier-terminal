@@ -11,6 +11,7 @@
 import { and, eq, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { CREDIT_ISSUERS } from './issuers'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 
 export const SPREAD_TENORS = [5, 10] as const
@@ -144,6 +145,11 @@ export async function marketAt(
   if (spreads.length < MIN_DEALS) return null
   return { bucket, tenor, date, median_bp: median(spreads)!, deals: spreads.length }
 }
+
+/** The tracked companies that file a pricing term sheet, which is what repriceEvents reads. */
+export const TERM_SHEET_TICKERS: readonly string[] = CREDIT_ISSUERS.filter(
+  (i) => i.filings === 'term-sheet',
+).map((i) => i.ticker)
 
 /**
  * A tracked company's repricing events for the signals harness: each term sheet whose
