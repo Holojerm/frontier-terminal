@@ -33,6 +33,7 @@ const series = (
   label: id,
   entity: { kind: 'lab', id: 'openai', label: 'OpenAI' },
   tickers: ['NVDA'],
+  pooled: false,
   source: 'download_series',
   transform: 'change',
   frequency: 'weekly',

@@ -175,7 +175,9 @@ unimport scans each file it transforms for the names it uses and adds their impo
 
 - **Stale `.nuxt`.** A util was added, renamed or moved since the last `nuxt prepare`, dev or
   build. Run `bunx nuxt prepare`. vitest and `globals:check` read the same lists
-  (`scripts/lib/auto-imports.ts`), so they go stale with it.
+  (`scripts/lib/auto-imports.ts`), so they go stale with it. vitest also keeps each file's
+  transformed code on disk, keyed by the file's content, so a file transformed before the
+  `nuxt prepare` keeps failing after it. Clear it with `bunx vitest --clearCache`.
 - **The file runs outside Nitro and Vite.** bun scripts, drizzle-kit, NuxtHub's schema bundler,
   `nuxt.config` and the Playwright suites inject nothing. Those files, and every file they
   import, keep explicit imports.

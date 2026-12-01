@@ -7,9 +7,10 @@ import type { SignalFamilyCell, SignalFamilyView, SignalsData } from '../../../s
 
 const props = defineProps<{ data: SignalsData; family: SignalFamilyView }>()
 
-const labels = computed(() => new Map(props.data.series.map((s) => [s.id, s.label])))
+const byId = computed(() => new Map(props.data.series.map((s) => [s.id, s])))
 
-const fmtStat = (stat: SignalStat | undefined) => {
+/** A correlation for a series of figures, a mean abnormal return for a series of events. */
+const fmtStat = (series: string, stat: SignalStat | undefined) => {
   if (!stat || stat.status !== 'ok' || stat.estimate === null) return 'not enough history'
   const p =
     stat.p_value === null
@@ -17,7 +18,11 @@ const fmtStat = (stat: SignalStat | undefined) => {
       : stat.p_value < 0.001
         ? ', p < 0.001'
         : `, p ${grouped(stat.p_value, 3)}`
-  return `r ${grouped(stat.estimate, 2)}${p}`
+  const estimate =
+    byId.value.get(series)?.test === 'event'
+      ? signedPercent(stat.estimate * 100)
+      : `r ${grouped(stat.estimate, 2)}`
+  return `${estimate}${p}`
 }
 
 const verdict = (c: SignalFamilyCell) => {
@@ -59,11 +64,13 @@ const note = computed(
     >
       <template #cell-series="{ row }">
         <a :href="`#${row.series}`" class="text-highlighted">{{
-          labels.get(row.series) ?? row.series
+          byId.get(row.series)?.label ?? row.series
         }}</a>
       </template>
       <template #cell-ticker="{ row }">
-        <span class="font-mono">{{ row.ticker }}</span>
+        <span class="font-mono">{{
+          row.ticker === POOLED_TICKER ? 'All, pooled' : row.ticker
+        }}</span>
       </template>
       <template #cell-horizon="{ row }">
         <span class="font-mono">{{ row.horizon }}d</span>
@@ -72,8 +79,10 @@ const note = computed(
         row.direction === 'up' ? 'Rises with it' : 'Falls as it rises'
       }}</template>
       <template #cell-out="{ row }">
-        <span class="font-mono">{{ fmtStat(row.cell?.out) }}</span>
-        <span class="block font-mono text-xs text-muted">({{ fmtStat(row.cell?.in) }})</span>
+        <span class="font-mono">{{ fmtStat(row.series, row.cell?.out) }}</span>
+        <span class="block font-mono text-xs text-muted"
+          >({{ fmtStat(row.series, row.cell?.in) }})</span
+        >
       </template>
       <template #cell-verdict="{ row }">
         <span :class="verdict(row).startsWith('Holds') ? 'text-primary' : 'text-muted'">{{

@@ -25,7 +25,8 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 - **Tickers in `MARKET_SYMBOLS`.** That list is the listed universe, already cut at the $10B floor. A counterparty outside it is dropped, not added.
 - **A direction and a test.** `lead_lag` correlates each period's change with forward abnormal returns at 1, 5, 20 and 60 sessions; `event` averages the abnormal return after each event, `signed` by its value.
 - **Enough history.** Lead-lag needs 20 periods in sample and 10 out; an event series needs 8 and 4. The newest third is held out.
-- **A short ticker list.** Every cell is a test. The scorecard corrected for all of them at once (999 tests on 2026-11-23, Bonferroni bar 5.0e-5); from wave 1 each wave is also corrected as its own family (see Decisions).
+- **A short ticker list.** Every cell is a test. The scorecard corrected for all of them at once (999 tests on 2026-11-23, Bonferroni bar 5.0e-5); from wave 1 each wave is also corrected as its own family (see Decisions). From 2026-12-01 a bar counts held-out results only (see [the 2026-12-01 check](#what-the-scorecard-can-detect-checked-2026-12-01)).
+- **Or events from many companies.** A pooled series gives one event a company a date, each measured on its own stock, and gets one result a horizon (`harness.ts` › `pooledEventStudy`). That is the only shape where more companies means more independent observations.
 
 ## The waves
 
@@ -41,6 +42,7 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 | 3 | Press-reported rounds and valuations | A valuation step-up lifts the lab's stakeholders, 1–20 days | Same dedup | None |
 | 4 | GitHub agent pull requests | PR volume leads the agent's lab tickers, up, 20–60 days | Registry entries | The backfill reaches its floor (mid-December) |
 | 4 | Earnings-release dates | Re-dates wave 1 from the 10-Q to the release | Small EDGAR reader | None |
+| Release | Revenue against call guidance, dated at the earnings 8-K, every guided company pooled | A larger beat than the company's usual one lifts its stock into the release (5 days) and after it (5, 20, 60 days) | Registered 2026-12-01 | None |
 | Blocked | Six TWSE monthly-revenue series | Taiwan ODM revenue leads NVDA, SMCI, DELL, HPE | Registered; one month each | TWSE consent (request unsent) |
 | Blocked | KCS 10- and 20-day chip exports | Early exports lead MU, NVDA | Registered; no rows | KCS petition (unsent) |
 | Blocked | Cloudflare (npm `wrangler`, careers, revenue) | Developer adoption leads NET | Stored | Owner: add NET to the listed universe |
@@ -76,6 +78,18 @@ All three tables were filled as one-off backfills with `rights: not-cleared` (`d
 - **GitHub agent pull requests.** `github-prs-claude-code`, `-codex` and `-jules` are walking back to their launch floors (2025-02-24, 2025-05-16, 2025-05-20) at about 24 days a day from 2026-11-20, done around mid-December. Then weekly sums against each lab's tickers: three entries. Rows are retrospective counts and `not-cleared`, so this shares wave 2's rights decision.
 - **Earnings-release dates.** The `8-K` item 2.02 date for each quarter from EDGAR submissions, a source already read, so wave 1 can be dated at the release.
 
+### Wave release: revenue against guidance, pooled
+
+Registered 2026-12-01, before any run (`waves.ts` › `wave-release`). No result for either series existed when this was written.
+
+- **The data.** `guidance_resolutions` (revenue only) joined to its guidance. One event a company a release: the newest guidance given before the release, for the shortest period it settles.
+- **The date.** The earnings 8-K (item 2.02) filed after the period ended, from `call_documents`, which the call reader already fills. The per-company `guidance-surprise-*` series stay dated at the 10-Q or 10-K, as registered.
+- **The surprise.** The error against the guided midpoint less the median of that company's earlier errors (at least four). The companies read so far beat their own revenue guidance by a median of 2.2% (619 settled figures on 2026-11-25, from the forward calls' inputs), so a plain beat is expected and only a larger one is news.
+- **Two series, four cells.** `release-surprise-revenue` runs from the close before the release date, at 5 days, which covers a release before the open or after the close. It holds the market's own reaction, so it checks that the sign means something. `release-drift-revenue` runs from the close of the session after the release date, at 5, 20 and 60 days. That is the part a reader could have acted on. Both predicted up.
+- **The statistic.** Each event's abnormal return is signed by its surprise and averaged within its calendar quarter. The test is across quarter means, with the newest third of quarters held out. Companies report in the same weeks and their stocks move together, so a season counts once.
+- **What to expect.** The per-company series hold 523 filing days from 2018 on, so about 30 quarters, 10 of them held out. At the wave's bar (0.05 / 4) the held-out quarter means need a t of about 3.1. The reaction cell can get there if the average signed move is around 2%. Published studies find the drift after an earnings surprise small in large companies, smaller than this sample can confirm. A null on drift is the likely result and is worth having.
+- **Not done.** We don't store the time of day a release was filed. The two entry points are chosen so neither needs it.
+
 ### Not testable yet
 
 - **Epoch AI data centers** (CC BY 4.0, 2018-12 on). The timelines are today's knowledge of past build-outs, and vintages are stored only from 2026-11-04. Testing it now would read the future. It becomes testable once a year or so of vintages exist.
@@ -85,6 +99,26 @@ All three tables were filled as one-off backfills with `rights: not-cleared` (`d
 ### Cut, and why
 
 Kalshi, Polymarket, Ornn, AWS Capacity Blocks, Vast.ai, Vercel's leaderboards and Artificial Analysis are cut on their terms (`docs/source-audit.md`). AWS and Azure spot history need a signed-in account. Fastly is under the floor.
+
+## What the scorecard can detect (checked 2026-12-01)
+
+Production's run of 2026-11-30 (`GET /api/signals`, closes through 2026-11-27): 153 series, 542 held-out results, none clears.
+
+- **The results look like chance.** 18 held-out p-values are under 0.05 where chance alone gives about 27. The held-out sign matches the in-sample sign in 252 of 520 cells. Of 13 cells under 0.05 in sample, none is under 0.05 held out with the same sign.
+- **The bar is out of reach at these sample sizes.** With 30 held-out weeks a correlation has to reach about 0.65 to clear the all-tests bar (0.05 / 542), and wave 1's cells, with 10 to 12 held-out quarters, need about 0.8 at the wave's own bar (0.05 / 20). Correlations between a public series and later returns are usually under 0.1. "Doesn't clear" on this page means "can't tell yet" for every lead-lag series we hold.
+- **More history is the only fix for a single series.** Pooling series that share dates adds no independent observations. Pooling events from many companies does, which is the release wave above.
+
+Changed on 2026-12-01, for every series and wave:
+
+- **A bar divides 0.05 by held-out results only.** Only a held-out p is compared with a bar, so in-sample results were never tests. The all-tests divisor went from 1,148 to 542 on the run above, and wave 1's from 48 to 20. No cell's verdict changed.
+- **The hold-out split is each ticker's own.** It was the newest third of the series' dates, so a stock listed late (GEV, CRWV, NBIS) had every observation in the hold-out and nothing in sample to agree with. No wave 1 or credit cell is on such a ticker.
+- **A wave table prints an event cell as a mean return.** It printed every estimate as a correlation.
+
+Left as it is: Bonferroni within each wave (a wave of four cells loses little to it, and it keeps the claim simple), the held-out third, and every registered wave's cells.
+
+## Decisions (owner, 2026-12-01)
+
+- **Fix what the check found.** The three changes above and the release wave.
 
 ## Decisions (owner, 2026-11-23)
 
