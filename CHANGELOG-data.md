@@ -23,6 +23,18 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.36.0 (2026-12-01)
+
+Wave 2 of the alpha program joins the signal scorecard: eight monthly series
+read back through the Internet Archive's copies. Open roles by month for
+Anthropic, OpenAI, Google DeepMind and xAI (`hiring-open-roles-<lab>-monthly`),
+incidents a month on OpenAI's and Anthropic's status feeds
+(`incidents-monthly-<lab>`), Lambda's H100 price (`gpu-h100-lambda-archived`),
+and the Ramp AI Index for any AI product (`ramp-ai-index-overall`).
+`signal_results` gains their rows. A family cell's `direction` on
+`/api/signals` and `get_signals` can be `either`, where a wave predicted a
+relation and not its sign. No columns changed.
+
 ## 1.35.0 (2026-12-01)
 
 `signal_results` loses the rows of 41 series, `guidance-surprise-<ticker>`,

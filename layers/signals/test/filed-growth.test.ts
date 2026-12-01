@@ -115,6 +115,28 @@ describe('wave registration', () => {
     }
   })
 
+  it('registers wave 2 on the archived histories, one horizon each', () => {
+    const wave2 = SIGNAL_WAVES.find((w) => w.id === 'wave-2')!
+    const byId = new Map(SIGNALS.map((s) => [s.id, s]))
+    const kinds = new Set(wave2.hypotheses.map((h) => byId.get(h.series)!.source.kind))
+    expect([...kinds].sort()).toEqual(['archived_gpu', 'archived_incidents', 'hiring', 'recipe'])
+    for (const h of wave2.hypotheses) {
+      expect(h.horizons, h.series).toEqual([20])
+      const def = byId.get(h.series)!
+      expect(def.frequency, h.series).toBe('monthly')
+      // Every ticker the series is tested against is in the wave, none left for later.
+      expect([...h.tickers].sort(), h.series).toEqual([...def.tickers].sort())
+      if (def.source.kind === 'hiring') expect(def.source.archived, h.series).toBe(true)
+    }
+    // The sign of incidents wasn't predicted; everything else was.
+    expect(wave2.hypotheses.filter((h) => h.direction === 'either').map((h) => h.series)).toEqual([
+      'incidents-monthly-openai',
+      'incidents-monthly-anthropic',
+    ])
+    // The weekly open-roles series stay the live record, untouched.
+    expect(byId.get('hiring-open-roles-openai')!.source).toEqual({ kind: 'hiring', lab: 'openai' })
+  })
+
   it('keeps wave 1 to SEC facts, which read no archived row', () => {
     const wave1 = SIGNAL_WAVES.find((w) => w.id === 'wave-1')!
     const byId = new Map(SIGNALS.map((s) => [s.id, s]))
