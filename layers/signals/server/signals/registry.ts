@@ -52,8 +52,18 @@ export type SignalSource =
    * event a company a release, dated the earnings 8-K, its error less the
    * company's usual one (./release-surprise.ts). `entry` is where the return
    * starts: the close before the release date, or the close of the session after it.
+   * With `timed`, each event is dated to the session that first trades the release, from
+   * EDGAR's acceptance time, and a release with no time on record is left out.
+   * `benchmark: 'universe'` measures against every other stock we price in place of SPY.
    */
-  | { kind: 'release_surprise'; metric: 'revenue'; tickers: readonly string[]; entry: EventEntry }
+  | ({ kind: 'release_surprise'; metric: 'revenue'; timed?: boolean } & PooledMeasure)
+  /**
+   * Revenue guidance raised or cut for every company in `tickers`, pooled: one
+   * event a company a call, the guided midpoint against the one it gave for
+   * the same period on the call before, dated to the session that first
+   * trades the earnings filing (./release-surprise.ts).
+   */
+  | ({ kind: 'guidance_revision'; metric: 'revenue' } & PooledMeasure)
   /** A listed company's job board (listed_hiring_reads): every open role, or its data-center roles. */
   | { kind: 'listed_hiring'; board: string; metric: 'total' | 'datacenter' }
   /**
@@ -90,6 +100,14 @@ export type SignalSource =
       measure: 'flow' | 'balance'
       versus: 'year' | 'quarter'
     }
+
+/** What every pooled source states: whose events, where each return starts and what it is measured against. */
+interface PooledMeasure {
+  tickers: readonly string[]
+  entry: EventEntry
+  /** Absent: SPY. */
+  benchmark?: 'universe'
+}
 
 export interface SignalDef {
   /** Stable: results, exports and links key on it. Never reuse a retired id. */
@@ -505,7 +523,8 @@ export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
 }
 
 /** A pooled series has one cell a horizon, over every company's events (harness.ts › pooledEventStudy). */
-export const isPooled = (def: Pick<SignalDef, 'source'>) => def.source.kind === 'release_surprise'
+export const isPooled = (def: Pick<SignalDef, 'source'>) =>
+  def.source.kind === 'release_surprise' || def.source.kind === 'guidance_revision'
 
 /** The tickers a series' cells are filed under: its own, or the pooled one. */
 export const cellTickers = (def: Pick<SignalDef, 'source' | 'tickers'>): readonly string[] =>
@@ -535,6 +554,30 @@ const releaseSurprise = (id: string, label: string, entry: EventEntry): SignalDe
   available_after_days: 0,
   history_from: '2018-01-01',
 })
+
+/**
+ * The same two questions with each event on the session that first trades it
+ * and each return less the other stocks we price: the reaction that session,
+ * and what follows its close. For the surprise at the release, and for
+ * revenue guidance raised or cut on the call.
+ */
+const timedRelease = (
+  kind: 'release_surprise' | 'guidance_revision',
+  id: string,
+  label: string,
+  entry: EventEntry,
+): SignalDef => {
+  const measure = {
+    metric: 'revenue',
+    tickers: GUIDANCE_SIGNAL_COMPANIES.map(([ticker]) => ticker),
+    entry,
+    benchmark: 'universe',
+  } as const
+  return {
+    ...releaseSurprise(id, label, entry),
+    source: kind === 'release_surprise' ? { kind, timed: true, ...measure } : { kind, ...measure },
+  }
+}
 
 /** The chip and network makers a hyperscaler's capex is expected to lead. */
 const CAPEX_LEADS: readonly string[] = ['NVDA', 'AVGO', 'AMD', 'ANET']
@@ -773,6 +816,30 @@ export const SIGNALS: readonly SignalDef[] = [
     'Revenue against guidance, from the close after the earnings release',
     'after',
   ),
+  timedRelease(
+    'release_surprise',
+    'release-timed-surprise-revenue',
+    'Revenue against guidance, the session the release first trades',
+    'before',
+  ),
+  timedRelease(
+    'release_surprise',
+    'release-timed-drift-revenue',
+    'Revenue against guidance, from the close of the session the release first trades',
+    'on',
+  ),
+  timedRelease(
+    'guidance_revision',
+    'guidance-revision-revenue',
+    'Revenue guidance raised or cut, the session the release first trades',
+    'before',
+  ),
+  timedRelease(
+    'guidance_revision',
+    'guidance-revision-drift-revenue',
+    'Revenue guidance raised or cut, from the close of the session the release first trades',
+    'on',
+  ),
   ...CREDIT_SIGNAL_COMPANIES.map(([ticker, company]) => creditReprice(ticker, company)),
   // Amazon guides net capex, which isn't scored (calls/actuals.ts).
   capexSurprise('MSFT', 'Microsoft'),
@@ -782,6 +849,16 @@ export const SIGNALS: readonly SignalDef[] = [
   ...LISTED_HIRING_SIGNALS,
   ...FILED_GROWTH_SIGNALS,
 ]
+
+const ENTRY_WORDS: Record<EventEntry, string> = {
+  before: 'from the close before it',
+  after: 'from the close of the session after it',
+  on: 'from that session’s close',
+}
+
+/** How a pooled source dates and measures its events, for its source label. */
+const pooledLabel = (source: PooledMeasure, timed: boolean) =>
+  `${timed ? 'dated the session that first trades the earnings 8-K (call_documents.accepted_at)' : 'dated the earnings 8-K (call_documents)'}, ${ENTRY_WORDS[source.entry]}, ${source.benchmark === 'universe' ? 'less the other stocks we price, ' : ''}pooled by calendar quarter`
 
 /** Where a series is read from, in the names /data and the exports use. */
 export function sourceLabel(source: SignalSource): string {
@@ -813,7 +890,9 @@ export function sourceLabel(source: SignalSource): string {
     case 'guidance_surprise':
       return `guidance_resolutions: ${source.ticker}${source.metric ? ` ${source.metric}` : ''}, error against the guided midpoint`
     case 'release_surprise':
-      return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, dated the earnings 8-K (call_documents), from the close ${source.entry === 'before' ? 'before' : 'of the session after'} it, pooled by calendar quarter`
+      return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, ${pooledLabel(source, source.timed ?? false)}`
+    case 'guidance_revision':
+      return `filed_guidance: ${source.metric} midpoint against the one guided for the same period on the call before, ${pooledLabel(source, true)}`
     case 'listed_hiring':
       return `listed_hiring_reads: ${source.board}, ${source.metric === 'total' ? 'open roles' : 'data-center roles'}`
     case 'filed_quarters':

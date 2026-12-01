@@ -16,7 +16,7 @@ import { readDownloadSeries, seriesById } from '#layers/adoption/server/recipes/
 import { repriceEvents } from '#layers/credit/server/spreads'
 import { factsOf, filedGrowth, filerQuarters } from './filed-growth'
 import type { EventPoint, Point, TickerEvent } from './harness'
-import { releaseSurprises } from './release-surprise'
+import { guidanceRevisions, releaseSurprises, type ReleaseDay } from './release-surprise'
 import type { SignalSource } from './registry'
 
 type Loaded =
@@ -119,6 +119,17 @@ export function createLoader(deps: LoadDeps) {
     })
   })
   const archived = memo(() => archivedPriceEvents(deps.db))
+  // Each day a company filed an earnings 8-K or 6-K, with when EDGAR accepted it.
+  const releaseDays = memo((): Promise<ReleaseDay[]> =>
+    deps.db
+      .selectDistinct({
+        ticker: tables.callDocuments.ticker,
+        date: tables.callDocuments.call_date,
+        accepted: tables.callDocuments.accepted_at,
+      })
+      .from(tables.callDocuments)
+      .where(eq(tables.callDocuments.kind, 'exhibit')),
+  )
   const modelChanges = memo(() =>
     deps.db
       .select({
@@ -384,13 +395,7 @@ export function createLoader(deps: LoadDeps) {
               eq(tables.guidanceResolutions.guidance_id, tables.filedGuidance.id),
             )
             .where(eq(tables.guidanceResolutions.metric, source.metric)),
-          deps.db
-            .selectDistinct({
-              ticker: tables.callDocuments.ticker,
-              date: tables.callDocuments.call_date,
-            })
-            .from(tables.callDocuments)
-            .where(eq(tables.callDocuments.kind, 'exhibit')),
+          releaseDays(),
         ])
         const tickers = new Set(source.tickers)
         return {
@@ -399,6 +404,37 @@ export function createLoader(deps: LoadDeps) {
             settled.flatMap((r) =>
               tickers.has(r.ticker) && r.period_start && r.period_end
                 ? [{ ...r, period_start: r.period_start, period_end: r.period_end }]
+                : [],
+            ),
+            releases,
+            source.timed ?? false,
+          ),
+        }
+      }
+      case 'guidance_revision': {
+        const [figures, releases] = await Promise.all([
+          deps.db
+            .select({
+              ticker: tables.filedGuidance.ticker,
+              guided: tables.filedGuidance.filed,
+              period_start: tables.filedGuidance.period_start,
+              period_end: tables.filedGuidance.period_end,
+              low: tables.filedGuidance.low,
+              high: tables.filedGuidance.high,
+              unit: tables.filedGuidance.unit,
+              bound: tables.filedGuidance.bound,
+            })
+            .from(tables.filedGuidance)
+            .where(eq(tables.filedGuidance.metric, source.metric)),
+          releaseDays(),
+        ])
+        const tickers = new Set(source.tickers)
+        return {
+          kind: 'pooled',
+          events: guidanceRevisions(
+            figures.flatMap((f) =>
+              tickers.has(f.ticker) && f.period_start && f.period_end
+                ? [{ ...f, period_start: f.period_start, period_end: f.period_end }]
                 : [],
             ),
             releases,

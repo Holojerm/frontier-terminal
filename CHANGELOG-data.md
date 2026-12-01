@@ -23,6 +23,26 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.34.0 (2026-12-01)
+
+`call_documents` gains `accepted_at`: when EDGAR accepted each earnings
+filing, in UTC, so a release filed after the 16:00 Eastern close can be told
+from one filed before it. It is null for a transcript, remarks or replay, and
+for a filing whose time we haven't read yet.
+
+Also the signal scorecard as it has been since earlier the same day:
+
+- `tests` and `bonferroni_p` on `/api/signals` and `get_signals` count
+  held-out results only, which about halves the divisor.
+- The hold-out split is each ticker's own history.
+- `signal_results` has rows under ticker `POOLED`: one result a horizon for a
+  series that tests every company's events at once, each on its own stock,
+  averaged by calendar quarter. Those series have `pooled: true` on
+  `/api/signals`, and `min_sample` gains `pooled`.
+- Six pooled series joined: revenue against guidance at the earnings release,
+  and revenue guidance raised or cut. Some are dated to the session that first
+  trades the release and measured less the other stocks we price.
+
 ## 1.33.0 (2026-11-29)
 
 Campus builders' secured notes join the credit record, and each names the

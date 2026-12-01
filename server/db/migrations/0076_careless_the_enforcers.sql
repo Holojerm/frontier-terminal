@@ -1,0 +1,1 @@
+ALTER TABLE `call_documents` ADD `accepted_at` text;

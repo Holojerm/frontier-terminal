@@ -1,5 +1,6 @@
-// The release_surprise loader against the real tables: guidance_resolutions
-// joined to its guidance, dated by the earnings filings in call_documents.
+// The release_surprise and guidance_revision loaders against the real tables:
+// guidance_resolutions joined to its guidance, and filed_guidance call on
+// call, dated by the earnings filings in call_documents.
 
 import { describe, expect, it } from 'vitest'
 
@@ -19,8 +20,8 @@ const QUARTERS = [
 ] as const
 const ERRORS = [0.03, 0.03, 0.03, 0.03, 0.05, 0.01]
 
-describe('the release_surprise loader', () => {
-  it('reads revenue guidance, dates it at the earnings filing and leaves other metrics and tickers out', async () => {
+describe('the pooled release loaders', () => {
+  it('read revenue guidance, date it at the earnings filing and leave other metrics and tickers out', async () => {
     for (const [i, [start, end, release, filed]] of QUARTERS.entries()) {
       for (const [ticker, metric] of [
         ['NVDA', 'revenue'],
@@ -72,6 +73,8 @@ describe('the release_surprise loader', () => {
           period_label: 'Q',
           fiscal_year: 2025,
           fiscal_quarter: (i % 4) + 1,
+          // 16:05 or 17:05 Eastern: after the close either way.
+          accepted_at: `${release}T21:05:00.000Z`,
           kind: 'exhibit',
           url: `https://example.test/${i}/${n}`,
           status: 'read',
@@ -96,5 +99,60 @@ describe('the release_surprise loader', () => {
     ])
     expect(loaded.events[0]!.value).toBeCloseTo(0.02)
     expect(loaded.events[1]!.value).toBeCloseTo(-0.02)
+
+    // Timed: the same events on the session after each after-close filing.
+    const timed = await load({
+      kind: 'release_surprise',
+      metric: 'revenue',
+      tickers: ['NVDA'],
+      entry: 'before',
+      timed: true,
+      benchmark: 'universe',
+    })
+    expect(timed.kind === 'pooled' && timed.events.map((e) => e.date)).toEqual([
+      '2026-05-06',
+      '2026-08-06',
+    ])
+
+    // The year's revenue, guided on three calls running: raised, then cut.
+    for (const [i, mid] of [
+      [3, 1000],
+      [4, 1100],
+      [5, 990],
+    ] as const) {
+      await db.insert(schema.filedGuidance).values({
+        id: `fy-${i}`,
+        ticker: 'NVDA',
+        cik: '1',
+        accession_no: `fy-${i}`,
+        filed: QUARTERS[i]![2],
+        fiscal_year: 2026,
+        low: mid,
+        high: mid,
+        sentence: 'x',
+        raw_key: 'x',
+        first_seen_at: STAMP.fetched_at,
+        metric: 'revenue',
+        bound: 'about',
+        period_start: '2026-01-01',
+        period_end: '2026-12-31',
+        ...STAMP,
+      })
+    }
+    const revised = await load({
+      kind: 'guidance_revision',
+      metric: 'revenue',
+      tickers: ['NVDA'],
+      entry: 'before',
+      benchmark: 'universe',
+    })
+    expect(revised.kind).toBe('pooled')
+    if (revised.kind !== 'pooled') return
+    expect(revised.events.map((e) => [e.date, e.ticker])).toEqual([
+      ['2026-05-06', 'NVDA'],
+      ['2026-08-06', 'NVDA'],
+    ])
+    expect(revised.events[0]!.value).toBeCloseTo(0.1)
+    expect(revised.events[1]!.value).toBeCloseTo(-0.1)
   })
 })

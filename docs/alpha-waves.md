@@ -43,6 +43,7 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 | 4 | GitHub agent pull requests | PR volume leads the agent's lab tickers, up, 20–60 days | Registry entries | The backfill reaches its floor (mid-December) |
 | 4 | Earnings-release dates | Re-dates wave 1 from the 10-Q to the release | Small EDGAR reader | None |
 | Release | Revenue against call guidance, dated at the earnings 8-K, every guided company pooled | A larger beat than the company's usual one lifts its stock into the release (5 days) and after it (5, 20, 60 days) | Registered 2026-12-01 | None |
+| Release, timed | The same surprise, and revenue guidance raised or cut, on the session that first trades the release, less the other stocks we price | Rises that session (1 day) and after its close (20 days) | Registered 2026-12-01; `call_documents.accepted_at` | The reader fills the times over about a day |
 | Blocked | Six TWSE monthly-revenue series | Taiwan ODM revenue leads NVDA, SMCI, DELL, HPE | Registered; one month each | TWSE consent (request unsent) |
 | Blocked | KCS 10- and 20-day chip exports | Early exports lead MU, NVDA | Registered; no rows | KCS petition (unsent) |
 | Blocked | Cloudflare (npm `wrangler`, careers, revenue) | Developer adoption leads NET | Stored | Owner: add NET to the listed universe |
@@ -90,6 +91,29 @@ Registered 2026-12-01, before any run (`waves.ts` › `wave-release`). No result
 - **What to expect.** The per-company series hold 523 filing days from 2018 on, so about 30 quarters, 10 of them held out. At the wave's bar (0.05 / 4) the held-out quarter means need a t of about 3.1. The reaction cell can get there if the average signed move is around 2%. Published studies find the drift after an earnings surprise small in large companies, smaller than this sample can confirm. A null on drift is the likely result and is worth having.
 - **Not done.** We don't store the time of day a release was filed. The two entry points are chosen so neither needs it.
 
+### Wave release, timed: surprise and guidance revisions
+
+Registered 2026-12-01, after the release wave's first run and before any run of its own (`waves.ts` › `wave-release-timed`).
+
+**What had been seen.** The release wave ran on 2026-12-01 (448 events, 2019-04 to 2026-11). Its 5-day reaction read +2.7% in sample (p 0.013) and +2.9% held out (p 0.018), against a bar of 0.0125, so it didn't hold. Its three drift cells were null. The 1-day reaction read +0.5% and +1.0%, which fits most releases landing after the close: the session after the release date holds the move, and a 1-day window from the close before the date misses it. This wave measures the same surprise more sharply, so its surprise cells are not an independent confirmation of the release wave. The revision cells are new: no revision series had been run.
+
+Three changes from the release wave:
+
+- **The session that first trades the release.** `call_documents.accepted_at` keeps when EDGAR accepted each earnings 8-K, in UTC (the submissions feed's `acceptanceDateTime`; the fixtures show 16:01 to 16:47 Eastern for Meta, Amazon, Oracle and Alphabet). An event is dated to its Eastern date when accepted before 16:00, else the day after (`release-surprise.ts` › `reactionSession`). A release with no time on record gives no event. The call reader fills the times for filings already stored as it comes back round to each company, three an hour.
+- **Returns less the other stocks we price.** The equal-weight average of every other stock in the panel over the same sessions, in place of SPY (`harness.ts` › `UNIVERSE`). Nearly every company here moves with the rest of the AI trade, and SPY leaves that shared move in as noise.
+- **Guidance revisions.** One event a company a call: the revenue midpoint it guided for a period against the midpoint it gave for the same period on its call before, positive for a raise (`release-surprise.ts` › `guidanceRevisions`). Same period, same unit, a range or an about. A reaffirmed figure is no event, and a dollar midpoint that moves by more than half is treated as a different measure. Where one call revises a year and a quarter, the year counts. It isn't adjusted for a company's habit of raising.
+
+Four cells, all predicted up, at the wave's bar of 0.05 / 4:
+
+| Series | From | Horizon |
+| --- | --- | --- |
+| `release-timed-surprise-revenue` | The close before the session that first trades the release | 1 day |
+| `release-timed-drift-revenue` | That session's close | 20 days |
+| `guidance-revision-revenue` | The close before the session that first trades the release | 1 day |
+| `guidance-revision-drift-revenue` | That session's close | 20 days |
+
+What to expect: both 1-day cells have a fair chance once the times are filled. Both drift cells are likely null, as the release wave's were. Until the reader has filled the times (about a day after deploy) the series are short and read as waiting or thin.
+
 ### Not testable yet
 
 - **Epoch AI data centers** (CC BY 4.0, 2018-12 on). The timelines are today's knowledge of past build-outs, and vintages are stored only from 2026-11-04. Testing it now would read the future. It becomes testable once a year or so of vintages exist.
@@ -119,6 +143,7 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 ## Decisions (owner, 2026-12-01)
 
 - **Fix what the check found.** The three changes above and the release wave.
+- **Build the timed wave.** Acceptance times, returns less the other stocks we price, and guidance revisions, as one wave registered before it runs. Testing a registered wave on its whole sample was raised and not taken up: the release wave's result was already known, and the rule would have been chosen with it in view.
 
 ## Decisions (owner, 2026-11-23)
 
