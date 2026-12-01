@@ -15,10 +15,14 @@ import { shiftPeriod } from '#layers/compute/server/prints/parse'
 import { readDownloadSeries, seriesById } from '#layers/adoption/server/recipes/download-series'
 import { repriceEvents } from '#layers/credit/server/spreads'
 import { factsOf, filedGrowth, filerQuarters } from './filed-growth'
-import type { EventPoint, Point } from './harness'
+import type { EventPoint, Point, TickerEvent } from './harness'
+import { releaseSurprises } from './release-surprise'
 import type { SignalSource } from './registry'
 
-type Loaded = { kind: 'points'; points: Point[] } | { kind: 'events'; events: EventPoint[] }
+type Loaded =
+  | { kind: 'points'; points: Point[] }
+  | { kind: 'events'; events: EventPoint[] }
+  | { kind: 'pooled'; events: TickerEvent[] }
 
 /** The print reader whose document log dates each Korean release (print_documents.filed is KCS's posting day). */
 const KCS_READER = KCS.reader
@@ -360,6 +364,45 @@ export function createLoader(deps: LoadDeps) {
               date,
               value: errors.reduce((s, e) => s + e, 0) / errors.length,
             })),
+        }
+      }
+      case 'release_surprise': {
+        const [settled, releases] = await Promise.all([
+          deps.db
+            .select({
+              guidance_id: tables.guidanceResolutions.guidance_id,
+              ticker: tables.guidanceResolutions.ticker,
+              error_share: tables.guidanceResolutions.error_share,
+              filed: tables.guidanceResolutions.filed,
+              guided: tables.filedGuidance.filed,
+              period_start: tables.filedGuidance.period_start,
+              period_end: tables.filedGuidance.period_end,
+            })
+            .from(tables.guidanceResolutions)
+            .innerJoin(
+              tables.filedGuidance,
+              eq(tables.guidanceResolutions.guidance_id, tables.filedGuidance.id),
+            )
+            .where(eq(tables.guidanceResolutions.metric, source.metric)),
+          deps.db
+            .selectDistinct({
+              ticker: tables.callDocuments.ticker,
+              date: tables.callDocuments.call_date,
+            })
+            .from(tables.callDocuments)
+            .where(eq(tables.callDocuments.kind, 'exhibit')),
+        ])
+        const tickers = new Set(source.tickers)
+        return {
+          kind: 'pooled',
+          events: releaseSurprises(
+            settled.flatMap((r) =>
+              tickers.has(r.ticker) && r.period_start && r.period_end
+                ? [{ ...r, period_start: r.period_start, period_end: r.period_end }]
+                : [],
+            ),
+            releases,
+          ),
         }
       }
       case 'credit_reprice':

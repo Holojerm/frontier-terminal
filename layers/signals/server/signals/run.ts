@@ -11,6 +11,7 @@ import {
   eventDays,
   eventStudy,
   leadLag,
+  pooledEventStudy,
   resample,
   type CellResult,
   type Period,
@@ -48,6 +49,21 @@ async function scoreSeries(
 ): Promise<ScoredSeries> {
   try {
     const loaded = await load(def.source)
+    if (loaded.kind === 'pooled') {
+      if (def.source.kind !== 'release_surprise')
+        throw new Error('a pooled series without an entry')
+      const dates = loaded.events.map((e) => e.date).sort()
+      return {
+        def,
+        coverage: {
+          observations: loaded.events.length,
+          from: dates[0] ?? null,
+          to: dates.at(-1) ?? null,
+          error: null,
+        },
+        cells: pooledEventStudy(loaded.events, panel, BENCHMARK, def.source.entry),
+      }
+    }
     if (loaded.kind === 'events') {
       const days = eventDays(loaded.events)
       return {
@@ -143,7 +159,8 @@ export async function runSignals(
       }),
     ),
   )
-  const tests = rows.filter((r) => r.status === 'ok').length
+  // Only a held-out p is compared with the bar, so only those count as tests.
+  const tests = rows.filter((r) => r.status === 'ok' && r.sample === 'out').length
   const coverage = Object.fromEntries(scored.map((s) => [s.def.id, s.coverage]))
   const failed = scored.filter((s) => s.coverage.error).map((s) => s.def.id)
   // The jumps stay in the task's own result: a day's move is a price, so it

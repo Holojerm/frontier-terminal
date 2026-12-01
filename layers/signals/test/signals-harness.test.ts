@@ -10,6 +10,8 @@ import {
   leadLag,
   pearson,
   periodKey,
+  pooledEventStudy,
+  quarterOf,
   resample,
   sessionAfter,
   sessionBefore,
@@ -204,6 +206,35 @@ describe('lead-lag', () => {
     expect(day.out.status).toBe('thin')
   })
 
+  it('splits the hold-out over each ticker’s own history, so a late listing keeps both halves', () => {
+    // LATE has no close for the first 30 weeks of TICK's 60.
+    const rows: { symbol: string; date: string; close: number }[] = []
+    panel.dates.forEach((date, i) => {
+      rows.push({ symbol: 'SPY', date, close: 100 })
+      rows.push({ symbol: 'TICK', date, close: panel.close.get('TICK')![i]! })
+      if (i >= 150) rows.push({ symbol: 'LATE', date, close: panel.close.get('TICK')![i]! })
+    })
+    const both = buildPanel(rows)
+    const changes = Array.from({ length: weeks - 2 }, (_, w) => ({
+      period: addDays('2025-01-06', 7 * w),
+      available: addDays('2025-01-06', 7 * w + 6),
+      x: moves[w + 1]! + ((w * 31) % 7) / 2000,
+    }))
+    const cells = leadLag(changes, both, ['TICK', 'LATE'], 'SPY')
+    const late = cells.find((c) => c.ticker === 'LATE' && c.horizon === 5)!
+    // 29 weeks from its listing on: 19 in sample and 10 held out, not all 29 held out.
+    expect(late.in.n + late.out.n).toBe(29)
+    expect(late.out.n).toBe(10)
+    expect(late.in.from! >= both.dates[149]!).toBe(true)
+    expect(late.in.to! < late.out.from!).toBe(true)
+    // The ticker with the whole history is scored as it was alone.
+    expect(cells.filter((c) => c.ticker === 'TICK')).toEqual(
+      leadLag(changes, panel, ['TICK'], 'SPY'),
+    )
+    // A ticker with no closes has nothing to test.
+    expect(leadLag(changes, both, ['NOPE'], 'SPY')[0]!.out).toMatchObject({ status: 'thin', n: 0 })
+  })
+
   it('reads thin under the minimum sample, with no number', () => {
     const few = Array.from({ length: MIN_SAMPLE.lead_lag.in }, (_, w) => ({
       period: addDays('2025-01-06', 7 * w),
@@ -266,5 +297,113 @@ describe('event study', () => {
       { date: '2026-11-01', value: 1 },
       { date: '2026-11-02', value: 2 },
     ])
+  })
+})
+
+describe('pooled event study', () => {
+  // Two stocks over about 14 quarters. Every 20 sessions one of them has an event: it moves
+  // 1 to 3% with the event's sign that session and half as far again the session after.
+  const SESSIONS = 900
+  const size = (k: number) => 0.01 + ((k * 7) % 5) / 200
+  const sign = (k: number) => (k % 3 === 0 ? -1 : 1)
+  const eventAt = (k: number) => 10 + k * 20
+  const EVENTS = Math.floor((SESSIONS - 80) / 20)
+  const closes = (ticker: 'AAA' | 'BBB') => {
+    const out: number[] = []
+    let p = 100
+    for (let i = 0; i < SESSIONS; i++) {
+      for (let k = 0; k < EVENTS; k++) {
+        if ((k % 2 === 0 ? 'AAA' : 'BBB') !== ticker) continue
+        if (i === eventAt(k)) p *= 1 + sign(k) * size(k)
+        if (i === eventAt(k) + 1) p *= 1 + (sign(k) * size(k)) / 2
+      }
+      out.push(p)
+    }
+    return out
+  }
+  const rows: { symbol: string; date: string; close: number }[] = []
+  const series = { AAA: closes('AAA'), BBB: closes('BBB') }
+  let date = '2022-01-03'
+  for (let i = 0; i < SESSIONS;) {
+    const dow = new Date(`${date}T00:00:00Z`).getUTCDay()
+    if (dow !== 0 && dow !== 6) {
+      rows.push({ symbol: 'SPY', date, close: 100 })
+      rows.push({ symbol: 'AAA', date, close: series.AAA[i]! })
+      // BBB lists 100 sessions in.
+      if (i >= 100) rows.push({ symbol: 'BBB', date, close: series.BBB[i]! })
+      i++
+    }
+    date = addDays(date, 1)
+  }
+  const panel = buildPanel(rows)
+  const events = Array.from({ length: EVENTS }, (_, k) => ({
+    date: panel.dates[eventAt(k)]!,
+    ticker: k % 2 === 0 ? 'AAA' : 'BBB',
+    value: sign(k) * 0.03,
+  }))
+  // BBB's events before it listed have no return.
+  const scored = events.flatMap((e, k) => (e.ticker === 'BBB' && eventAt(k) <= 100 ? [] : [k]))
+
+  /** The mean of the quarter means of `value(k)`, over the quarters `keep` picks by rank. */
+  const quarterMean = (
+    value: (k: number) => number,
+    keep: (rank: number, n: number) => boolean,
+  ) => {
+    const by = new Map<string, number[]>()
+    for (const k of scored) {
+      const q = quarterOf(panel.dates[eventAt(k) - 1]!)
+      by.set(q, [...(by.get(q) ?? []), value(k)])
+    }
+    const quarters = [...by.keys()].sort()
+    const means = quarters
+      .filter((_, i) => keep(i, quarters.length))
+      .map((q) => by.get(q)!.reduce((s, v) => s + v, 0) / by.get(q)!.length)
+    return { mean: means.reduce((s, v) => s + v, 0) / means.length, quarters: means.length }
+  }
+
+  it('names a date’s calendar quarter', () => {
+    expect(quarterOf('2026-03-31')).toBe('2026Q1')
+    expect(quarterOf('2026-10-01')).toBe('2026Q4')
+  })
+
+  it('signs each event on its own stock and averages by quarter, under one pooled ticker', () => {
+    const cells = pooledEventStudy(events, panel, 'SPY', 'before')
+    expect(cells.map((c) => [c.ticker, c.horizon])).toEqual(
+      SIGNAL_HORIZONS.map((h) => [POOLED_TICKER, h]),
+    )
+    const day = cells.find((c) => c.horizon === 1)!
+    expect(day.in.n + day.out.n).toBe(scored.length)
+    const inSample = quarterMean(size, (i, n) => i < Math.floor((n * 2) / 3))
+    const held = quarterMean(size, (i, n) => i >= Math.floor((n * 2) / 3))
+    expect(inSample.quarters).toBeGreaterThanOrEqual(MIN_SAMPLE.pooled.in)
+    expect(held.quarters).toBeGreaterThanOrEqual(MIN_SAMPLE.pooled.out)
+    expect(day.in.status).toBe('ok')
+    expect(day.in.estimate!).toBeCloseTo(inSample.mean, 6)
+    expect(day.out.estimate!).toBeCloseTo(held.mean, 6)
+    // Every signed move is positive, so the quarters agree and the p is tiny.
+    expect(day.out.p_value!).toBeLessThan(0.01)
+    expect(day.in.to! < day.out.from!).toBe(true)
+  })
+
+  it('measures from the close after the event when asked, leaving the event’s own move out', () => {
+    const after = pooledEventStudy(events, panel, 'SPY', 'after').find((c) => c.horizon === 1)!
+    // The session after an event's date holds the half-size follow-on move; from that
+    // session's close on the stock is flat.
+    expect(after.in.status).toBe('thin')
+    const before2 = pooledEventStudy(events, panel, 'SPY', 'before').find((c) => c.horizon === 5)!
+    const whole = quarterMean(
+      (k) => (1 + size(k)) * (1 + size(k) / 2) - 1,
+      (i, n) => i < Math.floor((n * 2) / 3),
+    )
+    // Positive and negative events compound differently, so compare to a few basis points.
+    expect(before2.in.estimate!).toBeCloseTo(whole.mean, 3)
+  })
+
+  it('reads thin with too few quarters, and skips an event with no sign', () => {
+    const few = pooledEventStudy(events.slice(0, 12), panel, 'SPY', 'before')
+    expect(few[0]!.in.status).toBe('thin')
+    expect(few[0]!.out.status).toBe('thin')
+    const unsigned = events.map((e) => ({ ...e, value: 0 }))
+    expect(pooledEventStudy(unsigned, panel, 'SPY', 'before')[0]!.in.n).toBe(0)
   })
 })
