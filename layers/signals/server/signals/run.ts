@@ -18,7 +18,7 @@ import {
   type Period,
 } from './harness'
 import { readPanel, type PricePanel } from './market'
-import { SIGNALS, type SignalDef } from './registry'
+import { pooledMeasure, SIGNALS, type SignalDef } from './registry'
 import { createLoader } from './sources'
 
 const BENCHMARK = 'SPY'
@@ -51,9 +51,8 @@ async function scoreSeries(
   try {
     const loaded = await load(def.source)
     if (loaded.kind === 'pooled') {
-      if (def.source.kind !== 'release_surprise' && def.source.kind !== 'guidance_revision') {
-        throw new Error('a pooled series without an entry')
-      }
+      const measure = pooledMeasure(def.source)
+      if (!measure) throw new Error('a pooled series without an entry')
       const dates = loaded.events.map((e) => e.date).sort()
       return {
         def,
@@ -66,8 +65,8 @@ async function scoreSeries(
         cells: pooledEventStudy(
           loaded.events,
           panel,
-          def.source.benchmark === 'universe' ? UNIVERSE : BENCHMARK,
-          def.source.entry,
+          measure.benchmark === 'universe' ? UNIVERSE : BENCHMARK,
+          measure.entry,
         ),
       }
     }

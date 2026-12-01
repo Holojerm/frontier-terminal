@@ -23,6 +23,19 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.35.0 (2026-12-01)
+
+`signal_results` loses the rows of 41 series, `guidance-surprise-<ticker>`,
+one a company. They dated each event at the 10-Q or 10-K, after the earnings
+release had the number, and mixed revenue, capex and margin errors. The pooled
+release series from 1.34.0 replace them, and their ids are never reused. The
+four `guidance-capex-surprise-*` series stay.
+
+Two pooled series join: `credit-reprice-pooled` and
+`credit-reprice-drift-pooled`, every priced term-sheet issuer's new-issue
+repricing at once. `tests` on `/api/signals` and `get_signals` counts the
+registered series' held-out results. No columns changed.
+
 ## 1.34.0 (2026-12-01)
 
 `call_documents` gains `accepted_at`: when EDGAR accepted each earnings

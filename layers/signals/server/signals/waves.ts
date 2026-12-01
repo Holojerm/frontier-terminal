@@ -116,6 +116,30 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     ],
   },
   {
+    id: 'wave-credit-pooled',
+    label: 'Credit: new-issue repricing, pooled',
+    registered: '2026-12-01',
+    doc: 'docs/credit-rerating.md#the-signal',
+    hypotheses: [
+      // The same prediction as wave-credit below, over every priced issuer at once: no one
+      // issuer has the deals to test alone. Five sessions from the close before the term
+      // sheet cover a filing before the open or after the close.
+      {
+        series: 'credit-reprice-pooled',
+        tickers: [POOLED_TICKER],
+        direction: 'down',
+        horizons: [5],
+      },
+      // And keeps falling once the term sheet has traded for a session.
+      {
+        series: 'credit-reprice-drift-pooled',
+        tickers: [POOLED_TICKER],
+        direction: 'down',
+        horizons: [20],
+      },
+    ],
+  },
+  {
     id: 'wave-credit',
     label: 'Credit: new-issue repricing',
     registered: '2026-11-29',
