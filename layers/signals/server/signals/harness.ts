@@ -18,9 +18,15 @@
 // sessions apart overlap, so each p-value's sample is shrunk to n × spacing / h, where n
 // counts the sessions entered: observations made public on one day share one return.
 //
-// An observation older than the panel's first session is left out of both the test and
+// An observation older than the ticker's first close is left out of both the test and
 // the hold-out split: the panel can't say which session followed it, and a search would
-// hand every such observation the first session's return.
+// hand every such observation the first session's return. The split is each ticker's own,
+// so a stock listed late keeps an in-sample half instead of landing whole in the hold-out.
+//
+// Pooled event study. One series of events from many companies, each measured on its own
+// stock. Events are averaged within their calendar quarter first and the statistic is the
+// mean of the quarter means: companies report in the same weeks and their returns move
+// together, so one earnings season counts once. The hold-out is the newest third of quarters.
 
 import { addDays, type PricePanel } from './market'
 
@@ -375,28 +381,37 @@ const span = (dates: string[]) => ({
   to: dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null,
 })
 
+/** Index of the ticker's first session with a close, or -1 when it has none. */
+function firstClose(panel: PricePanel, ticker: string): number {
+  return panel.close.get(ticker)?.findIndex((c) => c !== null) ?? -1
+}
+
 export function leadLag(
   changes: readonly Change[],
   panel: PricePanel,
   tickers: readonly string[],
   benchmark: string,
 ): CellResult[] {
-  const first = panel.dates[0]
-  const dated = first === undefined ? [] : changes.filter((c) => c.available >= first)
-  const cut = holdoutFrom(dated.map((c) => c.available))
   const cells: CellResult[] = []
   for (const ticker of tickers) {
+    const first = firstClose(panel, ticker)
+    const dated =
+      first < 0
+        ? []
+        : changes
+            .map((c) => ({ ...c, entry: sessionAfter(panel.dates, c.available) }))
+            .filter((c) => c.available >= panel.dates[0]! && c.entry >= first)
+    const cut = holdoutFrom(dated.map((c) => c.available))
     for (const h of SIGNAL_HORIZONS) {
       const rows = {
         in: [] as { entry: number; x: number; y: number; date: string }[],
         out: [] as { entry: number; x: number; y: number; date: string }[],
       }
       for (const c of dated) {
-        const entry = sessionAfter(panel.dates, c.available)
-        const y = abnormalReturn(panel, ticker, benchmark, entry, h)
+        const y = abnormalReturn(panel, ticker, benchmark, c.entry, h)
         if (y === null) continue
         rows[cut !== null && c.available >= cut ? 'out' : 'in'].push({
-          entry,
+          entry: c.entry,
           x: c.x,
           y,
           date: c.available,
@@ -463,11 +478,18 @@ export function eventStudy(
   benchmark: string,
   signed: boolean,
 ): CellResult[] {
-  // An event needs a close before it, so the panel's first session is too early as well.
-  const days = eventDays(events).filter((e) => sessionBefore(panel.dates, e.date) >= 0)
-  const cut = holdoutFrom(days.map((e) => e.date))
+  const all = eventDays(events)
   const cells: CellResult[] = []
   for (const ticker of tickers) {
+    // An event needs a close before it, so the ticker's first session is too early as well.
+    const first = firstClose(panel, ticker)
+    const days =
+      first < 0
+        ? []
+        : all
+            .map((e) => ({ ...e, base: sessionBefore(panel.dates, e.date) }))
+            .filter((e) => e.base >= first)
+    const cut = holdoutFrom(days.map((e) => e.date))
     for (const h of SIGNAL_HORIZONS) {
       const rows = {
         in: [] as { entry: number; car: number; date: string }[],
@@ -476,11 +498,10 @@ export function eventStudy(
       for (const e of days) {
         if (signed && e.value === 0) continue
         if ((e.window_days ?? 0) > maxWindowDays(h)) continue
-        const base = sessionBefore(panel.dates, e.date)
-        const ar = abnormalReturn(panel, ticker, benchmark, base, h)
+        const ar = abnormalReturn(panel, ticker, benchmark, e.base, h)
         if (ar === null) continue
         rows[cut !== null && e.date >= cut ? 'out' : 'in'].push({
-          entry: base,
+          entry: e.base,
           car: signed ? Math.sign(e.value) * ar : ar,
           date: e.date,
         })
@@ -497,4 +518,79 @@ export function eventStudy(
     }
   }
   return cells
+}
+
+// ── pooled events ───────────────────────────────────────────────────────────
+
+/** An event measured on its own company's stock. */
+export interface TickerEvent {
+  date: string
+  ticker: string
+  /** Signs the abnormal return. */
+  value: number
+}
+
+/**
+ * before: from the close of the last session before the event's date, so the
+ * return holds the market's own reaction. after: from the close of the first
+ * session after it, by when a release on that date has traded for a session
+ * whether it came before the open or after the close.
+ */
+export type EventEntry = 'before' | 'after'
+
+/** The calendar quarter a date falls in, e.g. 2026Q4. */
+export const quarterOf = (date: string) =>
+  `${date.slice(0, 4)}Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`
+
+/** The mean of quarter means, tested across quarters. n counts the events behind them. */
+function quarterStat(rows: readonly { quarter: string; car: number }[], min: number): SignalStat {
+  const by = new Map<string, number[]>()
+  for (const r of rows) by.set(r.quarter, [...(by.get(r.quarter) ?? []), r.car])
+  const means = [...by.values()].map((v) => v.reduce((s, x) => s + x, 0) / v.length)
+  const n = rows.length
+  const q = means.length
+  if (q < min) return thin(n)
+  const mean = means.reduce((s, m) => s + m, 0) / q
+  const variance = means.reduce((s, m) => s + (m - mean) ** 2, 0) / (q - 1)
+  if (variance <= 0) return thin(n)
+  const t = mean / Math.sqrt(variance / q)
+  return { status: 'ok', n, estimate: mean, t_stat: t, p_value: twoSidedP(t, q - 1) }
+}
+
+/**
+ * One cell a horizon, under POOLED_TICKER: every event's signed abnormal
+ * return on its own ticker, averaged by calendar quarter. A sample needs
+ * MIN_SAMPLE.pooled quarters, each with an event.
+ */
+export function pooledEventStudy(
+  events: readonly TickerEvent[],
+  panel: PricePanel,
+  benchmark: string,
+  entry: EventEntry,
+): CellResult[] {
+  const dated = events.flatMap((e) => {
+    const base =
+      entry === 'before' ? sessionBefore(panel.dates, e.date) : sessionAfter(panel.dates, e.date)
+    // Past the panel's last session the entry close doesn't exist yet.
+    if (e.value === 0 || base < 0 || base >= panel.dates.length) return []
+    return [{ ...e, base, quarter: quarterOf(panel.dates[base]!) }]
+  })
+  return SIGNAL_HORIZONS.map((h) => {
+    const scored = dated.flatMap((e) => {
+      const ar = abnormalReturn(panel, e.ticker, benchmark, e.base, h)
+      return ar === null ? [] : [{ quarter: e.quarter, car: Math.sign(e.value) * ar, date: e.date }]
+    })
+    const cut = holdoutFrom([...new Set(scored.map((r) => r.quarter))])
+    const rows = { in: [] as typeof scored, out: [] as typeof scored }
+    for (const r of scored) rows[cut !== null && r.quarter >= cut ? 'out' : 'in'].push(r)
+    return {
+      ticker: POOLED_TICKER,
+      horizon: h,
+      in: { ...quarterStat(rows.in, MIN_SAMPLE.pooled.in), ...span(rows.in.map((r) => r.date)) },
+      out: {
+        ...quarterStat(rows.out, MIN_SAMPLE.pooled.out),
+        ...span(rows.out.map((r) => r.date)),
+      },
+    }
+  })
 }

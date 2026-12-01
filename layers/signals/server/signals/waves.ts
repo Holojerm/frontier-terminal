@@ -8,7 +8,7 @@
 export interface WaveHypothesis {
   /** A series id in the registry (./registry.ts). */
   series: string
-  /** The tickers it should lead, each one of the series' own. */
+  /** The tickers it should lead, each one of the series' own (POOLED_TICKER for a pooled series). */
   tickers: readonly string[]
   /** up: a rise in the series comes before a rise in the ticker's abnormal return. */
   direction: 'up' | 'down'
@@ -52,6 +52,30 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
       { series: 'rpo-orcl', tickers: ['ORCL', 'NVDA'], direction: 'up', horizons: SLOW },
       { series: 'rpo-hpe', tickers: ['HPE'], direction: 'up', horizons: SLOW },
       { series: 'rpo-cien', tickers: ['CIEN'], direction: 'up', horizons: SLOW },
+    ],
+  },
+  {
+    id: 'wave-release',
+    label: 'Earnings release: revenue against guidance, pooled',
+    registered: '2026-12-01',
+    doc: 'docs/alpha-waves.md#wave-release-revenue-against-guidance-pooled',
+    hypotheses: [
+      // A company that beats its revenue guidance by more than it usually does rises into
+      // the release. Five sessions from the close before it cover a release before the open
+      // or after the close.
+      {
+        series: 'release-surprise-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [5],
+      },
+      // And keeps rising once the release has traded: the part a reader could act on.
+      {
+        series: 'release-drift-revenue',
+        tickers: [POOLED_TICKER],
+        direction: 'up',
+        horizons: [5, 20, 60],
+      },
     ],
   },
   {

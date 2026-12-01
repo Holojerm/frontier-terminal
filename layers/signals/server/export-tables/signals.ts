@@ -10,7 +10,7 @@ import { plainTable, type ExportTable } from '#layers/core/server/utils/terminal
 export const SIGNAL_TABLES = {
   signal_results: plainTable(
     'signal_results',
-    'The signal scorecard behind /signals: for each registered series, each ticker it is expected to lead and each horizon (1, 5, 20 and 60 trading days), the in-sample and held-out statistic. For a series, the correlation between its change each period and the ticker’s return less SPY’s from the first session after the figure was public. For events, the mean of that abnormal return from the close before each event. The newest third of each series is held out. A result under the minimum sample is thin and has no estimate. Price returns from Databento daily closes, split-adjusted, without dividends. The closes themselves aren’t published.',
+    'The signal scorecard behind /signals: for each registered series, each ticker it is expected to lead and each horizon (1, 5, 20 and 60 trading days), the in-sample and held-out statistic. For a series, the correlation between its change each period and the ticker’s return less SPY’s from the first session after the figure was public. For events, the mean of that abnormal return from the close before each event. A pooled series has one result a horizon, under ticker POOLED: every company’s events, each on its own stock, averaged within each calendar quarter. The newest third of each series is held out. A result under the minimum sample is thin and has no estimate. Price returns from Databento daily closes, split-adjusted, without dividends. The closes themselves aren’t published.',
     tables.signalResults,
     {
       series_id: {
@@ -21,7 +21,8 @@ export const SIGNAL_TABLES = {
       ticker: {
         type: 'text',
         key: true,
-        meaning: 'The listed company the series is tested against.',
+        meaning:
+          'The listed company the series is tested against. POOLED for a pooled series, which tests every company’s events at once.',
       },
       test: {
         type: 'text',
@@ -43,7 +44,11 @@ export const SIGNAL_TABLES = {
         type: 'text',
         meaning: 'ok, or thin when the sample is under the minimum stated on /signals.',
       },
-      n: { type: 'integer', meaning: 'Observations or event days with a return to pair with.' },
+      n: {
+        type: 'integer',
+        meaning:
+          'Observations or event days with a return to pair with. For a pooled series, the events.',
+      },
       estimate: {
         type: 'number',
         nullable: true,

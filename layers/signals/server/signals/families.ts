@@ -29,10 +29,8 @@ export function familyViews(
         })),
       ),
     )
-    const tests = cells.reduce(
-      (n, c) => n + (c.cell?.in.status === 'ok' ? 1 : 0) + (c.cell?.out.status === 'ok' ? 1 : 0),
-      0,
-    )
+    // Only a held-out p is compared with the bar, so only those count.
+    const tests = cells.filter((c) => c.cell?.out.status === 'ok').length
     const bar = tests > 0 ? 0.05 / tests : null
     const holding = cells.filter((c) => signalFamilyCellHolds(c, bar))
     return {

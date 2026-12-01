@@ -4,7 +4,14 @@ import powerSites from '#layers/compute/server/curated/power-sites.json?raw'
 import suppliers from '../../companies/server/curated/suppliers.json?raw'
 import { DOWNLOAD_SERIES } from '../../adoption/server/recipes/download-series'
 import { BENCHMARKS, MARKET_SYMBOLS } from '../server/signals/market'
-import { LAB_TICKERS, SIGNALS, sourceLabel } from '../server/signals/registry'
+import {
+  cellTickers,
+  isPooled,
+  LAB_TICKERS,
+  SIGNAL_GROUPS,
+  SIGNALS,
+  sourceLabel,
+} from '../server/signals/registry'
 
 const symbols = new Set<string>(MARKET_SYMBOLS)
 const tickersIn = (json: string) => [...json.matchAll(/"ticker":\s*"([A-Z.]+)"/g)].map((m) => m[1]!)
@@ -20,6 +27,7 @@ describe('signal registry', () => {
     for (const s of SIGNALS) {
       if (s.entity.kind === 'lab') expect(LABS, s.id).toContain(s.entity.id)
       if (s.entity.kind === 'listed') expect(symbols.has(s.entity.id), s.id).toBe(true)
+      if (s.entity.kind === 'group') expect(SIGNAL_GROUPS[s.entity.id], s.id).toBeDefined()
       expect(s.tickers.length, s.id).toBeGreaterThan(0)
       for (const t of s.tickers) expect(symbols.has(t), `${s.id} ${t}`).toBe(true)
       for (const b of BENCHMARKS) expect(s.tickers, s.id).not.toContain(b)
@@ -27,6 +35,20 @@ describe('signal registry', () => {
     for (const list of Object.values(LAB_TICKERS)) {
       for (const t of list ?? []) expect(symbols.has(t), t).toBe(true)
     }
+  })
+
+  it('files a pooled series’ results under one ticker, and tests it on the stocks its events name', () => {
+    const pooled = SIGNALS.filter(isPooled)
+    expect(pooled.map((s) => s.id)).toEqual(['release-surprise-revenue', 'release-drift-revenue'])
+    for (const s of pooled) {
+      expect(cellTickers(s)).toEqual([POOLED_TICKER])
+      expect(s.test).toBe('event')
+      expect(s.signed).toBe(true)
+      if (s.source.kind === 'release_surprise') expect(s.source.tickers).toEqual(s.tickers)
+    }
+    expect(symbols.has(POOLED_TICKER)).toBe(false)
+    const plain = SIGNALS.find((s) => !isPooled(s))!
+    expect(cellTickers(plain)).toEqual(plain.tickers)
   })
 
   it('pulls every ticker the curated supplier and power tables name', () => {

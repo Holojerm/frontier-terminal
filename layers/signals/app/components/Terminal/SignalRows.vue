@@ -55,9 +55,14 @@ const GROUP: Record<SignalScorecardRow['verdict'], string> = {
 }
 
 const needs = (s: SignalSeriesView) =>
-  s.test === 'event'
-    ? `${props.data.min_sample.event.out} event days`
-    : `${props.data.min_sample.lead_lag.out} periods`
+  s.pooled
+    ? `${props.data.min_sample.pooled.out} quarters with an event`
+    : s.test === 'event'
+      ? `${props.data.min_sample.event.out} event days`
+      : `${props.data.min_sample.lead_lag.out} periods`
+
+/** A pooled series has one row, over every company at once. */
+const tickerLabel = (ticker: string) => (ticker === POOLED_TICKER ? 'All, pooled' : ticker)
 
 const gridColumns = computed<TableColumn[]>(() => [
   { key: 'ticker', label: 'Ticker' },
@@ -74,7 +79,7 @@ const statText = (s: SignalSeriesView, stat: SignalStat) =>
 
 /** One row per ticker, each horizon's held-out and in-sample text ready to print. */
 const gridRows = (s: SignalSeriesView) =>
-  s.tickers.map((ticker) => ({
+  (s.pooled ? [POOLED_TICKER] : s.tickers).map((ticker) => ({
     ticker,
     cells: Object.fromEntries(
       props.data.horizons.map((h) => {
@@ -113,6 +118,7 @@ const gridRows = (s: SignalSeriesView) =>
           :row-key="(g) => g.ticker"
           nested
         >
+          <template #cell-ticker="{ row: g }">{{ tickerLabel(g.ticker) }}</template>
           <template v-for="h in data.horizons" :key="h" #[`cell-h${h}`]="{ row: g }">
             <span :class="g.cells[`h${h}`]?.holds ? 'text-primary' : ''">{{
               g.cells[`h${h}`]?.out
@@ -140,7 +146,8 @@ const gridRows = (s: SignalSeriesView) =>
     <template #cell-best="{ row }">
       <template v-if="row.best">
         <span class="font-mono" :class="holds(row.best) ? 'text-primary' : ''">
-          {{ row.best.ticker }} {{ row.best.horizon }}d {{ fmtEstimate(row, row.best.out) }}
+          {{ tickerLabel(row.best.ticker) }} {{ row.best.horizon }}d
+          {{ fmtEstimate(row, row.best.out) }}
         </span>
         <span class="block font-mono text-xs text-muted">
           {{ fmtP(row.best.out.p_value) }}, n {{ row.best.out.n }}

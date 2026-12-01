@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { StoredFact } from '#layers/companies/server/exposure/series'
 import { familyViews } from '../server/signals/families'
 import { filedGrowth, filerQuarters, isTotal } from '../server/signals/filed-growth'
-import { SIGNALS } from '../server/signals/registry'
+import { cellTickers, SIGNALS } from '../server/signals/registry'
 import { SIGNAL_WAVES } from '../server/signals/waves'
 import type { SignalCell, SignalSeriesView, SignalStat } from '../shared/utils/signals'
 
@@ -110,7 +110,7 @@ describe('wave registration', () => {
       for (const h of wave.hypotheses) {
         const def = byId.get(h.series)
         expect(def, h.series).toBeDefined()
-        for (const t of h.tickers) expect(def!.tickers, `${h.series} ${t}`).toContain(t)
+        for (const t of h.tickers) expect(cellTickers(def!), `${h.series} ${t}`).toContain(t)
       }
     }
   })
@@ -136,6 +136,7 @@ describe('families', () => {
     label: id,
     entity: { kind: 'listed', id: 'MSFT', label: 'MSFT' },
     tickers: ['MSFT', 'NVDA'],
+    pooled: false,
     source: 'filed_facts',
     transform: 'change',
     frequency: 'monthly',
@@ -172,8 +173,9 @@ describe('families', () => {
       [wave],
     )
     const [f] = views
-    expect(f!.tests).toBe(4)
-    expect(f!.bonferroni_p).toBeCloseTo(0.0125)
+    // Two registered cells with a held-out result. In-sample results aren't tests.
+    expect(f!.tests).toBe(2)
+    expect(f!.bonferroni_p).toBeCloseTo(0.025)
     // 60d clears the bar but against the prediction.
     expect(f!.holds).toBe(1)
     expect(f!.holds_all).toBe(0)
