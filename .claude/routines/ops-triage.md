@@ -89,10 +89,9 @@ a configuration gap: journal it and do not retry.
      6. wait with `gh pr checks <n> --watch --fail-fast`. Only when every check is green and
         the diff still meets the row, label it with
         `gh api -X POST repos/<owner>/<repo>/issues/<n>/labels -f 'labels[]=ops-triage:mechanical'`.
-        The label is what queues it: `.mergify.yml` auto-queues an `ops-triage:` PR that
-        carries it, has no `needs-owner`, and changes only the paths the rows allow. Mergify
-        merges it on top of main. Never queue by comment: this environment rewrites any bot
-        command Claude posts, so Mergify never sees it.
+        The label is what queues it (`_shared.md` › Bot commands): `.mergify.yml` auto-queues an
+        `ops-triage:` PR that carries it, has no `needs-owner`, and touches no CI, config,
+        dependency, migration or routine file. Mergify merges it on top of main.
 
      If a check fails, make one fix attempt. If it fails again, leave the PR open, label it
      `needs-owner`, and escalate. Never push to a PR that carries `ops-triage:mechanical`
