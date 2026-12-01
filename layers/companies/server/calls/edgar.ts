@@ -16,6 +16,12 @@ export interface EarningsFiling {
   accession_no: string
   form: '8-K' | '6-K'
   filed: string
+  /**
+   * When EDGAR accepted it, in UTC (the feed's acceptanceDateTime). A filing
+   * accepted after the 16:00 Eastern close first trades the next session,
+   * which `filed` alone can't say. Null when the feed has no time for it.
+   */
+  accepted: string | null
   index_url: string
 }
 
@@ -23,8 +29,11 @@ interface FeedColumns {
   form: string[]
   accessionNumber: string[]
   filingDate: string[]
+  acceptanceDateTime?: string[]
   items?: string[]
 }
+
+const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/
 
 interface SubmissionsFeed {
   cik?: string
@@ -54,10 +63,12 @@ function filingsOf(r: FeedColumns, cik: string, since: string): EarningsFiling[]
       (form === '8-K' && (r.items?.[i] ?? '').split(',').includes('2.02')) || form === '6-K'
     if (!earnings) continue
     const accession_no = r.accessionNumber[i]!
+    const accepted = r.acceptanceDateTime?.[i]
     out.push({
       accession_no,
       form: form as '8-K' | '6-K',
       filed,
+      accepted: accepted && UTC_INSTANT.test(accepted) ? accepted : null,
       index_url: `${archive(cik, accession_no)}${accession_no}-index.html`,
     })
   }

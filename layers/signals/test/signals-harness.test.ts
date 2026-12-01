@@ -16,6 +16,7 @@ import {
   sessionAfter,
   sessionBefore,
   twoSidedP,
+  UNIVERSE,
   type Point,
 } from '../server/signals/harness'
 import { addDays, buildPanel, type PricePanel } from '../server/signals/market'
@@ -99,6 +100,31 @@ describe('sessions and returns', () => {
     expect(sessionAfter(dates, '2026-11-15')).toBe(0)
     expect(sessionBefore(dates, '2026-11-17')).toBe(0)
     expect(sessionBefore(dates, '2026-11-16')).toBe(-1)
+  })
+
+  it('measures against the other stocks in the panel when asked, leaving out itself and the index funds', () => {
+    const rows: { symbol: string; date: string; close: number }[] = []
+    const day = (date: string, closes: Record<string, number>) => {
+      for (const [symbol, close] of Object.entries(closes)) rows.push({ symbol, date, close })
+    }
+    // TICK doubles; five others rise 10%; SPY and QQQ would drag the average if counted.
+    const others = { A: 100, B: 100, C: 100, D: 100, E: 100 }
+    day('2026-11-16', { SPY: 100, QQQ: 100, TICK: 100, ...others })
+    day('2026-11-17', {
+      SPY: 50,
+      QQQ: 50,
+      TICK: 200,
+      ...Object.fromEntries(Object.keys(others).map((s) => [s, 110])),
+    })
+    const panel = buildPanel(rows)
+    expect(abnormalReturn(panel, 'TICK', UNIVERSE, 0, 1)).toBeCloseTo(2 - 1.1)
+    // Against SPY the same move reads 2 - 0.5.
+    expect(abnormalReturn(panel, 'TICK', 'SPY', 0, 1)).toBeCloseTo(1.5)
+    // One of the five against the other four and TICK.
+    expect(abnormalReturn(panel, 'A', UNIVERSE, 0, 1)).toBeCloseTo(1.1 - (4 * 1.1 + 2) / 5)
+    // Too few others with both closes: no benchmark, so no return.
+    const thin = buildPanel(rows.filter((r) => !['C', 'D', 'E'].includes(r.symbol)))
+    expect(abnormalReturn(thin, 'TICK', UNIVERSE, 0, 1)).toBeNull()
   })
 
   it('is the ticker’s return less the benchmark’s, null past the panel', () => {
@@ -344,14 +370,18 @@ describe('pooled event study', () => {
   // BBB's events before it listed have no return.
   const scored = events.flatMap((e, k) => (e.ticker === 'BBB' && eventAt(k) <= 100 ? [] : [k]))
 
-  /** The mean of the quarter means of `value(k)`, over the quarters `keep` picks by rank. */
+  /**
+   * The mean of the quarter means of `value(k)`, over the quarters `keep` picks by rank.
+   * `entry` is the session each event's return starts at, against the event's own.
+   */
   const quarterMean = (
     value: (k: number) => number,
     keep: (rank: number, n: number) => boolean,
+    entry = -1,
   ) => {
     const by = new Map<string, number[]>()
     for (const k of scored) {
-      const q = quarterOf(panel.dates[eventAt(k) - 1]!)
+      const q = quarterOf(panel.dates[eventAt(k) + entry]!)
       by.set(q, [...(by.get(q) ?? []), value(k)])
     }
     const quarters = [...by.keys()].sort()
@@ -397,6 +427,26 @@ describe('pooled event study', () => {
     )
     // Positive and negative events compound differently, so compare to a few basis points.
     expect(before2.in.estimate!).toBeCloseTo(whole.mean, 3)
+  })
+
+  it('measures from the close of the event’s own session when the event is dated to it', () => {
+    // Dated to the session that trades it, `before` holds that session's move and `on`
+    // starts at its close: the half-size follow-on, and nothing of the event's own move.
+    const on = pooledEventStudy(events, panel, 'SPY', 'on').find((c) => c.horizon === 1)!
+    const follow = quarterMean(
+      (k) => size(k) / 2,
+      (i, n) => i < Math.floor((n * 2) / 3),
+      0,
+    )
+    expect(on.in.estimate!).toBeCloseTo(follow.mean, 6)
+    // A weekend date enters at the next session's close, as Monday's date does.
+    const friday = panel.dates.find((d) => new Date(`${d}T00:00:00Z`).getUTCDay() === 5)!
+    const weekend = [{ date: addDays(friday, 1), ticker: 'AAA', value: 1 }]
+    const monday = [{ date: addDays(friday, 3), ticker: 'AAA', value: 1 }]
+    const counted = (list: typeof weekend) =>
+      pooledEventStudy(list, panel, 'SPY', 'on').map((c) => c.in.n + c.out.n)
+    expect(counted(weekend)).toEqual([1, 1, 1, 1])
+    expect(counted(weekend)).toEqual(counted(monday))
   })
 
   it('reads thin with too few quarters, and skips an event with no sign', () => {

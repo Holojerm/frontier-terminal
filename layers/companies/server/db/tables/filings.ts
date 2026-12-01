@@ -154,6 +154,9 @@ export const callDocuments = sqliteTable(
     id: text('id').primaryKey(),
     ticker: text('ticker').notNull(),
     call_date: text('call_date').notNull(),
+    // When EDGAR accepted the earnings filing, in UTC (exhibits only). A filing
+    // accepted after 16:00 Eastern is first traded the next session.
+    accepted_at: text('accepted_at'),
     period_label: text('period_label').notNull(), // the quarter the call reported, e.g. Q3 FY2027
     fiscal_year: integer('fiscal_year').notNull(),
     fiscal_quarter: integer('fiscal_quarter').notNull(),

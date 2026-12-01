@@ -39,12 +39,26 @@ describe('signal registry', () => {
 
   it('files a pooled series’ results under one ticker, and tests it on the stocks its events name', () => {
     const pooled = SIGNALS.filter(isPooled)
-    expect(pooled.map((s) => s.id)).toEqual(['release-surprise-revenue', 'release-drift-revenue'])
+    expect(pooled.map((s) => s.id)).toEqual([
+      'release-surprise-revenue',
+      'release-drift-revenue',
+      'release-timed-surprise-revenue',
+      'release-timed-drift-revenue',
+      'guidance-revision-revenue',
+      'guidance-revision-drift-revenue',
+    ])
     for (const s of pooled) {
       expect(cellTickers(s)).toEqual([POOLED_TICKER])
       expect(s.test).toBe('event')
       expect(s.signed).toBe(true)
-      if (s.source.kind === 'release_surprise') expect(s.source.tickers).toEqual(s.tickers)
+      if (s.source.kind !== 'release_surprise' && s.source.kind !== 'guidance_revision') continue
+      expect(s.source.tickers).toEqual(s.tickers)
+      // The first release wave stays as registered: the release day, less SPY.
+      const first = s.id === 'release-surprise-revenue' || s.id === 'release-drift-revenue'
+      expect(s.source.benchmark).toBe(first ? undefined : 'universe')
+      if (s.source.kind === 'release_surprise') expect(s.source.timed ?? false).toBe(!first)
+      // A timed drift starts at the reaction session's close, so its label must not say "before".
+      expect(sourceLabel(s.source)).toContain(first ? 'dated the earnings 8-K' : 'accepted_at')
     }
     expect(symbols.has(POOLED_TICKER)).toBe(false)
     const plain = SIGNALS.find((s) => !isPooled(s))!
