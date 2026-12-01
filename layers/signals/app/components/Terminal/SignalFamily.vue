@@ -32,6 +32,12 @@ const verdict = (c: SignalFamilyCell) => {
   return 'Doesn’t hold'
 }
 
+const PREDICTED: Record<SignalFamilyCell['direction'], string> = {
+  up: 'Rises with it',
+  down: 'Falls as it rises',
+  either: 'Moves with it, either way',
+}
+
 const columns: TableColumn[] = [
   { key: 'series', label: 'Series' },
   { key: 'ticker', label: 'Ticker', stack: 'inline' },
@@ -75,9 +81,7 @@ const note = computed(
       <template #cell-horizon="{ row }">
         <span class="font-mono">{{ row.horizon }}d</span>
       </template>
-      <template #cell-direction="{ row }">{{
-        row.direction === 'up' ? 'Rises with it' : 'Falls as it rises'
-      }}</template>
+      <template #cell-direction="{ row }">{{ PREDICTED[row.direction] }}</template>
       <template #cell-out="{ row }">
         <span class="font-mono">{{ fmtStat(row.series, row.cell?.out) }}</span>
         <span class="block font-mono text-xs text-muted"

@@ -10,8 +10,11 @@ export interface WaveHypothesis {
   series: string
   /** The tickers it should lead, each one of the series' own (POOLED_TICKER for a pooled series). */
   tickers: readonly string[]
-  /** up: a rise in the series comes before a rise in the ticker's abnormal return. */
-  direction: 'up' | 'down'
+  /**
+   * up: a rise in the series comes before a rise in the ticker's abnormal return.
+   * either: the sign wasn't predicted, so a cell holds on either one.
+   */
+  direction: 'up' | 'down' | 'either'
   /** The horizons the family counts, in trading days. */
   horizons: readonly SignalHorizon[]
 }
@@ -28,6 +31,7 @@ export interface SignalWave {
 
 const CAPEX_SUPPLIERS = ['NVDA', 'AVGO', 'AMD', 'ANET'] as const
 const SLOW = [20, 60] as const
+const MONTH = [20] as const
 
 export const SIGNAL_WAVES: readonly SignalWave[] = [
   {
@@ -52,6 +56,70 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
       { series: 'rpo-orcl', tickers: ['ORCL', 'NVDA'], direction: 'up', horizons: SLOW },
       { series: 'rpo-hpe', tickers: ['HPE'], direction: 'up', horizons: SLOW },
       { series: 'rpo-cien', tickers: ['CIEN'], direction: 'up', horizons: SLOW },
+    ],
+  },
+  {
+    id: 'wave-2',
+    label: 'Wave 2: the Internet Archive histories',
+    registered: '2026-12-01',
+    doc: 'docs/alpha-waves.md#wave-2-the-internet-archive-histories',
+    hypotheses: [
+      // A lab that is hiring faster is growing, which its backers and suppliers see later.
+      // By month, back to 2023 on the Archive's copies of each board. Twenty sessions only:
+      // at sixty a monthly series' returns overlap three deep and leave about four held out.
+      {
+        series: 'hiring-open-roles-anthropic-monthly',
+        tickers: ['ANT', 'AMZN', 'GOOGL', 'AVGO'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+      {
+        series: 'hiring-open-roles-openai-monthly',
+        tickers: ['MSFT', 'ORCL', 'NVDA', 'CRWV'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+      {
+        series: 'hiring-open-roles-google-monthly',
+        tickers: ['GOOGL', 'AVGO', 'MRVL'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+      {
+        series: 'hiring-open-roles-xai-monthly',
+        tickers: ['NVDA', 'DELL', 'SMCI'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+      // More incidents can mean demand past capacity, good for the compute suppliers, or
+      // outages that cost customers. The sign is open, so either holds.
+      {
+        series: 'incidents-monthly-openai',
+        tickers: ['MSFT', 'ORCL', 'NVDA', 'CRWV'],
+        direction: 'either',
+        horizons: MONTH,
+      },
+      {
+        series: 'incidents-monthly-anthropic',
+        tickers: ['ANT', 'AMZN', 'GOOGL', 'AVGO'],
+        direction: 'either',
+        horizons: MONTH,
+      },
+      // A rental price that rises says GPUs are short, which is demand for the chip maker
+      // and pricing power for the clouds that rent them.
+      {
+        series: 'gpu-h100-lambda-archived',
+        tickers: ['NVDA', 'CRWV', 'NBIS', 'ORCL'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+      // More businesses paying for AI is revenue for the clouds that sell it.
+      {
+        series: 'ramp-ai-index-overall',
+        tickers: ['MSFT', 'GOOGL', 'AMZN'],
+        direction: 'up',
+        horizons: MONTH,
+      },
     ],
   },
   {
