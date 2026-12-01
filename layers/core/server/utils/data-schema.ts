@@ -504,6 +504,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.36.0',
+    date: '2026-12-01',
+    summary:
+      'Wave 2 of the alpha program joins the signal scorecard: eight monthly series read back through the Internet Archive’s copies. Open roles by month for Anthropic, OpenAI, Google DeepMind and xAI (hiring-open-roles-<lab>-monthly), incidents a month on OpenAI’s and Anthropic’s status feeds (incidents-monthly-<lab>), Lambda’s H100 price (gpu-h100-lambda-archived), and the Ramp AI Index for any AI product (ramp-ai-index-overall). signal_results gains their rows. A family cell’s direction on /api/signals and get_signals can be either, where a wave predicted a relation and not its sign. No columns changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

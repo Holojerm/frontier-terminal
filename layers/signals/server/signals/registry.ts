@@ -29,8 +29,20 @@ export type SignalSource =
   | { kind: 'openrouter_share'; lab: LabId }
   /** The daily GPU history behind /api/gpu-prices: the cross-provider median list price, or the spot share's midpoint. */
   | { kind: 'gpu'; gpu: 'H100' | 'B200'; metric: 'median' | 'spot_share' }
-  /** Open roles on the lab's job board, from the history behind /api/hiring/history. */
-  | { kind: 'hiring'; lab: LabId }
+  /**
+   * Open roles on the lab's job board, from the history behind /api/hiring/history.
+   * With `archived`, the Internet Archive's copies of the board come first, up to the
+   * week before our first read: the count a copy shows was public the day it was taken.
+   */
+  | { kind: 'hiring'; lab: LabId; archived?: boolean }
+  /**
+   * Incidents a lab's status feed listed, per month, from the Internet Archive's copies
+   * (archived_incidents). Only months the copies reach in full, and none from the month
+   * we began reading the feed ourselves.
+   */
+  | { kind: 'archived_incidents'; lab: LabId }
+  /** One provider's on-demand price for a GPU on the Internet Archive's copies of its price page (archived_gpu_prices). */
+  | { kind: 'archived_gpu'; provider: string; gpu: 'H100' | 'B200' }
   /** A new model on the lab's price list: model-floor alerts. */
   | { kind: 'launches'; lab: LabId }
   /** A listed model's input price moving on the lab's price list (changes on `model`). */
@@ -264,6 +276,64 @@ const hiring = (labId: LabId, label: string): SignalDef => ({
   available_after_days: 1,
   history_from: '2026-08-25',
 })
+
+/**
+ * Open roles by month, back through the Internet Archive's copies of the board
+ * (2023 on). The copies are too far apart for a weekly chain, so the series is
+ * each month's last count. The weekly series above stays the live record.
+ */
+const hiringMonthly = (labId: LabId, label: string): SignalDef => ({
+  ...hiring(labId, label),
+  id: `hiring-open-roles-${labId}-monthly`,
+  source: { kind: 'hiring', lab: labId, archived: true },
+  frequency: 'monthly',
+  history_from: '2023-01-01',
+})
+
+/**
+ * Incidents a lab's status feed listed each month, on the Internet Archive's
+ * copies. A count can be zero, so the change is a difference. The sign is
+ * open: strain can mean demand past capacity or an outage that costs customers.
+ */
+const archivedIncidents = (labId: LabId, label: string, from: string): SignalDef => ({
+  id: `incidents-monthly-${labId}`,
+  label,
+  entity: lab(labId),
+  tickers: tickersOf(labId),
+  source: { kind: 'archived_incidents', lab: labId },
+  transform: 'share',
+  frequency: 'monthly',
+  test: 'lead_lag',
+  aggregate: 'last',
+  available_after_days: 0,
+  history_from: from,
+})
+
+/**
+ * Lambda's H100 price on the Internet Archive's copies of its price page. One
+ * provider alone: a median over sparse copies would move when a provider's
+ * copies start or stop. It ends where the live price record begins.
+ */
+const lambdaH100: SignalDef = {
+  id: 'gpu-h100-lambda-archived',
+  label: 'Lambda H100 on-demand price, archived copies',
+  entity: { kind: 'listed', id: 'NVDA' },
+  tickers: ['NVDA', 'CRWV', 'NBIS', 'ORCL'],
+  source: { kind: 'archived_gpu', provider: 'lambda', gpu: 'H100' },
+  transform: 'level',
+  frequency: 'monthly',
+  test: 'lead_lag',
+  aggregate: 'last',
+  available_after_days: 0,
+  history_from: '2023-05-01',
+}
+
+/** The share of US businesses on Ramp paying for any AI product, against the three clouds that sell it. */
+const rampOverall: SignalDef = {
+  ...ramp('overall', 'openai', 'Ramp AI Index, any AI product'),
+  entity: { kind: 'group', id: 'ramp-businesses' },
+  tickers: ['MSFT', 'GOOGL', 'AMZN'],
+}
 
 /**
  * Launches and price cuts run from the archived price lists (each lab's
@@ -554,6 +624,7 @@ const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
 
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
+  'ramp-businesses': 'US businesses on Ramp',
   'guided-companies': 'Companies that guide revenue',
   'term-sheet-issuers': 'Companies that file term sheets',
 }
@@ -719,6 +790,7 @@ export const SIGNALS: readonly SignalDef[] = [
   ramp('anthropic', 'anthropic', 'Ramp AI Index, Anthropic adoption'),
   ramp('openai', 'openai', 'Ramp AI Index, OpenAI adoption'),
   ramp('xai', 'xai', 'Ramp AI Index, xAI adoption'),
+  rampOverall,
   openrouter('anthropic', 'OpenRouter token share, Anthropic'),
   openrouter('openai', 'OpenRouter token share, OpenAI'),
   openrouter('google', 'OpenRouter token share, Google'),
@@ -732,6 +804,16 @@ export const SIGNALS: readonly SignalDef[] = [
   hiring('google', 'Open roles, Google DeepMind'),
   hiring('xai', 'Open roles, xAI'),
   hiring('meta', 'Open roles, Meta'),
+  hiringMonthly('anthropic', 'Open roles by month, Anthropic, archived copies then live'),
+  hiringMonthly('openai', 'Open roles by month, OpenAI, archived copies then live'),
+  hiringMonthly('google', 'Open roles by month, Google DeepMind, archived copies then live'),
+  hiringMonthly('xai', 'Open roles by month, xAI, archived copies then live'),
+  archivedIncidents('openai', 'Incidents a month, OpenAI, archived status feed', '2023-01-01'),
+  archivedIncidents(
+    'anthropic',
+    'Incidents a month, Anthropic, archived status feed',
+    '2023-03-01',
+  ),
   launches('anthropic', 'Model launches, Anthropic', '2024-03-01'),
   launches('openai', 'Model launches, OpenAI', '2023-01-01'),
   launches('google', 'Model launches, Google', '2023-12-01'),
@@ -806,6 +888,7 @@ export const SIGNALS: readonly SignalDef[] = [
   gpu('gpu-h100-median', 'H100 median list price', 'H100', 'median'),
   gpu('gpu-b200-median', 'B200 median list price', 'B200', 'median'),
   gpu('gpu-h100-spot-share', 'H100 spot share', 'H100', 'spot_share'),
+  lambdaH100,
   {
     id: 'revenue-vs-reported-anthropic',
     label: 'Anthropic filed revenue against press reports',
@@ -927,7 +1010,13 @@ export function sourceLabel(source: SignalSource): string {
     case 'gpu':
       return `gpu-prices history: ${source.gpu} ${source.metric === 'median' ? 'median' : 'spot share'}`
     case 'hiring':
-      return `jobs: ${source.lab} open roles`
+      return source.archived
+        ? `archived_hiring: ${source.lab} open roles on archived copies of its board, then jobs: ${source.lab} open roles`
+        : `jobs: ${source.lab} open roles`
+    case 'archived_incidents':
+      return `archived_incidents: ${source.lab} incidents started each month, months the copies reach in full`
+    case 'archived_gpu':
+      return `archived_gpu_prices: ${source.provider} ${source.gpu}, USD per GPU-hour on archived copies of its price page`
     case 'launches':
       return 'archived_prices: first listing, to 2026-08-25; then alerts: model-floor'
     case 'price_changes':

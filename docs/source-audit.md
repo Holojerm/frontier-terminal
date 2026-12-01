@@ -1258,3 +1258,9 @@ robots.txt. `rights: ours`. Read 2026-11-29.
   2026-07-26) states $108.5 billion. Alphabet's ~$10.0 billion "credit derivative" tied to
   Crux AI is a backstop commitment on Crux AI. The credit derivatives are third-party
   data-center backstops, $48.0 billion notional.
+
+## Addendum, 2026-12-01: archived rows and the signals harness
+
+Owner's decision, 2026-12-01: the signals harness may read `basis: archived` rows. The three Internet Archive verdicts above (hiring, GPU prices, status-page incidents) each list what archived rows never reach. The harness was on none of those lists, and now reads all three for wave 2 of `docs/alpha-waves.md`, with the Ramp AI Index's overall key. Nothing else changes: the rows still don't reach the hiring floor, the GPU median floor, the incident windows, alerts, the judge or a thesis, and their rights stay `not-cleared`.
+
+What `/signals` publishes from them is statistics: a correlation, a test statistic, a p-value, and how many months a series has and the dates they span. It prints no archived count, price or incident. That is the same line the harness holds for the Databento closes.
