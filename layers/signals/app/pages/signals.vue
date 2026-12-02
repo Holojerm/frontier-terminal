@@ -108,6 +108,7 @@ const note = computed(() => {
         :note="callsNote"
         :more="{ label: 'Download', to: '/data#forward_calls' }"
       >
+        <TerminalForwardScoreboard :scoreboard="data.forward_scoreboard" />
         <TerminalForwardCalls :calls="data.forward_calls" />
         <template #foot>{{ data.forward_rule }}</template>
       </TerminalPanel>

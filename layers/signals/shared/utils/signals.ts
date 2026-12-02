@@ -158,6 +158,8 @@ export interface SignalsData extends Stamp {
   /** The alpha program's waves, each its own family beside the all-tests bar above. */
   families: SignalFamilyView[]
   forward_calls: ForwardCallView[]
+  /** How each kind of method has scored over the settled calls (./forward-scoreboard.ts). */
+  forward_scoreboard: ForwardScoreboard
   forward_rule: string
   method: string
   credit: string
