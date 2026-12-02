@@ -9,6 +9,7 @@ import {
 } from '../server/signals/forward-calls'
 import { REGISTERED_CALLS } from '../server/signals/forward-calls-registered'
 import lock from '../server/signals/forward-calls.lock.json'
+import { forwardFamily } from '../shared/utils/forward-scoreboard'
 import { forwardConceptNeeds } from '../server/signals/forward-filers'
 import {
   guidanceBiasCalls,
@@ -310,7 +311,14 @@ describe('the guidance rule', () => {
     expect(c.methods[0]).toMatchObject({ value: 6.5e9, low: 6e9, high: 7e9 })
     // The median of +2% and +6%.
     expect(c.methods[1]!.value).toBeCloseTo(15.5e9 * 1.04 - 9e9, 0)
-    expect(c.methods).toHaveLength(2)
+    // And the baseline: the third quarter's filed figure, unchanged.
+    expect(c.methods[2]).toMatchObject({ method: 'Last quarter, held flat', value: 4e9 })
+    expect(c.methods).toHaveLength(3)
+    expect(c.methods.map((m) => forwardFamily(m))).toEqual([
+      'guidance',
+      'guidance_own',
+      'own_history',
+    ])
   })
 
   it('leaves out guidance read before the rule began, a period already over, a misread and a far target', async () => {

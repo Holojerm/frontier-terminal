@@ -23,6 +23,19 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.37.0 (2026-12-02)
+
+`/api/signals` and `get_signals` gain `forward_scoreboard`: the forward calls'
+methods grouped by what they rest on (the company's guidance, that guidance
+moved by a usual error, a series from outside the company, the company's own
+past figures, controls), with each kind's median absolute error over settled
+calls and how often it came closer than the company's own past figures. A call
+counts once per kind, and a kind's numbers are null until five calls that ran
+it have settled.
+
+Calls the guidance rule records from this date also carry the figure before,
+held flat, as a baseline, which widens their range. No columns changed.
+
 ## 1.36.0 (2026-12-01)
 
 Wave 2 of the alpha program joins the signal scorecard: eight monthly series

@@ -6,7 +6,7 @@
 //                  read on or after RULES_FROM:
 //                  the guided midpoint, and the midpoint moved by the median
 //                  error of the company's own settled guidance and of every
-//                  company's. A year's guide with three quarters filed becomes
+//                  company's, and the figure before held flat as a baseline. A year's guide with three quarters filed becomes
 //                  a call on the fourth: the year less the three.
 //   prints-ratio   a quarter's revenue from a monthly print series (PRINT_RULES)
 //                  once its first two months and the third's 10-day, 20-day
@@ -224,6 +224,24 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
           mid * (1 + b) - less,
         ),
       )
+    }
+    // The baseline the others have to beat: the figure before, unchanged. Calls recorded
+    // before 2026-12-02 don't have it.
+    if (before && before.value > 0) {
+      const span = p.quarter === null ? 'year' : 'quarter'
+      methods.push(
+        method(
+          p.quarter === null ? 'The year before, held flat' : 'Last quarter, held flat',
+          before.value,
+        ),
+      )
+      inputs.push({
+        label: `${WORD[metric]}, the ${span} before, filed`,
+        value: before.value,
+        unit: 'USD',
+        as_of: before.filed,
+        source_url: filingUrl(filer.cik, before.accession_no),
+      })
     }
     const url = g.page_url ?? g.source_url
     inputs.unshift(
