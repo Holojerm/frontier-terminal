@@ -47,6 +47,10 @@ const columns: TableColumn[] = [
   { key: 'verdict', label: 'Result' },
 ]
 
+const replacement = computed(() =>
+  props.data.families.find((f) => f.id === props.family.superseded_by),
+)
+
 const bar = (p: number | null, n: number) =>
   p === null ? 'no tests yet' : `0.05 / ${n} = ${p.toPrecision(2)}`
 
@@ -58,6 +62,16 @@ const note = computed(
 
 <template>
   <div>
+    <p class="border-b border-default p-3 text-sm text-default">
+      <template v-if="replacement">
+        Replaced by
+        <a :href="`#${replacement.id}`" class="text-highlighted underline underline-offset-2">{{
+          replacement.label
+        }}</a
+        >, and kept as registered.
+      </template>
+      {{ family.note }}
+    </p>
     <p class="border-b border-default p-3 text-xs text-muted">{{ note }}</p>
     <TerminalTable
       :caption="`${family.label}: every registered cell`"
