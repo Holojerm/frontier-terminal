@@ -88,8 +88,9 @@ const note = computed(() => {
         <template #foot>
           A cell holds when its held-out p clears the bar, with the sign the wave predicted and the
           same sign in sample. The wave bar divides 0.05 by the wave's own held-out tests. The
-          all-tests bar divides it by every held-out test on this page. Research, not investment
-          advice.
+          all-tests bar divides it by every held-out test on this page. For a pooled cell, “signs
+          shuffled” is a placebo on the same events and returns: how often the result was matched
+          with every event’s sign drawn at random. Research, not investment advice.
         </template>
       </TerminalPanel>
       <TerminalPanel

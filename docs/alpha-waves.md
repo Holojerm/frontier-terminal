@@ -150,6 +150,28 @@ Left as it is: Bonferroni within each wave (a wave of four cells loses little to
 
 Runs of 2026-12-02 and 2026-12-03, closes through 2026-12-02. One registered cell holds: `release-timed-surprise-revenue` at 1 day, +2.6% in sample (p 0.003) and +2.8% held out (p 0.0004) over 449 releases, at the timed wave's bar of 0.0125. It doesn't clear the all-tests bar. It is the market's move on the session that first trades the release, so it shows the surprise is news the market prices that day. The 20-day cell from that session's close is null (−1.2% held out, p 0.28), so nothing here leads a stock. No other cell in any wave holds.
 
+## The harness over noise (checked 2026-12-03)
+
+Until this date nobody had run the harness on data with nothing in it. `layers/signals/test/signals-calibration.test.ts` now does, on every build: series made with no relation to the returns they are tested against, over a made-up market with a shared sector factor, fat tails and clustered volatility. A p-value under 0.05 should turn up about one time in twenty.
+
+What it found, as the harness stood:
+
+| Statistic | p < 0.05 over noise | Verdict |
+| --- | --- | --- |
+| Pooled events, by calendar quarter (every horizon, either benchmark) | 3.9% to 6.0% | Sound. The one result that holds rests on this. |
+| A series where returns don't overlap (weekly at 1 and 5 days, monthly to 20, quarterly) | 3.1% to 6.8% | Sound |
+| A series where returns overlap (weekly at 20 and 60 days, monthly at 60) | 0 of 960, every case | Broken: could never pass |
+| Signed events on one stock at 60 days | about 1% | Too strict |
+| Unsigned events on one stock at 20 and 60 days | 7% to 7.7% | A little too easy |
+
+The cause was the overlap correction. It cut every sample to n × spacing / h, which is right for a plain mean and far too much for a correlation: overlapping returns cost sample only as far as the signal's own changes repeat from one observation to the next. That explains what the 2026-12-01 check saw without explaining it (18 p-values under 0.05 where chance gives 27).
+
+Changed (`harness.ts` › `overlapInflation`): the sample is shrunk by as much of the overlap as the weights on the returns repeat (the signal's changes for a correlation, the events' signs for a signed mean, all of it for a plain mean), measured two ways with the stricter one kept. Over the same noise every statistic now finds 0.4% to 6.8%, averaging 4.4%. It still leans strict at 60 days, and nothing is easy.
+
+What this changes on the page: every single-series cell whose horizon is longer than its spacing, and signed events on one stock. Those cells get larger test statistics than before. No registered wave cell is among them today: wave 1 is quarterly, wave 2 is monthly at 20 days, the pooled waves are tested across quarter means, and the per-issuer credit cells are too thin for a number.
+
+A second placebo runs on the real returns, which the test above can't reach. Each run redraws every pooled event's sign at random 2,000 times, on the same events, stocks and days, and reports how often the shuffled result was as far from zero as the real one (`harness.ts` › `pooledPermutation`, `permutation` on each pooled series). It assumes nothing about how returns are distributed or move together. If the timed reaction is real, almost no shuffle will match it.
+
 ## No wave is removed
 
 Asked on 2026-12-03 whether badly designed waves should go. They stay. A wave was written down before it ran so that its misses would be on the record with its hits. Taking one out after it came back null would leave a page that shows only what worked.

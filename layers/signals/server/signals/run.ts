@@ -11,8 +11,11 @@ import {
   eventDays,
   eventStudy,
   leadLag,
+  PERMUTATION_DRAWS,
   pooledEventStudy,
+  pooledPermutation,
   UNIVERSE,
+  type PooledPermutation,
   resample,
   type CellResult,
   type Period,
@@ -34,6 +37,8 @@ export interface SeriesCoverage {
   from: string | null
   to: string | null
   error: string | null
+  /** A pooled series' sign-shuffle placebo, per horizon (harness.ts › pooledPermutation). */
+  permutation?: { draws: number; cells: PooledPermutation[] }
 }
 
 interface ScoredSeries {
@@ -54,6 +59,7 @@ async function scoreSeries(
       const measure = pooledMeasure(def.source)
       if (!measure) throw new Error('a pooled series without an entry')
       const dates = loaded.events.map((e) => e.date).sort()
+      const benchmark = measure.benchmark === 'universe' ? UNIVERSE : BENCHMARK
       return {
         def,
         coverage: {
@@ -61,13 +67,12 @@ async function scoreSeries(
           from: dates[0] ?? null,
           to: dates.at(-1) ?? null,
           error: null,
+          permutation: {
+            draws: PERMUTATION_DRAWS,
+            cells: pooledPermutation(loaded.events, panel, benchmark, measure.entry, def.id),
+          },
         },
-        cells: pooledEventStudy(
-          loaded.events,
-          panel,
-          measure.benchmark === 'universe' ? UNIVERSE : BENCHMARK,
-          measure.entry,
-        ),
+        cells: pooledEventStudy(loaded.events, panel, benchmark, measure.entry),
       }
     }
     if (loaded.kind === 'events') {
