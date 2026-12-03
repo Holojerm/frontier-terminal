@@ -141,8 +141,9 @@ describe('GPU price recipes', () => {
   })
 
   // From 2026-11-03 Crusoe prints today's price beside a scheduled one
-  // ("New on-demand starting Dec 1, 2026"); before, beside spot.
-  it('Crusoe: reads the current on-demand column under either header, and no other', () => {
+  // ("New on-demand starting Dec 1, 2026"); before, beside spot. Once the
+  // change took effect (seen from 2026-12-02) the page printed one column (#823).
+  it('Crusoe: reads the current on-demand column under each header, and no other', () => {
     const h100 = (html: string) =>
       crusoeRows(html)
         .filter((r) => r.gpu === 'H100')
@@ -154,6 +155,8 @@ describe('GPU price recipes', () => {
       '<div class="pricing-heading is-d">On-demand</div><div class="pricing-heading is-d">Current spot</div>'
     expect(crusoe).toContain(scheduled)
     expect(h100(crusoe.replace(scheduled, spot))).toEqual([3.9])
+    const single = '<div class="pricing-heading is-d">On-demand</div>'
+    expect(h100(crusoe.replace(scheduled, single))).toEqual([3.9])
     expect(() => crusoeRows(crusoe.replace('>Current on-demand<', '>Reserved<'))).toThrow(
       'GPU instances header reads',
     )
