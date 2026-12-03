@@ -356,7 +356,7 @@ describe('tools/call', () => {
       providers: { total: number; caveat: string | null; company_names: string[] }[]
     }
     expect(xai.providers[0]!.total).toBe(42)
-    expect(xai.providers[0]!.caveat).toContain('SpaceXAI')
+    expect(xai.providers[0]!.caveat).toContain('SpaceXSI')
   })
 
   it('get_alerts and get_alert: the same alert by list, by tier, by severity, and by id', async () => {
@@ -464,7 +464,7 @@ describe('tools/call', () => {
     })
     expect(xai.providers[0]!.series_from).toMatch(/^2026-09-07T10:/)
     expect(xai.providers[0]!.baseline_at).toMatch(/^2026-09-07T10:/)
-    expect(xai.providers[0]!.caveat).toContain('SpaceXAI')
+    expect(xai.providers[0]!.caveat).toContain('SpaceXSI')
     expect(xai.providers[0]!.sources[0]!.source_url).toMatch(/^https:\/\//)
   })
 
@@ -619,11 +619,16 @@ describe('tools/call', () => {
       cuts: { id: string }[]
       exports: { name: string }[]
     }
-    expect(coverage.sources).toHaveLength(46)
+    // 46 polled, plus xAI's two retired boards.
+    expect(coverage.sources).toHaveLength(48)
     expect(coverage.sources.find((s) => s.source_id === 'openrouter-models')!.caveat).toContain(
       'never source of record',
     )
-    expect(coverage.sources.every((s) => s.newest_snapshot !== null)).toBe(true)
+    expect(
+      coverage.sources
+        .filter((s) => !s.source_id.startsWith('xai-greenhouse'))
+        .every((s) => s.newest_snapshot !== null),
+    ).toBe(true)
     expect(coverage.cuts.map((c) => c.id)).toContain('meta-hiring')
     expect(coverage.exports.map((e) => e.name)).toContain('alerts')
   })

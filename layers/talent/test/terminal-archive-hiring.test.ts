@@ -149,7 +149,7 @@ describe('archived hiring history', () => {
     expect(mistral.sources[0]!.source_id).toBe('wayback:mistral-lever-2023')
     // The boards read by then are live.
     expect(hiring.providers.find((p) => p.provider === 'xai')!.sources[0]!.source_id).toBe(
-      'xai-greenhouse',
+      'xai-spacex-greenhouse',
     )
     expect([...c.notes.method].join(' ')).toContain('some boards were added later')
   })

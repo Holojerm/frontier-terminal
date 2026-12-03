@@ -63,7 +63,7 @@ export function fixtureFetcher(
 
 /** The committed xAI job board with one job taken down. */
 export function xaiJobsWithout(id: number): string {
-  const board = JSON.parse(fixtureText('fixtures/hiring/xai-greenhouse.json')) as {
+  const board = JSON.parse(fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')) as {
     jobs: { id: number }[]
   }
   return JSON.stringify({ ...board, jobs: board.jobs.filter((j) => j.id !== id) })

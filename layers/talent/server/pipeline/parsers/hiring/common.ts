@@ -10,15 +10,17 @@ export function compareByJobId(a: { job_id: string }, b: { job_id: string }): nu
   return a.job_id < b.job_id ? -1 : a.job_id > b.job_id ? 1 : 0
 }
 
-// ---- Greenhouse (shared by anthropic + xai boards) -------------------------
+// ---- Greenhouse (shared by the anthropic and SpaceX boards) -----------------
 
-interface GreenhouseJob {
+export interface GreenhouseJob {
   id: number
   title: string
   location: { name: string } | null
   first_published: string | null
   updated_at: string | null
   company_name: string | null
+  /** The board owner's custom fields, cut to an allowlist before parsing (redact.ts). */
+  metadata?: { name: string; value: unknown }[] | null
 }
 
 interface GreenhouseDepartment {
@@ -63,8 +65,8 @@ export function greenhouseRow(
     employment_type: null, // not carried by the Greenhouse jobs endpoint
     published_at: job.first_published ?? null,
     updated_at: job.updated_at ?? null,
-    // Passed through verbatim: for the xai board this is "SpaceXAI"
-    // (entity-blended SpaceX/xAI artifact) and must never be rewritten.
+    // Passed through verbatim, never rewritten: on SpaceX's board, read for xAI's
+    // roles, this is "SpaceX" (the old xAI board said "SpaceXAI", then "SpaceXSI").
     company_name: job.company_name ?? null,
     source_url: prov.source_url,
     fetched_at: prov.fetched_at,
@@ -81,6 +83,27 @@ export function parseGreenhouseBoard(
   prov: Provenance,
 ) {
   const payload = JSON.parse(jobsText) as { jobs: GreenhouseJob[] }
+  return joinGreenhouseDepartments(
+    `${provider}-greenhouse`,
+    provider,
+    payload.jobs,
+    departmentsText,
+    prov,
+  )
+}
+
+/**
+ * Rows for `jobs`, each joined to its department. `board` names the source in errors.
+ * A filtered board passes only the jobs it keeps, so a role it skips can never fail
+ * the join.
+ */
+export function joinGreenhouseDepartments(
+  board: string,
+  provider: 'anthropic' | 'xai',
+  jobs: readonly GreenhouseJob[],
+  departmentsText: string,
+  prov: Provenance,
+) {
   const departmentsPayload = JSON.parse(departmentsText) as {
     departments: GreenhouseDepartment[]
   }
@@ -98,13 +121,13 @@ export function parseGreenhouseBoard(
   // whole reason for a second fetch, and silent nulls would hide source drift
   // from the repair path. Every unjoined id is named, not just the first, so
   // the run detail says whether this was one posting or a broken payload.
-  const unjoined = payload.jobs.filter((job) => !deptByJobId.has(job.id)).map((job) => job.id)
+  const unjoined = jobs.filter((job) => !deptByJobId.has(job.id)).map((job) => job.id)
   if (unjoined.length > 0) {
-    const message = `${provider}-greenhouse: ${unjoined.length} job(s) missing from departments join: ${unjoined.join(', ')}`
+    const message = `${board}: ${unjoined.length} job(s) missing from departments join: ${unjoined.join(', ')}`
     throw unjoined.length <= MAX_UNJOINED_JOBS ? new JoinRaceError(message) : new Error(message)
   }
 
-  const rows = payload.jobs
+  const rows = jobs
     .map((job) => greenhouseRow(job, provider, deptByJobId.get(job.id)!, prov))
     .sort(compareByJobId)
   return GreenhouseJobsOutput.parse({ rows })

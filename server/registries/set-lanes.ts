@@ -23,6 +23,9 @@ const SET_SOURCES: ReadonlySet<string> = new Set([
   'mistral-ashby',
   'google-careers',
   'anthropic-greenhouse',
+  'xai-spacex-greenhouse',
+  // Retired (sources.yaml): no lane polls it, but its stored rows still mirror its
+  // last page, which as_of reads before the SpaceX board took over cite.
   'xai-greenhouse',
   'openai-misalignment-reports',
 ])

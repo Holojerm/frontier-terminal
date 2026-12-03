@@ -1,6 +1,6 @@
 // Open roles by lab and department, now and as a daily history.
 
-import { count, eq, max, min, sql } from 'drizzle-orm'
+import { and, count, eq, max, min, notInArray, sql } from 'drizzle-orm'
 import type {
   ArchivedHiringPoint,
   DeptCount,
@@ -15,6 +15,12 @@ import type { LabId } from '#layers/core/shared/types/common'
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { clusterSeries } from './terminal-clusters'
+import {
+  excludedJobSources,
+  hiringBoardsAt,
+  hiringFirstReads,
+  noteHiringBoards,
+} from './terminal-hiring-boards'
 import { HIRING_ARCHIVE_CAVEATS, type HiringArchiveProvider } from '../pipeline/archive/hiring-eras'
 import {
   ARCHIVED_HIRING_AS_OF_METHOD,
@@ -43,6 +49,7 @@ import {
   HIRING_SOURCES,
   PROVIDER_DISPLAY,
   PROVIDER_ORDER,
+  hiringBoards,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
 import {
@@ -58,10 +65,15 @@ import {
 
 // ---- hiring ----------------------------------------------------------------
 
-/** queryHiring's three grouped reads, over the job set rebuilt at ctx.at. */
+/** A source's audited caveat, or null. */
+const caveatOf = (ctx: QueryContext, sourceId: string | undefined): string | null =>
+  (sourceId && ctx.registry.sources.find((s) => s.source_id === sourceId)?.caveat) || null
+
+/** queryHiring's three grouped reads, over the job set rebuilt at ctx.at, less `excluded` sources' rows. */
 async function hiringAggregatesAt(
   db: PipelineDb,
   ctx: QueryContext & { at: string },
+  excluded: ReadonlySet<string>,
 ): Promise<
   [
     { provider: string; department: string | null; n: number }[],
@@ -77,6 +89,7 @@ async function hiringAggregatesAt(
     { provider: string; source_id: string; source_url: string; fetched_at: string | null }
   >()
   for (const e of jobs.rows) {
+    if (excluded.has(e.source_id)) continue
     const payload = parseJson(e.payload)
     const department = str(payload?.department)
     const company = str(payload?.company_name)
@@ -96,13 +109,22 @@ async function hiringAggregatesAt(
 export async function queryHiring(db: PipelineDb, ctx: QueryContext): Promise<HiringData> {
   const department = sql<string | null>`json_extract(${tables.entities.payload}, '$.department')`
   const company = sql<string | null>`json_extract(${tables.entities.payload}, '$.company_name')`
-  const isJob = eq(tables.entities.entity_type, 'job')
 
   const pit = atOf(ctx)
   if (pit && (await beforeLiveFloor(db, pit.at))) return archivedHiring(db, pit)
   const reading = sourceReads(db, ctx.at)
+  // A lab that changed boards counts one board's rows at a time (terminal-hiring-boards.ts).
+  const boards = hiringBoardsAt(await hiringFirstReads(db), ctx.at)
+  const excluded = excludedJobSources(boards)
+  noteHiringBoards(ctx, boards)
+  const isJob = excluded.size
+    ? and(
+        eq(tables.entities.entity_type, 'job'),
+        notInArray(tables.entities.source_id, [...excluded]),
+      )
+    : eq(tables.entities.entity_type, 'job')
   const [departments, companies, sources] = pit
-    ? await hiringAggregatesAt(db, pit)
+    ? await hiringAggregatesAt(db, pit, excluded)
     : await Promise.all([
         db
           .select({ provider: tables.entities.provider, department, n: count() })
@@ -127,7 +149,8 @@ export async function queryHiring(db: PipelineDb, ctx: QueryContext): Promise<Hi
       ])
 
   const { reads, cited } = await reading
-  const xaiCaveat = ctx.registry.sources.find((s) => s.source_id === 'xai-greenhouse')?.caveat
+  // xAI's board is the one whose caveat ships with its counts: whichever board answers.
+  const xaiCaveat = caveatOf(ctx, boards.get('xai')?.source_ids[0])
 
   const providers: HiringProviderView[] = []
   for (const provider of PROVIDER_ORDER) {
@@ -168,7 +191,7 @@ export async function queryHiring(db: PipelineDb, ctx: QueryContext): Promise<Hi
         fetched_at: confirmedAt(reads, s.source_id, s.fetched_at!) ?? s.fetched_at!,
       }))
     // No rows yet: cite the feed's last read, or its newest snapshot if never read.
-    const feedSources: HiringSource[] = backing.source_ids
+    const feedSources: HiringSource[] = (boards.get(provider)?.source_ids ?? backing.source_ids)
       .map((id) => {
         const stamp = cited.get(id)
         return stamp ? { source_id: id, label: labelOf(id).label, ...stamp } : null
@@ -182,7 +205,7 @@ export async function queryHiring(db: PipelineDb, ctx: QueryContext): Promise<Hi
       reason: null,
       total,
       departments: depts,
-      caveat: provider === 'xai' ? (xaiCaveat ?? null) : null,
+      caveat: provider === 'xai' ? xaiCaveat : null,
       company_names: companies
         .filter((c) => c.provider === provider && c.company)
         .map((c) => c.company!)
@@ -279,47 +302,61 @@ export async function queryHiringHistory(
   // ends at T exactly as /api/hiring?as_of=T counts it.
   const pit = atOf(ctx)
   const jobs = pit ? rewound(db, pit, 'job') : null
-  const [roles, changes, firstSnapshots, baselines, stamps, archived, reach] = await Promise.all([
-    jobs
-      ? jobs.then((r) =>
-          r.rows.map((e) => ({
-            entity_key: e.entity_key,
-            provider: e.provider,
-            department: str(parseJson(e.payload)?.department),
-          })),
-        )
-      : db
-          .select({
-            entity_key: tables.entities.entity_key,
-            provider: tables.entities.provider,
-            department,
-          })
-          .from(tables.entities)
-          .where(isJob),
-    jobs
-      ? jobs.then((r) => r.changes)
-      : db.select().from(tables.changes).where(eq(tables.changes.entity_type, 'job')),
-    db
-      .select({ source_id: tables.sourceStats.source_id, at: tables.sourceStats.first_fetched_at })
-      .from(tables.sourceStats),
-    db
-      .select({ source_id: tables.sourceRuns.source_id, at: min(tables.sourceRuns.started_at) })
-      .from(tables.sourceRuns)
-      .where(eq(tables.sourceRuns.status, 'baseline'))
-      .groupBy(tables.sourceRuns.source_id),
-    sourceReads(db, ctx.at).then((r) => r.cited),
-    archivedHiringPoints(db, ctx.clusters, ctx.at),
-    queryHiringReach(db, ctx.registry),
-  ])
+  const [roles, changes, firstSnapshots, baselines, stamps, archived, reach, firstReads] =
+    await Promise.all([
+      jobs
+        ? jobs.then((r) =>
+            r.rows.map((e) => ({
+              entity_key: e.entity_key,
+              provider: e.provider,
+              source_id: e.source_id,
+              department: str(parseJson(e.payload)?.department),
+            })),
+          )
+        : db
+            .select({
+              entity_key: tables.entities.entity_key,
+              provider: tables.entities.provider,
+              source_id: tables.entities.source_id,
+              department,
+            })
+            .from(tables.entities)
+            .where(isJob),
+      jobs
+        ? jobs.then((r) => r.changes)
+        : db.select().from(tables.changes).where(eq(tables.changes.entity_type, 'job')),
+      db
+        .select({
+          source_id: tables.sourceStats.source_id,
+          at: tables.sourceStats.first_fetched_at,
+        })
+        .from(tables.sourceStats),
+      db
+        .select({ source_id: tables.sourceRuns.source_id, at: min(tables.sourceRuns.started_at) })
+        .from(tables.sourceRuns)
+        .where(eq(tables.sourceRuns.status, 'baseline'))
+        .groupBy(tables.sourceRuns.source_id),
+      sourceReads(db, ctx.at).then((r) => r.cited),
+      archivedHiringPoints(db, ctx.clusters, ctx.at),
+      queryHiringReach(db, ctx.registry),
+      hiringFirstReads(db),
+    ])
 
   // A source first fetched after T did not exist yet.
   const known = <R extends { at: string | null }>(r: R) =>
     r.at !== null && (ctx.at === null || r.at <= ctx.at)
-  const current: OpenRole[] = roles.map((r) => ({
-    entity_key: r.entity_key,
-    provider: r.provider,
-    department: r.department ?? NO_DEPARTMENT,
-  }))
+  // A lab that changed boards: only the board in force counts, and its series starts
+  // at that board's first read (terminal-hiring-boards.ts).
+  const boards = hiringBoardsAt(firstReads, ctx.at)
+  const excluded = excludedJobSources(boards)
+  noteHiringBoards(ctx, boards)
+  const current: OpenRole[] = roles
+    .filter((r) => !excluded.has(r.source_id))
+    .map((r) => ({
+      entity_key: r.entity_key,
+      provider: r.provider,
+      department: r.department ?? NO_DEPARTMENT,
+    }))
   const firstOf = new Map(firstSnapshots.filter(known).map((s) => [s.source_id, s.at]))
   const baselineOf = new Map(baselines.filter(known).map((b) => [b.source_id, b.at]))
   const now = ctx.at ?? ctx.now().toISOString()
@@ -328,8 +365,8 @@ export async function queryHiringHistory(
   // One grid from the earliest board snapshot; each provider's series is cut
   // to start at its own.
   const earliest =
-    Object.values(HIRING_SOURCES)
-      .flatMap((b) => ('source_ids' in b ? [firstOf.get(b.source_ids[0]!) ?? null] : []))
+    [...boards.values()]
+      .map((b) => firstOf.get(b.source_ids[0]!) ?? null)
       .filter((s): s is string => s !== null)
       .sort(byString)[0] ?? null
   const grid = earliest ? dailyInstants(dayOf(earliest), now) : []
@@ -339,7 +376,7 @@ export async function queryHiringHistory(
     grid.map((g) => g.at),
   )
 
-  const xaiCaveat = ctx.registry.sources.find((s) => s.source_id === 'xai-greenhouse')?.caveat
+  const xaiCaveat = caveatOf(ctx, boards.get('xai')?.source_ids[0])
 
   const providers: HiringHistoryProvider[] = []
   for (const provider of PROVIDER_ORDER) {
@@ -365,16 +402,25 @@ export async function queryHiringHistory(
         sources: [],
         archived: [],
         archive_caveat: null,
+        earlier_board: null,
       })
       continue
     }
-    const [primary, join] = backing.source_ids as [string, string | undefined]
+    const board = boards.get(provider)!
+    const [primary, join] = board.source_ids as [string, string | undefined]
     const from = firstOf.get(primary) ?? null
+    // Where the lab's live record begins: its first board's first read.
+    const liveFrom =
+      hiringBoards(provider)
+        .map((b) => firstOf.get(b[0]!))
+        .filter((at): at is string => at !== undefined)
+        .sort(byString)[0] ?? null
+    const replaced = board.replaced?.source_ids[0]
     const own = from ? grid.filter((g) => g.date >= dayOf(from)) : []
     const { total, departments } = departmentSeries(byInstant, own, provider)
     const dates = own.map((g) => g.date)
     // The series runs to the boards' last read, so that read is what it cites.
-    const sources: HiringSource[] = backing.source_ids
+    const sources: HiringSource[] = board.source_ids
       .map((id) => {
         const stamp = stamps.get(id)
         return stamp ? { source_id: id, label: labelOf(id).label, ...stamp } : null
@@ -388,7 +434,7 @@ export async function queryHiringHistory(
       display: PROVIDER_DISPLAY[provider],
       feed: open > 0 ? 'ok' : 'no_rows',
       reason: null,
-      caveat: provider === 'xai' ? (xaiCaveat ?? null) : null,
+      caveat: provider === 'xai' ? xaiCaveat : null,
       dates,
       total,
       departments,
@@ -400,9 +446,18 @@ export async function queryHiringHistory(
       baseline_at: baselineOf.get(primary) ?? null,
       join_from: join ? (firstOf.get(join) ?? null) : null,
       sources,
-      // Only the copies from before the live series starts: after it, the live board is the record.
-      archived: (archived.get(provider) ?? []).filter((p) => from === null || p.at < from),
+      // Only the copies from before the live record starts: after it, the live boards are the record.
+      archived: (archived.get(provider) ?? []).filter((p) => liveFrom === null || p.at < liveFrom),
       archive_caveat: HIRING_ARCHIVE_CAVEATS[provider as HiringArchiveProvider] ?? null,
+      earlier_board:
+        board.replaced && replaced
+          ? {
+              source_id: replaced,
+              label: labelOf(replaced).label,
+              source_url: ctx.registry.sources.find((s) => s.source_id === replaced)?.url ?? null,
+              until: board.replaced.at,
+            }
+          : null,
     })
   }
 

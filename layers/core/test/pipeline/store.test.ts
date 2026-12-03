@@ -87,7 +87,7 @@ describe('applyDiff', () => {
     snapshot_id: 'snap-1',
     content_hash: contentHash({ n }),
     payload: JSON.stringify({ n }),
-    source_id: 'xai-greenhouse',
+    source_id: 'xai-spacex-greenhouse',
     first_seen_at: PROV.fetched_at,
     ...PROV,
   })
@@ -110,7 +110,7 @@ describe('applyDiff', () => {
     try {
       const many = Array.from({ length: 40 }, (_, i) => entity(100 + i))
       await expect(
-        applyDiff(db, 'xai-greenhouse', { ...writes(2), upserts: many }),
+        applyDiff(db, 'xai-spacex-greenhouse', { ...writes(2), upserts: many }),
       ).rejects.toThrow()
     } finally {
       await db.run(sql.raw('DROP TRIGGER fail_change'))
@@ -121,7 +121,12 @@ describe('applyDiff', () => {
 
   it('upserts each row from its own values, across statements, and never moves first_seen_at', async () => {
     const first = Array.from({ length: 25 }, (_, i) => entity(200 + i))
-    await applyDiff(db, 'xai-greenhouse', { upserts: first, removed: [], changes: [], alerts: [] })
+    await applyDiff(db, 'xai-spacex-greenhouse', {
+      upserts: first,
+      removed: [],
+      changes: [],
+      alerts: [],
+    })
     const LATER = '2026-09-08T10:00:00.000Z'
     const rewritten = first.map((e, i) => ({
       ...e,
@@ -134,7 +139,7 @@ describe('applyDiff', () => {
       first_seen_at: LATER,
     }))
     const fresh = { ...entity(300), fetched_at: LATER, first_seen_at: LATER }
-    await applyDiff(db, 'xai-greenhouse', {
+    await applyDiff(db, 'xai-spacex-greenhouse', {
       upserts: [...rewritten, fresh],
       removed: [],
       changes: [],
@@ -152,14 +157,14 @@ describe('applyDiff', () => {
   it('writes the snapshot, the entities that cite it and their change rows together', async () => {
     const snapshot = {
       id: 'snap-1',
-      source_id: 'xai-greenhouse',
+      source_id: 'xai-spacex-greenhouse',
       content_hash: contentHash({ snap: 1 }),
-      raw_key: 'raw/xai-greenhouse/snap-1.json',
+      raw_key: 'raw/xai-spacex-greenhouse/snap-1.json',
       http_status: 200,
       bytes: 10,
       ...PROV,
     }
-    await applyDiff(db, 'xai-greenhouse', { ...writes(5), snapshot })
+    await applyDiff(db, 'xai-spacex-greenhouse', { ...writes(5), snapshot })
     expect((await db.select().from(schema.snapshots)).map((s) => s.id)).toEqual(['snap-1'])
     expect(await db.select().from(schema.entities)).toHaveLength(1)
     expect(await db.select().from(schema.changes)).toHaveLength(1)
@@ -170,7 +175,7 @@ describe('applyDiff', () => {
   // back from 2026-10-09 on.
   it('applies the diff when another source already logged the same change', async () => {
     await insertRows(db, 'changes', [change(3)])
-    await applyDiff(db, 'xai-greenhouse', writes(3))
+    await applyDiff(db, 'xai-spacex-greenhouse', writes(3))
     expect(await db.select().from(schema.entities)).toHaveLength(1)
     expect(await db.select().from(schema.changes)).toHaveLength(1)
   })
@@ -189,7 +194,7 @@ describe('applyDiff', () => {
       ...PROV,
     }
     await insertRows(db, 'alerts', [alert])
-    await applyDiff(db, 'xai-greenhouse', { ...writes(4), alerts: [alert] })
+    await applyDiff(db, 'xai-spacex-greenhouse', { ...writes(4), alerts: [alert] })
     expect(await db.select().from(schema.entities)).toHaveLength(1)
     expect(await db.select().from(schema.alerts)).toHaveLength(1)
   })
@@ -197,19 +202,19 @@ describe('applyDiff', () => {
 
 describe('source_stats', () => {
   const snapshot = (fetched_at: string) => ({
-    id: `xai-greenhouse:${fetched_at}`,
-    source_id: 'xai-greenhouse',
+    id: `xai-spacex-greenhouse:${fetched_at}`,
+    source_id: 'xai-spacex-greenhouse',
     content_hash: contentHash({ fetched_at }),
-    raw_key: `raw/xai-greenhouse/${fetched_at}.json`,
+    raw_key: `raw/xai-spacex-greenhouse/${fetched_at}.json`,
     http_status: 200,
     bytes: 10,
     source_url: PROV.source_url,
     fetched_at,
   })
   const run = (started_at: string) => ({
-    id: `survey:xai-greenhouse:${started_at}`,
+    id: `survey:xai-spacex-greenhouse:${started_at}`,
     scope: 'survey',
-    source_id: 'xai-greenhouse',
+    source_id: 'xai-spacex-greenhouse',
     started_at,
     status: 'ok',
     detail: null,

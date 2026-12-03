@@ -22,7 +22,7 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { ARCHIVE_FROM, archiveSourceId } from '#layers/core/server/utils/archive-floor'
 import { inCluster, type DepartmentCluster } from './terminal-clusters'
 import { byString } from '#layers/core/server/utils/terminal-json'
-import { HIRING_SOURCES, type SourceRegistry } from '#layers/core/server/utils/terminal-sources'
+import { hiringBoards, type SourceRegistry } from '#layers/core/server/utils/terminal-sources'
 
 /** The labs with an archived job-board history to reach back through (hiring-eras.ts). */
 const HIRING_LABS: readonly LabId[] = ['openai', 'anthropic', 'google', 'xai', 'meta', 'mistral']
@@ -173,12 +173,14 @@ export async function queryHiringReach(
   const known = new Set(registry.sources.map((s) => s.source_id))
   const covered = new Set(HIRING_ARCHIVE_ERAS.map((e) => e.provider as string))
   return HIRING_LABS.map((provider) => {
-    const backing = HIRING_SOURCES[provider]
-    const primary = 'source_ids' in backing ? backing.source_ids[0]! : null
+    // The live record starts at the lab's first board, whichever board answers now.
     const liveFirst =
-      (primary !== null && known.has(primary)
-        ? live.find((l) => l.source_id === primary)?.first
-        : null) ?? null
+      hiringBoards(provider)
+        .map((b) => b[0]!)
+        .filter((primary) => known.has(primary))
+        .map((primary) => live.find((l) => l.source_id === primary)?.first ?? null)
+        .filter((at): at is string => at !== null)
+        .sort(byString)[0] ?? null
     const mine = captures.filter((c) => c.provider === provider)
     const parsed = mine.filter((c) => c.status === 'parsed')
     const skipped = mine.filter((c) => c.status === 'skipped')

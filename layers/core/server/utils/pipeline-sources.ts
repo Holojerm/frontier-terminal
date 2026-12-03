@@ -18,7 +18,8 @@ export interface FetchSource {
  * Include-verdict sources from sources.yaml, in file order, joined to the
  * manifest on the fixture path. A narrow reader with no YAML dependency (like
  * parsers/sec/whitelist.ts): top-level `sources:` block, 2-space-indented ids,
- * 4-space-indented `verdict:` and `fixture:` keys.
+ * 4-space-indented `verdict:`, `fixture:` and `retired:` keys. A retired
+ * source is no longer polled; the registry still lists it (terminal-sources.ts).
  */
 export function includeSources(
   sourcesYaml: string,
@@ -28,7 +29,7 @@ export function includeSources(
   const start = lines.findIndex((l) => /^sources:\s*(#.*)?$/.test(l))
   if (start === -1) throw new Error('sources.yaml has no sources block')
 
-  type Entry = { id: string; verdict: string | null; fixture: string | null }
+  type Entry = { id: string; verdict: string | null; fixture: string | null; retired: boolean }
   const entries: Entry[] = []
   let current: Entry | null = null
   for (let i = start + 1; i < lines.length; i++) {
@@ -36,21 +37,22 @@ export function includeSources(
     if (/^\S/.test(line)) break // next top-level key ends the block
     const idMatch = line.match(/^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/)
     if (idMatch) {
-      current = { id: idMatch[1]!, verdict: null, fixture: null }
+      current = { id: idMatch[1]!, verdict: null, fixture: null, retired: false }
       entries.push(current)
       continue
     }
     if (!current) continue
-    const kv = line.match(/^ {4}(verdict|fixture):\s*(.+?)\s*(#.*)?$/)
+    const kv = line.match(/^ {4}(verdict|fixture|retired):\s*(.+?)\s*(#.*)?$/)
     if (kv) {
       if (kv[1] === 'verdict') current.verdict = kv[2]!
-      else current.fixture = kv[2]!
+      else if (kv[1] === 'fixture') current.fixture = kv[2]!
+      else current.retired = true
     }
   }
 
   const out: FetchSource[] = []
   for (const e of entries) {
-    if (!e.verdict || !e.verdict.startsWith('include')) continue
+    if (!e.verdict || !e.verdict.startsWith('include') || e.retired) continue
     if (!e.fixture) throw new Error(`sources.yaml include source ${e.id} has no fixture path`)
     const m = manifest.find((f) => f.path === e.fixture)
     if (!m) {

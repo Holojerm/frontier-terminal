@@ -16,7 +16,7 @@ export interface HiringProviderView {
   reason: string | null
   total: number
   departments: DeptCount[]
-  /** Travels with the data, e.g. the xAI SpaceXAI entity blend. */
+  /** Travels with the data, e.g. xAI's roles read from SpaceX's board by its own label. */
   caveat: string | null
   /** Distinct company_name values observed on the rows: the blend evidence. */
   company_names: string[]
@@ -101,6 +101,20 @@ export interface HiringHistoryProvider {
   archived: ArchivedHiringPoint[]
   /** Where the archived board differs from the live one (another board, another entity mix). */
   archive_caveat: string | null
+  /**
+   * The board this lab's roles were read from before the current one took over at
+   * `until` (job ids did not carry over, so the series starts again there); null when
+   * the lab has had one board. Reads with as_of before `until` answer from it.
+   */
+  earlier_board: EarlierHiringBoard | null
+}
+
+/** A job board a lab's roles moved off, and when the next one took over. */
+export interface EarlierHiringBoard {
+  source_id: string
+  label: string
+  source_url: string | null
+  until: string
 }
 
 /**

@@ -9,7 +9,12 @@ import { and, eq, min } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import type { LabId } from '../../shared/types/common'
 import type { PipelineDb } from './pipeline-store'
-import { HIRING_SOURCES, PROVIDER_ORDER, type SourceRegistry } from './terminal-sources'
+import {
+  HIRING_SOURCES,
+  PROVIDER_ORDER,
+  hiringBoards,
+  type SourceRegistry,
+} from './terminal-sources'
 import { PointInTimeError, firstSnapshotAt } from './terminal-asof'
 
 /** The earliest instant the backfill looks at. */
@@ -70,7 +75,8 @@ export async function assertArchiveKnowable(
 
 /**
  * Where each lab's live record begins: the first fetch of its own pricing
- * pages ('pricing'), or of its primary job board ('hiring'). Labs joined at
+ * pages ('pricing'), or of its first job board ('hiring': a lab that changed
+ * boards was read live from the first one on). Labs joined at
  * different times, so one floor for all of them dropped a later lab between
  * the archive's end and its own first fetch. A lab never fetched has no entry;
  * a lab with no board is left out of 'hiring' (labsBeforeFloor never names it).
@@ -99,10 +105,7 @@ export async function labLiveFloors(
 }
 
 function floorSources(registry: SourceRegistry, axis: ArchiveAxis, lab: LabId): string[] {
-  if (axis === 'hiring') {
-    const backing = HIRING_SOURCES[lab]
-    return 'source_ids' in backing ? [backing.source_ids[0]!] : []
-  }
+  if (axis === 'hiring') return hiringBoards(lab).map((b) => b[0]!)
   return registry.sources
     .filter((s) => s.axis === 'pricing-catalog' && s.provider === lab)
     .map((s) => s.source_id)

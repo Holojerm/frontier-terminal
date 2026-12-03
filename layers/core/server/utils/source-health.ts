@@ -80,6 +80,7 @@ export async function failingStreaks(
 export async function failingSources(
   db: PipelineDb,
   asOf: string | null,
+  retired: ReadonlySet<string> = new Set(),
 ): Promise<Record<string, string>> {
   if (!asOf) return {}
   const failed = await db
@@ -93,7 +94,10 @@ export async function failingSources(
       ),
     )
     .where(eq(tables.sourceRuns.status, 'failed'))
-  const since = await failingStreaks(db, [...new Set(failed.map((r) => r.source_id))])
+  // A retired source's last check failed for good, which is why it was retired; its
+  // rows answer only for before then, so their citations are not flagged.
+  const ids = new Set(failed.map((r) => r.source_id).filter((id) => !retired.has(id)))
+  const since = await failingStreaks(db, [...ids])
   const failing: Record<string, string> = {}
   for (const [sourceId, at] of since) {
     if (sourceHealth({ status: 'failed' }, 0, at, asOf)?.kind === 'failing') failing[sourceId] = at
