@@ -264,6 +264,26 @@
       "note": "Join table for xai-greenhouse. Department names are the evidence for the SpaceXAI caveat: the set is xAI-shaped (Data Center 121, Human Data 36, Engineering 23, …) with no aerospace/launch function."
     },
     {
+      "path": "fixtures/hiring/xai-spacex-greenhouse.json",
+      "source_id": "xai-spacex-greenhouse",
+      "source_url": "https://boards-api.greenhouse.io/v1/boards/spacex/jobs",
+      "fetched_at": "2026-12-03T14:50:10Z",
+      "http_status": 200,
+      "raw_bytes": 3079706,
+      "trim": "jobs filtered to exactly the ids kept in the departments fixture trim (50 of 3,277): one SpaceXSI role from each of the 42 departments with the most SpaceXSI roles (a role tagged with a second program where the department has one), plus 8 roles of other programs (two in the Supercompute departments, six from the first SpaceX-only departments) so the filter has something to skip. meta kept verbatim (total is the untrimmed board). Each job's `metadata` kept verbatim: Employment Type, Discipline and Program, none naming a person; the pipeline keeps only Program (layers/talent/server/pipeline/redact.ts).",
+      "note": "SpaceX's combined board, where xAI's roles moved after boards/xai began answering 404 on 2026-12-01. Every row's company_name is \"SpaceX\". 376 of the 3,277 roles carry Program SpaceXSI (372 alone, 2 with Starlink, 2 with Starship); the parser keeps those. The jobs endpoint carries no department field; department comes only from the /departments join."
+    },
+    {
+      "path": "fixtures/hiring/xai-spacex-greenhouse-departments.json",
+      "source_id": "xai-spacex-greenhouse-departments",
+      "source_url": "https://boards-api.greenhouse.io/v1/boards/spacex/departments",
+      "fetched_at": "2026-12-03T14:50:42Z",
+      "http_status": 200,
+      "raw_bytes": 3172559,
+      "trim": "only the 48 of 949 departments that hold a kept job (id/name/parent_id/child_ids intact), each embedded jobs list cut to the kept jobs. The untrimmed payload maps all 3,277 board jobs, each under one department. Job metadata kept verbatim, as in the jobs fixture.",
+      "note": "Join table for xai-spacex-greenhouse. The SpaceXSI roles sit in 45 departments, xAI-shaped (SI Enterprise Sales 53, Security Engineering 34, SI - Software Engineering 26, Supercompute Facilities Operations 22, Human Data Operations 21) plus X Money Engineering, X Developer Platform and a few Starlink and Starbase departments."
+    },
+    {
       "path": "fixtures/sec/edgar-fts-anthropic-s-1.json",
       "source_id": "edgar-fts-anthropic-s-1",
       "source_url": "https://efts.sec.gov/LATEST/search-index?q=%22Anthropic%22&forms=S-1",

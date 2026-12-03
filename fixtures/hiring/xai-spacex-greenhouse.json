@@ -1,0 +1,2410 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8931482002?gh_jid=8931482002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6578782002,
+      "location": {
+        "name": "New York City, NY"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Go To Market - Sales",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8931482002,
+      "updated_at": "2026-11-29T22:26:10-05:00",
+      "requisition_id": "6578782002",
+      "title": "Account Executive, Commercial Expansion ",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-29T22:26:10-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946031002?gh_jid=8946031002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585222002,
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Go To Market - Solutions",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946031002,
+      "updated_at": "2026-12-01T15:51:01-05:00",
+      "requisition_id": "6585222002",
+      "title": "AI Deployment Manager",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-29T17:32:20-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946059002?gh_jid=8946059002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585234002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946059002,
+      "updated_at": "2026-11-30T15:12:47-05:00",
+      "requisition_id": "6585234002",
+      "title": "Analytics Engineer (X)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T15:12:47-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946183002?gh_jid=8946183002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585285002,
+      "location": {
+        "name": "Austin, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Security",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946183002,
+      "updated_at": "2026-11-30T15:20:54-05:00",
+      "requisition_id": "6585285002",
+      "title": "Application Security Engineer, X Money",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T15:20:54-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8784191002?gh_jid=8784191002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6514103002,
+      "location": {
+        "name": "Hawthorne, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Electrical",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Dragon",
+            "Falcon"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8784191002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6514103002",
+      "title": "Avionics Manufacturing Engineer (PCBA)",
+      "company_name": "SpaceX",
+      "first_published": "2026-09-04T18:17:59-04:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8944950002?gh_jid=8944950002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6584668002,
+      "location": {
+        "name": "Hawthorne, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Manufacturing - Leadership",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Falcon"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8944950002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6584668002",
+      "title": "Avionics Production Supervisor, Sensors (Falcon)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-16T18:26:02-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8651062002?gh_jid=8651062002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6454968002,
+      "location": {
+        "name": "Hawthorne, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Manufacturing - Assembly & Integration",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Falcon"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8651062002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6454968002",
+      "title": "Avionics Technician (Falcon & Dragon)",
+      "company_name": "SpaceX",
+      "first_published": "2026-07-26T23:52:07-04:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946317002?gh_jid=8946317002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6585346002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Food Services",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946317002,
+      "updated_at": "2026-11-30T15:41:29-05:00",
+      "requisition_id": "6585346002",
+      "title": "Barista",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T15:41:29-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962538002?gh_jid=8962538002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592312002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Facilities",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962538002,
+      "updated_at": "2026-12-01T17:53:35-05:00",
+      "requisition_id": "6592312002",
+      "title": "Certified Weld Inspector",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T15:45:59-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946396002?gh_jid=8946396002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585382002,
+      "location": {
+        "name": "New York City, NY"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Go To Market - Sales",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946396002,
+      "updated_at": "2026-11-30T22:41:10-05:00",
+      "requisition_id": "6585382002",
+      "title": "Client Account Manager, SMB",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T22:41:10-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8960594002?gh_jid=8960594002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6591623002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Marketing & Communications",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8960594002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6591623002",
+      "title": "Communications Manager, Supercompute",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-24T13:32:46-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962540002?gh_jid=8962540002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6592313002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Construction",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962540002,
+      "updated_at": "2026-11-30T16:06:50-05:00",
+      "requisition_id": "6592313002",
+      "title": "Construction Manager, Electrical - Mobile Construction",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T16:06:50-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962548002?gh_jid=8962548002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6592317002,
+      "location": {
+        "name": "Southaven, MS"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Construction",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962548002,
+      "updated_at": "2026-12-01T17:55:59-05:00",
+      "requisition_id": "6592317002",
+      "title": "Construction Manager, Power Generation",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T16:03:30-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8966416002?gh_jid=8966416002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6593904002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Food Services",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8966416002,
+      "updated_at": "2026-11-30T21:40:23-05:00",
+      "requisition_id": "6593904002",
+      "title": "Cook",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:40:23-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962573002?gh_jid=8962573002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592328002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Food Services",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962573002,
+      "updated_at": "2026-12-01T18:01:24-05:00",
+      "requisition_id": "6592328002",
+      "title": "Cook",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:32:43-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946244002?gh_jid=8946244002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585314002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Legal",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946244002,
+      "updated_at": "2026-11-30T21:25:35-05:00",
+      "requisition_id": "6585314002",
+      "title": "Corporate Counsel",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:25:35-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962575002?gh_jid=8962575002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592329002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Facilities",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962575002,
+      "updated_at": "2026-12-01T18:03:07-05:00",
+      "requisition_id": "6592329002",
+      "title": "Data Center Operations Technician",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:12:03-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946048002?gh_jid=8946048002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585229002,
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Marketing & Communications",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946048002,
+      "updated_at": "2026-12-01T13:55:06-05:00",
+      "requisition_id": "6585229002",
+      "title": "Data Engineer, Marketing",
+      "company_name": "SpaceX",
+      "first_published": "2026-12-01T13:55:06-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946053002?gh_jid=8946053002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585231002,
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Go To Market - Revenue Operations",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946053002,
+      "updated_at": "2026-12-01T12:17:24-05:00",
+      "requisition_id": "6585231002",
+      "title": "Deal Desk Analyst - Americas ",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-29T22:48:34-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946366002?gh_jid=8946366002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585368002,
+      "location": {
+        "name": "Austin, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Customer Support",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946366002,
+      "updated_at": "2026-11-30T21:04:17-05:00",
+      "requisition_id": "6585368002",
+      "title": "Dispute Analyst, X Money",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:04:17-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962578002?gh_jid=8962578002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592330002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Facilities",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962578002,
+      "updated_at": "2026-12-01T18:04:02-05:00",
+      "requisition_id": "6592330002",
+      "title": "Driver",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T21:00:19-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8937207002?gh_jid=8937207002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6581303002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Corporate",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8937207002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6581303002",
+      "title": "Executive Assistant",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-23T11:05:20-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962599002?gh_jid=8962599002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592337002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Facilities",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962599002,
+      "updated_at": "2026-12-01T19:08:31-05:00",
+      "requisition_id": "6592337002",
+      "title": "Facilities Maintenance Assistant",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T20:22:10-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962616002?gh_jid=8962616002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6592344002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Construction",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962616002,
+      "updated_at": "2026-12-01T19:22:52-05:00",
+      "requisition_id": "6592344002",
+      "title": "Fiber Technician",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T20:07:21-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946333002?gh_jid=8946333002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585353002,
+      "location": {
+        "name": "New York City, NY"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Human Resources",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946333002,
+      "updated_at": "2026-12-01T12:22:29-05:00",
+      "requisition_id": "6585353002",
+      "title": "HRBP, GTM ",
+      "company_name": "SpaceX",
+      "first_published": "2026-12-01T12:22:29-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946162002?gh_jid=8946162002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585280002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Human Data - Engineering & Operations",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946162002,
+      "updated_at": "2026-11-30T19:27:32-05:00",
+      "requisition_id": "6585280002",
+      "title": "Human Data Engineer",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T19:27:32-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946164002?gh_jid=8946164002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585281002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Human Data - Engineering & Operations",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946164002,
+      "updated_at": "2026-11-30T19:24:31-05:00",
+      "requisition_id": "6585281002",
+      "title": "Human Data Manager",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T19:24:31-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946218002?gh_jid=8946218002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585303002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Information Technology",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946218002,
+      "updated_at": "2026-11-30T19:18:52-05:00",
+      "requisition_id": "6585303002",
+      "title": "IT Systems Engineer",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T19:18:52-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8950833002?gh_jid=8950833002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6587323002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Industrial & Operations",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8950833002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6587323002",
+      "title": "Lead Operations Engineer, Data Center Facilities (SpaceXSI)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-19T14:07:03-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8956570002?gh_jid=8956570002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6589904002,
+      "location": {
+        "name": "Bastrop, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Supply Chain & Logistics - Supply Chain Engineering",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8956570002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6589904002",
+      "title": "Lead Supplier Development Engineer (SpaceXSI)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-20T11:00:11-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8962640002?gh_jid=8962640002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6592355002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Operations - Facilities",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8962640002,
+      "updated_at": "2026-12-01T20:05:32-05:00",
+      "requisition_id": "6592355002",
+      "title": "Manager, Supercomputer Site Reliability Engineering",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T18:37:10-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8948492002?gh_jid=8948492002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6586329002,
+      "location": {
+        "name": "Starbase, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Supply Chain & Logistics - Sourcing & Planning",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Starship"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8948492002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6586329002",
+      "title": "Manager, Supply Chain (Balance of Plant Sourcing)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-19T21:58:40-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8952112002?gh_jid=8952112002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6587829002,
+      "location": {
+        "name": "Remote, United States"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Supply Chain & Logistics - Sourcing & Planning",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8952112002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6587829002",
+      "title": "Manager, Supply Chain - New Supercomputer Deployment",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-20T10:21:13-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8967917002?gh_jid=8967917002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6594578002,
+      "location": {
+        "name": "Austin, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Customer Support",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8967917002,
+      "updated_at": "2026-12-02T15:11:01-05:00",
+      "requisition_id": "6594578002",
+      "title": "Manager, Technical Support Engineering",
+      "company_name": "SpaceX",
+      "first_published": "2026-12-02T15:11:01-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946296002?gh_jid=8946296002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585338002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Model",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946296002,
+      "updated_at": "2026-11-30T17:52:59-05:00",
+      "requisition_id": "6585338002",
+      "title": "Model Engineer, RL Inference",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T17:52:59-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8959252002?gh_jid=8959252002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6591037002,
+      "location": {
+        "name": "Memphis, TN"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Network",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI",
+            "Starlink"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8959252002,
+      "updated_at": "2026-11-30T17:48:43-05:00",
+      "requisition_id": "6591037002",
+      "title": "Network Operations Engineer (SpaceXSI/Starlink)",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T17:48:43-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8574247002?gh_jid=8574247002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6424703002,
+      "location": {
+        "name": "Canandaigua, NY "
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Manufacturing - Assembly & Integration",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Starlink"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8574247002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6424703002",
+      "title": "Production Shift Supervisor (Starlink/Akoustis)",
+      "company_name": "SpaceX",
+      "first_published": "2026-06-02T19:32:35-04:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946329002?gh_jid=8946329002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_optional",
+      "internal_job_id": 6585351002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Corporate - Human Resources",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946329002,
+      "updated_at": "2026-11-30T16:57:11-05:00",
+      "requisition_id": "6585351002",
+      "title": "Recruiting Coordinator",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T16:57:11-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946026002?gh_jid=8946026002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585220002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Security",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946026002,
+      "updated_at": "2026-11-30T16:31:08-05:00",
+      "requisition_id": "6585220002",
+      "title": "Security Engineer, GRC Sales",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T16:31:08-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946067002?gh_jid=8946067002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585238002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946067002,
+      "updated_at": "2026-11-30T16:01:03-05:00",
+      "requisition_id": "6585238002",
+      "title": "Software Engineer, Ads Product ",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T16:01:03-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8967956002?gh_jid=8967956002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6594597002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8967956002,
+      "updated_at": "2026-12-01T19:43:10-05:00",
+      "requisition_id": "6594597002",
+      "title": "Software Engineer, Ads Serving",
+      "company_name": "SpaceX",
+      "first_published": "2026-12-01T19:43:10-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946077002?gh_jid=8946077002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585243002,
+      "location": {
+        "name": "Seattle, WA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946077002,
+      "updated_at": "2026-11-30T15:47:03-05:00",
+      "requisition_id": "6585243002",
+      "title": "Software Engineer, Linux Kernel",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T15:47:03-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8585072002?gh_jid=8585072002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6429090002,
+      "location": {
+        "name": "Hawthorne, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Corporate"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8585072002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6429090002",
+      "title": "Software Engineer, Test Infrastructure (Application Software)",
+      "company_name": "SpaceX",
+      "first_published": "2026-06-09T20:59:50-04:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8662062002?gh_jid=8662062002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6458865002,
+      "location": {
+        "name": "Bastrop, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Electrical",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Starlink"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8662062002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6458865002",
+      "title": "Sr. BAW Filter Design Engineer (Starlink/Akoustis)",
+      "company_name": "SpaceX",
+      "first_published": "2026-08-03T10:20:50-04:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946055002?gh_jid=8946055002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585232002,
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Design",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946055002,
+      "updated_at": "2026-11-30T00:00:05-05:00",
+      "requisition_id": "6585232002",
+      "title": "Sr. Brand Designer",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-29T23:59:59-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8933837002?gh_jid=8933837002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6579705002,
+      "location": {
+        "name": "Starbase, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Civil",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI",
+            "Starship"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8933837002,
+      "updated_at": "2026-11-25T17:55:59-05:00",
+      "requisition_id": "6579705002",
+      "title": "Sr. Environmental Engineer, Wetlands & Regulatory Compliance",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-06T19:38:01-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8965769002?gh_jid=8965769002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6593634002,
+      "location": {
+        "name": "Bastrop, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Supply Chain & Logistics - Sourcing & Planning",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8965769002,
+      "updated_at": "2026-12-01T10:38:42-05:00",
+      "requisition_id": "6593634002",
+      "title": "Sr. Global Supply Manager (Compute & Network)",
+      "company_name": "SpaceX",
+      "first_published": "2026-12-01T10:38:42-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946105002?gh_jid=8946105002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585257002,
+      "location": {
+        "name": "Palo Alto, CA"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946105002,
+      "updated_at": "2026-11-30T13:36:16-05:00",
+      "requisition_id": "6585257002",
+      "title": "Sr. Software Engineer, X Developer Platform",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T13:36:16-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8946358002?gh_jid=8946358002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6585364002,
+      "location": {
+        "name": "New York City, NY"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Engineering - Software & Analytics",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "SpaceXSI"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8946358002,
+      "updated_at": "2026-11-30T13:37:09-05:00",
+      "requisition_id": "6585364002",
+      "title": "Sr. Software Engineer, X Money",
+      "company_name": "SpaceX",
+      "first_published": "2026-11-30T13:37:09-05:00",
+      "language": "en",
+      "application_deadline": null
+    },
+    {
+      "absolute_url": "https://boards.greenhouse.io/spacex/jobs/8696459002?gh_jid=8696459002",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "education": "education_required",
+      "internal_job_id": 6474863002,
+      "location": {
+        "name": "Bastrop, TX"
+      },
+      "metadata": [
+        {
+          "id": 4010460002,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4026103002,
+          "name": "Discipline",
+          "value": "Supply Chain & Logistics - Sourcing & Planning",
+          "value_type": "single_select"
+        },
+        {
+          "id": 28070425002,
+          "name": "Program",
+          "value": [
+            "Starlink"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8696459002,
+      "updated_at": "2026-11-30T11:10:31-05:00",
+      "requisition_id": "6474863002",
+      "title": "Supply Chain Planner (SpaceXSI)",
+      "company_name": "SpaceX",
+      "first_published": "2026-08-11T13:46:56-04:00",
+      "language": "en",
+      "application_deadline": null
+    }
+  ],
+  "meta": {
+    "total": 3277
+  }
+}

@@ -52,6 +52,7 @@ import {
   derivedTemplateOf,
   labelOf,
   readSourceRegistry,
+  retiredSourceIds,
   type SourceRegistry,
 } from './terminal-sources'
 
@@ -546,8 +547,10 @@ export async function queryCoverage(db: PipelineDb, ctx: QueryContext): Promise<
     null,
   )
   if (asOf) {
+    // A retired source failed for good; its badge says so, its health doesn't.
+    const retired = retiredSourceIds(ctx.registry)
     const failingNow = sources
-      .filter((s) => s.last_run?.status === 'failed')
+      .filter((s) => s.last_run?.status === 'failed' && !retired.has(s.source_id))
       .map((s) => s.source_id)
     const { failures, since } = await sourceFailures(db, failingNow, asOf)
     for (const s of sources) {

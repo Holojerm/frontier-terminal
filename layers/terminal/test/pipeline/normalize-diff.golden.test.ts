@@ -19,6 +19,7 @@ import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
 // test's simulated pipeline-run clock, not a provenance claim.
 const DETECTED_AT = '2026-08-25T12:00:00Z'
 
+// The retired xAI board's fixture, kept for this lane test.
 // ---- jobs: fixtures/hiring/xai-greenhouse.json (42 rows) ------------------
 const xaiJobsProv = provenanceOf('xai-greenhouse')
 const xaiBoard = JSON.parse(fixtureText('fixtures/hiring/xai-greenhouse.json')) as {

@@ -45,8 +45,8 @@ demand share. The three below carry most of the judge's signal. **Pricing**: eac
 API price list, parsed into one row per model and tier (input, cached input, output per
 million tokens; context window; promo windows as their own rows). **Hiring**: the labs' own
 job boards (Ashby for OpenAI, Greenhouse for Anthropic and xAI), one row per posting with
-title, department, team and location; the xAI board carries the company name "SpaceXAI"
-verbatim, an artifact of the 2025 merger that is kept, not cleaned. **SEC**: EDGAR full-text
+title, department, team and location; xAI's roles are read from SpaceX's combined board,
+kept to the ones SpaceX labels Program "SpaceXSI", with company name "SpaceX" verbatim. **SEC**: EDGAR full-text
 search and submissions for a whitelist of public filers around the labs, with S-1 / 424B4
 hits alerted by a deterministic floor rule. A scheduled Worker fetches every source, stores
 the raw bytes, diffs the parsed rows against the last set, and writes a change log; there are

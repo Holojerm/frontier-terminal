@@ -25,6 +25,8 @@ describe('parseDepartmentClusters', () => {
       'Construction',
       'Compute',
       'Hardware',
+      'Supercompute',
+      'Physical Infra',
     ])
     expect(infra.exclude).toEqual(['Software'])
   })
@@ -54,6 +56,9 @@ describe('inCluster', () => {
     ['Energy Storage', true],
     ['Construction Management', true],
     ['Datacenter', false], // not the printed label; whole-word on purpose
+    ['Supercompute Power Generation - Memphis', true], // SpaceX's labels for xAI's buildout
+    ['Physical Infra', true],
+    ['ML and Data Infra', false],
   ])('%s → %s', (department, expected) => {
     expect(inCluster(department, infra)).toBe(expected)
   })

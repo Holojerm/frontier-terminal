@@ -359,7 +359,7 @@ const xaiRepricedAndListed = () => {
   expect(md).toContain(XAI_PRICE_LINE)
   return md.replace(XAI_PRICE_LINE, `${XAI_PRICE_LINE.replace('$2.00', '$2.50')}\n${NEW_LINE}`)
 }
-const REMOVED_JOB = 5090171007
+const REMOVED_JOB = 8946164002
 describe('the history queries on an empty store', () => {
   beforeEach(async () => {
     for (const table of [
@@ -388,7 +388,7 @@ describe('the history queries on an empty store', () => {
     }
     expect(hiring.providers[2]).toMatchObject({ provider: 'google', feed: 'no_rows' })
     expect(hiring.providers[4]).toMatchObject({ provider: 'meta', feed: 'no_public_feed' })
-    expect(hiring.providers[3]!.caveat).toContain('SpaceXAI')
+    expect(hiring.providers[3]!.caveat).toContain('SpaceXSI')
   })
 })
 
@@ -407,10 +407,10 @@ describe('after a baseline and a second poll', () => {
     await run(ALL_IDS)
     tick = Date.parse('2026-09-08T10:00:00Z')
     await run(
-      ['xai-models-md', 'xai-greenhouse'],
+      ['xai-models-md', 'xai-spacex-greenhouse'],
       fixtureFetcher({
         'xai-models-md': xaiRepricedAndListed(),
-        'xai-greenhouse': xaiJobsWithout(REMOVED_JOB),
+        'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB),
       }),
     )
   })
@@ -480,13 +480,14 @@ describe('after a baseline and a second poll', () => {
     expect(xai.series_from).toMatch(/^2026-09-07T10:0\d:/)
     expect(xai.baseline_at).toMatch(/^2026-09-07T10:0\d:/)
     expect(xai.join_from).toMatch(/^2026-09-07T10:0\d:/)
-    expect(xai.departments[0]!.department).toBe('Data Center')
+    expect(xai.departments[0]!.department).toBe('Ads / Algo')
     expect(xai.departments.reduce((n, d) => n + d.series.at(-1)!, 0)).toBe(41)
     expect(xai.compare).toMatchObject({ at: '2026-09-07', days: 2, total_then: 42, total_now: 41 })
-    expect(xai.caveat).toContain('SpaceXAI')
+    expect(xai.caveat).toContain('SpaceXSI')
+    expect(xai.earlier_board).toBeNull()
     expect(xai.sources.map((s) => s.source_id)).toEqual([
-      'xai-greenhouse',
-      'xai-greenhouse-departments',
+      'xai-spacex-greenhouse',
+      'xai-spacex-greenhouse-departments',
     ])
 
     const openai = hiring.providers.find((p) => p.provider === 'openai')!
@@ -497,7 +498,21 @@ describe('after a baseline and a second poll', () => {
     // The buildout cluster on each board, summed from the board's own labels.
     const infra = xai.clusters.find((c) => c.id === 'physical-infrastructure')!
     expect(infra.label).toBe('Physical infrastructure')
-    expect(infra.departments.map((d) => d.department)).toEqual(['Data Center', 'Infrastructure'])
+    expect(infra.departments.map((d) => d.department)).toEqual([
+      'Facilities - Bay Area',
+      'Physical Infra',
+      'Starbase Supercompute',
+      'Supercompute Construction',
+      'Supercompute Core',
+      'Supercompute Facilities Maintenance',
+      'Supercompute Facilities Operations',
+      'Supercompute Fiber Operations',
+      'Supercompute Logistics',
+      'Supercompute Mobile Construction',
+      'Supercompute Power Generation - Memphis',
+      'Supercompute and Operations',
+      'xAI Supercompute and Operations R&D',
+    ])
     expect(infra.series).toHaveLength(3)
     expect(infra.now).toBe(infra.departments.reduce((n, d) => n + d.now, 0))
     expect(infra).toMatchObject({ then_at: '2026-09-07', then: infra.series[0] })

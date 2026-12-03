@@ -3,6 +3,6 @@
 // determinism test iterates the registry the manifests fill.
 import './parsers/hiring/openai-ashby'
 import './parsers/hiring/anthropic-greenhouse'
-import './parsers/hiring/xai-greenhouse'
+import './parsers/hiring/xai-spacex-greenhouse'
 import './parsers/hiring/mistral-ashby'
 import './parsers/hiring/google-careers'

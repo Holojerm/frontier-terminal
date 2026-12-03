@@ -61,8 +61,16 @@ export const SOURCE_LABELS: Readonly<Record<string, SourceLabel>> = {
     label: 'Anthropic Greenhouse departments',
     role: 'join',
   },
-  'xai-greenhouse': { label: 'xAI Greenhouse jobs', role: 'primary' },
-  'xai-greenhouse-departments': { label: 'xAI Greenhouse departments', role: 'join' },
+  'xai-greenhouse': { label: 'xAI Greenhouse jobs (retired board)', role: 'primary' },
+  'xai-greenhouse-departments': {
+    label: 'xAI Greenhouse departments (retired board)',
+    role: 'join',
+  },
+  'xai-spacex-greenhouse': {
+    label: 'SpaceX Greenhouse jobs (SpaceXSI roles only)',
+    role: 'primary',
+  },
+  'xai-spacex-greenhouse-departments': { label: 'SpaceX Greenhouse departments', role: 'join' },
   'edgar-fts': { label: 'EDGAR full-text search for S-1s (“Anthropic”)', role: 'sec' },
   'edgar-fts-openai': { label: 'EDGAR full-text search for S-1s (“OpenAI”)', role: 'sec' },
   'edgar-submissions-spcx': { label: 'EDGAR submissions (SPCX, xAI’s parent)', role: 'sec' },
@@ -126,19 +134,79 @@ export const PROVIDER_ORDER = [
 // it or the sources.yaml cut that says why none does. A lab with no feed
 // reads as the audit's reason and never as a zero.
 
+/**
+ * A lab's job board: `source_ids` is the board read now, its primary first, then its
+ * join. `earlier` lists the boards it replaced, oldest first, when a lab's roles moved
+ * to a board whose job ids did not carry over (hiringBoardAt).
+ */
+export type HiringBacking =
+  | { source_ids: readonly string[]; earlier?: readonly (readonly string[])[] }
+  | { cut_id: string }
+
 /** Which hiring feeds back each lab: the board first, then its join. */
-export const HIRING_SOURCES: Readonly<
-  Record<LabId, { source_ids: string[] } | { cut_id: string }>
-> = {
+export const HIRING_SOURCES: Readonly<Record<LabId, HiringBacking>> = {
   openai: { source_ids: ['openai-ashby'] },
   anthropic: { source_ids: ['anthropic-greenhouse', 'anthropic-greenhouse-departments'] },
   google: { source_ids: ['google-careers'] },
-  xai: { source_ids: ['xai-greenhouse', 'xai-greenhouse-departments'] },
+  // xAI's own board has answered 404 since 2026-12-01; its roles were reposted, under
+  // new ids, on SpaceX's board, read for its SpaceXSI roles (sources.yaml).
+  xai: {
+    source_ids: ['xai-spacex-greenhouse', 'xai-spacex-greenhouse-departments'],
+    earlier: [['xai-greenhouse', 'xai-greenhouse-departments']],
+  },
   meta: { cut_id: 'meta-hiring' },
   mistral: { source_ids: ['mistral-ashby'] },
   deepseek: { cut_id: 'deepseek-hiring' },
   alibaba: { cut_id: 'alibaba-hiring' },
   moonshot: { cut_id: 'moonshot-hiring' },
+}
+
+/** Every board a lab's roles have been read from, oldest first; none for a cut. */
+export function hiringBoards(lab: LabId): (readonly string[])[] {
+  const backing = HIRING_SOURCES[lab]
+  return 'source_ids' in backing ? [...(backing.earlier ?? []), backing.source_ids] : []
+}
+
+/** The primary of every board of a lab that has changed boards: hiringBoardAt reads their first reads. */
+export const switchedHiringPrimaries = (): string[] =>
+  PROVIDER_ORDER.flatMap((lab) => {
+    const boards = hiringBoards(lab)
+    return boards.length > 1 ? boards.map((b) => b[0]!) : []
+  })
+
+/** The board that answers for a lab at an instant (hiringBoardAt). */
+export interface HiringBoardAt {
+  /** Its source ids, primary first. */
+  source_ids: readonly string[]
+  /** The board it replaced and the instant it took over; null when it replaced none we read. */
+  replaced: { source_ids: readonly string[]; at: string } | null
+  /** Every other board's source ids: their rows do not count at that instant. */
+  excluded: string[]
+}
+
+/**
+ * Which of a lab's boards answers at an instant: the newest one read by then, or the
+ * newest of all when none was. `firstRead(primary)` is a board's first fetch, or null
+ * when it had none by the instant asked about. A board takes over at its first
+ * read, so the one before it answers until then and never after. The rows of a board
+ * not in force are left out, neither closed nor opened: a move to a board whose job ids
+ * did not carry over says nothing about hiring, so the series starts again there.
+ */
+export function hiringBoardAt(
+  lab: LabId,
+  firstRead: (primary: string) => string | null | undefined,
+): HiringBoardAt | null {
+  const boards = hiringBoards(lab)
+  if (boards.length === 0) return null
+  const read = boards.map((b) => firstRead(b[0]!) ?? null)
+  const i = read.findLastIndex((at) => at !== null)
+  const now = i === -1 ? boards.length - 1 : i
+  const before = read.slice(0, now).findLastIndex((at) => at !== null)
+  return {
+    source_ids: boards[now]!,
+    replaced: before === -1 ? null : { source_ids: boards[before]!, at: read[now]! },
+    excluded: boards.filter((_, j) => j !== now).flat(),
+  }
 }
 
 /** Which status feed backs each lab. */
@@ -187,6 +255,8 @@ export interface RegisteredSource {
   /** The audit's terms and robots.txt reading; what is taken and how often. */
   terms: string | null
   rights: SourceRights | null
+  /** The date it stopped being polled (sources.yaml `retired`); its stored rows still answer for before then. */
+  retired: string | null
 }
 
 export interface CutSourceEntry {
@@ -440,7 +510,11 @@ export function readListedHiringSources(sourcesYaml: string): ListedHiringSource
   }))
 }
 
-/** Every include source and every deliberate cut, as sources.yaml states them. */
+/** The registered sources no longer polled (sources.yaml `retired`). */
+export const retiredSourceIds = (registry: SourceRegistry): Set<string> =>
+  new Set(registry.sources.filter((s) => s.retired !== null).map((s) => s.source_id))
+
+/** Every include source (retired ones too) and every deliberate cut, as sources.yaml states them. */
 export function readSourceRegistry(sourcesYaml: string): SourceRegistry {
   const lines = sourcesYaml.split('\n')
 
@@ -470,6 +544,7 @@ export function readSourceRegistry(sourcesYaml: string): SourceRegistry {
       citation: block.fields.citation ?? null,
       terms: block.fields.terms ?? null,
       rights: rightsOf(block.id, block.fields.rights),
+      retired: block.fields.retired ?? null,
     })
   }
   if (sources.length === 0) throw new Error('sources.yaml yielded zero include sources')

@@ -237,7 +237,8 @@ Emit an alert-tier severity (`notable` or `critical`) ONLY for:
 - **A physical-infrastructure move — a capacity signal.** The labs' binding
   constraint is data centers and power, and the hiring board sees it first.
   Treat `job` records whose `department` names Data Center, Infrastructure,
-  Facilities, Energy, Construction, Compute or Hardware (not Software) as
+  Facilities, Energy, Construction, Compute, Hardware, Supercompute or
+  Physical Infra (not Software) as
   one cluster per provider: a net move of at least 3 roles and at least 5%
   of the cluster clears the floor — added reads as capacity buildout,
   removed as a buildout pulled back or completed. `notable`, `critical`

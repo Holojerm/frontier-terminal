@@ -12,7 +12,7 @@ import { submitJudgeRun } from '../../../core/server/pipeline/judge/submit'
 import { judgeFreshnessCheck } from '../../../core/server/pipeline/judge/watchdog'
 import { normalizePrices } from '../../../pricing/server/pipeline/normalize'
 import { normalizeJobs } from '../../../talent/server/pipeline/normalize'
-import { parseXaiGreenhouse } from '../../../talent/server/pipeline/parsers/hiring/xai-greenhouse'
+import { parseGreenhouseBoard } from '../../../talent/server/pipeline/parsers/hiring/common'
 import { parseXaiModelsMd } from '../../../pricing/server/pipeline/parsers/pricing/xai-models'
 import injection from './canned/judge-explain.injection.synthetic.txt?raw'
 import inventedNumber from './canned/judge-explain.invented-number.synthetic.txt?raw'
@@ -52,9 +52,12 @@ const priceChanges = diff(
 
 const ADDED_JOB_ID = '5090171007'
 const REMOVED_JOB_ID = '4741579007'
-const jobRows = parseXaiGreenhouse(
+// The retired xAI board's fixture: the canned transcripts cite change ids hashed from it.
+const jobRows = parseGreenhouseBoard(
+  'xai',
   fixtureText('fixtures/hiring/xai-greenhouse.json'),
   fixtureText('fixtures/hiring/xai-greenhouse-departments.json'),
+  jobsProv,
 ).rows
 const jobChanges = diff(
   normalizeJobs(

@@ -3,12 +3,21 @@ import { describe, expect, test } from 'vitest'
 import { parseAnthropicGreenhouse } from '../../server/pipeline/parsers/hiring/anthropic-greenhouse'
 import { parseGoogleCareers } from '../../server/pipeline/parsers/hiring/google-careers'
 import { parseMistralAshby } from '../../server/pipeline/parsers/hiring/mistral-ashby'
-import { JoinRaceError, MAX_UNJOINED_JOBS } from '../../server/pipeline/parsers/hiring/common'
+import {
+  JoinRaceError,
+  MAX_UNJOINED_JOBS,
+  type GreenhouseJob,
+} from '../../server/pipeline/parsers/hiring/common'
 import {
   MAX_UNTITLED_JOBS,
   parseOpenaiAshby,
 } from '../../server/pipeline/parsers/hiring/openai-ashby'
-import { parseXaiGreenhouse } from '../../server/pipeline/parsers/hiring/xai-greenhouse'
+import {
+  parseXaiSpacexGreenhouse,
+  programsOf,
+  XAI_PROGRAM,
+} from '../../server/pipeline/parsers/hiring/xai-spacex-greenhouse'
+import { GREENHOUSE_REDACTION } from '../../server/pipeline/redact'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 
 // Hiring lane golden tests. Expected values below are read straight from the
@@ -18,8 +27,8 @@ import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 const ashbyText = fixtureText('fixtures/hiring/openai-ashby.json')
 const anthropicText = fixtureText('fixtures/hiring/anthropic-greenhouse.json')
 const anthropicDepartments = fixtureText('fixtures/hiring/anthropic-greenhouse-departments.json')
-const xaiText = fixtureText('fixtures/hiring/xai-greenhouse.json')
-const xaiDepartments = fixtureText('fixtures/hiring/xai-greenhouse-departments.json')
+const xaiText = fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')
+const xaiDepartments = fixtureText('fixtures/hiring/xai-spacex-greenhouse-departments.json')
 
 describe('hiring lane', () => {
   test('ashby: parses fixtures/hiring/openai-ashby.json — 65 rows, department+team populated on every row', () => {
@@ -201,39 +210,65 @@ describe('hiring lane', () => {
     expect(out.rows[0]?.job_id).toBe('4017331008')
   })
 
-  test("greenhouse xai: every row carries company_name 'SpaceXAI' (caveat must travel with the data)", () => {
-    const out = parseXaiGreenhouse(xaiText, xaiDepartments)
-    expect(GreenhouseJobsOutput.safeParse(out).success).toBe(true)
+  test("greenhouse xai: SpaceX's board, kept to its SpaceXSI roles, company_name verbatim", () => {
+    const out = parseXaiSpacexGreenhouse(xaiText, xaiDepartments)
+    expect(GreenhouseJobsOutput.safeParse({ rows: out.rows }).success).toBe(true)
 
+    // 42 SpaceXSI roles of the fixture's 50; the other 8 are counted, not stored.
     expect(out.rows.length).toBe(42)
+    expect(out.skipped).toBe('Corporate 1, Falcon 2, Starlink 3, Starship 1, several 1')
     for (const row of out.rows) {
       expect(row.provider).toBe('xai')
-      // The entity-blend caveat: never stripped, never rewritten to "xAI".
-      expect(row.company_name).toBe('SpaceXAI')
-      // Department can only have come from the /departments join — the jobs
+      // The board's employer, never rewritten to "xAI": the caveat says why.
+      expect(row.company_name).toBe('SpaceX')
+      // Department can only have come from the /departments join: the jobs
       // endpoint carries no such field.
       expect(row.department).not.toBeNull()
-      expect(row.source_url).toBe('https://boards-api.greenhouse.io/v1/boards/xai/jobs')
-      expect(row.fetched_at).toBe('2026-08-25T23:08:17Z')
+      expect(row.source_url).toBe('https://boards-api.greenhouse.io/v1/boards/spacex/jobs')
+      expect(row.fetched_at).toBe('2026-12-03T14:50:10Z')
     }
-    // 42 jobs map onto 16 departments in the join fixture — and the set is
-    // the caveat's evidence: xAI functions only, no aerospace or launch.
     const departments = new Set(out.rows.map((r) => r.department))
-    expect(departments.size).toBe(16)
-    expect(departments).toContain('Data Center')
-    expect(departments).toContain('Human Data')
-    for (const d of departments) {
-      expect(d).not.toMatch(/starship|falcon|dragon|launch|propulsion|avionics/i)
-    }
+    expect(departments.size).toBe(42)
+    expect(departments).toContain('Supercompute Facilities Operations')
+    expect(departments).toContain('X Money Engineering')
+    // A role tagged with a second program still counts: the label decides, not us.
+    expect(out.rows.find((r) => r.job_id === '8959252002')?.title).toBe(
+      'Network Operations Engineer (SpaceXSI/Starlink)',
+    )
+    // And a role that names SpaceXSI in its title but is filed under another program does not.
+    expect(out.rows.find((r) => r.job_id === '8696459002')).toBeUndefined()
 
-    const row = out.rows.find((r) => r.job_id === '4611087007')
+    const row = out.rows.find((r) => r.job_id === '8962575002')
     expect(row).toBeDefined()
-    expect(row?.title).toBe('Controls Engineer')
-    expect(row?.department).toBe('Data Center')
+    expect(row?.title).toBe('Data Center Operations Technician')
+    expect(row?.department).toBe('Supercompute Facilities Operations')
     expect(row?.location).toBe('Memphis, TN')
-    expect(row?.updated_at).toBe('2026-08-21T18:24:01-04:00')
+    expect(row?.updated_at).toBe('2026-12-01T18:03:07-05:00')
 
-    expect(out.rows[0]?.job_id).toBe('4533894007')
+    expect(out.rows[0]?.job_id).toBe('8931482002')
+  })
+
+  test('greenhouse xai: reads Program after the redaction, which keeps only that field', () => {
+    const redacted = GREENHOUSE_REDACTION.redact(xaiText)
+    const jobs = (JSON.parse(redacted) as { jobs: { metadata?: { name: string }[] }[] }).jobs
+    expect(new Set(jobs.flatMap((j) => (j.metadata ?? []).map((m) => m.name)))).toEqual(
+      new Set(['Program']),
+    )
+    expect(
+      parseXaiSpacexGreenhouse(redacted, GREENHOUSE_REDACTION.redact(xaiDepartments)).rows,
+    ).toEqual(parseXaiSpacexGreenhouse(xaiText, xaiDepartments).rows)
+    // A board with no kept field hashes as before: Anthropic's bytes don't move.
+    expect(GREENHOUSE_REDACTION.redact(anthropicText)).toBe(
+      JSON.stringify(JSON.parse(anthropicText)),
+    )
+  })
+
+  test('greenhouse xai: a board with no SpaceXSI role fails rather than reading as every role closed', () => {
+    const board = JSON.parse(xaiText) as { jobs: { metadata?: unknown }[] }
+    for (const job of board.jobs) delete job.metadata
+    expect(() => parseXaiSpacexGreenhouse(JSON.stringify(board), xaiDepartments)).toThrow(
+      'xai-spacex-greenhouse: no SpaceXSI roles on the board',
+    )
   })
 
   /** The xAI departments fixture with `drop` job ids unjoined, as the race leaves it. */
@@ -245,13 +280,17 @@ describe('hiring lane', () => {
     return JSON.stringify(departments)
   }
 
+  // Only the kept (SpaceXSI) roles are joined, so only they can fail the join.
   const xaiJobIds = (n: number) =>
-    (JSON.parse(xaiText) as { jobs: { id: number }[] }).jobs.slice(0, n).map((j) => j.id)
+    (JSON.parse(xaiText) as { jobs: GreenhouseJob[] }).jobs
+      .filter((j) => programsOf(j).includes(XAI_PROGRAM))
+      .slice(0, n)
+      .map((j) => j.id)
 
   test('greenhouse: a job absent from the /departments join fails loudly instead of emitting a null department', () => {
     const [firstId] = xaiJobIds(1)
-    expect(() => parseXaiGreenhouse(xaiText, xaiDepartmentsMissing([firstId!]))).toThrow(
-      `xai-greenhouse: 1 job(s) missing from departments join: ${firstId}`,
+    expect(() => parseXaiSpacexGreenhouse(xaiText, xaiDepartmentsMissing([firstId!]))).toThrow(
+      `xai-spacex-greenhouse: 1 job(s) missing from departments join: ${firstId}`,
     )
   })
 
@@ -260,14 +299,16 @@ describe('hiring lane', () => {
     // them is in /jobs and not yet in /departments. refresh.ts holds the ops
     // event for this class until a second tick fails the same way.
     const dropped = xaiJobIds(MAX_UNJOINED_JOBS)
-    expect(() => parseXaiGreenhouse(xaiText, xaiDepartmentsMissing(dropped))).toThrow(JoinRaceError)
+    expect(() => parseXaiSpacexGreenhouse(xaiText, xaiDepartmentsMissing(dropped))).toThrow(
+      JoinRaceError,
+    )
   })
 
   test('greenhouse: more unjoined than a second of postings is drift, and alerts at once', () => {
     const dropped = xaiJobIds(MAX_UNJOINED_JOBS + 1)
     const thrown = (() => {
       try {
-        parseXaiGreenhouse(xaiText, xaiDepartmentsMissing(dropped))
+        parseXaiSpacexGreenhouse(xaiText, xaiDepartmentsMissing(dropped))
       } catch (err) {
         return err
       }
@@ -281,7 +322,7 @@ describe('hiring lane', () => {
 
   test('greenhouse: every unjoined id is named, not just the first', () => {
     const dropped = xaiJobIds(3)
-    expect(() => parseXaiGreenhouse(xaiText, xaiDepartmentsMissing(dropped))).toThrow(
+    expect(() => parseXaiSpacexGreenhouse(xaiText, xaiDepartmentsMissing(dropped))).toThrow(
       dropped.join(', '),
     )
   })
@@ -295,7 +336,7 @@ describe('hiring lane', () => {
         count: 59,
       },
       {
-        parse: () => parseXaiGreenhouse(xaiText, xaiDepartments),
+        parse: () => parseXaiSpacexGreenhouse(xaiText, xaiDepartments),
         provider: 'xai' as const,
         count: 42,
       },

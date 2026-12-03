@@ -134,8 +134,8 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
     </p>
 
     <p class="text-xs text-muted">
-      Departments labeled Data Center, Infrastructure, Facilities, Energy, Construction, Compute, or
-      Hardware, without “Software”.
+      Departments labeled Data Center, Infrastructure, Facilities, Energy, Construction, Compute,
+      Hardware, Supercompute, or Physical Infra, without “Software”.
     </p>
   </div>
 </template>

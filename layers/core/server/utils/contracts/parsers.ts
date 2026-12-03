@@ -18,8 +18,8 @@ const jobRowCore = {
   employment_type: z.string().nullable(),
   published_at: z.string().nullable(),
   updated_at: z.string().nullable(),
-  // xAI caveat travels with the data: every xai row carries "SpaceXAI"
-  // (entity-blended board) and the UI must surface it.
+  // Verbatim: xai rows carry "SpaceX" (read off SpaceX's board by its SpaceXSI label;
+  // the old xAI board said "SpaceXAI"), and the caveat that says so must surface with them.
   company_name: z.string().nullable(),
   ...provenanceFields,
 } as const
@@ -511,7 +511,7 @@ export const parserOutputSchemas = {
   'openai-ashby': AshbyJobsOutput,
   'mistral-ashby': AshbyJobsOutput,
   'anthropic-greenhouse': GreenhouseJobsOutput,
-  'xai-greenhouse': GreenhouseJobsOutput,
+  'xai-spacex-greenhouse': GreenhouseJobsOutput,
   'google-careers': CareersFeedJobsOutput,
   'openai-models-md': VendorMdPricingOutput,
   'openai-pricing-md': VendorMdPricingOutput,
