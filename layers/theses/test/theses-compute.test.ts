@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import azure from '~~/fixtures/recipes/gpu-azure.json?raw'
 import coreweave from '~~/fixtures/recipes/gpu-coreweave.html?raw'
 import crusoe from '~~/fixtures/recipes/gpu-crusoe.html?raw'
+import crusoeDec from '~~/fixtures/recipes/gpu-crusoe.2026-12-03.html?raw'
 import digitalocean from '~~/fixtures/recipes/gpu-digitalocean.html?raw'
 import googleCloud from '~~/fixtures/recipes/gpu-google-cloud.html?raw'
 import lambda from '~~/fixtures/recipes/gpu-lambda.html?raw'
@@ -160,6 +161,14 @@ describe('GPU price recipes', () => {
     expect(() => crusoeRows(crusoe.replace('>Current on-demand<', '>Reserved<'))).toThrow(
       'GPU instances header reads',
     )
+  })
+
+  it('Crusoe: reads the live single-column page after the Dec 1 price change (#823)', () => {
+    const rows = recipe('gpu-crusoe').extract(crusoeDec, { date: '2026-12-03' })
+    const priced = (gpu: string) =>
+      rows.filter((o) => o.payload.gpu === gpu && o.payload.counted).map((o) => o.value)
+    expect(priced('H100')).toEqual([4.5]) // the scheduled $3.90 → $4.50 took effect
+    expect(priced('B200')).toEqual([8.5])
   })
 
   it('reads each provider’s on-demand H100 and B200 prices per GPU-hour', () => {
