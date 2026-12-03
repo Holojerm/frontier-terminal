@@ -73,6 +73,38 @@ async function recipePoints(
     .sort((a, b) => (a.date < b.date ? -1 : 1))
 }
 
+/**
+ * A restating recipe's periods at their first release. The recipe keeps each
+ * release whole under `<key>@<date first seen>`. A period counts at the value
+ * of the first vintage that has it, public on that vintage's date. The oldest
+ * vintage only says what was already out when we began, so its periods have no
+ * first value on record and give no point.
+ */
+export function firstPublished(
+  rows: readonly { key: string; date: string; value: number | null }[],
+  key: string,
+): Point[] {
+  const vintages = new Map<string, { date: string; value: number | null }[]>()
+  for (const r of rows) {
+    if (!r.key.startsWith(`${key}@`) || !VINTAGE.test(r.key)) continue
+    const seen = r.key.slice(key.length + 1)
+    vintages.set(seen, [...(vintages.get(seen) ?? []), r])
+  }
+  const known = new Set<string>()
+  const points: Point[] = []
+  for (const [i, seen] of [...vintages.keys()].sort().entries()) {
+    for (const r of vintages.get(seen)!) {
+      const period = r.date.slice(0, 10)
+      if (known.has(period)) continue
+      known.add(period)
+      if (i > 0 && r.value !== null && r.value > 0) {
+        points.push({ date: period, value: r.value, available: seen })
+      }
+    }
+  }
+  return points.sort((a, b) => (a.date < b.date ? -1 : 1))
+}
+
 const memo = <T>(f: () => Promise<T>) => {
   let p: Promise<T> | null = null
   return () => (p ??= f())
@@ -149,6 +181,19 @@ export function createLoader(deps: LoadDeps) {
   return async function load(source: SignalSource): Promise<Loaded> {
     switch (source.kind) {
       case 'recipe': {
+        if (source.first_published) {
+          if (!source.key)
+            throw new Error(`${source.recipe}: a first-published series names its key`)
+          const rows = await deps.db
+            .select({
+              key: tables.recipeObservations.key,
+              date: tables.recipeObservations.date,
+              value: tables.recipeObservations.value,
+            })
+            .from(tables.recipeObservations)
+            .where(eq(tables.recipeObservations.recipe_id, source.recipe))
+          return { kind: 'points', points: firstPublished(rows, source.key) }
+        }
         return { kind: 'points', points: await recipePoints(deps.db, source.recipe, source.key) }
       }
       case 'download_series': {
@@ -369,32 +414,6 @@ export function createLoader(deps: LoadDeps) {
         return {
           kind: 'points',
           points: [...byMonth.values()].sort((a, b) => (a.date < b.date ? -1 : 1)),
-        }
-      }
-      case 'guidance_surprise': {
-        const rows = await deps.db
-          .select({
-            filed: tables.guidanceResolutions.filed,
-            error_share: tables.guidanceResolutions.error_share,
-          })
-          .from(tables.guidanceResolutions)
-          .where(
-            and(
-              eq(tables.guidanceResolutions.ticker, source.ticker),
-              source.metric ? eq(tables.guidanceResolutions.metric, source.metric) : undefined,
-            ),
-          )
-        // One event per filing: the mean error of what it settled.
-        const byDay = new Map<string, number[]>()
-        for (const r of rows) byDay.set(r.filed, [...(byDay.get(r.filed) ?? []), r.error_share])
-        return {
-          kind: 'events',
-          events: [...byDay]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([date, errors]) => ({
-              date,
-              value: errors.reduce((s, e) => s + e, 0) / errors.length,
-            })),
         }
       }
       case 'release_surprise': {

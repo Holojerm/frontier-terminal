@@ -23,6 +23,25 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.40.0 (2026-12-03)
+
+A check of every signal series for reading a value before it was public found
+one.
+
+The four Ramp AI Index series (`ramp-ai-index-anthropic`, `-openai`, `-xai`,
+`-overall`) read today's history, which Ramp restates between releases. Each
+month now counts at the value its first release gave it, public the day we read
+that release. Our record of first releases starts 2026-11-11, so the four
+series start again from there, and `signal_results` loses their earlier rows
+until enough months arrive. None of those rows had held.
+
+`signal_results` also loses the rows of the four `guidance-capex-surprise-*`
+series. They dated each event at the 10-Q or 10-K, after the earnings release,
+and are retired. Their ids are never reused.
+
+The grid-load series' source line now says they read EIA's files as revised.
+No columns changed.
+
 ## 1.39.0 (2026-12-03)
 
 Two changes from running the signal harness over noise.

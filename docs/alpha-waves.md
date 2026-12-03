@@ -52,7 +52,7 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 
 `filed_facts` holds every quarter since 2017 as filed, and the filings are US government works under fair access (`docs/source-audit.md`, 2026-11-04 hyperscaler addendum). With prices from 2018-05, each filer gives about 33 quarters, enough for 20 in sample and 10 out.
 
-- **Hyperscaler capex.** `PaymentsToAcquirePropertyPlantAndEquipment` for MSFT, GOOGL, META, ORCL; `PaymentsToAcquireProductiveAssets` for AMZN. Two series to keep the test count down: the four calendar-quarter filers summed, and Oracle alone (its quarters end a month earlier). Year-on-year log change, tested against NVDA, AVGO, AMD, ANET, the basket `guidance-capex-surprise-*` already uses. That series has 1 to 6 events per filer; this one has 33 quarters.
+- **Hyperscaler capex.** `PaymentsToAcquirePropertyPlantAndEquipment` for MSFT, GOOGL, META, ORCL; `PaymentsToAcquireProductiveAssets` for AMZN. Two series to keep the test count down: the four calendar-quarter filers summed, and Oracle alone (its quarters end a month earlier). Year-on-year log change, tested against NVDA, AVGO, AMD, ANET, the basket `guidance-capex-surprise-*` already uses. That series had 1 to 6 events per filer and was retired on 2026-12-03; this one has 33 quarters.
 - **Remaining performance obligations.** `RevenueRemainingPerformanceObligation` for MSFT, GOOGL, AMZN, ORCL (2019 on), and HPE, CIEN. Quarter-on-quarter log change against the filer's own ticker, plus NVDA for the four hyperscalers. The question is whether backlog growth carries past the filing day.
 - **Build.** A `filed_growth` source kind beside `filed_quarters`: facts with no member, cash-flow figures differenced from year-to-date to quarters (Q4 from the 10-K less nine months), each quarter as first filed. About 8 registry entries and their tests.
 - **Caveat.** Each quarter is dated at its 10-Q or 10-K, which can trail the earnings release by a day (Alphabet, Amazon, Meta) or two weeks (Oracle). That never reads a number early, but it measures from after the release's own move, so it is conservative. Wave 4's release dates fix it.
@@ -68,7 +68,7 @@ Every series is by month, and every cell is at 20 sessions. The plan said weekly
 - **Open roles** (`hiring-open-roles-<lab>-monthly`, up). Each month's last count on the archived copies of the lab's board, then on our own reads (`archive-series.ts` › `hiringWithArchive`). The archived board and the live one can be different boards (DeepMind's own against Google's careers site), so the copies stop a whole month before the month of our first read and no change crosses the join. Anthropic 41 monthly changes, Google 33, xAI 33, OpenAI 28. OpenAI is two short of the 30 a result needs and gets there as live months add. Against each lab's tickers. The weekly `hiring-open-roles-*` series stay as they are.
 - **Incidents** (`incidents-monthly-<lab>`, either way). Incidents a lab's status feed listed each month, for the months the copies reach in full: a month partly out of reach would read as a quiet one. OpenAI 38 changes; Anthropic 21, which is too few and may stay so, since the series ends where our own reads of the feed begin. The sign is open (strain can mean demand past capacity, or an outage that costs customers), so a cell holds on either sign if the two samples agree. Google, xAI and DeepSeek have too few months or incidents to register.
 - **Lambda's H100 price** (`gpu-h100-lambda-archived`, up). One provider alone, because a median over sparse copies moves when a provider's copies start or stop. 36 monthly changes, 5 of them not zero, so this is five price moves and little else. It ends where the live price record begins (2026-11-01).
-- **Ramp, any AI product** (`ramp-ai-index-overall`, up). The share of US businesses on Ramp paying for any AI product, against MSFT, GOOGL and AMZN. The same recipe as the three lab series, another key.
+- **Ramp, any AI product** (`ramp-ai-index-overall`, up). The share of US businesses on Ramp paying for any AI product, against MSFT, GOOGL and AMZN. The same recipe as the three lab series, another key. From 2026-12-03 its three cells wait for months: the series read Ramp's restated history until then (see [the audit](#every-series-checked-for-reading-ahead-2026-12-03)). The cell is as registered. Only the reading of the series was corrected, and none of its cells had held.
 
 29 cells. Expect none to hold: with 9 to 13 held-out months a correlation has to reach about 0.8. What the wave buys is that these four datasets are tested at all, on the record, and that the monthly hiring series grow from here.
 
@@ -172,6 +172,50 @@ What this changes on the page: every single-series cell whose horizon is longer 
 
 A second placebo runs on the real returns, which the test above can't reach. Each run redraws every pooled event's sign at random 2,000 times, on the same events, stocks and days, and reports how often the shuffled result was as far from zero as the real one (`harness.ts` › `pooledPermutation`, `permutation` on each pooled series). It assumes nothing about how returns are distributed or move together. If the timed reaction is real, almost no shuffle will match it.
 
+## Every series checked for reading ahead (2026-12-03)
+
+The first rule above is that a series is read as it stood when it was public. Every loader in `sources.ts` was checked against it on 2026-12-03.
+
+| Series | How it is dated | Verdict |
+| --- | --- | --- |
+| Filed facts (wave 1, filed revenue, filed quarters) | The first filing to state each quarter. A later filing's comparative is never read. | Sound |
+| Releases, surprises, guidance revisions | EDGAR's acceptance time, and the session that first trades it | Sound |
+| Taiwan revenue, Korea exports | The first release to state each month, at its own release time | Sound |
+| ERCOT large loads | Each figure as first stated | Sound |
+| Open roles, GPU prices, probe strain, OpenRouter share, launches, price changes, rate limits | Our own reads, dated the day we read them, and Archive copies dated the day they were taken | Sound |
+| npm and PyPI downloads | A day's count, a day later. We know of no revision to a past day. | Sound |
+| Press against filings | The filing's first date | Sound |
+| Credit repricings | The day the term sheet was filed | Sound |
+| Alphabet's token counts | The day of the release that stated each | Sound |
+| **Ramp AI Index** (4 series) | Read today's history, which Ramp restates between releases. October 2025's Anthropic rate went from 14.3% as published to 16.65%. | **Wrong, fixed** |
+| **Grid load** (EIA) | EIA revises past days and we keep only the newest value | **Retrospective, labelled** |
+
+**Ramp.** Each month now counts at the value its first release gave it, public the day we read that release (`sources.ts` › `firstPublished`, from the vintages the recipe stores under `<key>@<date first seen>`). Our first vintage is 2026-11-11, and it can't say what any earlier month first read, so those months give no point. The four series restart from there and read "waiting" for about two and a half years, the time a monthly series needs for 30 changes. That is the honest cost: the history we had was not the history anyone could have traded on. No Ramp cell had held, so no result is withdrawn.
+
+**Grid load.** The old values are gone, so this can't be rebuilt. We haven't measured how far the revisions move a month's change on the year. The series are in no wave, and each one's source line now says it reads EIA's files as they stand. A grid cell is not evidence of a lead until the store keeps first values.
+
+**Retired the same day:** the four `guidance-capex-surprise-*` series. Like the 41 retired on 2026-12-01 they dated a miss at the 10-Q, after the release, and with 1 to 6 events a company they were years from a test. They were in no wave. Wave 1's capex series ask the question with 33 quarters.
+
+## The method is frozen (owner, 2026-12-03)
+
+The owner's instruction: get it right now, then let it sit. With the audit above and the noise test passing, the method stops changing. Reading results as they come in is the work from here.
+
+Settled, and not reopened by a result:
+
+- **The hold-out stays** for every series, registered or not. Testing a registered wave on its whole sample would add power, and the rule would be chosen knowing which cells it helps.
+- **Each wave keeps its own bar,** beside the all-tests bar. No bar across waves is added: a wave that misses doesn't raise the bar for the next, and the page shows every wave so a reader can count them.
+- **The all-tests grid keeps SPY** as its benchmark. It is exploration, and changing its benchmark now would be choosing one after seeing the grid.
+- **Registered waves are never edited.** A better idea is a new wave, registered before it runs.
+- **The overlap correction, the quarter-clustered pooled test and the sign shuffle** stay as they are.
+
+What reopens the method, and nothing else does:
+
+1. `signals-calibration.test.ts` fails, or the sign shuffle on real returns disagrees with a pooled p-value by an order of magnitude.
+2. A series is found to read a value before it was public. The fix is to that series' reading, as with Ramp, and its results before the fix are withdrawn.
+3. A licence changes what may be read or shown (Databento, TWSE, KCS, the Archive).
+
+What isn't a method change, and goes on: registering a new wave, adding a series, more history arriving, and settling forward calls.
+
 ## No wave is removed
 
 Asked on 2026-12-03 whether badly designed waves should go. They stay. A wave was written down before it ran so that its misses would be on the record with its hits. Taking one out after it came back null would leave a page that shows only what worked.
@@ -191,7 +235,7 @@ Where the designs are weak, plainly:
 ## Decisions (owner, 2026-12-01)
 
 - **Fix what the check found.** The three changes above and the release wave.
-- **Retire the 41 per-company `guidance-surprise-<ticker>` series.** They dated each event at the 10-Q or 10-K, after the market had the number, and averaged revenue, capex and margin errors into one sign. They were in no wave. The pooled release series replace them, and their ids are never reused. The four `guidance-capex-surprise-*` series stay: capex against guidance, tested on the suppliers, is a different question.
+- **Retire the 41 per-company `guidance-surprise-<ticker>` series.** They dated each event at the 10-Q or 10-K, after the market had the number, and averaged revenue, capex and margin errors into one sign. They were in no wave. The pooled release series replace them, and their ids are never reused. The four `guidance-capex-surprise-*` series stayed then and were retired on 2026-12-03 for the same dating.
 - **The page leads with the waves.** `/signals` opens with a table of every wave, then each wave's cells, then every series against every ticker and horizon. The all-tests grid is exploration: nothing in it was predicted first, and at these sample sizes almost nothing in it can clear.
 - **Pool the credit wave.** `wave-credit-pooled`, registered 2026-12-01 before any run: every priced term-sheet issuer's repricing events at once, each on its own stock (`docs/credit-rerating.md` › The signal). The per-issuer `wave-credit` stays as registered.
 - **The harness may read archived rows.** Open roles, GPU prices and incidents from the Internet Archive, and Ramp's overall key: wave 2, registered the same day by month and at 20 sessions where the plan said weekly and 20 to 60 (the wave's section says why). The harness publishes statistics only, and the rows reach nothing else they didn't already.
@@ -208,4 +252,4 @@ Where the designs are weak, plainly:
 
 1. **NET.** Add Cloudflare to the listed universe (and the Databento pull), so its stored series can be graded?
 2. **What a press "event" is.** The 30-day dedup window. The pooled test wave 3 needs is built (`harness.ts` › `pooledEventStudy`).
-3. **Whole-sample tests for registered waves.** A wave written down before it runs has nothing fitted, so its hold-out costs sample for little. Raised 2026-12-01 and not decided.
+3. ~~Whole-sample tests for registered waves.~~ Closed 2026-12-03: the hold-out stays (see [the freeze](#the-method-is-frozen-owner-2026-12-03)).

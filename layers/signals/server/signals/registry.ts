@@ -19,8 +19,15 @@ import { FILED_GROWTH_SIGNALS } from './filed-growth-signals'
 import { MARKET_SYMBOLS } from './market'
 
 export type SignalSource =
-  /** recipe_observations rows of one recipe and key. */
-  | { kind: 'recipe'; recipe: string; key?: string }
+  /**
+   * recipe_observations rows of one recipe and key. With `first_published`,
+   * for a source that restates its past (the Ramp AI Index): each period at
+   * the value its first release gave it, public the day we first read that
+   * release, from the vintages the recipe keeps (`<key>@<date first seen>`).
+   * Periods already out in the oldest vintage have no first value on record
+   * and are left out.
+   */
+  | { kind: 'recipe'; recipe: string; key?: string; first_published?: boolean }
   /** A derived download series by its DOWNLOAD_SERIES id (layers/adoption/server/recipes/download-series.ts): normalized by the control basket, or a lab's SDK share. */
   | { kind: 'download_series'; id: string }
   /** probe_days at the pinned placement: the strained share, (rate_limited + failed) / probes. */
@@ -59,8 +66,6 @@ export type SignalSource =
    * the change we compute from the values as they stood when the month was public.
    */
   | { kind: 'prints'; series: PrintSeries; entity: string; window?: PrintWindow; yoy?: 'derived' }
-  /** Each filing that settles a company's call guidance (guidance_resolutions), signed: the error against the guided midpoint, positive for a beat. */
-  | { kind: 'guidance_surprise'; ticker: string; metric?: 'capex' }
   /**
    * Revenue against call guidance for every company in `tickers`, pooled: one
    * event a company a release, dated the earnings 8-K, its error less the
@@ -227,13 +232,16 @@ const ramp = (key: string, labId: LabId, label: string): SignalDef => ({
   label,
   entity: lab(labId),
   tickers: tickersOf(labId),
-  source: { kind: 'recipe', recipe: 'ramp-ai-index', key },
+  // Ramp restates past months between releases, so today's history isn't what anyone
+  // could have read then. Each month counts at its first release, and the vintages
+  // that record those start with our first read on 2026-11-11.
+  source: { kind: 'recipe', recipe: 'ramp-ai-index', key, first_published: true },
   transform: 'share',
   frequency: 'monthly',
   test: 'lead_lag',
-  // Ramp publishes a month's index in the middle of the next month.
+  // The fallback only: a first-published month is public the day we read its release.
   available_after_days: 20,
-  history_from: '2023-07-01',
+  history_from: '2026-11-11',
 })
 
 const openrouter = (labId: LabId, label: string): SignalDef => ({
@@ -432,7 +440,9 @@ const GRID_TICKERS: Readonly<Record<string, readonly string[]>> = {
 /**
  * A grid's average load against the same month (or the week 52 weeks) before:
  * the change itself, so seasons cancel. EIA posts each day's hours within a
- * day or two.
+ * day or two. It also revises past days, and grid_load_days keeps only the
+ * newest value, so this history is retrospective: not quite what was posted
+ * then. The source label says so. In no wave.
  */
 const gridLoad = (ba: string, short: string, period: 'month' | 'week'): SignalDef => ({
   id: `grid-load-${ba.toLowerCase()}-${period === 'month' ? 'monthly' : 'weekly'}-yoy`,
@@ -600,28 +610,13 @@ const creditRepricePooled = (id: string, label: string, entry: EventEntry): Sign
 })
 
 /**
- * A company's filed capex against what it guided on a call: each filing that
- * settles the figure, the error against the midpoint. The 10-Q or 10-K is the
- * event; the call that gave the guidance is earlier. The same series over
- * every guided figure, one a company, was retired on 2026-12-01
- * (guidance-surprise-<ticker>): it dated the event after the market had the
- * number and mixed revenue, capex and margin errors. The pooled release
- * series above replace it. Those ids are never reused.
+ * Retired, and their ids never reused: guidance-surprise-<ticker> (2026-12-01) and
+ * guidance-capex-surprise-<ticker> (2026-12-03). Both dated a guidance miss at the 10-Q
+ * or 10-K, after the earnings release had the number. The first also mixed revenue,
+ * capex and margin errors. The pooled release series below replace the first. The
+ * second, a hyperscaler's capex against its guidance on its suppliers' stocks, had one
+ * to six events a company, years from a test.
  */
-const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
-  id: `guidance-surprise-${ticker.toLowerCase()}`,
-  label: `${company} filed results against its call guidance`,
-  entity: { kind: 'listed', id: ticker },
-  tickers: [ticker],
-  source: { kind: 'guidance_surprise', ticker },
-  transform: 'change',
-  frequency: 'event',
-  test: 'event',
-  signed: true,
-  available_after_days: 0,
-  history_from: '2018-01-01',
-})
-
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
   'ramp-businesses': 'US businesses on Ramp',
@@ -693,18 +688,6 @@ const timedRelease = (
     source: kind === 'release_surprise' ? { kind, timed: true, ...measure } : { kind, ...measure },
   }
 }
-
-/** The chip and network makers a hyperscaler's capex is expected to lead. */
-const CAPEX_LEADS: readonly string[] = ['NVDA', 'AVGO', 'AMD', 'ANET']
-
-/** A hyperscaler's filed capex against the capex it guided on its calls, tested on the suppliers it buys from. */
-const capexSurprise = (ticker: string, company: string): SignalDef => ({
-  ...guidanceSurprise(ticker, company),
-  id: `guidance-capex-surprise-${ticker.toLowerCase()}`,
-  label: `${company} filed capex against its call guidance`,
-  tickers: CAPEX_LEADS,
-  source: { kind: 'guidance_surprise', ticker, metric: 'capex' },
-})
 
 /** The companies whose calls are read, by ticker; the four foreign filers have no scorable quarters. */
 const GUIDANCE_SIGNAL_COMPANIES: readonly [string, string][] = curatedCalls.companies
@@ -977,11 +960,6 @@ export const SIGNALS: readonly SignalDef[] = [
     'New notes against the issuer’s last deal, 5-year spread, from the close after the term sheet',
     'after',
   ),
-  // Amazon guides net capex, which isn't scored (calls/actuals.ts).
-  capexSurprise('MSFT', 'Microsoft'),
-  capexSurprise('GOOGL', 'Alphabet'),
-  capexSurprise('META', 'Meta'),
-  capexSurprise('ORCL', 'Oracle'),
   ...LISTED_HIRING_SIGNALS,
   ...FILED_GROWTH_SIGNALS,
 ]
@@ -1000,7 +978,7 @@ const pooledLabel = (source: PooledMeasure, timed: boolean) =>
 export function sourceLabel(source: SignalSource): string {
   switch (source.kind) {
     case 'recipe':
-      return `recipe_observations: ${source.recipe}${source.key ? ` (${source.key})` : ''}`
+      return `recipe_observations: ${source.recipe}${source.key ? ` (${source.key})` : ''}${source.first_published ? ', each month as its first release put it' : ''}`
     case 'download_series':
       return `download_series: ${source.id}`
     case 'probe_days':
@@ -1024,13 +1002,11 @@ export function sourceLabel(source: SignalSource): string {
     case 'revenue_vs_reported':
       return 'ground truth: filed revenue against reported'
     case 'grid_load':
-      return `grid_load_days: ${source.ba}, ${source.period === 'month' ? 'monthly' : 'weekly'} against a year before`
+      return `grid_load_days: ${source.ba}, ${source.period === 'month' ? 'monthly' : 'weekly'} against a year before, as EIA’s files read now (it revises past days)`
     case 'ercot_large_loads':
       return `ercot_large_load_facts: ${source.metric}, first stated`
     case 'prints':
       return `hardware_prints: ${source.series} ${source.entity}${source.window && source.window !== 'month' ? ` ${source.window}` : ''}, ${source.yoy === 'derived' ? 'year-on-year change computed from the values as public' : 'stated year-on-year change'}, first release`
-    case 'guidance_surprise':
-      return `guidance_resolutions: ${source.ticker}${source.metric ? ` ${source.metric}` : ''}, error against the guided midpoint`
     case 'release_surprise':
       return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, ${pooledLabel(source, source.timed ?? false)}`
     case 'guidance_revision':
