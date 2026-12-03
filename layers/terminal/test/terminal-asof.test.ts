@@ -48,9 +48,9 @@ const repriced = () =>
     .split('\n')
     .filter((line) => !line.startsWith('| grok-build-0.1 ('))
     .join('\n')
-const REMOVED_JOB = 5090171007
+const REMOVED_JOB = 8946164002
 const boardWithout = (id: number) => {
-  const board = JSON.parse(fixtureText('fixtures/hiring/xai-greenhouse.json')) as {
+  const board = JSON.parse(fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')) as {
     jobs: { id: number }[]
   }
   return JSON.stringify({ ...board, jobs: board.jobs.filter((j) => j.id !== id) })
@@ -163,7 +163,7 @@ describe('a store that has moved on answers as it did then', () => {
     expect(before.sku).not.toBeNull()
 
     tick += 3_600_000
-    await poll({ 'xai-models-md': repriced(), 'xai-greenhouse': boardWithout(REMOVED_JOB) })
+    await poll({ 'xai-models-md': repriced(), 'xai-spacex-greenhouse': boardWithout(REMOVED_JOB) })
     const moved = await queryPrices(db, await live(t1))
     expect(moved.rows).not.toEqual(before.prices.rows)
 
@@ -249,7 +249,7 @@ describe('exports as of T', () => {
       const t1 = between()
       const jobsThen = await collect(jsonChunks(db, exportTable('jobs_open')!))
       tick += 3_600_000
-      await poll({ 'xai-greenhouse': boardWithout(REMOVED_JOB) })
+      await poll({ 'xai-spacex-greenhouse': boardWithout(REMOVED_JOB) })
 
       const snapshots = JSON.parse(
         await collect(jsonChunks(db, await exportTable('snapshots')!.at(db, t1))),

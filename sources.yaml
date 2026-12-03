@@ -19,6 +19,10 @@
 # robots.txt were read and neither restricts what is taken. `restricted` was
 # added on 2026-11-11 (docs/source-audit.md); no publisher has given
 # permission or objected, and no counsel has reviewed it.
+#
+# `retired: <date>` on an include source stops polling it and keeps it in the
+# registry: its stored rows, labels, caveat and rights still answer for the
+# time it was read (a lab's job board that moved: HIRING_SOURCES › earlier).
 
 sources:
   openai-models-md:
@@ -631,14 +635,21 @@ sources:
     format: JSON
     diff_mechanism: numeric ids, updated_at, ETag
     verdict: include with disclosed caveat
+    retired: 2026-12-03
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: title,
-      department, location, dates and company_name per open role, every hour; no posting body and no names of people. The SpaceX/xAI blend
-      caveat travels with every row. Read 2026-11-04.
+      department, location, dates and company_name per open role, every
+      hour until it was retired; no posting body and no names of people. The
+      SpaceX/xAI blend caveat travels with every row. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/xai-greenhouse.json
     caveats: >-
-      262 roles at audit time; 255 at the 2026-08-25T23:08Z join re-fetch.
+      Retired 2026-12-03. The board has returned 404 since 2026-12-01, and
+      xAI's roles were reposted with new job ids on SpaceX's board
+      (xai-spacex-greenhouse). Its rows stay in the store and answer as_of
+      reads before our first read of that board. They aren't counted as
+      closures. 262 roles at audit time; 255 at the
+      2026-08-25T23:08Z join re-fetch.
       Every row carries company_name "SpaceXAI" ("SpaceXSI" on all 300
       rows by 2026-11-04) — the board is an
       entity-blended SpaceX/xAI artifact of the 2025 merger, and presenting
@@ -657,15 +668,66 @@ sources:
     format: JSON
     diff_mechanism: numeric ids
     verdict: include (join table for xai-greenhouse)
+    retired: 2026-12-03
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: department
-      names and the job ids under each, every hour. Read 2026-11-04.
+      names and the job ids under each, every hour, until the board was
+      retired. Read 2026-11-04.
     rights: ours
     fixture: fixtures/hiring/xai-greenhouse-departments.json
     caveats: >-
-      Departments are the board owner's own labels, not an independent
-      entity split: they narrow how much SpaceX could be hiding in the blend,
-      they do not prove none is.
+      Retired 2026-12-03 with xai-greenhouse. Departments are the board
+      owner's own labels, not an independent entity split: they narrow how
+      much SpaceX could be hiding in the blend, they do not prove none is.
+
+  xai-spacex-greenhouse:
+    axis: hiring
+    provider: xai
+    url: https://boards-api.greenhouse.io/v1/boards/spacex/jobs
+    format: JSON (SpaceX-wide, ~3 MB)
+    diff_mechanism: numeric ids, updated_at, ETag
+    verdict: include with disclosed caveat (Program SpaceXSI roles only)
+    terms: >-
+      Same terms and robots.txt as anthropic-greenhouse. Taken: title,
+      department, location, dates, company_name and the Program label per
+      SpaceXSI role, every hour; no posting body and no names of people.
+      Every other role is counted in the run note, never stored. Read
+      2026-12-03.
+    rights: ours
+    fixture: fixtures/hiring/xai-spacex-greenhouse.json
+    caveats: >-
+      SpaceX's combined careers board, kept to the roles SpaceX itself labels
+      Program "SpaceXSI": 376 of 3,277 on 2026-12-03. xAI's own board has
+      returned 404 since 2026-12-01. Its roles were reposted here with new
+      job ids, so this series starts at our first read of this board. Before
+      then, as_of answers from the old board. The old board's roles aren't
+      counted as closures, and these aren't counted as openings. Every row's
+      company_name is "SpaceX", verbatim. The label is SpaceX's, not ours, so
+      it can be wrong both ways. 4 SpaceXSI roles also carry Starlink or
+      Starship. 47 roles outside it name a supercomputer in their title or
+      department, such as "Supply Chain Planner (SpaceXSI)" under Supercompute
+      and Operations, and aren't counted. SpaceXSI also covers X: X Money and
+      X Developer Platform roles are counted. Departments come from the
+      /departments join (SI Enterprise Sales 53, Security Engineering 34, SI -
+      Software Engineering 26, Supercompute Facilities Operations 22, Human
+      Data Operations 21), because the jobs list has none.
+
+  xai-spacex-greenhouse-departments:
+    axis: hiring
+    provider: xai
+    url: https://boards-api.greenhouse.io/v1/boards/spacex/departments
+    format: JSON (SpaceX-wide, ~3 MB)
+    diff_mechanism: numeric ids
+    verdict: include (join table for xai-spacex-greenhouse)
+    terms: >-
+      Same terms and robots.txt as anthropic-greenhouse. Taken: department
+      names and the job ids under each, every hour. Read 2026-12-03.
+    rights: ours
+    fixture: fixtures/hiring/xai-spacex-greenhouse-departments.json
+    caveats: >-
+      Departments are SpaceX's own labels, verbatim. Every one of the 3,277
+      roles sits under exactly one of 949 departments; 373 departments hold
+      a role, 45 of them a SpaceXSI one.
 
   mistral-ashby:
     axis: hiring
@@ -3980,7 +4042,7 @@ listed_hiring_sources:
 department_clusters:
   physical-infrastructure:
     label: Physical infrastructure
-    terms: Data Center, Infrastructure, Facilities, Energy, Construction, Compute, Hardware
+    terms: Data Center, Infrastructure, Facilities, Energy, Construction, Compute, Hardware, Supercompute, Physical Infra
     exclude: Software
     why: >-
       The binding constraint on the labs is atoms and energy, not code, and
@@ -3988,7 +4050,9 @@ department_clusters:
       roles, and the first judged alert on this terminal was xAI pulling its
       Memphis and Southaven infrastructure roles. Open roles in this cluster
       per lab per day are the supply-buildout signal beside the status-page
-      demand-strain signal.
+      demand-strain signal. Supercompute and Physical Infra are SpaceX's labels
+      for xAI's buildout since its roles moved to SpaceX's board (2026-12-03):
+      the other terms matched 37 of its 376 roles that day, these 90.
 
 # Deliberate cuts — honesty is the feature (docs/source-audit.md verdicts).
 cut:

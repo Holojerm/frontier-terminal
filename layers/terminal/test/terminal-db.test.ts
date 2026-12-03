@@ -23,6 +23,7 @@ const sourcesYaml = fixtureText('sources.yaml')
 const ALL = includeSources(sourcesYaml, manifest.fixtures)
 const ALL_IDS = ALL.map((s) => s.source_id)
 const urlOf = (id: string) => ALL.find((s) => s.source_id === id)!.url
+const RETIRED = ['xai-greenhouse', 'xai-greenhouse-departments']
 
 const T0 = Date.parse('2026-09-07T10:00:00Z')
 let tick = T0
@@ -36,7 +37,7 @@ const ctx = async () => queryContext(sourcesYaml, (await terminalStamps(db)).pol
 
 // ── Fixture edits for the change scenarios ──────────────────────────────────
 
-const REMOVED_JOB = 5090171007 // AI Tutor - Arabic, xai board
+const REMOVED_JOB = 8946164002 // Human Data Manager, SpaceXSI role on SpaceX's board
 const XAI_PRICE_LINE = '| grok-4.7 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |'
 const xaiRepricedAndDelisted = () => {
   const md = fixtureText('fixtures/pricing/xai-models.md')
@@ -147,12 +148,13 @@ describe('an empty store renders an honest empty state, never a throw', () => {
       expect(p.sources).toEqual([])
     }
     // The caveat ships even before any row lands.
-    expect(hiring.providers[3]!.caveat).toContain('SpaceXAI')
+    expect(hiring.providers[3]!.caveat).toContain('SpaceXSI')
   })
 
   it('coverage: every registered source is listed as never fetched', async () => {
     const coverage = await queryCoverage(db, await ctx())
-    expect(coverage.sources.map((s) => s.source_id).sort()).toEqual([...ALL_IDS].sort())
+    // Retired sources are listed too: their stored rows still answer as_of reads.
+    expect(coverage.sources.map((s) => s.source_id).sort()).toEqual([...ALL_IDS, ...RETIRED].sort())
     for (const s of coverage.sources) {
       expect(s.newest_snapshot).toBeNull()
       expect(s.last_run).toBeNull()
@@ -404,7 +406,7 @@ describe('after a baseline poll of every source', () => {
     for (const c of matrix.cells) if (c.row) expect([null, 'standard']).toContain(c.row.tier)
   })
 
-  it('hiring: department mix from the current set, SpaceXAI blend surfaced on xai', async () => {
+  it('hiring: department mix from the current set, the SpaceXSI scope surfaced on xai', async () => {
     const hiring = await queryHiring(db, await ctx())
     const [openai, anthropic, google, xai] = hiring.providers
     expect(openai!.total).toBe(65)
@@ -428,11 +430,11 @@ describe('after a baseline poll of every source', () => {
       expect.objectContaining({ source_id: 'openai-ashby', source_url: urlOf('openai-ashby') }),
     ])
 
-    expect(xai!.company_names).toEqual(['SpaceXAI'])
-    expect(xai!.caveat).toContain('SpaceXAI')
-    expect(xai!.caveat).toContain('no aerospace or launch function')
-    expect(xai!.departments[0]).toMatchObject({ department: 'Data Center' })
-    expect(xai!.sources[0]!.source_url).toBe(urlOf('xai-greenhouse'))
+    expect(xai!.company_names).toEqual(['SpaceX'])
+    expect(xai!.caveat).toContain('SpaceXSI')
+    expect(xai!.caveat).toContain('X Money and X Developer Platform')
+    expect(xai!.departments[0]).toMatchObject({ department: 'Ads / Algo' })
+    expect(xai!.sources[0]!.source_url).toBe(urlOf('xai-spacex-greenhouse'))
   })
 
   it('hiring and overview: cite the last read of a board, not its last changed role', async () => {
@@ -440,15 +442,15 @@ describe('after a baseline poll of every source', () => {
       (await queryHiring(db, await ctx())).providers.find((p) => p.provider === 'xai')!.sources[0]!
     const baseline = await xaiSource()
 
-    await run(['xai-greenhouse'])
-    const newest = (await sourceReads(db)).stamps.get('xai-greenhouse')!.newest.fetched_at
+    await run(['xai-spacex-greenhouse'])
+    const newest = (await sourceReads(db)).stamps.get('xai-spacex-greenhouse')!.newest.fetched_at
     expect(Date.parse(newest)).toBeGreaterThan(Date.parse(baseline.fetched_at))
     expect((await xaiSource()).fetched_at).toBe(newest)
     expect((await queryOverview(db, await ctx())).latest_fetched_at).toBe(newest)
 
     // An empty board is refused as a mass removal: stored, not read.
-    await run(['xai-greenhouse'], fixtureFetcher({ 'xai-greenhouse': '{"jobs":[]}' }))
-    const refused = (await sourceReads(db)).stamps.get('xai-greenhouse')!.newest.fetched_at
+    await run(['xai-spacex-greenhouse'], fixtureFetcher({ 'xai-spacex-greenhouse': '{"jobs":[]}' }))
+    const refused = (await sourceReads(db)).stamps.get('xai-spacex-greenhouse')!.newest.fetched_at
     expect(refused).not.toBe(newest)
     expect((await xaiSource()).fetched_at).toBe(newest)
     // The departments side page was read in the same tick, so "last checked"
@@ -458,17 +460,23 @@ describe('after a baseline poll of every source', () => {
 
   it('coverage: every source has a snapshot, a run, and the audit caveat', async () => {
     const coverage = await queryCoverage(db, await ctx())
-    expect(coverage.sources).toHaveLength(46)
-    for (const s of coverage.sources) {
+    expect(coverage.sources).toHaveLength(48)
+    for (const id of RETIRED) {
+      const retired = coverage.sources.find((s) => s.source_id === id)!
+      expect(retired.label).toContain('retired board')
+      expect(retired.caveat).toMatch(/^Retired 2026-12-03\b/)
+      expect(retired.newest_snapshot).toBeNull()
+    }
+    for (const s of coverage.sources.filter((s) => !RETIRED.includes(s.source_id))) {
       expect(s.newest_snapshot!.source_url).toBe(urlOf(s.source_id))
       expect(s.newest_snapshot!.fetched_at).toMatch(/^2026-09-07T10:0\d:/)
       expect(s.snapshot_count).toBe(1)
       expect(s.last_run!.scope).toBe('survey')
     }
     const byId = Object.fromEntries(coverage.sources.map((s) => [s.source_id, s]))
-    expect(byId['xai-greenhouse']).toMatchObject({ entity_count: 42, role: 'primary' })
-    expect(byId['xai-greenhouse']!.last_run!.status).toBe('baseline')
-    expect(byId['xai-greenhouse']!.caveat).toContain('SpaceXAI')
+    expect(byId['xai-spacex-greenhouse']).toMatchObject({ entity_count: 42, role: 'primary' })
+    expect(byId['xai-spacex-greenhouse']!.last_run!.status).toBe('baseline')
+    expect(byId['xai-spacex-greenhouse']!.caveat).toContain('SpaceXSI')
     expect(byId['openrouter-models']).toMatchObject({ entity_count: 0, role: 'cross-check' })
     expect(byId['openrouter-models']!.last_run!.status).toBe('ok')
     expect(byId['anthropic-greenhouse-departments']!.role).toBe('join')
@@ -625,10 +633,10 @@ describe('after a second poll that moves prices, closes a role, and files an S-1
   beforeEach(async () => {
     await run(ALL_IDS)
     await run(
-      ['xai-models-md', 'xai-greenhouse', 'edgar-fts'],
+      ['xai-models-md', 'xai-spacex-greenhouse', 'edgar-fts'],
       fixtureFetcher({
         'xai-models-md': xaiRepricedAndDelisted(),
-        'xai-greenhouse': xaiJobsWithout(REMOVED_JOB),
+        'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB),
         'edgar-fts': ftsWithNewS1(),
       }),
     )
@@ -671,7 +679,9 @@ describe('after a second poll that moves prices, closes a role, and files an S-1
     const xai = hiring.providers.find((p) => p.provider === 'xai')!
     expect(xai.total).toBe(41)
     const coverage = await queryCoverage(db, await ctx())
-    expect(coverage.sources.find((s) => s.source_id === 'xai-greenhouse')!.entity_count).toBe(41)
+    expect(
+      coverage.sources.find((s) => s.source_id === 'xai-spacex-greenhouse')!.entity_count,
+    ).toBe(41)
   })
 
   it('the signal band counts each change on its axis inside a stated 24h window', async () => {

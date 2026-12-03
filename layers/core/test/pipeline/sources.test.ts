@@ -36,8 +36,8 @@ describe('includeSources', () => {
       'openai-ashby',
       'anthropic-greenhouse',
       'anthropic-greenhouse-departments',
-      'xai-greenhouse',
-      'xai-greenhouse-departments',
+      'xai-spacex-greenhouse',
+      'xai-spacex-greenhouse-departments',
       'mistral-ashby',
       'google-careers',
       'edgar-fts',
@@ -60,6 +60,13 @@ describe('includeSources', () => {
       'xai-status',
       'openai-misalignment-reports',
     ])
+  })
+
+  test('skips a retired source: still registered, never polled', () => {
+    const ids = includeSources(sourcesYaml, manifest.fixtures).map((s) => s.source_id)
+    expect(ids).not.toContain('xai-greenhouse')
+    expect(ids).not.toContain('xai-greenhouse-departments')
+    expect(sourcesYaml).toMatch(/^ {2}xai-greenhouse:\n(?: {4}.*\n)*? {4}retired: 2026-12-03$/m)
   })
 
   test('URLs come from the manifest (the concrete fetch), not the yaml (the template)', () => {

@@ -140,7 +140,7 @@ export const LIVE_TABLES = {
         type: 'text',
         nullable: true,
         meaning:
-          'The employer the board prints, verbatim. Every xAI row says SpaceXAI: that board lists SpaceX and xAI roles together.',
+          'The employer the board prints, verbatim. xAI rows say SpaceX: they are the SpaceXSI roles on SpaceX’s combined board. Rows from xAI’s earlier board say SpaceXAI or SpaceXSI.',
       },
     },
   ),

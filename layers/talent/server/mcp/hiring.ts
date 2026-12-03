@@ -12,8 +12,8 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         'Open roles per lab, counted from the CURRENT job-board set (a role missing from the board is closed), by department. ' +
         'feed says what the number is: ok, no_rows (feed registered, nothing parsed yet), or no_public_feed — Meta, DeepSeek, Alibaba and Moonshot AI, which ' +
         'have no public hiring feed we can read, so each total is 0 with the audit’s reason rather than a guess. Google counts DeepMind’s roles only ' +
-        '(company_names says so), not Alphabet’s. xAI’s board is blended with SpaceX ' +
-        '(every row carries company_name "SpaceXAI", now "SpaceXSI"); the caveat and company_names travel with the row so you can say so. ' +
+        '(company_names says so), not Alphabet’s. xAI’s roles are read from SpaceX’s combined board, kept by SpaceX’s own Program ' +
+        'label "SpaceXSI" (company_name "SpaceX"; that label also covers X); the caveat and company_names travel with the row so you can say so. ' +
         'as_of before our first read of the boards answers from the Internet Archive’s copies of each lab’s own board ' +
         '(source_id wayback:<era>, point_in_time names each copy; event time, not knowledge time). Optional provider filter. ' +
         PROVENANCE,
@@ -42,9 +42,10 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         'before the log begins are carried as they stand today, so the oldest points understate churn. compare sets today ' +
         `against ${HIRING_WINDOW_DAYS} days back, or the series start when that is younger (days says which). log is the change ` +
         'rows the series rests on. clusters[] sums named department clusters from sources.yaml — physical-infrastructure (Data Center, ' +
-        'Infrastructure, Facilities, Energy, Construction, Compute, Hardware; not Software) is the capacity-buildout signal — with the ' +
+        'Infrastructure, Facilities, Energy, Construction, Compute, Hardware, Supercompute, Physical Infra; not Software) is the capacity-buildout signal — with the ' +
         'matched department labels listed so the sum is checkable. Meta, DeepSeek, Alibaba and Moonshot AI are audited cuts (feed ' +
-        'no_public_feed, reason given) with empty series; xAI carries the SpaceXAI blend caveat. archived[] is the history from ' +
+        'no_public_feed, reason given) with empty series; xAI carries its board caveat. xAI moved boards (earlier_board): job ids ' +
+        'did not carry over, so its series starts again at the new board’s first read, and as_of before then answers from the old board. archived[] is the history from ' +
         'before the live series: the Internet Archive’s weekly copies of each lab’s own board (basis archived, source_id ' +
         'wayback:<era>, at = when the Archive saw it, fetched_at = when we read it), with the board total and clusters, CC BY-NC. ' +
         'Their departments are left out here: GET /api/hiring/history has them, and /export/archived_hiring.csv every row. ' +

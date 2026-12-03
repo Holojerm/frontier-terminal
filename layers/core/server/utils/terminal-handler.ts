@@ -50,7 +50,9 @@ export async function terminalPayload<T>(
       cacheName(name, variant),
       stamp.key,
       withDatabaseFault(() =>
-        withComputeSlot(async () => markFailing(await query(context), await failingNow(stamp))),
+        withComputeSlot(async () =>
+          markFailing(await query(context), await failingNow(stamp, context)),
+        ),
       ),
       options,
     ),
@@ -58,9 +60,9 @@ export async function terminalPayload<T>(
 }
 
 /** The failing sources for this tick, read once and shared by every payload computed in it. */
-function failingNow(stamp: TerminalStamps): Promise<Record<string, string>> {
+function failingNow(stamp: TerminalStamps, context: QueryContext): Promise<Record<string, string>> {
   return cachedTerminal(kv, cacheName('failing-sources', ''), stamp.key, () =>
-    failingSources(db, stamp.poll),
+    failingSources(db, stamp.poll, retiredSourceIds(context.registry)),
   )
 }
 

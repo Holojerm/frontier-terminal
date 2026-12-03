@@ -1,6 +1,11 @@
 import { and, eq, gt, inArray, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import {
+  excludedJobSources,
+  hiringBoardsAt,
+  hiringFirstReads,
+} from '../utils/terminal-hiring-boards'
 
 // The hiring materiality floor: when a set of job changes is worth the alert tier. A move
 // counts relative to the board or department it happens on, never as a bare count: boards
@@ -220,11 +225,12 @@ export async function boardMoves(
   )
   const oldest = [...asOf.values()].sort()[0]!
   const department = sql<string | null>`json_extract(${tables.entities.payload}, '$.department')`
-  const [roles, later] = await Promise.all([
+  const [roles, later, firstReads] = await Promise.all([
     db
       .select({
         entity_key: tables.entities.entity_key,
         provider: tables.entities.provider,
+        source_id: tables.entities.source_id,
         department,
       })
       .from(tables.entities)
@@ -241,12 +247,17 @@ export async function boardMoves(
           gt(tables.changes.detected_at, oldest),
         ),
       ),
+    hiringFirstReads(db),
   ])
-  const current: OpenRole[] = roles.map((r) => ({
-    entity_key: r.entity_key,
-    provider: r.provider,
-    department: r.department || NO_DEPARTMENT,
-  }))
+  // A board a lab has moved off is not part of the board a move is scored against.
+  const excluded = excludedJobSources(hiringBoardsAt(firstReads, null))
+  const current: OpenRole[] = roles
+    .filter((r) => !excluded.has(r.source_id))
+    .map((r) => ({
+      entity_key: r.entity_key,
+      provider: r.provider,
+      department: r.department || NO_DEPARTMENT,
+    }))
 
   return providers.map((provider) => {
     const instant = asOf.get(provider)!

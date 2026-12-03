@@ -47,7 +47,7 @@ const rows = {
 
 // ── Fixture edits for the change scenarios ──────────────────────────────────
 
-const REMOVED_JOB = 5090171007 // AI Tutor - Arabic, xai board
+const REMOVED_JOB = 8946164002 // Human Data Manager, SpaceXSI role on SpaceX's board
 const XAI_PRICE_LINE = '| grok-4.6 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |'
 const xaiPricesRepriced = () => {
   const md = fixtureText('fixtures/pricing/xai-models.md')
@@ -63,11 +63,14 @@ const xaiFlagshipRewritten = () => {
   return md.replace(XAI_FLAGSHIP, XAI_FLAGSHIP.replace('4.7', '4.8'))
 }
 
-/** The xAI departments feed with "Human Data" (three fixture jobs) renamed. */
+/** The xAI departments feed with "Supercompute Facilities Operations" (one fixture job) renamed. */
 const xaiDepartmentsRenamed = () => {
-  const departments = fixtureText('fixtures/hiring/xai-greenhouse-departments.json')
-  expect(departments).toContain('"name": "Human Data"')
-  return departments.replace('"name": "Human Data"', '"name": "Human Data Ops"')
+  const departments = fixtureText('fixtures/hiring/xai-spacex-greenhouse-departments.json')
+  expect(departments).toContain('"name": "Supercompute Facilities Operations"')
+  return departments.replace(
+    '"name": "Supercompute Facilities Operations"',
+    '"name": "Supercompute Facilities"',
+  )
 }
 
 /** Anthropic's departments feed with the given job ids missing from every department. */
@@ -203,7 +206,7 @@ describe('baseline', () => {
     // Sides and the cross-check are fetched and snapshotted but yield no entities.
     for (const id of [
       'anthropic-greenhouse-departments',
-      'xai-greenhouse-departments',
+      'xai-spacex-greenhouse-departments',
       'deepseek-status-atom',
       'openrouter-models',
     ]) {
@@ -212,7 +215,9 @@ describe('baseline', () => {
     for (const id of ALL_IDS.filter((id) => !(id in byId) || byId[id]!.status !== 'ok')) {
       expect(byId[id]!.status).toBe('baseline')
     }
-    expect(byId['xai-greenhouse']!.detail).toBe('42 entities')
+    expect(byId['xai-spacex-greenhouse']!.detail).toBe(
+      '42 entities; not SpaceXSI, skipped: Corporate 1, Falcon 2, Starlink 3, Starship 1, several 1',
+    )
 
     expect(await rows.changes()).toHaveLength(0)
     expect(await rows.alerts()).toHaveLength(0)
@@ -223,7 +228,7 @@ describe('baseline', () => {
     const entities = await rows.entities()
     const perSource = new Map<string, number>()
     for (const e of entities) perSource.set(e.source_id, (perSource.get(e.source_id) ?? 0) + 1)
-    expect(perSource.get('xai-greenhouse')).toBe(42)
+    expect(perSource.get('xai-spacex-greenhouse')).toBe(42)
     expect(perSource.get('anthropic-greenhouse')).toBe(59)
     expect(perSource.get('openai-ashby')).toBe(65)
     expect(perSource.get('anthropic-pricing-md')).toBe(44)
@@ -321,15 +326,15 @@ describe('baseline', () => {
 
 describe('second run', () => {
   it('with identical bytes writes a snapshot pointing at the existing raw object and no R2 put', async () => {
-    await run('survey', ['xai-models-md', 'xai-greenhouse'])
+    await run('survey', ['xai-models-md', 'xai-spacex-greenhouse'])
     const first = (await rows.snapshots()).find((s) => s.source_id === 'xai-models-md')!
     const objects = await rawKeys()
 
-    const report = await run('survey', ['xai-models-md', 'xai-greenhouse'])
+    const report = await run('survey', ['xai-models-md', 'xai-spacex-greenhouse'])
     expect(report.sources.map((s) => [s.source_id, s.status])).toEqual([
       ['xai-models-md', 'unchanged'],
-      ['xai-greenhouse', 'unchanged'],
-      ['xai-greenhouse-departments', 'unchanged'],
+      ['xai-spacex-greenhouse', 'unchanged'],
+      ['xai-spacex-greenhouse-departments', 'unchanged'],
     ])
 
     const second = (await rows.snapshots()).filter((s) => s.source_id === 'xai-models-md')
@@ -340,22 +345,22 @@ describe('second run', () => {
   })
 
   it('with one job removed and one price changed yields exactly those change rows and entity state', async () => {
-    await run('survey', ['xai-models-md', 'xai-greenhouse'])
+    await run('survey', ['xai-models-md', 'xai-spacex-greenhouse'])
     const before = await rows.entities()
     const beforeJob = before.find((e) => e.entity_key === `job:xai:${REMOVED_JOB}`)!
     const beforePrice = before.find((e) => e.entity_key === 'model:xai:grok-4.6:standard')!
 
     const report = await run(
       'survey',
-      ['xai-models-md', 'xai-greenhouse'],
+      ['xai-models-md', 'xai-spacex-greenhouse'],
       fixtureFetcher({
-        'xai-greenhouse': xaiJobsWithout(REMOVED_JOB),
+        'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB),
         'xai-models-md': xaiPricesRepriced(),
       }),
     )
     const byId = Object.fromEntries(report.sources.map((s) => [s.source_id, s]))
     expect(byId['xai-models-md']).toMatchObject({ status: 'ok', modified: 1, added: 0, removed: 0 })
-    expect(byId['xai-greenhouse']).toMatchObject({
+    expect(byId['xai-spacex-greenhouse']).toMatchObject({
       status: 'ok',
       removed: 1,
       added: 0,
@@ -482,16 +487,16 @@ describe('second run', () => {
   })
 
   it('re-parses a Greenhouse board when only its /departments join changed', async () => {
-    await run('survey', ['xai-greenhouse'])
+    await run('survey', ['xai-spacex-greenhouse'])
     const report = await run(
       'survey',
-      ['xai-greenhouse'],
-      fixtureFetcher({ 'xai-greenhouse-departments': xaiDepartmentsRenamed() }),
+      ['xai-spacex-greenhouse'],
+      fixtureFetcher({ 'xai-spacex-greenhouse-departments': xaiDepartmentsRenamed() }),
     )
     const byId = Object.fromEntries(report.sources.map((s) => [s.source_id, s]))
-    expect(byId['xai-greenhouse-departments']!.status).toBe('ok')
-    // The three fixture jobs under Human Data.
-    expect(byId['xai-greenhouse']).toMatchObject({ status: 'ok', modified: 3 })
+    expect(byId['xai-spacex-greenhouse-departments']!.status).toBe('ok')
+    // The one fixture job under Supercompute Facilities Operations.
+    expect(byId['xai-spacex-greenhouse']).toMatchObject({ status: 'ok', modified: 1 })
   })
 
   it('refuses to turn an empty payload into a mass removal', async () => {
@@ -640,9 +645,9 @@ describe('repeats, retries and re-reads', () => {
   it('logs every move of an entity that returns to a state it left, not only the first', async () => {
     const PRICE = 'model:xai:grok-4.6:standard'
     const JOB = `job:xai:${REMOVED_JOB}`
-    await run('survey', ['xai-models-md', 'xai-greenhouse'])
+    await run('survey', ['xai-models-md', 'xai-spacex-greenhouse'])
     const [repriced, closed] = [xaiPricesRepriced(), xaiJobsWithout(REMOVED_JOB)]
-    const board = fixtureText('fixtures/hiring/xai-greenhouse.json')
+    const board = fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')
     const prices = fixtureText('fixtures/pricing/xai-models.md')
     // 2.00 → 2.50 → 2.00 → 2.50; open → closed → reposted → closed.
     for (const [md, jobs] of [
@@ -652,8 +657,8 @@ describe('repeats, retries and re-reads', () => {
     ]) {
       await run(
         'survey',
-        ['xai-models-md', 'xai-greenhouse'],
-        fixtureFetcher({ 'xai-models-md': md!, 'xai-greenhouse': jobs! }),
+        ['xai-models-md', 'xai-spacex-greenhouse'],
+        fixtureFetcher({ 'xai-models-md': md!, 'xai-spacex-greenhouse': jobs! }),
       )
     }
     const changes = await rows.changes()
@@ -670,55 +675,58 @@ describe('repeats, retries and re-reads', () => {
   })
 
   it('re-parses a board whose /departments changed on a tick the board itself failed', async () => {
-    await run('survey', ['xai-greenhouse'])
+    await run('survey', ['xai-spacex-greenhouse'])
     const renamed = xaiDepartmentsRenamed()
     // The rename lands while the board is down: the side's run records it.
     const down = await run(
       'survey',
-      ['xai-greenhouse'],
+      ['xai-spacex-greenhouse'],
       fixtureFetcher({
-        'xai-greenhouse-departments': renamed,
-        'xai-greenhouse': { ok: false, status: 503, detail: 'HTTP 503' },
+        'xai-spacex-greenhouse-departments': renamed,
+        'xai-spacex-greenhouse': { ok: false, status: 503, detail: 'HTTP 503' },
       }),
     )
-    expect(down.sources.find((s) => s.source_id === 'xai-greenhouse')!.status).toBe('failed')
+    expect(down.sources.find((s) => s.source_id === 'xai-spacex-greenhouse')!.status).toBe('failed')
 
     // Both are byte-identical to their own last good runs now, but the board
     // has never been joined against the renamed departments.
     const back = await run(
       'survey',
-      ['xai-greenhouse'],
-      fixtureFetcher({ 'xai-greenhouse-departments': renamed }),
+      ['xai-spacex-greenhouse'],
+      fixtureFetcher({ 'xai-spacex-greenhouse-departments': renamed }),
     )
     const byId = Object.fromEntries(back.sources.map((s) => [s.source_id, s]))
-    expect(byId['xai-greenhouse-departments']!.status).toBe('unchanged')
-    expect(byId['xai-greenhouse']).toMatchObject({ status: 'ok', modified: 3 })
+    expect(byId['xai-spacex-greenhouse-departments']!.status).toBe('unchanged')
+    expect(byId['xai-spacex-greenhouse']).toMatchObject({ status: 'ok', modified: 1 })
 
     const again = await run(
       'survey',
-      ['xai-greenhouse'],
-      fixtureFetcher({ 'xai-greenhouse-departments': renamed }),
+      ['xai-spacex-greenhouse'],
+      fixtureFetcher({ 'xai-spacex-greenhouse-departments': renamed }),
     )
-    expect(again.sources.find((s) => s.source_id === 'xai-greenhouse')!.status).toBe('unchanged')
+    expect(again.sources.find((s) => s.source_id === 'xai-spacex-greenhouse')!.status).toBe(
+      'unchanged',
+    )
   })
 
   it('a baseline that died before its run row is retried, not wedged on its own rows', async () => {
-    await run('survey', ['xai-greenhouse'])
-    const stored = (await rows.entities()).filter((e) => e.source_id === 'xai-greenhouse')
+    await run('survey', ['xai-spacex-greenhouse'])
+    const stored = (await rows.entities()).filter((e) => e.source_id === 'xai-spacex-greenhouse')
     expect(stored).toHaveLength(42)
     // The entity writes landed; the run row that marks them good did not.
     await db.delete(schema.sourceRuns)
 
     const retry = await run(
       'survey',
-      ['xai-greenhouse'],
-      fixtureFetcher({ 'xai-greenhouse': xaiJobsWithout(REMOVED_JOB) }),
+      ['xai-spacex-greenhouse'],
+      fixtureFetcher({ 'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB) }),
     )
-    expect(retry.sources.find((s) => s.source_id === 'xai-greenhouse')).toMatchObject({
+    expect(retry.sources.find((s) => s.source_id === 'xai-spacex-greenhouse')).toMatchObject({
       status: 'baseline',
-      detail: '41 entities',
+      detail:
+        '41 entities; not SpaceXSI, skipped: Corporate 1, Falcon 2, Starlink 3, Starship 1, several 1',
     })
-    const after = (await rows.entities()).filter((e) => e.source_id === 'xai-greenhouse')
+    const after = (await rows.entities()).filter((e) => e.source_id === 'xai-spacex-greenhouse')
     expect(after).toHaveLength(41)
     expect(after.find((e) => e.entity_key === `job:xai:${REMOVED_JOB}`)).toBeUndefined()
     expect(await rows.changes()).toHaveLength(0)
@@ -1166,15 +1174,15 @@ describe('failures', () => {
   it('a Greenhouse board cannot be parsed when its /departments fetch failed this tick', async () => {
     const report = await run(
       'survey',
-      ['xai-greenhouse'],
+      ['xai-spacex-greenhouse'],
       fixtureFetcher({
-        'xai-greenhouse-departments': { ok: false, status: 500, detail: 'HTTP 500' },
+        'xai-spacex-greenhouse-departments': { ok: false, status: 500, detail: 'HTTP 500' },
       }),
     )
     const byId = Object.fromEntries(report.sources.map((s) => [s.source_id, s]))
-    expect(byId['xai-greenhouse']).toMatchObject({
+    expect(byId['xai-spacex-greenhouse']).toMatchObject({
       status: 'failed',
-      detail: 'side source xai-greenhouse-departments unavailable this tick',
+      detail: 'side source xai-spacex-greenhouse-departments unavailable this tick',
     })
     expect(await rows.entities()).toHaveLength(0)
   })
@@ -1188,7 +1196,7 @@ describe('failures', () => {
       runsBefore.set(source.source_id, (await rows.runs()).length)
       return fixtures(source)
     }
-    await run('survey', ['openai-models-md', 'xai-greenhouse', 'xai-models-md'], fetcher)
+    await run('survey', ['openai-models-md', 'xai-spacex-greenhouse', 'xai-models-md'], fetcher)
 
     // Each source is fetched only after the one before it was recorded. The
     // board's /departments side is fetched right before the board, once, and
@@ -1196,14 +1204,16 @@ describe('failures', () => {
     expect(order).toEqual([
       'openai-models-md',
       'xai-models-md',
-      'xai-greenhouse-departments',
-      'xai-greenhouse',
+      'xai-spacex-greenhouse-departments',
+      'xai-spacex-greenhouse',
     ])
     expect(runsBefore.get('openai-models-md')).toBe(0)
     expect(runsBefore.get('xai-models-md')).toBe(1)
-    expect(runsBefore.get('xai-greenhouse-departments')).toBe(2)
-    expect(runsBefore.get('xai-greenhouse')).toBe(2)
-    expect((await rows.runs()).map((r) => r.source_id)).toContain('xai-greenhouse-departments')
+    expect(runsBefore.get('xai-spacex-greenhouse-departments')).toBe(2)
+    expect(runsBefore.get('xai-spacex-greenhouse')).toBe(2)
+    expect((await rows.runs()).map((r) => r.source_id)).toContain(
+      'xai-spacex-greenhouse-departments',
+    )
     expect((await rows.runs()).map((r) => r.status)).not.toContain('failed')
   })
 

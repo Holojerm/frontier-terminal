@@ -12,21 +12,33 @@ const registry = readSourceRegistry(yaml)
 const byId = Object.fromEntries(registry.sources.map((s) => [s.source_id, s]))
 
 describe('readSourceRegistry', () => {
-  it('yields exactly the include sources the pipeline fetches, by fixture id', () => {
+  it('yields exactly the include sources the pipeline fetches, by fixture id, plus the retired', () => {
     const pipelineIds = includeSources(yaml, manifest.fixtures)
       .map((s) => s.source_id)
       .sort()
-    expect(registry.sources.map((s) => s.source_id).sort()).toEqual(pipelineIds)
+    const polled = registry.sources.filter((s) => s.retired === null)
+    expect(polled.map((s) => s.source_id).sort()).toEqual(pipelineIds)
+    // A retired source is no longer fetched; it stays registered so its stored
+    // rows keep their label, caveat and rights.
+    expect(
+      registry.sources.filter((s) => s.retired !== null).map((s) => [s.source_id, s.retired]),
+    ).toEqual([
+      ['xai-greenhouse', '2026-12-03'],
+      ['xai-greenhouse-departments', '2026-12-03'],
+    ])
     // The one id sources.yaml spells differently from the manifest.
     expect(byId['edgar-submissions-spcx']!.yaml_id).toBe('edgar-submissions')
   })
 
   it('recovers folded caveats whole, in the audit’s words', () => {
-    const xai = byId['xai-greenhouse']!.caveat!
-    expect(xai).toContain('Every row carries company_name "SpaceXAI"')
-    expect(xai).toContain('no aerospace or launch function')
+    const xai = byId['xai-spacex-greenhouse']!.caveat!
+    expect(xai).toContain('labels Program "SpaceXSI": 376 of 3,277 on 2026-12-03')
+    expect(xai).toContain('X Money and X Developer Platform roles are counted')
     expect(xai).not.toContain('\n')
-    // The join table carries the bound's honest limit.
+    // The retired board keeps its own caveat, the blend it read, for reads before the switch.
+    const old = byId['xai-greenhouse']!.caveat!
+    expect(old).toMatch(/^Retired 2026-12-03\./)
+    expect(old).toContain('Every row carries company_name "SpaceXAI"')
     expect(byId['xai-greenhouse-departments']!.caveat).toContain('they do not prove none is')
 
     expect(byId['openrouter-models']!.caveat).toContain('never source of record')
