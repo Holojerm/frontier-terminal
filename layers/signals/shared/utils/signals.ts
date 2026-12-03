@@ -186,6 +186,10 @@ export interface SignalFamilyView {
   registered: string
   /** Where the wave is argued, in the repository. */
   doc: string
+  /** What a cell that holds does and doesn't say, and where the wave's design is weak. */
+  note: string
+  /** The id of the wave that asks the same question with a better measurement; null for a current wave. */
+  superseded_by: string | null
   /** Registered cells' held-out results with enough sample: the family's divisor. */
   tests: number
   bonferroni_p: number | null

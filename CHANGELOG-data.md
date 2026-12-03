@@ -23,6 +23,14 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.38.0 (2026-12-03)
+
+Each wave under `families` on `/api/signals` and `get_signals` gains `note`
+and `superseded_by`. `note` says what a cell that holds does and doesn't show,
+and where the wave's design is weak. `superseded_by` is the id of a later wave
+that asks the same question with a better measurement, or null. A replaced
+wave keeps running as registered. No wave was removed. No columns changed.
+
 ## 1.37.0 (2026-12-02)
 
 `/api/signals` and `get_signals` gain `forward_scoreboard`: the forward calls'
