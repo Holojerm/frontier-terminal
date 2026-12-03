@@ -113,13 +113,14 @@ export function nebiusRows(body: string): GpuRow[] {
 /**
  * Crusoe: "GPU instances pricing" lays out a column of GPU names and one
  * column of prices per header, matched by position. The first price column is
- * today's on-demand price under either header the page has used: "On-demand,
- * Current spot" (until 2026-11-03) or "Current on-demand, New on-demand
- * starting <date>" (a scheduled price change, announced 2026-11-03). Only the
- * first column is read; a price that has not taken effect is not a price.
+ * today's on-demand price under each header the page has used: "On-demand,
+ * Current spot" (until 2026-11-03), "Current on-demand, New on-demand
+ * starting <date>" (a scheduled price change, announced 2026-11-03), and a
+ * lone "On-demand" (once that change took effect; seen from 2026-12-02). Only
+ * the first column is read; a price that has not taken effect is not a price.
  */
 const CRUSOE_HEADER =
-  /GPU model (?:On-demand Current spot|Current on-demand New on-demand starting [A-Z][a-z]+ \d{1,2}, \d{4})$/
+  /GPU model (?:On-demand(?: Current spot)?|Current on-demand New on-demand starting [A-Z][a-z]+ \d{1,2}, \d{4})$/
 
 export function crusoeRows(body: string): GpuRow[] {
   const gpus = section(contentOf(body), 'GPU instances pricing', 'CPU instances pricing')
