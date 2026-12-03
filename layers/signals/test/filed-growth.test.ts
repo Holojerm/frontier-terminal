@@ -115,6 +115,27 @@ describe('wave registration', () => {
     }
   })
 
+  it('says how to read each wave, and names a current wave for each one replaced', () => {
+    const byId = new Map(SIGNAL_WAVES.map((w) => [w.id, w]))
+    for (const wave of SIGNAL_WAVES) {
+      expect(wave.note.length, wave.id).toBeGreaterThan(40)
+      if (!wave.superseded_by) continue
+      const next = byId.get(wave.superseded_by)
+      expect(next, wave.id).toBeDefined()
+      // A replacement is current, and was registered no earlier than what it replaces.
+      expect(next!.superseded_by, wave.id).toBeUndefined()
+      expect(next!.registered >= wave.registered, wave.id).toBe(true)
+    }
+    expect(SIGNAL_WAVES.filter((w) => w.superseded_by).map((w) => [w.id, w.superseded_by])).toEqual(
+      [
+        ['wave-release', 'wave-release-timed'],
+        ['wave-credit', 'wave-credit-pooled'],
+      ],
+    )
+    // A replaced wave is kept whole: nothing is removed from the registry.
+    expect(SIGNAL_WAVES).toHaveLength(6)
+  })
+
   it('registers wave 2 on the archived histories, one horizon each', () => {
     const wave2 = SIGNAL_WAVES.find((w) => w.id === 'wave-2')!
     const byId = new Map(SIGNALS.map((s) => [s.id, s]))
@@ -168,6 +189,7 @@ describe('families', () => {
     from: null,
     to: null,
     error: null,
+    permutation: null,
     cells,
   })
   const wave = {
@@ -175,6 +197,7 @@ describe('families', () => {
     label: 'Test wave',
     registered: '2026-11-23',
     doc: 'docs/alpha-waves.md',
+    note: 'A test wave.',
     hypotheses: [
       { series: 's', tickers: ['MSFT'], direction: 'up' as const, horizons: [20, 60] as const },
     ],
@@ -195,6 +218,7 @@ describe('families', () => {
       [wave],
     )
     const [f] = views
+    expect(f).toMatchObject({ note: 'A test wave.', superseded_by: null })
     // Two registered cells with a held-out result. In-sample results aren't tests.
     expect(f!.tests).toBe(2)
     expect(f!.bonferroni_p).toBeCloseTo(0.025)

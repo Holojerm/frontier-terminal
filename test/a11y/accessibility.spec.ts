@@ -168,7 +168,13 @@ for (const route of ROUTES) {
         else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
         await settle(page)
 
-        const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+        // `nuxt-error-overlay-badge` is Nuxt's dev-only problems badge (4.7+). It shows
+        // whenever the dev server has logged a warning, sits outside every landmark,
+        // and never ships, so it is not the page under test.
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(WCAG_TAGS)
+          .exclude('nuxt-error-overlay-badge')
+          .analyze()
         expect.soft(format(violations), `${route} in ${mode} mode`).toEqual([])
       })
     }

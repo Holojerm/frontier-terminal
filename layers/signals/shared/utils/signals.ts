@@ -69,6 +69,17 @@ export interface SignalSeriesView {
   to: string | null
   /** Set when the run couldn't read the series. */
   error: string | null
+  /**
+   * A pooled series' placebo on the real returns: its statistic with every
+   * event's sign drawn again at random `draws` times. Each p is the share of
+   * draws at least as far from zero as the real result, null where the sample
+   * is too thin. Null for a series tested ticker by ticker, and before a run
+   * has computed it.
+   */
+  permutation: {
+    draws: number
+    cells: { horizon: SignalHorizon; in: number | null; out: number | null }[]
+  } | null
   cells: SignalCell[]
 }
 
@@ -186,6 +197,10 @@ export interface SignalFamilyView {
   registered: string
   /** Where the wave is argued, in the repository. */
   doc: string
+  /** What a cell that holds does and doesn't say, and where the wave's design is weak. */
+  note: string
+  /** The id of the wave that asks the same question with a better measurement; null for a current wave. */
+  superseded_by: string | null
   /** Registered cells' held-out results with enough sample: the family's divisor. */
   tests: number
   bonferroni_p: number | null

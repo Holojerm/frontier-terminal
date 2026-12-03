@@ -32,6 +32,12 @@ const callsNote = computed(() => {
   return `${calls.length} calls, ${settled} settled.`
 })
 
+/** The current waves in registry order, then the ones a better-measured wave replaced. */
+const waves = computed(() => {
+  const all = data.value?.families ?? []
+  return [...all.filter((f) => !f.superseded_by), ...all.filter((f) => f.superseded_by)]
+})
+
 const note = computed(() => {
   const d = data.value
   if (!d) return ''
@@ -64,14 +70,14 @@ const note = computed(() => {
         note="Each wave’s cells were written down before they were run."
         flush
       >
-        <TerminalSignalWaves :families="data.families" />
+        <TerminalSignalWaves :families="waves" />
         <template #foot>
           A cell holds when its held-out result clears 0.05 divided by the wave’s own held-out
           tests, with the sign the wave predicted and the same sign in sample.
         </template>
       </TerminalPanel>
       <TerminalPanel
-        v-for="family in data.families"
+        v-for="family in waves"
         :id="family.id"
         :key="family.id"
         :title="family.label"
@@ -82,8 +88,9 @@ const note = computed(() => {
         <template #foot>
           A cell holds when its held-out p clears the bar, with the sign the wave predicted and the
           same sign in sample. The wave bar divides 0.05 by the wave's own held-out tests. The
-          all-tests bar divides it by every held-out test on this page. Research, not investment
-          advice.
+          all-tests bar divides it by every held-out test on this page. For a pooled cell, “signs
+          shuffled” is a placebo on the same events and returns: how often the result was matched
+          with every event’s sign drawn at random. Research, not investment advice.
         </template>
       </TerminalPanel>
       <TerminalPanel

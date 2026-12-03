@@ -23,6 +23,31 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.39.0 (2026-12-03)
+
+Two changes from running the signal harness over noise.
+
+`t_stat` and `p_value` in `signal_results` are computed differently where
+returns overlap: a series tested at a horizon longer than its spacing (a weekly
+series at 20 or 60 trading days), and signed events on one stock. The sample
+was cut by the whole overlap, which over noise found p < 0.05 in 0 of 960
+series where about 48 are expected. It is now cut by as much of the overlap as
+the series' own changes repeat. Those cells' p-values are smaller than before.
+`estimate` and `n` are unchanged, and no registered wave cell is affected.
+
+Each pooled series on `/api/signals` and `get_signals` gains `permutation`: its
+statistic with every event's sign drawn again at random 2,000 times on the same
+events and returns, and per horizon the share of draws at least as far from
+zero as the real result.
+
+## 1.38.0 (2026-12-03)
+
+Each wave under `families` on `/api/signals` and `get_signals` gains `note`
+and `superseded_by`. `note` says what a cell that holds does and doesn't show,
+and where the wave's design is weak. `superseded_by` is the id of a later wave
+that asks the same question with a better measurement, or null. A replaced
+wave keeps running as registered. No wave was removed. No columns changed.
+
 ## 1.37.0 (2026-12-02)
 
 `/api/signals` and `get_signals` gain `forward_scoreboard`: the forward calls'

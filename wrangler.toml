@@ -126,6 +126,13 @@ simple = { limit = 1200, period = 60 }
 # running `wrangler tail` at the moment it happens. head_sampling_rate stays at
 # 1 (log every request): traffic on a new app is low, and the first thing you
 # want after a failure is the request that failed, not a sample of its neighbours.
+# The default 30 s of CPU per invocation is about what the survey tick uses:
+# it ran 27-32 s on the 2026-11-30 ticks, and the 00:00 one was killed
+# (exceededResources) with no catch handler left to spool an error (#804).
+# Two minutes gives the heaviest tick room; a runaway request still stops.
+[limits]
+cpu_ms = 120000
+
 [observability]
 enabled = true
 head_sampling_rate = 1
