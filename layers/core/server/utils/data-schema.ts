@@ -516,6 +516,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       '/api/signals and get_signals gain forward_scoreboard: the forward calls’ methods grouped by what they rest on (the company’s guidance, that guidance moved by a usual error, a series from outside the company, the company’s own past figures, controls), with each kind’s median absolute error over settled calls and how often it came closer than the company’s own past figures. A call counts once per kind, and a kind’s numbers are null until five calls that ran it have settled. Calls the guidance rule records from this date also carry the figure before, held flat, as a baseline, which widens their range. No columns changed.',
   },
+  {
+    version: '1.38.0',
+    date: '2026-12-03',
+    summary:
+      'Each wave under families on /api/signals and get_signals gains note and superseded_by. note says what a cell that holds does and doesn’t show, and where the wave’s design is weak. superseded_by is the id of a later wave that asks the same question with a better measurement, or null. A replaced wave keeps running as registered. No wave was removed. No columns changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

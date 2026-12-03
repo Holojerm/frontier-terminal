@@ -5,7 +5,9 @@
 
 import type { SignalFamilyView } from '../../../shared/utils/signals'
 
-defineProps<{ families: SignalFamilyView[] }>()
+const props = defineProps<{ families: SignalFamilyView[] }>()
+
+const labelOf = (id: string | null) => props.families.find((f) => f.id === id)?.label ?? null
 
 const stamps = useStamps()
 
@@ -30,6 +32,9 @@ const columns: TableColumn[] = [
       <a :href="`#${row.id}`" class="text-highlighted underline underline-offset-2">{{
         row.label
       }}</a>
+      <span v-if="labelOf(row.superseded_by)" class="block text-xs text-muted">
+        Replaced by {{ labelOf(row.superseded_by) }}
+      </span>
     </template>
     <template #cell-registered="{ row }">{{ stamps.date(row.registered) }}</template>
     <template #cell-cells="{ row }">

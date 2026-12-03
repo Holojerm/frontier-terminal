@@ -146,6 +146,26 @@ Changed on 2026-12-01, for every series and wave:
 
 Left as it is: Bonferroni within each wave (a wave of four cells loses little to it, and it keeps the claim simple), the held-out third, and every registered wave's cells.
 
+## What has held so far (checked 2026-12-03)
+
+Runs of 2026-12-02 and 2026-12-03, closes through 2026-12-02. One registered cell holds: `release-timed-surprise-revenue` at 1 day, +2.6% in sample (p 0.003) and +2.8% held out (p 0.0004) over 449 releases, at the timed wave's bar of 0.0125. It doesn't clear the all-tests bar. It is the market's move on the session that first trades the release, so it shows the surprise is news the market prices that day. The 20-day cell from that session's close is null (−1.2% held out, p 0.28), so nothing here leads a stock. No other cell in any wave holds.
+
+## No wave is removed
+
+Asked on 2026-12-03 whether badly designed waves should go. They stay. A wave was written down before it ran so that its misses would be on the record with its hits. Taking one out after it came back null would leave a page that shows only what worked.
+
+Two things are done instead (`waves.ts`):
+
+- **Every wave has a note**, shown on its panel, that says what a cell that holds does and doesn't show, and where the design is weak. A cell that starts before an event holds the market's own reaction to it, and the note says so.
+- **A wave is marked replaced** when a later wave asks the same question with a better measurement. It keeps running as registered and is shown after the current ones. Two are: `wave-release` (replaced by `wave-release-timed`, which knows the session that traded each release) and `wave-credit` (replaced by `wave-credit-pooled`, since no issuer has the deals to test alone).
+
+Where the designs are weak, plainly:
+
+- **Wave 1** dates each quarter at the 10-Q, after the release, and has 10 to 12 held-out quarters.
+- **Wave 2** has 9 to 13 held-out months. Lambda's price moved in 5 of 36 months, and Anthropic's incident series can't reach a test.
+- **The per-issuer credit wave** could never be tested: no issuer has 12 deals.
+- **The revision cells** of the timed wave rest on about 65 events and treat every raise as news, though some companies raise most quarters.
+
 ## Decisions (owner, 2026-12-01)
 
 - **Fix what the check found.** The three changes above and the release wave.
