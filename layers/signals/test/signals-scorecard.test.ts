@@ -43,6 +43,7 @@ const series = (
   from: null,
   to: null,
   error,
+  permutation: null,
   cells,
 })
 

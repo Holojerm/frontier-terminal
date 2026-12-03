@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   abnormalReturn,
   changesOf,
-  effectiveN,
+  overlapInflation,
   eventDays,
   eventStudy,
   holdoutFrom,
@@ -11,6 +11,7 @@ import {
   pearson,
   periodKey,
   pooledEventStudy,
+  pooledPermutation,
   quarterOf,
   resample,
   sessionAfter,
@@ -149,10 +150,36 @@ describe('statistics', () => {
     expect(twoSidedP(1.96, 100_000)!).toBeCloseTo(0.05, 3)
   })
 
-  it('shrinks the sample where returns overlap', () => {
-    expect(effectiveN(40, 5, 20)).toBe(10)
-    expect(effectiveN(40, 5, 1)).toBe(40)
-    expect(effectiveN(40, 5, 60)).toBe(3)
+  it('shrinks the sample by the overlap only as far as the weights on the returns repeat', () => {
+    const weekly = Array.from({ length: 40 }, (_, i) => i * 5)
+    const ones = weekly.map(() => 1)
+    // A plain mean of 20-session returns entered every 5 loses the whole overlap: 4 to 1.
+    expect(overlapInflation(weekly, ones, 20)).toBeCloseTo(4, 0)
+    // 12 to 1 in a long series; a little less in 40 weeks, where the ends overlap less.
+    const twelve = overlapInflation(weekly, ones, 60)
+    expect(twelve).toBeGreaterThan(10)
+    expect(twelve).toBeLessThanOrEqual(12)
+    // No overlap, nothing lost.
+    expect(overlapInflation(weekly, ones, 5)).toBe(1)
+    expect(overlapInflation(weekly, ones, 1)).toBe(1)
+    // Weights that say nothing about the next one lose far less than a plain mean does.
+    const scattered = weekly.map((_, i) => ((i * 7919) % 13) - 6)
+    expect(overlapInflation(weekly, scattered, 20)).toBeLessThan(2)
+    // Weights that hold their sign for long runs lose nearly as much as a plain mean.
+    const runs = weekly.map((_, i) => (Math.floor(i / 10) % 2 ? 1 : -1))
+    expect(overlapInflation(weekly, runs, 20)).toBeGreaterThan(2.5)
+    // Events bunched closer than the median gap still count their real overlap.
+    const bunched = [0, 2, 4, 6, 100, 200, 300, 400, 500]
+    expect(
+      overlapInflation(
+        bunched,
+        bunched.map(() => 1),
+        20,
+      ),
+    ).toBeGreaterThan(1.5)
+    // Never under one.
+    const flipping = weekly.map((_, i) => (i % 2 ? 1 : -1))
+    expect(overlapInflation(weekly, flipping, 10)).toBe(1)
   })
 
   it('has no correlation with one value repeated, whatever its mean rounds to', () => {
@@ -179,7 +206,7 @@ describe('lead-lag', () => {
     return p
   })
 
-  it('finds a planted one-week lead out of sample, and nothing at a horizon too long to test', () => {
+  it('finds a planted one-week lead out of sample, far more plainly at one week than at twelve', () => {
     const changes = Array.from({ length: weeks - 2 }, (_, w) => ({
       period: addDays('2025-01-06', 7 * w),
       // Public on Sunday, so the entry is Monday's close of week w + 1.
@@ -194,8 +221,9 @@ describe('lead-lag', () => {
     expect(week.out.estimate!).toBeGreaterThan(0.9)
     expect(week.out.p_value!).toBeLessThan(0.001)
     expect(week.in.n + week.out.n).toBe(changes.length)
-    // 60 sessions from weekly entries: 19 held-out weeks are 1 independent return.
-    expect(cells.find((c) => c.horizon === 60)!.out.status).toBe('thin')
+    // The lead is one week long. Sixty sessions hold it under eleven more weeks of noise.
+    const quarter = cells.find((c) => c.horizon === 60)!.out
+    expect(quarter.status === 'thin' || quarter.p_value! > week.out.p_value! * 1000).toBe(true)
   })
 
   it('leaves out changes older than the panel, and splits the hold-out over the rest', () => {
@@ -449,11 +477,75 @@ describe('pooled event study', () => {
     expect(counted(weekend)).toEqual(counted(monday))
   })
 
+  it('finds a real effect rarer than any shuffle of its signs, and noise no rarer than its shuffles', () => {
+    const draws = 400
+    // Every event moves its stock with its sign: no shuffle does as well.
+    const real = pooledPermutation(events, panel, 'SPY', 'before', 'seed-a', draws)
+    const day = real.find((c) => c.horizon === 1)!
+    expect(day.in).toBeCloseTo(1 / (draws + 1), 6)
+    expect(day.out).toBeCloseTo(1 / (draws + 1), 6)
+    // The same events with signs that say nothing about the move.
+    const noise = events.map((e, k) => ({ ...e, value: (k * 7919) % 5 < 2 ? 1 : -1 }))
+    const placebo = pooledPermutation(noise, panel, 'SPY', 'before', 'seed-a', draws)
+    expect(placebo.find((c) => c.horizon === 1)!.in!).toBeGreaterThan(0.05)
+    // One seed, one answer; and the shuffle agrees with the t-test on what is rare.
+    expect(pooledPermutation(events, panel, 'SPY', 'before', 'seed-a', draws)).toEqual(real)
+    const cell = pooledEventStudy(events, panel, 'SPY', 'before').find((c) => c.horizon === 1)!
+    expect(cell.out.p_value!).toBeLessThan(0.01)
+    // Too few quarters for a statistic: no p to give.
+    const few = pooledPermutation(events.slice(0, 12), panel, 'SPY', 'before', 'seed-a', draws)
+    expect(few[0]).toMatchObject({ in: null, out: null })
+  })
+
   it('reads thin with too few quarters, and skips an event with no sign', () => {
     const few = pooledEventStudy(events.slice(0, 12), panel, 'SPY', 'before')
     expect(few[0]!.in.status).toBe('thin')
     expect(few[0]!.out.status).toBe('thin')
     const unsigned = events.map((e) => ({ ...e, value: 0 }))
     expect(pooledEventStudy(unsigned, panel, 'SPY', 'before')[0]!.in.n).toBe(0)
+  })
+})
+
+describe('the sign shuffle against the pooled t-test', () => {
+  it('uses the statistic the pooled study reports', () => {
+    // Two quarters' worth is too thin; the same panel and events as a real pooled run
+    // must give a shuffle p near the t-test's when the effect is modest.
+    const rows: { symbol: string; date: string; close: number }[] = []
+    let date = '2022-01-03'
+    let a = 100
+    const moves: number[] = []
+    for (let i = 0; i < 900;) {
+      const dow = new Date(`${date}T00:00:00Z`).getUTCDay()
+      if (dow !== 0 && dow !== 6) {
+        // A deterministic wobble of about 1% a day.
+        const m = (((i * 2654435761) >>> 0) % 2001) / 100000 - 0.01
+        moves.push(m)
+        a *= 1 + m
+        rows.push({ symbol: 'SPY', date, close: 100 })
+        rows.push({ symbol: 'AAA', date, close: a })
+        i++
+      }
+      date = addDays(date, 1)
+    }
+    const panel = buildPanel(rows)
+    // An event every 9 sessions, signed by the next day's move 6 times in 10: a weak effect.
+    const events = Array.from({ length: 95 }, (_, k) => {
+      const s = 5 + k * 9
+      const right = k % 10 < 6
+      return {
+        date: panel.dates[s]!,
+        ticker: 'AAA',
+        value: (moves[s]! >= 0 ? 1 : -1) * (right ? 1 : -1),
+      }
+    })
+    const cell = pooledEventStudy(events, panel, 'SPY', 'before').find((c) => c.horizon === 1)!
+    const shuffle = pooledPermutation(events, panel, 'SPY', 'before', 'weak', 3000).find(
+      (c) => c.horizon === 1,
+    )!
+    expect(cell.in.status).toBe('ok')
+    // Same statistic, two routes to a p: within a factor of three of each other.
+    const ratio = shuffle.in! / cell.in.p_value!
+    expect(ratio).toBeGreaterThan(1 / 3)
+    expect(ratio).toBeLessThan(3)
   })
 })
