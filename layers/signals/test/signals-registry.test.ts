@@ -78,8 +78,8 @@ describe('signal registry', () => {
   it('keeps the per-company guidance series retired, and never reuses their ids', () => {
     // Retired 2026-12-01: dated at the 10-Q, after the release, and mixed metrics.
     expect(SIGNALS.filter((s) => /^guidance-surprise-/.test(s.id))).toEqual([])
-    // Capex against guidance, tested on the suppliers, is a different series and stays.
-    expect(SIGNALS.filter((s) => /^guidance-capex-surprise-/.test(s.id))).toHaveLength(4)
+    // Retired 2026-12-03: the same dating, and too few events a company ever to test.
+    expect(SIGNALS.filter((s) => /^guidance-capex-surprise-/.test(s.id))).toEqual([])
   })
 
   it('pulls every ticker the curated supplier and power tables name', () => {

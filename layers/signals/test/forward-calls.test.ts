@@ -422,6 +422,10 @@ describe('the prints rule', () => {
     })
     const exports = 22e9 + 23e9 + 24e9
     expect(mu.methods[0]!.value).toBeCloseTo(1.5 * exports, -3)
+    // The scoreboard can place every method the rule wrote.
+    expect(mu.methods.length).toBeGreaterThan(1)
+    for (const m of mu.methods) expect(forwardFamily(m), m.method).not.toBe('other')
+    expect(forwardFamily(mu.methods.at(-1)!)).toBe('own_history')
     // September's figure is held: no value shown.
     expect(mu.inputs[0]).toMatchObject({ value: null })
     expect(mu.inputs[1]!.value).toBe(23e9)

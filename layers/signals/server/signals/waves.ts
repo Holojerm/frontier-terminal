@@ -76,7 +76,7 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Wave 2: the Internet Archive histories',
     registered: '2026-12-01',
     doc: 'docs/alpha-waves.md#wave-2-the-internet-archive-histories',
-    note: 'Monthly series with 9 to 13 held-out months, so a correlation has to reach about 0.8 to hold. Two series are weak: Lambda’s price moved in 5 of 36 months, and Anthropic’s incidents have too few months to test and the series doesn’t grow.',
+    note: 'Monthly series with 9 to 13 held-out months, so a correlation has to reach about 0.8 to hold. Two series are weak: Lambda’s price moved in 5 of 36 months, and Anthropic’s incidents have too few months to test and the series doesn’t grow. The three Ramp cells wait for months: Ramp restates its past, so from 2026-12-03 each month counts only as its first release put it, and our record of first releases starts 2026-11-11.',
     hypotheses: [
       // A lab that is hiring faster is growing, which its backers and suppliers see later.
       // By month, back to 2023 on the Archive's copies of each board. Twenty sessions only:
