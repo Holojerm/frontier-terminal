@@ -38,6 +38,8 @@ export function familyViews(
       label: wave.label,
       registered: wave.registered,
       doc: wave.doc,
+      note: wave.note,
+      superseded_by: wave.superseded_by ?? null,
       tests,
       bonferroni_p: bar,
       holds: holding.length,

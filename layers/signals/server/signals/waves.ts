@@ -26,6 +26,18 @@ export interface SignalWave {
   registered: string
   /** Where the wave is argued, in the repo. */
   doc: string
+  /**
+   * What a reader has to know to read the wave's results right: what a cell
+   * that holds does and doesn't say, and where the design is weak. Shown on
+   * the wave's panel. It describes the wave and never changes a hypothesis.
+   */
+  note: string
+  /**
+   * The wave that asks the same question with a better measurement. A
+   * replaced wave stays as registered and keeps running, so its record is
+   * whole. It is shown after the others and says what replaced it.
+   */
+  superseded_by?: string
   hypotheses: readonly WaveHypothesis[]
 }
 
@@ -39,6 +51,7 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Wave 1: SEC filed facts',
     registered: '2026-11-23',
     doc: 'docs/alpha-waves.md#wave-1-sec-filed-facts',
+    note: 'Each quarter is dated at its 10-Q or 10-K, which comes a day to two weeks after the earnings release. These cells start after the market had the number. With 10 to 12 held-out quarters, a correlation has to reach about 0.8 to hold.',
     hypotheses: [
       // Hyperscaler capex growth is spending that lands as supplier revenue.
       {
@@ -63,6 +76,7 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Wave 2: the Internet Archive histories',
     registered: '2026-12-01',
     doc: 'docs/alpha-waves.md#wave-2-the-internet-archive-histories',
+    note: 'Monthly series with 9 to 13 held-out months, so a correlation has to reach about 0.8 to hold. Two series are weak: Lambda’s price moved in 5 of 36 months, and Anthropic’s incidents have too few months to test and the series doesn’t grow.',
     hypotheses: [
       // A lab that is hiring faster is growing, which its backers and suppliers see later.
       // By month, back to 2023 on the Archive's copies of each board. Twenty sessions only:
@@ -127,6 +141,8 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Earnings release: revenue against guidance, pooled',
     registered: '2026-12-01',
     doc: 'docs/alpha-waves.md#wave-release-revenue-against-guidance-pooled',
+    note: 'The 5-day cell starts at the close before the release, so it holds the market’s own reaction to the news. The other three start after the release and are what follows it. We didn’t know which session traded each release, which is why the window is 5 days.',
+    superseded_by: 'wave-release-timed',
     hypotheses: [
       // A company that beats its revenue guidance by more than it usually does rises into
       // the release. Five sessions from the close before it cover a release before the open
@@ -151,6 +167,7 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Earnings release, timed: surprise and guidance revisions',
     registered: '2026-12-01',
     doc: 'docs/alpha-waves.md#wave-release-timed-surprise-and-guidance-revisions',
+    note: 'The 1-day cells are the market’s move on the session that first trades the release. That is a reaction to the news, and it leaves nothing to act on afterwards. The 20-day cells start at that session’s close and are what follows. We registered this wave after the first release wave had run, so its surprise cells sharpen that result and don’t confirm it afresh. The revision cells rest on about 65 events.',
     hypotheses: [
       // The same surprise as wave-release, on the one session that first trades it and
       // less the other stocks we price. Registered after wave-release's first run, so its
@@ -188,6 +205,7 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Credit: new-issue repricing, pooled',
     registered: '2026-12-01',
     doc: 'docs/credit-rerating.md#the-signal',
+    note: 'About 20 deals over 5 years. The 5-day cell starts at the close before the term sheet was filed, so it holds the market’s own reaction. The 20-day cell starts after it. Deals are priced the evening before they file, so some of the move can come before either.',
     hypotheses: [
       // The same prediction as wave-credit below, over every priced issuer at once: no one
       // issuer has the deals to test alone. Five sessions from the close before the term
@@ -212,6 +230,8 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
     label: 'Credit: new-issue repricing',
     registered: '2026-11-29',
     doc: 'docs/credit-rerating.md#the-signal',
+    note: 'No issuer has enough deals to test alone (a cell needs 8 in sample and 4 held out), so these cells stay empty.',
+    superseded_by: 'wave-credit-pooled',
     hypotheses: [
       // A company whose new notes price wider at five years than its last deal is being
       // charged more for its credit, and its stock should do worse after the term sheet is
