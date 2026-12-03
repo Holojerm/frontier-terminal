@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FORWARD_CALLS } from '../server/signals/forward-calls'
+import { PRINT_RULES } from '../server/signals/forward-filers'
 import {
   FORWARD_MIN_CALLS,
   forwardFamily,
@@ -37,6 +38,28 @@ describe('what a forward method rests on', () => {
     // A control is a control whatever it reads.
     expect(kind('openai npm downloads', true)).toBe('control')
     expect(kind('Something new')).toBe('other')
+  })
+
+  it('places the wordings the daily rules write, for every print series', () => {
+    // forward-rules.ts: a wording changed there has to change here and in forwardFamily.
+    for (const { name } of PRINT_RULES) {
+      for (const wording of [
+        `${name} times the median ratio of the last 4 quarters`,
+        `${name} times last quarter’s ratio`,
+        `Last quarter grown as ${name} grew on the quarter`,
+        `A year earlier grown as ${name} grew on the year`,
+      ]) {
+        expect(kind(wording), wording).toBe('outside')
+      }
+    }
+    expect(kind('Guidance from the 2026-11-12 call less the quarters filed')).toBe('guidance')
+    expect(kind('Guidance adjusted by CRWV’s median guidance error (+4.0%, n = 2)')).toBe(
+      'guidance_own',
+    )
+    expect(
+      kind('Guidance adjusted by every company’s median revenue guidance error (+2.1%, n = 40)'),
+    ).toBe('guidance_pooled')
+    expect(kind('The year before, held flat')).toBe('own_history')
   })
 
   it('places every method of every registered call', () => {

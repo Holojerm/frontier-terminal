@@ -533,6 +533,17 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.40.0',
+    date: '2026-12-03',
+    summary:
+      'A check of every signal series for reading a value before it was public found one. The four Ramp AI Index series (ramp-ai-index-anthropic, -openai, -xai, -overall) read today’s history, which Ramp restates between releases. Each month now counts at the value its first release gave it, public the day we read that release. Our record of first releases starts 2026-11-11, so the four series start again from there and signal_results loses their earlier rows until enough months arrive. None of those rows had held. signal_results also loses the rows of the four guidance-capex-surprise series, retired for dating each event at the 10-Q or 10-K, after the earnings release; their ids are never reused. The grid-load series’ source line now says they read EIA’s files as revised. No columns changed.',
+    tables: {
+      signal_results: {
+        note: 'Loses the rows of the four Ramp AI Index series read from restated history, and of the four retired guidance-capex-surprise series. No column changed.',
+      },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
