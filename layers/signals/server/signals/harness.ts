@@ -15,8 +15,14 @@
 //
 // Both hold out the newest third of observations by date, so the out-of-sample number is
 // one nobody could have fitted. Returns over h sessions from observations fewer than h
-// sessions apart overlap, so each p-value's sample is shrunk to n × spacing / h, where n
-// counts the sessions entered: observations made public on one day share one return.
+// sessions apart overlap, so each p-value's sample is shrunk (overlapInflation), where n
+// counts the sessions entered: observations made public on one day share one return. The
+// shrink is the whole overlap, about n × spacing / h, for a plain mean. For a correlation
+// or a signed mean it is only as much of the overlap as the signal's changes or the
+// events' signs repeat from one observation to the next. Shrinking those by the whole
+// overlap, as this did until 2026-12-03, left a test that rejected nothing: over noise it
+// found p < 0.05 in 0 of 960 weekly series at 20 sessions, where an honest test finds
+// about 48 (signals-calibration.test.ts holds every statistic to that).
 //
 // An observation older than the ticker's first close is left out of both the test and
 // the hold-out split: the panel can't say which session followed it, and a search would
@@ -304,10 +310,6 @@ export function twoSidedP(t: number, df: number): number | null {
 }
 
 /** The sample left once returns over h sessions overlap: n × spacing / h, never above n. */
-export function effectiveN(n: number, spacing: number, h: number): number {
-  return Math.max(0, Math.min(n, Math.floor((n * Math.max(spacing, 1)) / h)))
-}
-
 function median(values: readonly number[]): number {
   if (!values.length) return 0
   const s = [...values].sort((a, b) => a - b)
@@ -323,13 +325,87 @@ function spacingOf(entries: readonly number[]): number {
 }
 
 /**
- * The independent returns behind a set of entries. Observations entered on
- * the same session share one return (a year of monthly figures published in
- * one release), so they count once, before overlap is taken out.
+ * Overlap by lag, on an even spacing: 1 + 2 Σ ρy(k) ρw(k) over the lags k whose
+ * returns overlap. ρy(k) = 1 − k × spacing / h is the share of an h-session
+ * return that the one k observations later repeats. ρw(k) is how far the weights
+ * repeat at that lag (Σ w[i] w[i+k] / Σ w[i]²), floored at zero lag by lag.
  */
-function independentReturns(entries: readonly number[], h: number): number {
-  const sessions = [...new Set(entries)].sort((a, b) => a - b)
-  return effectiveN(sessions.length, spacingOf(sessions), h)
+function laggedInflation(weights: readonly number[], spacing: number, h: number): number {
+  const step = Math.max(spacing, 1) / h
+  const power = weights.reduce((s, w) => s + w * w, 0)
+  if (step >= 1 || power === 0) return 1
+  let inflation = 1
+  for (let k = 1; k * step < 1 && k < weights.length; k++) {
+    let cross = 0
+    for (let i = 0; i + k < weights.length; i++) cross += weights[i]! * weights[i + k]!
+    inflation += 2 * (1 - k * step) * Math.max(0, cross / power)
+  }
+  return inflation
+}
+
+/**
+ * Overlap pair by pair, on the gaps as they are: 1 + 2 Σ ρy(i, j) w[i] w[j] / Σ w[i]²
+ * over the pairs fewer than h sessions apart, where ρy = 1 − gap / h. Never under 1.
+ */
+function pairwiseInflation(
+  sessions: readonly number[],
+  weights: readonly number[],
+  h: number,
+): number {
+  const power = weights.reduce((s, w) => s + w * w, 0)
+  if (power === 0) return 1
+  let cross = 0
+  for (let i = 0; i < sessions.length; i++) {
+    for (let j = i + 1; j < sessions.length; j++) {
+      const gap = sessions[j]! - sessions[i]!
+      if (gap >= h) break
+      cross += (1 - gap / h) * weights[i]! * weights[j]!
+    }
+  }
+  return Math.max(1, 1 + (2 * cross) / power)
+}
+
+/**
+ * How far overlapping returns inflate a statistic's variance. `sessions` are the
+ * entries, ascending and distinct. `weights` are what each return is multiplied
+ * by: a signal's changes less their mean for a correlation, each event's sign
+ * for a signed mean, all ones for a plain mean.
+ *
+ * Overlap costs sample only as far as the weights repeat too. With weights of
+ * one, returns h sessions long entered every s sessions lose the whole overlap
+ * (h / s). With weights that say nothing about the next one, each stretch of
+ * return is met once and nothing is lost. Two estimates, and the larger is
+ * used: one by lag on the median spacing, one pair by pair on the gaps as they
+ * are. Over noise (signals-calibration.test.ts) each alone lets a little too
+ * much through somewhere: the first on unevenly spaced events, the second on
+ * long horizons in a small sample.
+ */
+export function overlapInflation(
+  sessions: readonly number[],
+  weights: readonly number[],
+  h: number,
+): number {
+  return Math.max(
+    laggedInflation(weights, spacingOf(sessions), h),
+    pairwiseInflation(sessions, weights, h),
+  )
+}
+
+/**
+ * The independent returns behind a set of entries, each with the weight its
+ * return carries in the statistic. Observations entered on the same session
+ * share one return (a year of monthly figures published in one release), so
+ * they count once, with their mean weight, before overlap is taken out.
+ */
+function independentReturns(rows: readonly { entry: number; weight: number }[], h: number): number {
+  const by = new Map<number, number[]>()
+  for (const r of rows) by.set(r.entry, [...(by.get(r.entry) ?? []), r.weight])
+  const sessions = [...by.keys()].sort((a, b) => a - b)
+  const weights = sessions.map((s) => {
+    const w = by.get(s)!
+    return w.reduce((a, b) => a + b, 0) / w.length
+  })
+  return Math.floor(sessions.length / overlapInflation(sessions, weights, h))
 }
 
 /** Fewest independent returns a test runs on, once overlap is taken out. */
@@ -355,8 +431,9 @@ function correlationStat(
     pairs.map((p) => p.y),
   )
   if (r === null) return thin(n)
+  const mean = pairs.reduce((s, p) => s + p.x, 0) / n
   const nEff = independentReturns(
-    pairs.map((p) => p.entry),
+    pairs.map((p) => ({ entry: p.entry, weight: p.x - mean })),
     h,
   )
   const df = nEff - 2
@@ -371,8 +448,9 @@ function correlationStat(
   }
 }
 
+/** `sign` is ±1 where the series is signed and absent where it isn't: the weight each return carries. */
 function meanStat(
-  rows: readonly { entry: number; car: number }[],
+  rows: readonly { entry: number; car: number; sign?: number }[],
   h: number,
   min: number,
 ): SignalStat {
@@ -381,7 +459,7 @@ function meanStat(
   const mean = rows.reduce((s, r) => s + r.car, 0) / n
   const variance = rows.reduce((s, r) => s + (r.car - mean) ** 2, 0) / (n - 1)
   const nEff = independentReturns(
-    rows.map((r) => r.entry),
+    rows.map((r) => ({ entry: r.entry, weight: r.sign ?? 1 })),
     h,
   )
   if (nEff < MIN_EFFECTIVE || variance <= 0) return thin(n)
@@ -525,8 +603,8 @@ export function eventStudy(
     const cut = holdoutFrom(days.map((e) => e.date))
     for (const h of SIGNAL_HORIZONS) {
       const rows = {
-        in: [] as { entry: number; car: number; date: string }[],
-        out: [] as { entry: number; car: number; date: string }[],
+        in: [] as { entry: number; car: number; sign?: number; date: string }[],
+        out: [] as { entry: number; car: number; sign?: number; date: string }[],
       }
       for (const e of days) {
         if (signed && e.value === 0) continue
@@ -536,6 +614,7 @@ export function eventStudy(
         rows[cut !== null && e.date >= cut ? 'out' : 'in'].push({
           entry: e.base,
           car: signed ? Math.sign(e.value) * ar : ar,
+          ...(signed ? { sign: Math.sign(e.value) } : {}),
           date: e.date,
         })
       }
@@ -603,34 +682,136 @@ function quarterStat(rows: readonly { quarter: string; car: number }[], min: num
  * return on its own ticker, averaged by calendar quarter. A sample needs
  * MIN_SAMPLE.pooled quarters, each with an event.
  */
+/** Each event's return on its own stock, unsigned, with the quarter and the half it falls in. */
+function pooledRows(
+  events: readonly TickerEvent[],
+  panel: PricePanel,
+  benchmark: string,
+  entry: EventEntry,
+  h: SignalHorizon,
+) {
+  const scored = events.flatMap((e, event) => {
+    const base = ENTRY[entry](panel.dates, e.date)
+    // Past the panel's last session the entry close doesn't exist yet.
+    if (e.value === 0 || base < 0 || base >= panel.dates.length) return []
+    const ar = abnormalReturn(panel, e.ticker, benchmark, base, h)
+    if (ar === null) return []
+    return [
+      { event, quarter: quarterOf(panel.dates[base]!), ar, sign: Math.sign(e.value), date: e.date },
+    ]
+  })
+  const cut = holdoutFrom([...new Set(scored.map((r) => r.quarter))])
+  const rows = { in: [] as typeof scored, out: [] as typeof scored }
+  for (const r of scored) rows[cut !== null && r.quarter >= cut ? 'out' : 'in'].push(r)
+  return rows
+}
+
 export function pooledEventStudy(
   events: readonly TickerEvent[],
   panel: PricePanel,
   benchmark: string,
   entry: EventEntry,
 ): CellResult[] {
-  const dated = events.flatMap((e) => {
-    const base = ENTRY[entry](panel.dates, e.date)
-    // Past the panel's last session the entry close doesn't exist yet.
-    if (e.value === 0 || base < 0 || base >= panel.dates.length) return []
-    return [{ ...e, base, quarter: quarterOf(panel.dates[base]!) }]
-  })
   return SIGNAL_HORIZONS.map((h) => {
-    const scored = dated.flatMap((e) => {
-      const ar = abnormalReturn(panel, e.ticker, benchmark, e.base, h)
-      return ar === null ? [] : [{ quarter: e.quarter, car: Math.sign(e.value) * ar, date: e.date }]
+    const rows = pooledRows(events, panel, benchmark, entry, h)
+    const stat = (sample: typeof rows.in, min: number) => ({
+      ...quarterStat(
+        sample.map((r) => ({ quarter: r.quarter, car: r.sign * r.ar })),
+        min,
+      ),
+      ...span(sample.map((r) => r.date)),
     })
-    const cut = holdoutFrom([...new Set(scored.map((r) => r.quarter))])
-    const rows = { in: [] as typeof scored, out: [] as typeof scored }
-    for (const r of scored) rows[cut !== null && r.quarter >= cut ? 'out' : 'in'].push(r)
     return {
       ticker: POOLED_TICKER,
       horizon: h,
-      in: { ...quarterStat(rows.in, MIN_SAMPLE.pooled.in), ...span(rows.in.map((r) => r.date)) },
-      out: {
-        ...quarterStat(rows.out, MIN_SAMPLE.pooled.out),
-        ...span(rows.out.map((r) => r.date)),
-      },
+      in: stat(rows.in, MIN_SAMPLE.pooled.in),
+      out: stat(rows.out, MIN_SAMPLE.pooled.out),
+    }
+  })
+}
+
+// ── a placebo on the real returns ───────────────────────────────────────────
+
+/** How many times a pooled series' signs are shuffled on each run. */
+export const PERMUTATION_DRAWS = 2000
+
+export interface PooledPermutation {
+  horizon: SignalHorizon
+  /** Null where the sample is too thin for a statistic. */
+  in: number | null
+  out: number | null
+}
+
+/** A small seeded generator (mulberry32): the same shuffles on every run of the same series. */
+function seeded(seed: string): () => number {
+  let a = 2166136261
+  for (let i = 0; i < seed.length; i++) a = Math.imul(a ^ seed.charCodeAt(i), 16777619)
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * The pooled statistic with every event's sign drawn again at random, `draws`
+ * times, on the same events, stocks, days and returns. If the signs carry
+ * nothing, the real statistic is one more draw. The p is the share of draws
+ * (the real one counted among them) whose t is at least as far from zero as
+ * the real t. It assumes nothing about how returns are distributed or how
+ * they move together: whatever clustering the real quarters have, the
+ * shuffled ones have too. An event keeps one drawn sign across horizons.
+ */
+export function pooledPermutation(
+  events: readonly TickerEvent[],
+  panel: PricePanel,
+  benchmark: string,
+  entry: EventEntry,
+  seed: string,
+  draws = PERMUTATION_DRAWS,
+): PooledPermutation[] {
+  const next = seeded(seed)
+  const flips = Array.from({ length: draws }, () =>
+    Int8Array.from({ length: events.length }, () => (next() < 0.5 ? -1 : 1)),
+  )
+  return SIGNAL_HORIZONS.map((h) => {
+    const rows = pooledRows(events, panel, benchmark, entry, h)
+    const p = (sample: typeof rows.in, min: number): number | null => {
+      // quarterStat's t, on running sums: this runs `draws` times a sample.
+      const quarters = [...new Set(sample.map((r) => r.quarter))]
+      const q = quarters.length
+      if (q < min) return null
+      const slot = new Map(quarters.map((name, i) => [name, i]))
+      const at = sample.map((r) => slot.get(r.quarter)!)
+      const count = new Float64Array(q)
+      for (const i of at) count[i]!++
+      const sums = new Float64Array(q)
+      const t = (sign: (r: (typeof sample)[number]) => number): number | null => {
+        sums.fill(0)
+        for (let i = 0; i < sample.length; i++) sums[at[i]!]! += sign(sample[i]!) * sample[i]!.ar
+        let mean = 0
+        for (let i = 0; i < q; i++) mean += sums[i]! / count[i]!
+        mean /= q
+        let variance = 0
+        for (let i = 0; i < q; i++) variance += (sums[i]! / count[i]! - mean) ** 2
+        variance /= q - 1
+        return variance > 0 ? mean / Math.sqrt(variance / q) : null
+      }
+      const real = t((r) => r.sign)
+      if (real === null) return null
+      let asFar = 1
+      for (const flip of flips) {
+        const drawn = t((r) => flip[r.event]!)
+        if (drawn !== null && Math.abs(drawn) >= Math.abs(real)) asFar++
+      }
+      return asFar / (draws + 1)
+    }
+    return {
+      horizon: h,
+      in: p(rows.in, MIN_SAMPLE.pooled.in),
+      out: p(rows.out, MIN_SAMPLE.pooled.out),
     }
   })
 }

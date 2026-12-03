@@ -43,9 +43,23 @@ const columns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker', stack: 'inline' },
   { key: 'horizon', label: 'Horizon', stack: 'inline' },
   { key: 'direction', label: 'Predicted', stack: 'inline' },
-  { key: 'out', label: 'Held out', hint: 'in sample below', class: 'sm:whitespace-nowrap' },
+  {
+    key: 'out',
+    label: 'Held out',
+    hint: 'in sample below, then the placebo',
+    class: 'sm:whitespace-nowrap',
+  },
   { key: 'verdict', label: 'Result' },
 ]
+
+/** The share of sign shuffles that did as well as the real result, for a pooled cell that has one. */
+const shuffled = (c: SignalFamilyCell) => {
+  const run = byId.value.get(c.series)?.permutation
+  const p = run?.cells.find((x) => x.horizon === c.horizon)?.out ?? null
+  if (!run || p === null) return ''
+  const least = 1 / (run.draws + 1)
+  return `signs shuffled: ${p <= least * 1.0001 ? `p < ${trimmed(least, 4)}` : `p ${grouped(p, 3)}`}`
+}
 
 const replacement = computed(() =>
   props.data.families.find((f) => f.id === props.family.superseded_by),
@@ -101,6 +115,9 @@ const note = computed(
         <span class="block font-mono text-xs text-muted"
           >({{ fmtStat(row.series, row.cell?.in) }})</span
         >
+        <span v-if="shuffled(row)" class="block font-mono text-xs text-muted">{{
+          shuffled(row)
+        }}</span>
       </template>
       <template #cell-verdict="{ row }">
         <span :class="verdict(row).startsWith('Holds') ? 'text-primary' : 'text-muted'">{{

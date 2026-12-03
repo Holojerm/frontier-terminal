@@ -189,6 +189,7 @@ describe('families', () => {
     from: null,
     to: null,
     error: null,
+    permutation: null,
     cells,
   })
   const wave = {

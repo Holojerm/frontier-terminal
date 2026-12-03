@@ -69,6 +69,17 @@ export interface SignalSeriesView {
   to: string | null
   /** Set when the run couldn't read the series. */
   error: string | null
+  /**
+   * A pooled series' placebo on the real returns: its statistic with every
+   * event's sign drawn again at random `draws` times. Each p is the share of
+   * draws at least as far from zero as the real result, null where the sample
+   * is too thin. Null for a series tested ticker by ticker, and before a run
+   * has computed it.
+   */
+  permutation: {
+    draws: number
+    cells: { horizon: SignalHorizon; in: number | null; out: number | null }[]
+  } | null
   cells: SignalCell[]
 }
 
