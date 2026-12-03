@@ -10,7 +10,7 @@ import type { SignalDef } from './registry'
 const PPE = 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment'
 const RPO = 'us-gaap:RevenueRemainingPerformanceObligation'
 
-/** The chip and network makers a hyperscaler's capex is expected to lead (as guidance-capex-surprise-*). */
+/** The chip and network makers a hyperscaler's capex is expected to lead. */
 const CAPEX_LEADS = ['NVDA', 'AVGO', 'AMD', 'ANET'] as const
 
 const filedGrowth = (
