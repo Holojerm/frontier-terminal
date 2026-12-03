@@ -122,6 +122,28 @@ Entry format: one bullet block per run, appended to `journal/YYYY-MM-DD.md`:
 A no-op run journals `- no action needed (<why>)`. A failed run journals what failed and why;
 never fail silently.
 
+## GitHub from the shell
+
+Cloud routine sessions refuse GitHub GraphQL (403, "GitHub GraphQL is not available from Claude
+Code sessions"), and most `gh` subcommands are built on it: `gh issue list`, `gh pr
+list|view|checks|comment|ready|create`, `gh repo view`. A step that calls one fails instead of
+finding nothing. Use REST through `gh api`, or the GitHub connector. `<owner>/<repo>` is the
+repo the routine runs on, written out: a cloud session's clone may not point at github.com, so
+do not rely on `gh` reading it from the git remote.
+
+| Need | REST |
+| --- | --- |
+| The repo's owner or default branch | `gh api repos/<owner>/<repo> --jq .owner.login` (`.default_branch`) |
+| Issues or PRs matching a search | `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue is:open …' -f per_page=20 --jq '.items[].number'` |
+| Open PRs | `gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100'` (`.number`, `.title`, `.draft`, `.user.login`, `.head.ref`, `.head.sha`, `.base.ref`) |
+| One PR | `gh api repos/<owner>/<repo>/pulls/<n>` (`.html_url`, `.mergeable`: `false` is a conflict, `null` is still being computed) |
+| A PR's files | `gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100' --jq '.[].filename'` |
+| A PR's checks | `gh api 'repos/<owner>/<repo>/commits/<head sha>/check-runs?per_page=100' --jq '.check_runs[] \| {name, status, conclusion}'`, plus `gh api repos/<owner>/<repo>/commits/<head sha>/status --jq '.statuses[] \| {context, state}'` for status-API checks |
+| Comment on an issue or PR | `gh api repos/<owner>/<repo>/issues/<n>/comments -f body='…' --jq .id` |
+
+`gh run view|rerun` is REST already. Marking a draft ready has no REST endpoint: do it through
+the GitHub connector (update the pull request with `draft: false`).
+
 ## Bot commands
 
 Never post a bot command (`@mergifyio queue`, `@mergifyio requeue`, `@mergifyio refresh` or any
