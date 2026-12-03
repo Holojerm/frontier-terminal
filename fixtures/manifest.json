@@ -569,6 +569,15 @@
       "trim": "script, style, svg and noscript blocks removed; the extractor drops the same blocks before reading, so it reads the trimmed and the live page alike"
     },
     {
+      "path": "fixtures/recipes/gpu-crusoe.2026-12-03.html",
+      "source_id": "gpu-crusoe",
+      "source_url": "https://www.crusoe.ai/cloud/pricing",
+      "fetched_at": "2026-12-03T14:33:27Z",
+      "http_status": 200,
+      "raw_bytes": 344072,
+      "trim": "script, style, svg and noscript blocks removed, as for gpu-crusoe.html; the page after the Dec 1 price change, with a single On-demand column"
+    },
+    {
       "path": "fixtures/recipes/gpu-together.html",
       "source_id": "gpu-together",
       "source_url": "https://www.together.ai/pricing",
