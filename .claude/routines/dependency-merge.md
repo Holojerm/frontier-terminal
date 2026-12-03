@@ -18,17 +18,20 @@ anything red go to the owner.
 
 ## Instructions
 
-1. List open PRs by Dependabot: `gh pr list --author app/dependabot --state open --json number,title,headRefName,files`.
-   If there are none, journal a no-op and stop.
+1. List open PRs by Dependabot:
+   `gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100' --jq '.[] | select(.user.login == "dependabot[bot]") | {number, title, head: .head.ref, sha: .head.sha, base: .base.ref}'`,
+   and each one's files with `gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100' --jq '.[].filename'`
+   (REST throughout: `_shared.md` › GitHub from the shell). If there are none, journal a no-op and stop.
 2. For each PR, merge it only when all of these hold. Otherwise skip it with a reason.
    - The update is minor or patch. A grouped `minor-and-patch` PR qualifies. A single-package
      PR qualifies when its title's version change keeps the major number, or for `0.x` keeps
      the minor number. Dependabot cannot be trusted to label this, so read the title.
    - It changes only `package.json`, `bun.lock`, and `.github/workflows/*.yml` (action
      version bumps), and nothing else.
-   - Every check on its head commit is `success`. Use `gh pr checks <n>`; a check still
-     pending means come back next run.
-   - It has no merge conflict, and its base is the default branch.
+   - Every check on its head commit is `success`. Read them as `_shared.md` › GitHub from the
+     shell shows (check runs and commit statuses); a check still pending means come back next run.
+   - It has no merge conflict (`gh api repos/<owner>/<repo>/pulls/<n> --jq .mergeable` is
+     `true`; `null` means come back next run), and its base is the default branch.
 3. Queue it by labelling it, at tier 2 only (`_shared.md` › Autonomy tiers):
    `gh api -X POST repos/<owner>/<repo>/issues/<n>/labels -f 'labels[]=dependency-merge:approved'`.
    The label is what queues it (`_shared.md` › Bot commands): `.mergify.yml` auto-queues a
