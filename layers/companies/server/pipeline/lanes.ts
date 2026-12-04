@@ -1,6 +1,7 @@
 import {
   cikResolvedAlerts,
   lateFilingFloorAlerts,
+  missedDeadlineAlerts,
   periodicFloorAlerts,
   s1FloorAlerts,
 } from './filing-floors'
@@ -12,6 +13,7 @@ import {
   normalizeFilings,
   normalizeOfferings,
   normalizeProspectusDetails,
+  normalizeReportDeadlines,
   normalizeRevenues,
 } from './normalize'
 import { COMPANYFACTS_SOURCES, parseEdgarCompanyfacts } from './parsers/sec/edgar-companyfacts'
@@ -20,6 +22,7 @@ import { archivesCik, parseFilingIndex, registrationTarget } from './parsers/sec
 import { resolveFilers } from './parsers/sec/pending-filers'
 import { SUBMISSIONS_SOURCES, parseEdgarSubmissions } from './parsers/sec/edgar-submissions'
 import { parseProspectus } from './parsers/sec/prospectus'
+import { parseReportDeadlines } from './parsers/sec/report-deadlines'
 import { freshFiling, freshRegistrationKey } from './prospectus-floor'
 import {
   issuerProviderFor,
@@ -84,8 +87,14 @@ const SUBMISSIONS_LANE: Lane = {
   reads: ['whitelist', 'revenueFilers'],
   parse: (text, { prov, snapshotId, whitelist, revenueFilers }) => {
     const { rows, skipped } = parseEdgarSubmissions(text, whitelist, prov)
+    const deadlines = parseReportDeadlines(text, whitelist, prov)
     return {
-      entities: normalizeFilings(rows, snapshotId, filingProvider(whitelist, revenueFilers)),
+      entities: [
+        ...normalizeFilings(rows, snapshotId, filingProvider(whitelist, revenueFilers)),
+        ...normalizeReportDeadlines(deadlines, snapshotId, (cik) =>
+          issuerProviderFor(cik, revenueFilers, whitelist),
+        ),
+      ],
       note: skipped ? `${skipped} filings skipped: untracked form` : undefined,
     }
   },
@@ -93,6 +102,7 @@ const SUBMISSIONS_LANE: Lane = {
     ...s1FloorAlerts(changes),
     ...periodicFloorAlerts(changes),
     ...lateFilingFloorAlerts(changes),
+    ...missedDeadlineAlerts(changes),
   ],
 }
 
