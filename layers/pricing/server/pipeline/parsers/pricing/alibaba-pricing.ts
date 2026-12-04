@@ -12,10 +12,14 @@ import { fixtureProvenance } from '../../../../../core/server/utils/fixture-prov
 // <h4> tab per region under it, each a table priced in USD per million tokens. Read only:
 //
 //   - the "Text generation - Qwen" section, lines Qwen-Max, Qwen-Plus and Qwen-Flash (the
-//     commercial text lines the class map draws from). The specialised lines (Omni, VL, OCR,
-//     Coder, Translation, …), the open-weight section and the "third-party models" section
-//     (DeepSeek, Kimi, GLM, MiniMax, which Alibaba resells) are not Alibaba's list price for
-//     a Qwen text model;
+//     commercial text lines the class map draws from);
+//   - the "Text generation - Qwen open-source version" section, every line headed by a Qwen
+//     generation (Qwen4, Qwen3.8, …): Alibaba's own API price for its open-weight models, as
+//     Mistral's and DeepSeek's are read. Alibaba moved qwen4-35b-a3b there from the Qwen-Max
+//     line on 2026-12-04, an hour after listing it, and it read as delisted;
+//   - not the specialised lines (Omni, VL, OCR, Coder, Translation, …) or the "third-party
+//     models" section (DeepSeek, Kimi, GLM, MiniMax, which Alibaba resells), which are not
+//     Alibaba's list price for a Qwen text model;
 //   - the Singapore tab's "International" deployment rows: the international list price.
 //     Beijing, Hong Kong, Frankfurt, Virginia and Tokyo print other prices for the same ids.
 //
@@ -44,6 +48,9 @@ import { fixtureProvenance } from '../../../../../core/server/utils/fixture-prov
 
 const SECTION = 'Text generation - Qwen'
 const LINES = ['Qwen-Max', 'Qwen-Plus', 'Qwen-Flash'] as const
+const OPEN_SECTION = 'Text generation - Qwen open-source version'
+/** An open-weight text line is headed by its generation; Qwen-VL and the like are not. */
+const GENERATION = /^qwen\s?\d/i
 const REGION = 'Singapore'
 const SCOPE = 'International'
 
@@ -198,7 +205,7 @@ function columnsFor(cells: Cell[], col: Columns): Columns | null {
   return cells.slice(last + 1).every((c) => c.text === '' || QUOTA.test(c.text)) ? short : null
 }
 
-function tableRows(table: string, line: string, prov: Provenance): PriceRow[] {
+function tableRows(table: string, line: string, label: string, prov: Provenance): PriceRow[] {
   const { head, body } = split(table)
   if (head.length === 0 || body.length === 0)
     throw new Error(`alibaba-pricing: ${line}: empty table`)
@@ -256,7 +263,7 @@ function tableRows(table: string, line: string, prov: Provenance): PriceRow[] {
     const off = (input.promo ?? out.promo)?.match(/(\d+)% off/)?.[1]
     const promo = off ? `Limited-time ${off}% off` : null
     const notes = [
-      `${line}, ${REGION} (${SCOPE})`,
+      `${label}, ${REGION} (${SCOPE})`,
       `input tokens per request ${band}`,
       alias ? `Currently equivalent to ${alias}` : null,
       think && think.usd !== null ? `thinking-mode output $${think.usd}` : null,
@@ -326,6 +333,41 @@ function cacheTable(table: string, before: string, line: string): CachePrice | n
   return { slug, write5m: write5m!, write1h: write1h!, read: read! }
 }
 
+/** One line's International rows from its Singapore tab, with any cache price table applied. */
+function lineRows(sectionHtml: string, line: string, label: string, prov: Provenance): PriceRow[] {
+  const tab = section(section(sectionHtml, 3, line), 4, REGION)
+  const tables = [...tab.matchAll(/<table[\s\S]*?<\/table>/g)]
+  if (tables.length === 0) throw new Error(`alibaba-pricing: ${line}: no ${REGION} table`)
+  const found: PriceRow[] = []
+  const caches: CachePrice[] = []
+  tables.forEach((m, i) => {
+    const before = tab.slice(i === 0 ? 0 : tables[i - 1]!.index + tables[i - 1]![0].length, m.index)
+    const cache = cacheTable(m[0], before, line)
+    if (cache) caches.push(cache)
+    else found.push(...tableRows(m[0], line, label, prov))
+  })
+  if (found.length === 0) throw new Error(`alibaba-pricing: ${line}: no ${SCOPE} row`)
+  for (const cache of caches) {
+    const priced = found.filter((r) => r.model_slug === cache.slug)
+    if (priced.length === 0) {
+      throw new Error(
+        `alibaba-pricing: ${line}: a cache price for ${cache.slug}, which has no ${SCOPE} row`,
+      )
+    }
+    for (const r of priced) {
+      if (r.cached_input_per_mtok !== null)
+        throw new Error(`alibaba-pricing: ${line}: ${cache.slug} has two cache prices`)
+      r.cached_input_per_mtok = cache.read
+      r.notes = [
+        r.notes,
+        `5m cache writes $${cache.write5m}`,
+        `1h cache writes $${cache.write1h}`,
+      ].join('; ')
+    }
+  }
+  return found
+}
+
 // One-argument calls read the fixture's provenance, keeping the determinism gate byte-identical.
 export function parseAlibabaPricingHtml(
   html: string,
@@ -333,42 +375,13 @@ export function parseAlibabaPricingHtml(
 ) {
   const qwen = section(html, 2, SECTION)
   const rows: PriceRow[] = []
-  for (const line of LINES) {
-    const tab = section(section(qwen, 3, line), 4, REGION)
-    const tables = [...tab.matchAll(/<table[\s\S]*?<\/table>/g)]
-    if (tables.length === 0) throw new Error(`alibaba-pricing: ${line}: no ${REGION} table`)
-    const found: PriceRow[] = []
-    const caches: CachePrice[] = []
-    tables.forEach((m, i) => {
-      const before = tab.slice(
-        i === 0 ? 0 : tables[i - 1]!.index + tables[i - 1]![0].length,
-        m.index,
-      )
-      const cache = cacheTable(m[0], before, line)
-      if (cache) caches.push(cache)
-      else found.push(...tableRows(m[0], line, prov))
-    })
-    if (found.length === 0) throw new Error(`alibaba-pricing: ${line}: no ${SCOPE} row`)
-    for (const cache of caches) {
-      const priced = found.filter((r) => r.model_slug === cache.slug)
-      if (priced.length === 0) {
-        throw new Error(
-          `alibaba-pricing: ${line}: a cache price for ${cache.slug}, which has no ${SCOPE} row`,
-        )
-      }
-      for (const r of priced) {
-        if (r.cached_input_per_mtok !== null)
-          throw new Error(`alibaba-pricing: ${line}: ${cache.slug} has two cache prices`)
-        r.cached_input_per_mtok = cache.read
-        r.notes = [
-          r.notes,
-          `5m cache writes $${cache.write5m}`,
-          `1h cache writes $${cache.write1h}`,
-        ].join('; ')
-      }
-    }
-    rows.push(...found)
-  }
+  for (const line of LINES) rows.push(...lineRows(qwen, line, line, prov))
+  const open = section(html, 2, OPEN_SECTION)
+  const generations = headings(open, 3)
+    .map((h) => h.text)
+    .filter((t) => GENERATION.test(t))
+  if (generations.length === 0) throw new Error(`alibaba-pricing: no line under "${OPEN_SECTION}"`)
+  for (const line of generations) rows.push(...lineRows(open, line, `${line} (open-weight)`, prov))
 
   const keys = new Set<string>()
   for (const r of rows) {

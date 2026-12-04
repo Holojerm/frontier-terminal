@@ -60,6 +60,14 @@ export interface Lane {
    */
   firstIsNews?: (derivedKey: string | null, fetchedAt: string) => boolean
   /**
+   * A label for how much of the page the parser reads. Change it when the
+   * parser starts reading more of the same page: the next parse stores the
+   * rows that adds without change rows or alerts, as a first parse would,
+   * since a model the parser starts reading is not the vendor launching it.
+   * Modified and removed rows on that parse still log.
+   */
+  scope?: string
+  /**
    * The sources.yaml-derived blocks parse() reads. They go into the context
    * fingerprint (contextFingerprint), so an unchanged page is parsed again
    * when one of them changes (a filer retagged, a CIK whitelisted).
@@ -116,7 +124,12 @@ export function contextFingerprint(
 ): string {
   const blocks: Record<string, unknown> = {}
   for (const name of lane.reads ?? []) blocks[name] = canonical(ctx[name])
-  return contentHash({ parser_version: PARSER_VERSION, source_url: sourceUrl, ...blocks })
+  return contentHash({
+    parser_version: PARSER_VERSION,
+    source_url: sourceUrl,
+    ...(lane.scope === undefined ? {} : { scope: lane.scope }),
+    ...blocks,
+  })
 }
 
 /**
