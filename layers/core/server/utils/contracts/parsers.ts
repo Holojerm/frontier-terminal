@@ -97,6 +97,33 @@ export type FilingRow = z.infer<typeof FilingRow>
 export const EdgarFtsOutput = z.strictObject({ rows: z.array(FilingRow) })
 export const EdgarSubmissionsOutput = z.strictObject({ rows: z.array(FilingRow) })
 
+// ---- Periodic-report deadlines (submissions feed × the SEC's filing periods) ----
+
+// One periodic report a whitelisted filer owes: the latest it filed and the next
+// one due, computed from its submissions feed (parsers/sec/report-deadlines.ts).
+// `status` is read against the fetch time: 'due' (the deadline has not passed),
+// 'extended' (an NT notice moved it), 'overdue' (it passed with no report on
+// EDGAR), 'filed' or 'filed_late'.
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const ReportDeadlineRow = z.strictObject({
+  cik: z.string().regex(/^\d{10}$/),
+  name: z.string().min(1),
+  form: z.enum(['10-Q', '10-K', '20-F']),
+  period_end: isoDate,
+  /** EDGAR's category for the filer, verbatim: it sets the number of days. */
+  filer_category: z.string().min(1),
+  /** The deadline the form's rules set, moved past weekends and federal holidays. */
+  due_date: isoDate,
+  notice_accession: z.string().nullable(),
+  /** The deadline once an NT notice is on file: 5 calendar days more for a 10-Q, 15 for a 10-K or 20-F. */
+  extended_due_date: isoDate.nullable(),
+  filed_accession: z.string().nullable(),
+  filed_date: isoDate.nullable(),
+  status: z.enum(['due', 'extended', 'overdue', 'filed', 'filed_late']),
+  ...provenanceFields,
+})
+export type ReportDeadlineRow = z.infer<typeof ReportDeadlineRow>
+
 // ---- Resolved filers (pending_filers × EDGAR hits) -------------------------
 
 // A lab's CIK read off its own registration filing: the earliest S-1-family
@@ -410,7 +437,6 @@ export const DeepseekStatusIncidentsOutput = z.strictObject({
 
 // ---- Misalignment disclosures ---------------------------------------------
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const entryId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 
 // One row per entry on a disclosure index. Everything a reader sees is the

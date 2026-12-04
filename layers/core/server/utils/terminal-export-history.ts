@@ -101,6 +101,7 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
   ),
   probe_days: windowed(['day'], 'day, the UTC day', 'fetched_at', tables.probeDays.day),
   filers: whole('it’s a lookup of one CIK per lab.'),
+  report_deadlines: windowed(['period_end'], 'period_end, the period end', 'first_seen_at'),
   revenue_facts: windowed(['end'], 'end, the period end', 'first_seen_at'),
   prospectus_statements: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
   prospectus_commitments: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),

@@ -90,6 +90,7 @@ describe('the table registry', () => {
       'probe_days',
       'hardware_prints',
       'filers',
+      'report_deadlines',
       'revenue_facts',
       'prospectus_statements',
       'prospectus_commitments',

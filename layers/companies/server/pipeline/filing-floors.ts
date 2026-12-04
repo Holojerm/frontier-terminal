@@ -2,6 +2,7 @@ import {
   AlertRow,
   FilerRow,
   FilingRow,
+  ReportDeadlineRow,
   contentHash,
   type ChangeRow,
   type EntityRow,
@@ -151,3 +152,88 @@ export const cikResolvedAlerts = floor<FilerRow>({
     'From the next poll the CIK is whitelisted and the filer’s submissions and XBRL company-facts feeds are derived and polled; ' +
     'its reported revenue lands on /revenue as an issuer filing.',
 })
+
+const FORM_PERIOD: Record<ReportDeadlineRow['form'], string> = {
+  '10-Q': 'quarter',
+  '10-K': 'year',
+  '20-F': 'year',
+}
+
+/** A periodic report whose deadline passed with nothing on EDGAR, `critical`:
+ * the row turning `overdue` (parsers/sec/report-deadlines.ts). One alert per
+ * deadline, so a filer that misses the one an NT notice extended alerts again.
+ *
+ * A report first seen already `filed_late`, never `overdue`, alerts too: the
+ * deadline passed between two reads of the feed, or before this rule shipped.
+ * It is `critical` when no NT notice preceded it (no late-filing alert paged),
+ * `notable` when one did. */
+export function missedDeadlineAlerts(changes: readonly ChangeRow[]): AlertRow[] {
+  const alerts: AlertRow[] = []
+  for (const change of changes) {
+    if (change.entity_type !== 'report_deadline' || !change.after_json) continue
+    const row = ReportDeadlineRow.parse({
+      ...(JSON.parse(change.after_json) as Record<string, unknown>),
+      source_url: change.source_url,
+      fetched_at: change.fetched_at,
+    })
+    const before = change.before_json
+      ? (JSON.parse(change.before_json) as { status?: string })
+      : null
+    const seenLate = before?.status === 'overdue' || before?.status === 'filed_late'
+    if (seenLate || (row.status !== 'overdue' && row.status !== 'filed_late')) continue
+    const deadline = row.extended_due_date ?? row.due_date
+    const period = `${FORM_PERIOD[row.form]} ended ${row.period_end}`
+    const moved = `Its NT ${row.form} (accession ${row.notice_accession}) moved the deadline from ${row.due_date} to ${deadline}`
+    const common =
+      'The period end is inferred from the filer’s last report and the deadline from its EDGAR category.'
+    const alert =
+      row.status === 'overdue'
+        ? {
+            id: contentHash({
+              rule: 'missed-deadline-floor',
+              cik: row.cik,
+              form: row.form,
+              period_end: row.period_end,
+              deadline,
+            }),
+            severity: 'critical' as const,
+            headline: `${row.name} missed its ${row.form} deadline: ${period}, due ${deadline}`,
+            explanation:
+              `CIK ${row.cik} (${row.name}, ${row.filer_category}) has filed no ${row.form} for the ${period}, ` +
+              `due ${deadline} under the SEC's filing periods. ` +
+              (row.notice_accession
+                ? `${moved}, and that has passed too. `
+                : `No NT ${row.form} is on file either: the notice is due one business day after the deadline. `) +
+              'A periodic report past its deadline on a whitelisted filer always alerts — the missed-deadline-floor rule, no model in the loop. ' +
+              common,
+          }
+        : {
+            id: contentHash({
+              rule: 'missed-deadline-floor',
+              cik: row.cik,
+              form: row.form,
+              period_end: row.period_end,
+              filed_accession: row.filed_accession,
+            }),
+            severity: row.notice_accession ? ('notable' as const) : ('critical' as const),
+            headline: `${row.name} filed its ${row.form} late: ${period}, due ${deadline}, filed ${row.filed_date}`,
+            explanation:
+              `CIK ${row.cik} (${row.name}, ${row.filer_category}) filed its ${row.form} for the ${period} on ${row.filed_date} ` +
+              `(accession ${row.filed_accession}), after its deadline of ${deadline} under the SEC's filing periods. ` +
+              (row.notice_accession ? `${moved}. ` : `No NT ${row.form} was filed for it. `) +
+              'A periodic report filed past its deadline, never seen overdue, always alerts — the missed-deadline-floor rule, no model in the loop. ' +
+              common,
+          }
+    alerts.push(
+      AlertRow.parse({
+        ...alert,
+        change_ids: JSON.stringify([change.id]),
+        rule: 'missed-deadline-floor',
+        created_at: change.detected_at,
+        source_url: change.source_url,
+        fetched_at: change.fetched_at,
+      }),
+    )
+  }
+  return alerts
+}
