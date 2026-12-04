@@ -417,6 +417,10 @@ export default defineNuxtConfig({
     'nitro:config'(nitroConfig) {
       const existing = nitroConfig.errorHandler ? [nitroConfig.errorHandler].flat() : []
       nitroConfig.errorHandler = [`${useNuxt().options.serverDir}/error`, ...existing]
+      // NuxtHub adds nodejs_compat here, and Nitro 3 concatenates it onto
+      // wrangler.toml's list; workerd refuses to start with a flag listed twice.
+      if (nitroConfig.cloudflare?.wrangler)
+        delete nitroConfig.cloudflare.wrangler.compatibility_flags
     },
 
     'pages:extend'(pages) {
@@ -572,16 +576,14 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    // cloudflare_module plus one export: `$DurableObject`, a Durable Object that
-    // runs this app inside it. The latency probes run in one, made with a
-    // location hint, so they leave from one place (wrangler.toml › Probe
-    // placement). Every other handler is cloudflare_module's.
-    preset: 'cloudflare-durable',
-    // The preset minifies the server bundle with terser in-process: about 1.4 GB
-    // of the build's 4.8 GB peak and half its CPU. The browser suites build on a
-    // 5 GB VM (test/server/start.ts), and minifying changes none of the markup or
-    // headers they check, so their build skips it. Deploys keep the default.
-    minify: process.env.BROWSER_SUITE_BUILD === '1' ? false : undefined,
+    // On Nitro 3, cloudflare_module also exports `$DurableObject`, a Durable Object
+    // that runs this app inside it. The latency probes run in one, made with a
+    // location hint, so they leave from one place (wrangler.toml › Probe placement).
+    preset: 'cloudflare-module',
+    // Nitro 3 leaves the bundle unminified on this preset. Rolldown's minifier
+    // costs little, and the browser suites, whose markup and headers it doesn't
+    // change, skip it.
+    minify: process.env.BROWSER_SUITE_BUILD !== '1',
     experimental: {
       // Turns on Nitro's task layer: server/tasks/ is scanned, `defineTask` is
       // auto-imported, and `import.meta._tasks` becomes true, which the
@@ -597,6 +599,9 @@ export default defineNuxtConfig({
     // endpoint (/_nitro/tasks/<name>).
     scheduledTasks: isDev ? {} : SCHEDULED_TASKS,
   },
+
+  // Server source maps: nothing uploads them (wrangler.toml has no upload_source_maps).
+  sourcemap: { server: false },
 
   compatibilityDate: '2025-09-01',
 })
