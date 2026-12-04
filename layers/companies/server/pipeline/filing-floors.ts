@@ -6,6 +6,7 @@ import {
   type ChangeRow,
   type EntityRow,
 } from '#layers/core/server/utils/contracts'
+import { isLateFilingForm, lateReportForm } from './parsers/sec/forms'
 import { isPeriodicForm, isS1FloorForm } from './parsers/sec/s1-floor'
 
 // The synchronous SEC floors (boundary table, judge row): a NEW row of the right shape
@@ -16,7 +17,10 @@ import { isPeriodicForm, isS1FloorForm } from './parsers/sec/s1-floor'
 // row's after_json, re-validated against the row's own contract.
 
 interface FloorSpec<R> {
-  rule: Extract<AlertRow['rule'], 's1-floor' | 'periodic-floor' | 'cik-resolved'>
+  rule: Extract<
+    AlertRow['rule'],
+    's1-floor' | 'periodic-floor' | 'late-filing-floor' | 'cik-resolved'
+  >
   entityType: EntityRow['entity_type']
   contract: { parse(value: unknown): R }
   applies: (row: R) => boolean
@@ -105,6 +109,27 @@ export const periodicFloorAlerts = floor<FilingRow>({
     `whitelisted CIK ${f.whitelist_cik} (${f.display_names.join(', ')}). ` +
     'A 10-Q, 10-K or 20-F on a whitelisted filer always alerts — the periodic-floor rule, no model in the loop. ' +
     'Where the filer is a tagged revenue filer, its XBRL revenue facts refresh on the /revenue panel at the next company-facts poll.',
+})
+
+/** A NEW NT 10-Q/NT 10-K/NT 20-F on a whitelisted CIK, `critical`: the filer
+ * has told the SEC its periodic report will miss the deadline. A large filer
+ * almost never does, and the notice must say why (Part III) and whether the
+ * results will change much from the year before (Part IV). */
+export const lateFilingFloorAlerts = floor<FilingRow>({
+  rule: 'late-filing-floor',
+  entityType: 'filing',
+  contract: FilingRow,
+  applies: (f) => f.whitelist_cik !== null && isLateFilingForm(f.form),
+  severity: 'critical',
+  idKey: (f) => ({ accession_no: f.accession_no }),
+  headline: (f) =>
+    `${f.display_names[0] ?? `CIK ${f.whitelist_cik}`} will file its ${lateReportForm(f.form)} late: ${f.form} (${f.file_date})`,
+  explanation: (f) =>
+    `Accession ${f.accession_no}: form ${f.form} filed ${f.file_date} by ` +
+    `whitelisted CIK ${f.whitelist_cik} (${f.display_names.join(', ')}). ` +
+    `${f.form} is Form 12b-25, the notice that the ${lateReportForm(f.form)} will not be filed by its deadline; ` +
+    `it gives the filer ${lateReportForm(f.form) === '10-Q' ? '5' : '15'} more calendar days, and its Part III states the reason. ` +
+    'A late-filing notice on a whitelisted filer always alerts — the late-filing-floor rule, no model in the loop.',
 })
 
 /** A lab's CIK resolved from its own S-1 hit (a NEW `filer` row), `info`: the

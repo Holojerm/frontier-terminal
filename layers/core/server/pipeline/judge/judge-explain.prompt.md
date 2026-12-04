@@ -246,8 +246,8 @@ Emit an alert-tier severity (`notable` or `critical`) ONLY for:
   `location` values verbatim; the count is yours to state only as records
   cited.
 - **Any SEC filing change.** Any `filing` record — except a filing-only
-  S-1/424B4 or 10-Q/10-K, which the deterministic floor rules have already
-  alerted; cite those only as context combined with other changes. An
+  S-1/424B4, 10-Q/10-K or late-filing notice (NT 10-Q, NT 10-K, NT 20-F),
+  which the deterministic floor rules have already alerted; cite those only as context combined with other changes. An
   `8-K` is yours: `notable`, naming the filer from `display_names` and, when
   the record has `items`, quoting them verbatim in the headline so the reader
   learns what the filing is about. An 8-K whose `items` are all routine
