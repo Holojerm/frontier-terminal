@@ -1,9 +1,10 @@
 // Request-body gate — run with `bun run methods:check`, wired into `bun run ci`.
 //
-// Nitro's Cloudflare handler forwards a request body only for POST, PUT and
-// PATCH (nitropack runtime `requestHasBody`: /post|put|patch/i). A DELETE that
-// carries a body reaches the handler with none, `readBody` waits for bytes that
-// never come, and workerd kills the request as hung: a 500 in production.
+// Nitro 2's Cloudflare handler forwarded a request body only for POST, PUT and
+// PATCH. A DELETE that carried a body reached the handler with none, `readBody`
+// waited for bytes that never came, and workerd killed the request as hung: a
+// 500 in production. Nitro 3 forwards the request whole, but proxies and
+// clients still drop a body on these methods, so the rule stays.
 // `nuxt dev` runs on Node, which passes the body through, so dev and vitest are
 // green. This shipped once: account deletion, which carries a typed
 // confirmation, returned 500 for every user until it moved to POST.

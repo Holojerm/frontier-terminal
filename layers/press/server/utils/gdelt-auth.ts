@@ -7,7 +7,7 @@
 // configured, so a Worker without the jobs advertises nothing; 401 on a missing
 // or wrong one.
 
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 
 export type GdeltAuthVerdict = { ok: true } | { ok: false; status: 401 | 404 }
 

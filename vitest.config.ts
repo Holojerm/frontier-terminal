@@ -18,11 +18,16 @@ import { generatedImports } from './scripts/lib/auto-imports'
 // Tests and the code under them get the auto-imports Nitro and the app get, read from the
 // lists Nuxt generates. Nitro's own runtime helpers (useRuntimeConfig, defineTask,
 // useStorage…) are left out: they import virtual modules that exist only in a Nitro build.
+// So is Nuxt's h3 v1 compatibility module, for the same reason; its helpers (getQuery,
+// createError…) come from h3 v2 under the same names instead.
 const ROOT = fileURLToPath(new URL('./', import.meta.url))
 const APP_FILE = new RegExp(`^${ROOT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(layers/[^/]+/)?app/`)
-const serverImports = generatedImports(ROOT, 'server').filter(
-  (i) => !/^nitropack\/|\/node_modules\/@nuxt\/nitro-server\//.test(i.from),
-)
+const H3_COMPAT = /\/node_modules\/@nuxt\/nitro-v3-server\/dist\/runtime\/compat\/h3-v1$/
+const NITRO_RUNTIME = /^(#|nitro(\/|$)|nuxt\/server$)|\/node_modules\/@nuxt\/nitro-v3-server\//
+const serverImports = generatedImports(ROOT, 'server').flatMap((i) => {
+  if (H3_COMPAT.test(i.from)) return [{ ...i, from: 'nitro/h3' }]
+  return NITRO_RUNTIME.test(i.from) ? [] : [i]
+})
 const appImports = generatedImports(ROOT, 'app').filter(
   (i) => i.from === 'vue' || (i.from.startsWith(ROOT) && !i.from.includes('/node_modules/')),
 )

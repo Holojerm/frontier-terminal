@@ -7,7 +7,16 @@
 import { THESES } from '../../../../theses/server/theses/registry'
 
 interface CloudflareTaskContext {
-  cloudflare?: { context?: { waitUntil?: (promise: Promise<unknown>) => void } }
+  cloudflare?: {
+    env: Record<string, unknown>
+    context: { waitUntil(promise: Promise<unknown>): void }
+  }
+}
+
+/** The fields the Worker's fetch handler adds to the request it hands Nitro. */
+type PlatformRequest = Request & {
+  runtime?: { name: string; cloudflare?: CloudflareTaskContext['cloudflare'] }
+  waitUntil?: (promise: Promise<unknown>) => void
 }
 
 const task = defineTask({
@@ -20,9 +29,6 @@ const task = defineTask({
     const config = useRuntimeConfig()
     const nitro = useNitroApp()
     const cloudflare = (context as CloudflareTaskContext).cloudflare
-    // The render reads the host for absolute URLs; this HTML also lands in the
-    // cron's edge cache, where readers are served it.
-    const host = new URL(config.public.appUrl).host
 
     const result = await warmCaches(
       {
@@ -34,17 +40,17 @@ const task = defineTask({
         // the lock then, the next five-minute tick warms instead.
         pollRunning: async () => (await kv.getItem(POLL_LOCK_KEY)) !== null,
         render: async (path) => {
-          // The same context shape the Worker's fetch handler hands Nitro, so
-          // bindings and waitUntil (the deferred KV writes) reach the render
-          // and every API call inside it.
-          const init = {
-            headers: { host, 'x-forwarded-proto': 'https', accept: 'text/html' },
-            context: {
-              waitUntil: (promise: Promise<unknown>) => cloudflare?.context?.waitUntil?.(promise),
-              _platform: { cloudflare },
-            },
-          }
-          const response = await nitro.localFetch(path, init as RequestInit)
+          // On the public origin, since the render reads the host for absolute
+          // URLs and this HTML also lands in the cron's edge cache, where
+          // readers are served it. Shaped like the request the Worker's fetch
+          // handler hands Nitro, so bindings and waitUntil (the deferred KV
+          // writes) reach the render and every API call inside it.
+          const request: PlatformRequest = new Request(new URL(path, config.public.appUrl), {
+            headers: { accept: 'text/html' },
+          })
+          request.runtime = { name: 'cloudflare', cloudflare }
+          request.waitUntil = (promise) => cloudflare?.context.waitUntil(promise)
+          const response = await nitro.fetch(request)
           await response.arrayBuffer()
           return response.status
         },

@@ -35,7 +35,7 @@
 import { db } from '@nuxthub/db'
 import * as tables from '@nuxthub/db/schema'
 import { lt, sql } from 'drizzle-orm'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { clientIp, sha256Hex } from './hash'
 import { pathForLog, logEvent } from './log'
 
@@ -213,13 +213,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * The registered bindings found on the Worker env. Nitro puts `env` on
- * `event.context.cloudflare` (production and `nuxt dev` via getPlatformProxy),
- * but `event.context` is `any`, so only the `typeof limit === 'function'` check
+ * `event.req.runtime.cloudflare` (production and `nuxt dev` via getPlatformProxy),
+ * typed as an open record, so only the `typeof limit === 'function'` check
  * proves a binding is there. A trimmed wrangler.toml or non-Cloudflare preset
  * gets KV instead of a TypeError.
  */
 export function resolveNativeLimiters(event: H3Event): NativeLimiters | undefined {
-  const cloudflare: unknown = event.context.cloudflare
+  const cloudflare: unknown = event.req.runtime?.cloudflare
   if (!isRecord(cloudflare) || !isRecord(cloudflare.env)) return undefined
 
   const found: Record<string, NativeRateLimiter> = {}
@@ -353,8 +353,7 @@ export async function rateLimit(
   }
 
   if (!verdict.allowed) {
-    // h3 types Retry-After as a number (it's delta-seconds, per RFC 9110).
-    setResponseHeader(event, 'Retry-After', verdict.resetSeconds)
+    setResponseHeader(event, 'Retry-After', String(verdict.resetSeconds))
     logEvent('warn', 'rate_limited', {
       name: opts.name,
       // Not event.path: /api/auth/** includes routes carrying a live sign-in

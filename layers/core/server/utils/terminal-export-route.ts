@@ -1,7 +1,7 @@
 // The /export/<table>.<format> route and its sample/ twin share this handler
 // (parseExportPath says why the route files decide nothing).
 
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import sourcesYaml from 'raw:~~/sources.yaml'
 
 import { dataDictionary } from '#server/registries/dictionary'
