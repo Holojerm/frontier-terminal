@@ -634,6 +634,15 @@
       "trim": "none — committed whole"
     },
     {
+      "path": "fixtures/recipes/gpu-azure.2026-12-01.json",
+      "source_id": "gpu-azure",
+      "source_url": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Virtual%20Machines'%20and%20priceType%20eq%20'Consumption'%20and%20contains(armSkuName,'H100')",
+      "fetched_at": "2026-12-01T00:38:10Z",
+      "http_status": 200,
+      "raw_bytes": 502168,
+      "trim": "none — committed whole"
+    },
+    {
       "path": "fixtures/recipes/gpu-oracle.json",
       "source_id": "gpu-oracle",
       "source_url": "https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD",
