@@ -10,6 +10,7 @@ declare global {
       DB: D1Database
       KV: KVNamespace
       BLOB: R2Bucket
+      BULK_LICENSED: R2Bucket
       /** Migrations read from server/db/migrations, applied by test/setup.ts. */
       TEST_MIGRATIONS: D1Migration[]
       /** Serves the committed fixtures + sources.yaml as one JSON object keyed by
