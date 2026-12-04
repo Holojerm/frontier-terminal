@@ -412,7 +412,7 @@ describe('CIK resolution end to end', () => {
     expect(facts).toHaveLength(4)
     expect(facts.every((e) => e.provider === 'anthropic')).toBe(true)
     const filings = (await db.select().from(schema.entities)).filter(
-      (e) => e.source_id === 'edgar-submissions-anthropic',
+      (e) => e.source_id === 'edgar-submissions-anthropic' && e.entity_type === 'filing',
     )
     expect(filings.every((e) => JSON.parse(e.payload).whitelist_cik === ANTHROPIC_CIK)).toBe(true)
     // A resolved lab's own filings are the lab's. Every filing was 'other'

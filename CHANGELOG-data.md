@@ -23,6 +23,19 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.42.0 (2026-12-04)
+
+Filing deadlines. `report_deadlines` is a new table: for each filer with a
+submissions feed, the latest 10-Q, 10-K or 20-F it filed and the next one due.
+Each row has the period end, the deadline under the SEC's filing periods for
+the filer's EDGAR category (moved past weekends and federal holidays), any NT
+notice and the deadline it moved, and a `status`: `due`, `extended`, `overdue`,
+`filed` or `filed_late`. The status moves under the same row.
+
+Two alert rules join `alerts.rule`: `late-filing-floor`, a new NT 10-Q, NT 10-K
+or NT 20-F, and `missed-deadline-floor`, a deadline passed with no report on
+EDGAR. Both are critical.
+
 ## 1.41.0 (2026-12-04)
 
 A fix to press revenue figures. The judge had labeled one product's revenue as

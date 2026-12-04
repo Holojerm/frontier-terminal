@@ -37,6 +37,42 @@ export const FILING_TABLES = {
       resolved_file_date: { type: 'date', meaning: 'The day that filing was filed.' },
     },
   ),
+  report_deadlines: entityView(
+    'report_deadlines',
+    'One row per periodic report a tracked filer owes: the latest 10-Q, 10-K or 20-F it filed and the next one due, with its deadline under the SEC’s filing periods and whether it came in on time. The period end is inferred from the filer’s last report, and the deadline from its EDGAR filer category, moved past weekends and federal holidays.',
+    'report_deadline',
+    entityKey('report_deadline:<cik>:<form>:<period_end>'),
+    {
+      cik: CIK,
+      name: verbatim('EDGAR’s display name for the filer'),
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      period_end: { type: 'date', meaning: 'Last day of the quarter or year the report covers.' },
+      filer_category: verbatim('EDGAR’s filer category, which sets the number of days'),
+      due_date: {
+        type: 'date',
+        meaning:
+          '40 days after the quarter for a 10-Q (45 for a non-accelerated filer); 60, 75 or 90 days after the year for a 10-K; four months for a 20-F. Moved to the next business day.',
+      },
+      notice_accession: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The NT 10-Q, NT 10-K or NT 20-F (Form 12b-25) filed for this report, if any.',
+      },
+      extended_due_date: {
+        type: 'date',
+        nullable: true,
+        meaning:
+          'The deadline once that notice is on file: 5 calendar days more for a 10-Q, 15 for a 10-K or 20-F.',
+      },
+      filed_accession: { type: 'text', nullable: true, meaning: 'The report itself, once filed.' },
+      filed_date: { type: 'date', nullable: true, meaning: 'The day the report was filed.' },
+      status: {
+        type: 'text',
+        meaning:
+          'due, extended (a notice moved the deadline), overdue (it passed with no report on EDGAR), filed, or filed_late. Read at fetched_at.',
+      },
+    },
+  ),
   revenue_facts: entityView(
     'revenue_facts',
     'One row per XBRL revenue fact, with the filer, tag, period, value in USD, and the filing that reported it. Facts come from EDGAR company facts, a filing’s segment XBRL (Google Cloud), and a prospectus’s XBRL. Rows are never edited. A restatement is a new row under its own accession.',

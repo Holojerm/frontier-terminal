@@ -58,6 +58,10 @@ export const entityTypeEnum = z.enum([
   'concentration',
   'shares',
   'risk_factors',
+  // 'report_deadline': one periodic report a whitelisted filer owes, the latest
+  // filed and the next due, with its deadline and status
+  // (layers/companies/server/pipeline/parsers/sec/report-deadlines.ts).
+  'report_deadline',
   // 'filed_fact': a hyperscaler series point a new 10-Q/10-K moved
   // (layers/companies/server/exposure/alerts.ts). Written only as the change an
   // alert cites; the facts themselves live in filed_facts, not entities.
@@ -109,6 +113,7 @@ export const alertRuleEnum = z.enum([
   's1-floor',
   'periodic-floor',
   'late-filing-floor',
+  'missed-deadline-floor',
   'cik-resolved',
   'model-floor',
   'prospectus-floor',

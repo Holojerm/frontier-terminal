@@ -51,6 +51,9 @@ const TIMESTAMP_FIELDS: Readonly<Record<string, readonly string[]>> = {
 // layers/compute/server/pipeline/gpu-median-floor.ts, layers/core/server/pipeline/observation-alerts.ts).
 export const JUDGE_EXCLUDED_ENTITY_TYPES = [
   'ranking',
+  // A deadline's status is the missed-deadline floor's (filing-floors.ts); the
+  // filing that settles it reaches the judge as a 'filing'.
+  'report_deadline',
   'filed_fact',
   'guidance',
   'guidance_check',
