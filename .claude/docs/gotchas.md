@@ -20,10 +20,10 @@ An empty local DB is normal on a fresh checkout, and it hides bugs. Filling it i
 
 ## NuxtHub applies dev migrations in directory order — patched to sort
 
-NuxtHub (0.10.8 through 0.10.12, the latest checked) lists `.data/db/migrations/` with no sort,
+NuxtHub (0.10.8 through 0.10.15, the latest checked) lists `.data/db/migrations/` with no sort,
 and on APFS directory order is not name order. A fresh `.data/db/sqlite.db` on a Mac ran `0018`
 before `0000`, failed (`no such table: entitlements`), and every data route returned 503
-"Database unavailable". `patches/@nuxthub%2Fcore@0.10.12.patch` (bun's `patchedDependencies`)
+"Database unavailable". `patches/@nuxthub%2Fcore@0.10.15.patch` (bun's `patchedDependencies`)
 sorts the list by name, the order drizzle-kit numbers them. Production is unaffected:
 `wrangler d1 migrations apply` sorts its own list.
 
