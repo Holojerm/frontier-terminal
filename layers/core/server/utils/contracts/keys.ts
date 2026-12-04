@@ -43,6 +43,12 @@ export function filingKey(accessionNo: string): string {
   return `filing:${accessionNo}`
 }
 
+// One periodic report per filer and period: its status moves (due -> overdue ->
+// filed) under the same key.
+export function reportDeadlineKey(cik: string, form: string, periodEnd: string): string {
+  return `report_deadline:${cik}:${form}:${periodEnd}`
+}
+
 export function documentKey(accessionNo: string): string {
   return `document:${accessionNo}`
 }

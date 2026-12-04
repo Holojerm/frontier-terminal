@@ -10,6 +10,7 @@ import {
   statementKey,
   stableStringify,
   revenueKey,
+  reportDeadlineKey,
   type EntityRow,
   type FilerRow,
   type FilingRow,
@@ -17,6 +18,7 @@ import {
   type ProspectusOutput,
   type Provider,
   type RegistrationDocumentRow,
+  type ReportDeadlineRow,
   type RevenueRow,
 } from '../../../core/server/utils/contracts'
 import { collapse, toEntity } from '../../../core/server/pipeline/normalize'
@@ -157,4 +159,23 @@ export function normalizeFilings(
 ): EntityRow[] {
   const of = typeof provider === 'function' ? provider : () => provider
   return collapse(rows.map((row) => normalizeFiling(row, snapshotId, of(row))))
+}
+
+/** One row per filer, form and period; `provider` reads the lab off the filer's CIK. */
+export function normalizeReportDeadlines(
+  rows: readonly ReportDeadlineRow[],
+  snapshotId: string,
+  provider: (cik: string) => Provider,
+): EntityRow[] {
+  return collapse(
+    rows.map((row) =>
+      toEntity(
+        reportDeadlineKey(row.cik, row.form, row.period_end),
+        'report_deadline',
+        provider(row.cik),
+        snapshotId,
+        row,
+      ),
+    ),
+  )
 }

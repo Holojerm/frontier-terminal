@@ -182,6 +182,18 @@ function summarize(entityType: string, payload: Json | null): string {
       `resolved from ${str(payload.resolved_form) ?? '?'} ${str(payload.resolved_file_date) ?? ''}`.trim(),
     ].join(' · ')
   }
+  if (entityType === 'report_deadline') {
+    const deadline = str(payload.extended_due_date) ?? str(payload.due_date) ?? '?'
+    return [
+      str(payload.name) ?? '?',
+      `${str(payload.form) ?? '?'} for the period ended ${str(payload.period_end) ?? '?'}`,
+      `due ${deadline}`,
+      str(payload.status)?.replace('_', ' '),
+      str(payload.filed_date) ? `filed ${str(payload.filed_date)}` : null,
+    ]
+      .filter((p): p is string => Boolean(p))
+      .join(' · ')
+  }
   if (entityType === 'offering') {
     const low = num(payload.price_low)
     const high = num(payload.price_high)

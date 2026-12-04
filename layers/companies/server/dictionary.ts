@@ -27,6 +27,17 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     joins: [byProvider, byCik],
     feeds: [sec],
   },
+  report_deadlines: {
+    grain:
+      'One row per filer, form and period: the latest periodic report filed and the next one due.',
+    cadence: SEC_FEEDS,
+    event: 'period_end',
+    knowledge: 'first_seen_at',
+    start:
+      'From 2026-12-04, for each filer with a submissions feed. status moves under the same row as deadlines pass and reports arrive.',
+    joins: [byProvider, byCik],
+    feeds: [sec],
+  },
   revenue_facts: {
     grain: 'One row per XBRL revenue fact per filing.',
     cadence:

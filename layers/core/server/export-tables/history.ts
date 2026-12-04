@@ -515,7 +515,7 @@ export const HISTORY_TABLES = {
       rule: {
         type: 'text',
         meaning:
-          'What wrote it: agent-judge (the judge), or a deterministic rule: s1-floor, periodic-floor, late-filing-floor, cik-resolved, model-floor, prospectus-floor, hiring-rollup, filed-fact-floor, guidance-floor, gpu-median-floor, adoption-floor, datacenter-floor, limits-floor, pay-floor, deal-score-floor, revenue-score-floor, supplier-passage-floor.',
+          'What wrote it: agent-judge (the judge), or a deterministic rule: s1-floor, periodic-floor, late-filing-floor, missed-deadline-floor, cik-resolved, model-floor, prospectus-floor, hiring-rollup, filed-fact-floor, guidance-floor, gpu-median-floor, adoption-floor, datacenter-floor, limits-floor, pay-floor, deal-score-floor, revenue-score-floor, supplier-passage-floor.',
       },
       created_at: {
         type: 'timestamp',

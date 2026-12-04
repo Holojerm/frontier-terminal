@@ -69,6 +69,7 @@ export const ENTITY_AXIS: Record<ChangeView['entity_type'], AlertAxis> = {
   recommendation: 'pricing',
   filing: 'sec',
   filer: 'sec',
+  report_deadline: 'sec',
   document: 'sec',
   offering: 'sec',
   statement: 'revenue',
