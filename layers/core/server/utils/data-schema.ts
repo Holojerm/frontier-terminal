@@ -544,6 +544,18 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.41.0',
+    date: '2026-12-04',
+    summary:
+      'A fix to press revenue figures. The judge had labeled one product’s revenue as the lab’s own (OpenAI’s ad business at a $1 billion run rate, Claude Code at $1 billion) and an amount given per month as a run rate or a year’s revenue. It now leaves out both, and the Worker refuses a revenue label whose amount the headline gives per month, week or day. Every headline with a revenue label is read again under these rules. reported_figures gains withdrawn_at, set on a label the second reading dropped; such a row stays in the table and leaves every payload from that time on, and as_of before it still counts it.',
+    tables: {
+      reported_figures: {
+        added: ['withdrawn_at'],
+        note: 'A row is edited only to set withdrawn_at, once. Sync it by withdrawn_at as well as judged_at.',
+      },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

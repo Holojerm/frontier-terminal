@@ -41,7 +41,7 @@ export const PRESS_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     cadence: 'When the judge runs.',
     event: 'published_at',
     knowledge: 'judged_at',
-    cut: 'Rows with judged_at at or before as_of.',
+    cut: 'Rows with judged_at at or before as_of, less those with withdrawn_at at or before it.',
     start: 'From the first headline the judge read.',
     joins: [{ column: 'lab', to: ID }],
     feeds: ['track_record'],
