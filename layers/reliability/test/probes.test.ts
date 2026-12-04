@@ -22,6 +22,7 @@ import {
   PROBE_PLACEMENT_FAILED_KIND,
   PROBE_RUN_PATH,
   PROBE_UNPINNED_KIND,
+  adoptDurableEnv,
   insideDurableObject,
   probeObjectName,
   type ProbeNamespace,
@@ -1118,6 +1119,15 @@ describe('probe placement', () => {
     expect(insideDurableObject({ cloudflare: { context: worker } })).toBe(false)
     const durable = { id: {}, storage: {}, waitUntil: () => {} }
     expect(insideDurableObject({ cloudflare: { context: durable } })).toBe(true)
+  })
+
+  it('gives code inside the Durable Object its env on globalThis', () => {
+    const objectEnv = { DB: {} }
+    const target: { __env__?: unknown } = {}
+    adoptDurableEnv({ cloudflare: { context: { waitUntil: () => {} }, env: objectEnv } }, target)
+    expect(target.__env__).toBeUndefined()
+    adoptDurableEnv({ cloudflare: { context: { storage: {} }, env: objectEnv } }, target)
+    expect(target.__env__).toBe(objectEnv)
   })
 
   it('reads the router’s name for the provider against the pinned slug', () => {

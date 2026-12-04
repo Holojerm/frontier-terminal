@@ -75,10 +75,24 @@ export interface ProbeNamespace {
  * the state has `storage`. Takes `event.req.runtime`.
  */
 export function insideDurableObject(
-  runtime: { cloudflare?: { context?: unknown } } | undefined,
+  runtime: { cloudflare?: { context?: unknown; env?: unknown } } | undefined,
 ): boolean {
   const context = runtime?.cloudflare?.context
   return typeof context === 'object' && context !== null && 'storage' in context
+}
+
+/**
+ * Nitro 3's `$DurableObject` hands the object's env only to the request; unlike the
+ * Worker's own handlers it never sets `globalThis.__env__`, which NuxtHub's D1 client and
+ * emitEvent() read. An object in an isolate that has served no Worker request then fails
+ * with "DB binding not found" (2026-12-04, the first run after Nitro 3). Copy it across.
+ */
+export function adoptDurableEnv(
+  runtime: { cloudflare?: { context?: unknown; env?: unknown } } | undefined,
+  target: { __env__?: unknown } = globalThis as { __env__?: unknown },
+): void {
+  const env = runtime?.cloudflare?.env
+  if (env && insideDurableObject(runtime)) target.__env__ = env
 }
 
 export interface PlacementRun<Report> {
