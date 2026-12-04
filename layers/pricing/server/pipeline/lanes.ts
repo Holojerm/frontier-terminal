@@ -118,9 +118,14 @@ export const PRICE_LANES: Readonly<Record<string, Lane>> = {
   'deepseek-pricing-md': set((text, { prov, snapshotId }) => ({
     entities: normalizePrices(parseDeepseekPricingMd(text, prov).rows, snapshotId),
   })),
-  'alibaba-pricing-html': set((html, { prov, snapshotId }) => ({
-    entities: normalizePrices(parseAlibabaPricingHtml(html, prov).rows, snapshotId),
-  })),
+  // Scope widened 2026-12-04 to the open-weight section (alibaba-pricing.ts), whose
+  // months-old SKUs are not launches.
+  'alibaba-pricing-html': {
+    ...set((html, { prov, snapshotId }) => ({
+      entities: normalizePrices(parseAlibabaPricingHtml(html, prov).rows, snapshotId),
+    })),
+    scope: 'qwen text lines and open-weight generations',
+  },
   // Prices come from the pricing page above; this page is polled only for
   // the sentences Alibaba's class-map cells rest on.
   'alibaba-models-html': checkedSet((html, ctx) => ({

@@ -390,7 +390,8 @@ describe('after a baseline poll of every source', () => {
     expect(qwen.row).toMatchObject({
       model_slug: 'qwen4-max',
       input_per_mtok: 1.5,
-      cached_input_per_mtok: 0.075,
+      // Alibaba took qwen4-max's cache price table down on 2026-11-23.
+      cached_input_per_mtok: null,
       output_per_mtok: 4.5,
     })
     expect(qwen.row!.source_url).toBe(urlOf('alibaba-pricing-html'))

@@ -65,14 +65,14 @@ describe('alibaba-pricing-html', () => {
   const out = parseAlibabaPricingHtml(fixtureText('fixtures/pricing/alibaba-pricing.html'))
   const by = Object.fromEntries(out.rows.map((r) => [`${r.model_slug}:${r.tier ?? ''}`, r]))
 
-  test('reads the three Qwen text lines in the Singapore tab, and no resold model', () => {
+  test('reads the Qwen text lines in the Singapore tab, and no resold model', () => {
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
     expect(out.rows.every((r) => r.provider === 'alibaba' && r.currency === 'USD')).toBe(true)
     expect(out.rows.every((r) => /^qwen/.test(r.model_slug))).toBe(true)
     for (const slug of ['qwen3.8-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen-max', 'qwen-flash']) {
       expect(by[`${slug}:`], slug).toBeDefined()
     }
-    // The open-weight and specialised lines are other sections.
+    // The specialised lines and the resold models are other sections.
     expect(out.rows.some((r) => /omni|vl|coder|deepseek|kimi|glm/.test(r.model_slug))).toBe(false)
   })
 
@@ -102,29 +102,63 @@ describe('alibaba-pricing-html', () => {
     }
   })
 
-  // Added to the Qwen-Max Singapore tab 2026-11-16, after the price table:
-  // "qwen4-max — Cache unit prices (per million tokens)" over $1.875 | $3 | $0.075.
-  // Read as a price table, it failed every poll on its missing "Model ID" (issue #405).
+  // Alibaba moved qwen4-35b-a3b here from the Qwen-Max line on 2026-12-04.
+  test('reads each open-weight generation line, at the international price, and not Qwen-VL', () => {
+    const open = out.rows.filter((r) => r.notes?.includes('(open-weight)'))
+    expect(open.map((r) => r.model_slug).sort()).toEqual([
+      'qwen3.5-122b-a10b',
+      'qwen3.5-27b',
+      'qwen3.5-35b-a3b',
+      'qwen3.5-397b-a17b',
+      'qwen3.6-27b',
+      'qwen3.6-35b-a3b',
+      'qwen3.8-2.4t-a95b',
+      'qwen3.8-27b',
+      'qwen4-35b-a3b',
+    ])
+    // Singapore: $0.06 / $0.36. The other regions print $0.057 / $0.339.
+    expect(by['qwen4-35b-a3b:']).toMatchObject({ input_per_mtok: 0.06, output_per_mtok: 0.36 })
+    expect(by['qwen4-35b-a3b:']!.notes).toBe(
+      'Qwen4 (open-weight), Singapore (International); input tokens per request 0<Token≤1M',
+    )
+    expect(by['qwen3.5-397b-a17b:']).toMatchObject({ input_per_mtok: 0.6, output_per_mtok: 3.6 })
+    expect(by['qwen3.5-397b-a17b:']!.notes).toContain('thinking-mode output $3.6')
+    expect(by['qwen3.8-2.4t-a95b:']).toMatchObject({ input_per_mtok: 2, output_per_mtok: 6 })
+  })
+
+  // Printed under the Qwen-Max Singapore table from 2026-11-16 until 2026-11-23, when
+  // Alibaba took it down: "qwen4-max — Cache unit prices (per million tokens)" over
+  // $1.875 | $3 | $0.075. Read as a price table, it failed every poll on its missing
+  // "Model ID" (issue #405). Put back here as that capture printed it.
+  const CACHE_CAPTION = '<p><strong>qwen4-max — Cache unit prices (per million tokens)</strong></p>'
+  const withCacheTable = (caption = CACHE_CAPTION) => {
+    const page = fixtureText('fixtures/pricing/alibaba-pricing.html')
+    const end = page.indexOf('</table></section>', page.indexOf('<p>qwen4-max</p>')) + 8
+    const table =
+      '<table><thead><tr><th>Cache creation (5m)</th><th>Cache creation (1h)</th><th>Explicit/implicit cache hit</th></tr></thead><tbody><tr><td>$1.875</td><td>$3</td><td>$0.075</td></tr></tbody></table>'
+    return page.slice(0, end) + caption + table + page.slice(end)
+  }
+
   test('a model’s own cache price table is its cached-input price, cache writes in notes', () => {
     expect(by['qwen4-max:']).toMatchObject({
       input_per_mtok: 1.5,
-      cached_input_per_mtok: 0.075,
+      cached_input_per_mtok: null,
       output_per_mtok: 4.5,
     })
-    expect(by['qwen4-max:']!.notes).toContain('5m cache writes $1.875; 1h cache writes $3')
-    const cached = out.rows.filter((r) => r.cached_input_per_mtok !== null)
+    const read = parseAlibabaPricingHtml(withCacheTable()).rows
+    const max = read.find((r) => r.model_slug === 'qwen4-max' && r.tier === null)
+    expect(max).toMatchObject({ input_per_mtok: 1.5, cached_input_per_mtok: 0.075 })
+    expect(max!.notes).toContain('5m cache writes $1.875; 1h cache writes $3')
+    const cached = read.filter((r) => r.cached_input_per_mtok !== null)
     expect(cached.map((r) => r.model_slug)).toEqual(['qwen4-max'])
   })
 
   test('a cache price table that names no model, or no priced one, fails the parse', () => {
-    const page = fixtureText('fixtures/pricing/alibaba-pricing.html')
-    const caption = '<p><strong>qwen4-max — Cache unit prices (per million tokens)</strong></p>'
-    expect(page).toContain(caption)
-    expect(() => parseAlibabaPricingHtml(page.replace(caption, ''))).toThrow(
+    expect(() => parseAlibabaPricingHtml(withCacheTable(''))).toThrow(
       'a cache price table names no model',
     )
     expect(() =>
-      parseAlibabaPricingHtml(page.replace(caption, caption.replace('qwen4-max', 'qwen9-max'))),
+      parseAlibabaPricingHtml(withCacheTable(CACHE_CAPTION.replace('qwen4-max', 'qwen9-max'))),
     ).toThrow('a cache price for qwen9-max, which has no International row')
   })
 
@@ -165,9 +199,18 @@ describe('alibaba-pricing-html', () => {
     const heading = 'Text Generation - Qwen <span'
     expect(page).toContain(heading)
     const renamed = page.replace(heading, 'text  generation – QWEN <span')
-    expect(parseAlibabaPricingHtml(renamed).rows).toHaveLength(49)
+    expect(parseAlibabaPricingHtml(renamed).rows).toHaveLength(58)
     const other = page.replace(heading, 'Text Generation - Qwen Plus <span')
     expect(() => parseAlibabaPricingHtml(other)).toThrow('0 <h2> headings')
+    // An open-weight section with no generation line is a page we no longer understand.
+    const open = 'Text generation - Qwen open-source version'
+    const lines = page.slice(page.indexOf(open)).match(/<h3[^>]*>Qwen\d/g) ?? []
+    expect(lines.length).toBeGreaterThan(0)
+    let renumbered = page.slice(page.indexOf(open))
+    for (const l of lines) renumbered = renumbered.replace(l, l.replace(/Qwen(?=\d)/, 'Model '))
+    expect(() => parseAlibabaPricingHtml(page.slice(0, page.indexOf(open)) + renumbered)).toThrow(
+      `no line under "${open}"`,
+    )
   })
 
   test('a price in a shape the parser does not know fails the parse', () => {
