@@ -1,6 +1,6 @@
 // Vitest config: @cloudflare/vitest-plugin runs tests inside the same `workerd`
 // runtime as production, with real D1, KV and R2 bindings via the
-// `cloudflare:test` import and isolated storage per test file.
+// `cloudflare:test` import, emptied before each test file by test/setup.ts.
 //
 // Tests live in `test/`; co-located *.test.ts inside `server/` is also picked up.
 //
@@ -99,5 +99,9 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts', 'server/**/*.test.ts', 'layers/*/test/**/*.test.ts'],
     setupFiles: ['./test/setup.ts'],
+    // One module graph and one set of bindings per worker, not per file: a fresh isolate
+    // per file re-evaluated zod, drizzle and the fixtures for each of 215 files (about
+    // three quarters of the suite's time). test/setup.ts empties the storage between files.
+    isolate: false,
   },
 })
