@@ -33,8 +33,9 @@ bun run ci         # the merge gate: format (writes), lint, every gate, typechec
 bun run ci:fast    # while iterating: cheap gates + typecheck + tests touched since origin/main
 ```
 
-Workers Builds runs `bun run ci` on every pull-request branch. Production builds run only
-typecheck and build. The browser suites (axe over every public route in both color modes, and
+Workers Builds runs `bun run ci` on every pull-request branch, including Mergify's merge-queue
+drafts. Production builds run only `bun run build`, since the queue already ran the full gate on
+the tree that lands. The browser suites (axe over every public route in both color modes, and
 the Content-Security-Policy spec) run in GitHub Actions (`.github/workflows/browser-suites.yml`),
 because the Workers Builds image can't launch Chromium.
 
