@@ -4,8 +4,12 @@
 // the headline writes, its lab is one the headline names, any period's year
 // is in the headline, and a deal's other company is named there as written.
 // A headline is read once (syndicated copies share its title_key, and the
-// earliest copy stands for all). One read before deal sizes were labeled that
-// uses a deal word is offered once more, and only that reading's deals are kept.
+// earliest copy stands for all), and again only when the rules changed under
+// it. One read before deal sizes were labeled that uses a deal word is offered
+// once more, and only that reading's deals are kept. One read before the
+// revenue rules of 2026-12-04 that holds a revenue label is offered
+// once more too: that reading's revenue labels replace the first's, and a
+// first label it drops is withdrawn (withdrawn_at), never deleted.
 
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
@@ -46,6 +50,24 @@ export type Metric = (typeof METRICS)[number]
 
 export const isDealMetric = (metric: string): metric is DealMetric =>
   (DEAL_METRICS as readonly string[]).includes(metric)
+
+/** The lab's own revenue: what the 2026-12-04 rules read again. */
+export const REVENUE_METRICS = ['revenue_run_rate', 'revenue'] as const
+const isRevenueMetric = (metric: string) => (REVENUE_METRICS as readonly string[]).includes(metric)
+
+// An amount the headline gives per month, week or day: "$2 billion per month",
+// "$80 million a month", "$1 Billion Monthly Revenue", "$100M+/month". It is
+// neither a run rate nor a period's revenue as written.
+const PER_UNIT_OF_TIME =
+  /^\+?\s*(?:(?:a|per|each|every)\s+(?:month|week|day)\b|\/\s*(?:month|mo|week|day)\b|(?:monthly|weekly|daily)\b)/i
+
+/** True when the headline writes `amount` as a per-month, per-week or per-day figure. */
+export function perUnitOfTime(title: string, amount: string): boolean {
+  for (let at = title.indexOf(amount); at !== -1; at = title.indexOf(amount, at + 1)) {
+    if (PER_UNIT_OF_TIME.test(title.slice(at + amount.length))) return true
+  }
+  return false
+}
 
 /** A deal with one other company, which the label must name. */
 const namesCounterparty = (metric: string) => isDealMetric(metric) && metric !== 'commitment_total'
@@ -88,28 +110,55 @@ interface FigureReview {
 
 export const reviewId = (title_key: string) => contentHash({ title_key })
 
-/** Each read headline's key, with when it was read for deals (null: before deals were labeled). */
+/**
+ * Each read headline's key, with when it was read for deals and under the revenue
+ * rules (null: before either), and whether it holds a revenue label still standing.
+ */
+interface Reviewed {
+  deals_at: string | null
+  revenue_at: string | null
+  revenue_labels: boolean
+}
+
 async function reviewedKeys(
   db: PipelineDb,
   keys: readonly string[],
-): Promise<Map<string, string | null>> {
-  const out = new Map<string, string | null>()
+): Promise<Map<string, Reviewed>> {
+  const out = new Map<string, Reviewed>()
   for (const group of chunk([...new Set(keys)], D1_MAX_BOUND_PARAMS)) {
     const rows = await db
       .select({
         title_key: tables.reportedReviews.title_key,
         deals_at: tables.reportedReviews.deals_at,
+        revenue_at: tables.reportedReviews.revenue_at,
       })
       .from(tables.reportedReviews)
       .where(inArray(tables.reportedReviews.title_key, group))
-    for (const r of rows) out.set(r.title_key, r.deals_at)
+    for (const r of rows) out.set(r.title_key, { ...r, revenue_labels: false })
+  }
+  // One read of every standing revenue label (a few hundred keys), not one per chunk of keys.
+  const labeled = await db
+    .selectDistinct({ title_key: tables.reportedFigures.title_key })
+    .from(tables.reportedFigures)
+    .where(
+      and(
+        inArray(tables.reportedFigures.metric, [...REVENUE_METRICS]),
+        isNull(tables.reportedFigures.withdrawn_at),
+      ),
+    )
+  for (const { title_key } of labeled) {
+    const r = out.get(title_key)
+    if (r) r.revenue_labels = true
   }
   return out
 }
 
 /** True for a headline read before deals were labeled that may state one. */
-const needsDealReading = (title: string, deals_at: string | null | undefined) =>
-  deals_at === null && DEAL_WORDS.test(title)
+const needsDealReading = (title: string, r: Reviewed | undefined) =>
+  r?.deals_at === null && DEAL_WORDS.test(title)
+
+/** True for a headline read before the revenue rules that holds a revenue label. */
+const needsRevenueReading = (r: Reviewed | undefined) => r?.revenue_at === null && r.revenue_labels
 
 /** The earliest copy of each headline, oldest first. */
 export function earliestPerHeadline(articles: readonly Article[]): Article[] {
@@ -132,8 +181,9 @@ export function earliestPerHeadline(articles: readonly Article[]): Article[] {
 /**
  * The FIGURE REVIEW block, at most `limit`: unread headlines from GKG_FROM on,
  * oldest first, then unread archive headlines (archive.ts), then headlines to
- * read again for deals. The archive's thousands wait behind the live ones, so
- * a backfill never holds up a headline that ran today.
+ * read again for deals, then headlines to read again under the revenue rules.
+ * The archive's thousands wait behind the live ones, so a backfill never holds
+ * up a headline that ran today.
  */
 export async function figureReview(
   db: PipelineDb,
@@ -154,6 +204,11 @@ export async function figureReview(
     ...unread.filter((a) => a.published_at >= GKG_FROM),
     ...unread.filter((a) => a.published_at < GKG_FROM),
     ...heads.filter((a) => needsDealReading(a.title, done.get(a.title_key))),
+    ...heads.filter(
+      (a) =>
+        needsRevenueReading(done.get(a.title_key)) &&
+        !needsDealReading(a.title, done.get(a.title_key)),
+    ),
   ]
     .slice(0, limit)
     .map((a) => ({
@@ -169,6 +224,8 @@ export async function figureReview(
 interface FigureReport {
   accepted: number
   inserted: number
+  /** First-reading revenue labels a second reading dropped. */
+  withdrawn: number
   rejected: { reason: string; detail: string; article_id: string }[]
 }
 
@@ -185,6 +242,9 @@ export function figureFailure(
   }
   if (figure.period && !title.includes(figure.period.slice(0, 4))) {
     return { reason: 'period-not-in-headline', detail: figure.period }
+  }
+  if (isRevenueMetric(figure.metric) && perUnitOfTime(title, figure.amount)) {
+    return { reason: 'revenue-per-unit-of-time', detail: figure.amount }
   }
   if (namesCounterparty(figure.metric)) {
     const other = figure.counterparty
@@ -204,7 +264,7 @@ export async function applyFigureReadings(
   readings: readonly JudgeFigureReading[],
   now: Date,
 ): Promise<FigureReport> {
-  const report: FigureReport = { accepted: 0, inserted: 0, rejected: [] }
+  const report: FigureReport = { accepted: 0, inserted: 0, withdrawn: 0, rejected: [] }
   if (readings.length === 0) return report
   const articles = new Map<string, Article>()
   for (const group of chunk([...new Set(readings.map((r) => r.article_id))], D1_MAX_BOUND_PARAMS)) {
@@ -229,9 +289,13 @@ export async function applyFigureReadings(
       })
       continue
     }
-    // Read already: a second reading counts only for a headline still owed one for deals.
-    const reread = done.has(article.title_key)
-    if (reread && !needsDealReading(article.title, done.get(article.title_key))) continue
+    // Read already: a second reading counts only for a headline still owed one, for
+    // its deals or under the revenue rules, and keeps only those labels.
+    const prior = done.get(article.title_key)
+    const reread = prior !== undefined
+    const forDeals = needsDealReading(article.title, prior)
+    const forRevenue = needsRevenueReading(prior)
+    if (reread && !forDeals && !forRevenue) continue
     const failure = reading.figures
       .map((f) => figureFailure(article.title, f))
       .find((f) => f !== null)
@@ -240,12 +304,21 @@ export async function applyFigureReadings(
       continue
     }
     report.accepted++
-    done.set(article.title_key, judged_at)
+    done.set(article.title_key, {
+      deals_at: judged_at,
+      revenue_at: judged_at,
+      revenue_labels: false,
+    })
     const amounts = amountsIn(article.title)
     const figures = new Map<string, typeof tables.reportedFigures.$inferInsert>()
     for (const f of reading.figures) {
-      // The first reading's revenue, valuation and funding labels stand.
-      if (reread && !isDealMetric(f.metric)) continue
+      // A second reading keeps only the labels it was owed for.
+      if (
+        reread &&
+        !(forDeals && isDealMetric(f.metric)) &&
+        !(forRevenue && isRevenueMetric(f.metric))
+      )
+        continue
       const amount = amounts.find((a) => a.text === f.amount)!
       const counterparty = namesCounterparty(f.metric) ? f.counterparty : null
       const id = contentHash({
@@ -274,14 +347,19 @@ export async function applyFigureReadings(
         fetched_at: article.fetched_at,
       })
     }
+    // The isNull guards make a reading the second of two runs also sent a no-op.
     const written = reread
       ? await db
           .update(tables.reportedReviews)
-          .set({ deals_at: judged_at })
+          .set({
+            ...(forDeals ? { deals_at: judged_at } : {}),
+            ...(forRevenue ? { revenue_at: judged_at } : {}),
+          })
           .where(
             and(
               eq(tables.reportedReviews.title_key, article.title_key),
-              isNull(tables.reportedReviews.deals_at),
+              forDeals ? isNull(tables.reportedReviews.deals_at) : undefined,
+              forRevenue ? isNull(tables.reportedReviews.revenue_at) : undefined,
             ),
           )
           .returning({ id: tables.reportedReviews.id })
@@ -293,10 +371,14 @@ export async function applyFigureReadings(
             figures: figures.size,
             judged_at,
             deals_at: judged_at,
+            revenue_at: judged_at,
           })
           .onConflictDoNothing()
           .returning({ id: tables.reportedReviews.id })
-    if (written.length === 0 || figures.size === 0) continue
+    if (written.length === 0) continue
+    if (forRevenue)
+      report.withdrawn += await withdrawRevenue(db, article.title_key, figures, judged_at)
+    if (figures.size === 0) continue
     const inserted = await db
       .insert(tables.reportedFigures)
       .values([...figures.values()])
@@ -307,12 +389,44 @@ export async function applyFigureReadings(
   return report
 }
 
+/**
+ * Withdraw the headline's standing revenue labels that a reading under the revenue
+ * rules did not give again. A label it gives again has the same id and stands as it was.
+ */
+async function withdrawRevenue(
+  db: PipelineDb,
+  title_key: string,
+  kept: ReadonlyMap<string, unknown>,
+  at: string,
+): Promise<number> {
+  const standing = await db
+    .select({ id: tables.reportedFigures.id })
+    .from(tables.reportedFigures)
+    .where(
+      and(
+        eq(tables.reportedFigures.title_key, title_key),
+        inArray(tables.reportedFigures.metric, [...REVENUE_METRICS]),
+        isNull(tables.reportedFigures.withdrawn_at),
+      ),
+    )
+  const dropped = standing.map((f) => f.id).filter((id) => !kept.has(id))
+  if (dropped.length === 0) return 0
+  const rows = await db
+    .update(tables.reportedFigures)
+    .set({ withdrawn_at: at })
+    .where(
+      and(inArray(tables.reportedFigures.id, dropped), isNull(tables.reportedFigures.withdrawn_at)),
+    )
+    .returning({ id: tables.reportedFigures.id })
+  return rows.length
+}
+
 /** The figure review (server/registries/judge.ts): labeled figures in press headlines. */
 export const FIGURE_REVIEW = judgeReview({
   key: 'figures',
   reading: JudgeFigureReading,
   max: 100,
-  empty: { accepted: 0, inserted: 0, rejected: [] } as FigureReport,
+  empty: { accepted: 0, inserted: 0, withdrawn: 0, rejected: [] } as FigureReport,
   apply: ({ db, now }, readings) => applyFigureReadings(db, readings, now),
   rejected: { noun: 'figure reading(s)', subject: 'article_id' },
   offer: { key: 'figure_review', read: ({ db }) => figureReview(db) },

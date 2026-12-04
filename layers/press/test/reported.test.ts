@@ -9,6 +9,8 @@ import {
   applyFigureReadings,
   figureFailure,
   figureReview,
+  perUnitOfTime,
+  reviewId,
   type JudgeFigure,
 } from '../server/pipeline/reported/review'
 import {
@@ -259,7 +261,7 @@ describe('the figure gate', () => {
     expect(await db.select().from(schema.reportedReviews)).toHaveLength(2)
 
     const again = await applyFigureReadings(db, [{ article_id: id, figures: [] }], NOW)
-    expect(again).toEqual({ accepted: 0, inserted: 0, rejected: [] })
+    expect(again).toEqual({ accepted: 0, inserted: 0, withdrawn: 0, rejected: [] })
     expect((await figureReview(db)).map((r) => r.article_id)).not.toContain(id)
   })
 
@@ -279,7 +281,12 @@ describe('the figure gate', () => {
       change_ids_seen: [],
     })
     const first = await submitJudgeRun(db, body, { now: NOW })
-    expect(first.figures).toEqual({ accepted: none.length + 1, inserted: 1, rejected: [] })
+    expect(first.figures).toEqual({
+      accepted: none.length + 1,
+      inserted: 1,
+      withdrawn: 0,
+      rejected: [],
+    })
 
     const rated = new Set([id, ...none])
     const next = await figureReview(db)
@@ -287,7 +294,7 @@ describe('the figure gate', () => {
     expect(next.filter((r) => rated.has(r.article_id))).toEqual([])
 
     const again = await submitJudgeRun(db, body, { now: new Date(NOW.getTime() + 3600_000) })
-    expect(again.figures).toEqual({ accepted: 0, inserted: 0, rejected: [] })
+    expect(again.figures).toEqual({ accepted: 0, inserted: 0, withdrawn: 0, rejected: [] })
     expect(await db.select().from(schema.reportedReviews)).toHaveLength(rated.size)
     expect(await db.select().from(schema.reportedFigures)).toHaveLength(1)
   })
@@ -364,5 +371,196 @@ describe('the page payload', () => {
     const before = await queryReported(db, ctx('2026-11-04T00:00:00.000Z'))
     expect(before.series).toEqual([])
     expect(before.coverage.unread).toBe(0)
+  })
+})
+
+// 2026-12-04: the judge had read OpenAI's ad business ($1 billion run rate) as
+// OpenAI's own run rate, and "$2 billion per month" as a year's revenue. The
+// titles are real headlines from production's reported_articles.
+describe('the revenue rules', () => {
+  const ctx = (at: string | null = null) => queryContext(sourcesYaml, null, () => NOW, at)
+  const label = (over: Partial<JudgeFigure>): JudgeFigure => ({
+    lab: 'openai',
+    metric: 'revenue_run_rate',
+    basis: 'reported',
+    amount: '$1 billion',
+    period: null,
+    ...over,
+  })
+
+  it('refuses a revenue amount the headline gives per month, week or day', () => {
+    const cases: [string, string, boolean][] = [
+      [
+        'OpenAI raises a record $122 billion as revenue crosses $2 billion per month',
+        '$2 billion',
+        true,
+      ],
+      [
+        'OpenAI raises a record $122 billion as revenue crosses $2 billion per month',
+        '$122 billion',
+        false,
+      ],
+      ['OpenAI API Surges to $1B Monthly Revenue, Eclipsing ChatGPT Growth', '$1B', true],
+      ['ChatGPT creator OpenAI is reportedly earning $80 million a month', '$80 million', true],
+      [
+        'Sources: Sam Altman told staff that OpenAI is generating revenue at a pace of $1.3B a year, implying it is generating $100M+/month',
+        '$100M',
+        true,
+      ],
+      [
+        'Sources: Sam Altman told staff that OpenAI is generating revenue at a pace of $1.3B a year, implying it is generating $100M+/month',
+        '$1.3B',
+        false,
+      ],
+      [
+        "OpenAI's Annualized Revenue Holds at About $50 Billion Through November",
+        '$50 Billion',
+        false,
+      ],
+    ]
+    for (const [title, amount, refused] of cases) {
+      expect(perUnitOfTime(title, amount), `${amount} in ${title}`).toBe(refused)
+    }
+    const month = cases[0]![0]
+    expect(figureFailure(month, label({ metric: 'revenue', amount: '$2 billion' }))).toEqual({
+      reason: 'revenue-per-unit-of-time',
+      detail: '$2 billion',
+    })
+    // A round is a round, whatever else the headline says per month.
+    expect(figureFailure(month, label({ metric: 'funding', amount: '$122 billion' }))).toBeNull()
+  })
+
+  it('reads an old revenue headline again, withdraws what it drops, and keeps as_of', async () => {
+    const T0 = '2026-11-10T00:00:00.000Z'
+    const T1 = new Date('2026-12-04T06:00:00Z')
+    const old = async (n: number, title: string, published_at: string, f?: JudgeFigure) => {
+      const id = n.toString(16).padStart(64, '0')
+      const title_key = title.toLowerCase()
+      const url = `https://example.com/${n}`
+      await db.insert(schema.reportedArticles).values({
+        id,
+        title_key,
+        title,
+        outlet: 'example.com',
+        url,
+        published_at,
+        found_at: T0,
+        record_id: `r${n}`,
+        source_url: url,
+        fetched_at: T0,
+      })
+      // Read before the revenue rules: revenue_at is null.
+      await db.insert(schema.reportedReviews).values({
+        id: reviewId(title_key),
+        title_key,
+        figures: f ? 1 : 0,
+        judged_at: T0,
+        deals_at: T0,
+      })
+      if (f) {
+        await db.insert(schema.reportedFigures).values({
+          id: contentHash({
+            title_key,
+            lab: f.lab,
+            metric: f.metric,
+            basis: f.basis,
+            amount: f.amount,
+          }),
+          title_key,
+          article_id: id,
+          lab: f.lab,
+          metric: f.metric,
+          basis: f.basis,
+          counterparty: null,
+          currency: 'USD',
+          amount: amountsIn(title).find((a) => a.text === f.amount)!.value,
+          amount_text: f.amount,
+          period: null,
+          published_at,
+          judged_at: T0,
+          source_url: url,
+          fetched_at: T0,
+        })
+      }
+      return id
+    }
+    const ads = await old(
+      1,
+      "OpenAI's ad business hits $1 billion annualized revenue run rate",
+      '2026-08-31T12:00:00.000Z',
+      label({}),
+    )
+    const whole = await old(
+      2,
+      'OpenAI tops $25 billion in annualized revenue as enterprise demand surges',
+      '2026-03-05T12:00:00.000Z',
+      label({ amount: '$25 billion' }),
+    )
+    // No revenue label, so nothing to read again.
+    await old(
+      3,
+      'OpenAI valued at $500 billion in share sale',
+      '2026-10-02T12:00:00.000Z',
+      label({
+        metric: 'valuation',
+        amount: '$500 billion',
+      }),
+    )
+
+    expect((await figureReview(db)).map((r) => r.article_id)).toEqual([whole, ads])
+
+    const report = await applyFigureReadings(
+      db,
+      [
+        { article_id: ads, figures: [] },
+        { article_id: whole, figures: [label({ amount: '$25 billion' })] },
+      ],
+      T1,
+    )
+    expect(report).toEqual({ accepted: 2, inserted: 0, withdrawn: 1, rejected: [] })
+
+    const rows = await db.select().from(schema.reportedFigures)
+    expect(rows.find((r) => r.article_id === ads)!.withdrawn_at).toBe(T1.toISOString())
+    // Given again: the same row, as it was.
+    expect(rows.find((r) => r.article_id === whole)).toMatchObject({
+      judged_at: T0,
+      withdrawn_at: null,
+    })
+    const [review] = await db
+      .select()
+      .from(schema.reportedReviews)
+      .where(
+        eq(
+          schema.reportedReviews.id,
+          reviewId("openai's ad business hits $1 billion annualized revenue run rate"),
+        ),
+      )
+    expect(review).toMatchObject({ judged_at: T0, revenue_at: T1.toISOString() })
+
+    const now = await queryReported(db, ctx())
+    const runRate = now.series.find((s) => s.metric === 'revenue_run_rate')!
+    expect(runRate.latest.amount).toBe(25e9)
+    expect(runRate.quarters.map((q) => q.quarter)).toEqual(['2026-Q1'])
+    expect(now.recent.map((h) => h.amount)).not.toContain(1e9)
+
+    // Before the second reading, the payload is what it was then.
+    const then = await queryReported(db, ctx('2026-12-01T00:00:00.000Z'))
+    expect(then.series.find((s) => s.metric === 'revenue_run_rate')!.latest.amount).toBe(1e9)
+
+    // Nothing is offered or kept a third time.
+    expect(await figureReview(db)).toEqual([])
+    const again = await applyFigureReadings(
+      db,
+      [{ article_id: whole, figures: [] }],
+      new Date('2026-12-05T00:00:00Z'),
+    )
+    expect(again).toMatchObject({ accepted: 0, withdrawn: 0 })
+  })
+
+  it('reads a new headline under the rules once, with no second reading owed', async () => {
+    await storeAll()
+    const id = articleId(byTitle('OpenAI seeks $30bn').article.url)
+    await applyFigureReadings(db, [{ article_id: id, figures: [label({ amount: '$70bn' })] }], NOW)
+    expect((await figureReview(db)).map((r) => r.article_id)).not.toContain(id)
   })
 })
