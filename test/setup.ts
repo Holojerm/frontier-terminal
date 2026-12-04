@@ -13,7 +13,7 @@
 // invocation. Setting it here points them at the test bindings.
 
 import { applyD1Migrations, env } from 'cloudflare:test'
-import { afterAll, beforeAll } from 'vitest'
+import { afterAll, beforeAll, vi } from 'vitest'
 
 Object.assign(globalThis, { __env__: env })
 
@@ -62,8 +62,10 @@ beforeAll(async () => {
 // Module state a file can leave behind for the next one (these helpers are auto-imported, as
 // in every test file). Registries filled at import time (public pages, ops severities,
 // parsers) are left alone: their modules are not evaluated again for a later file, so
-// clearing them would leave that file without them.
+// clearing them would leave that file without them. Spies are restored too: a file that
+// silences console.warn would otherwise silence it for every later file in the worker.
 afterAll(() => {
+  vi.restoreAllMocks()
   clearExtensionsForTest()
   resetUnauthenticatedOpsThrottleForTest()
   resetIdentitySaltCache()
