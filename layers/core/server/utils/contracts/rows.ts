@@ -108,6 +108,7 @@ export const alertRuleEnum = z.enum([
   'agent-judge',
   's1-floor',
   'periodic-floor',
+  'late-filing-floor',
   'cik-resolved',
   'model-floor',
   'prospectus-floor',
