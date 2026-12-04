@@ -3,7 +3,8 @@ import { provenance } from '../../../../core/server/db/tables/columns'
 
 // ─────────────────────────────────────────────
 // Reported figures: lab revenue, valuations and funding rounds as press
-// headlines state them (pipeline/reported/). Append-only, like the track record.
+// headlines state them (pipeline/reported/). Append-only, like the track record,
+// but for reported_figures.withdrawn_at.
 
 // One row per GDELT article whose headline names a private lab, an amount and a
 // financial word, taken from the rows the press side keeps (gkg_mentions).
@@ -40,6 +41,10 @@ export const reportedReviews = sqliteTable(
     // When the headline was read for deal sizes (review.ts). Null for one read
     // before deals were labeled, until the judge reads it again for them.
     deals_at: text('deals_at'),
+    // When the headline was read under the 2026-12-04 revenue rules (no one
+    // product's revenue, no per-month amount). Null for one read before them,
+    // which is read again if it holds a revenue label.
+    revenue_at: text('revenue_at'),
   },
   (t) => [index('reported_reviews_judged_idx').on(t.judged_at, t.id)],
 )
@@ -65,6 +70,8 @@ export const reportedFigures = sqliteTable(
     period: text('period'),
     published_at: text('published_at').notNull(),
     judged_at: text('judged_at').notNull(),
+    // When a later reading of the headline dropped this label. Null while it stands.
+    withdrawn_at: text('withdrawn_at'),
     ...provenance,
   },
   (t) => [

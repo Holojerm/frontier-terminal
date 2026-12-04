@@ -154,7 +154,7 @@ export const PRESS_TABLES = {
   ),
   reported_figures: plainTable(
     'reported_figures',
-    'Each lab revenue, valuation, funding or deal figure a headline in reported_articles states, as our judge model labeled it. A label is kept only when its amount and lab, and a deal’s other company, are in the headline as written. Unaudited press figures, never mixed with filed ones. Rows are never edited.',
+    'Each lab revenue, valuation, funding or deal figure a headline in reported_articles states, as our judge model labeled it. A label is kept only when its amount and lab, and a deal’s other company, are in the headline as written. Unaudited press figures, never mixed with filed ones. A row is edited only to set withdrawn_at, when a later reading of its headline dropped the label.',
     tables.reportedFigures,
     {
       id: {
@@ -199,6 +199,12 @@ export const PRESS_TABLES = {
         meaning: 'When GDELT read the earliest copy of the headline, UTC.',
       },
       judged_at: { type: 'timestamp', meaning: 'When the judge run that labeled it ran, in UTC.' },
+      withdrawn_at: {
+        type: 'timestamp',
+        nullable: true,
+        meaning:
+          'When a second reading of the headline, under the revenue rules of 2026-12-04, dropped this revenue label, in UTC: one product’s revenue, or an amount given per month. Null while the label stands. A withdrawn row is left out of every payload from then on.',
+      },
       source_url: {
         type: 'text',
         provenance: true,
