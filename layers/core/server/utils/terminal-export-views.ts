@@ -267,6 +267,7 @@ export function entityView(
     | 'ranking'
     | 'revenue'
     | 'filer'
+    | 'report_deadline'
     | 'disclosure'
     | 'disclosure_timeline',
   key: ColumnDoc,

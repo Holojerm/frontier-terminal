@@ -256,13 +256,15 @@ describe('baseline', () => {
     expect(perSource.get('alibaba-models-html')).toBe(3)
     // 3 unpriced catalog rows + the flagship class-map check.
     expect(perSource.get('moonshot-models-md')).toBe(4)
-    // The two 20-F annual reports; the 6-Ks are not tracked.
-    expect(perSource.get('edgar-submissions-baba')).toBe(2)
+    // The two 20-F annual reports (the 6-Ks are not tracked), and two report
+    // deadlines: the latest 20-F filed and the next one due.
+    expect(perSource.get('edgar-submissions-baba')).toBe(4)
     // DeepMind roles only; the fixture's Google and YouTube roles are skipped.
     expect(perSource.get('google-careers')).toBe(27)
-    // Tracked forms only (parsers/sec/forms.ts): 13 of SPCX's 81 recent filings.
-    expect(perSource.get('edgar-submissions-spcx')).toBe(13)
-    expect(perSource.get('edgar-submissions-msft')).toBe(9)
+    // Tracked forms only (parsers/sec/forms.ts): 13 of SPCX's 81 recent
+    // filings, plus its two report deadlines (each feed adds two).
+    expect(perSource.get('edgar-submissions-spcx')).toBe(15)
+    expect(perSource.get('edgar-submissions-msft')).toBe(11)
     expect(perSource.get('edgar-companyfacts-spcx')).toBe(4)
     expect(byId['edgar-companyfacts-spcx']!.detail).toBe(
       '4 entities; tags RevenueFromContractWithCustomerExcludingAssessedTax',

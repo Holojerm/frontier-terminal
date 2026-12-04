@@ -556,6 +556,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.42.0',
+    date: '2026-12-04',
+    summary:
+      'Filing deadlines. report_deadlines holds, for each filer with a submissions feed, the latest 10-Q, 10-K or 20-F it filed and the next one due: the period end, the deadline under the SEC’s filing periods for its filer category, any NT notice and the deadline it moved, and a status (due, extended, overdue, filed, filed_late). Two alert rules join: late-filing-floor, a new NT 10-Q, NT 10-K or NT 20-F, and missed-deadline-floor, a deadline passed with no report on EDGAR. Both are critical.',
+    tables: {
+      report_deadlines: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
