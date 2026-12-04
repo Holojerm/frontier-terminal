@@ -14,6 +14,8 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
   'cik-resolved':
     'Set by a fixed rule. When a registration filing’s company name matches a lab we haven’t found on EDGAR yet, we link the two and raise an alert.',
   'periodic-floor': 'Set by a fixed rule. Every new 10-Q/10-K from a company we track is an alert.',
+  'late-filing-floor':
+    'Set by a fixed rule. A notice from a company we track that its 10-Q, 10-K or 20-F will be late (Form 12b-25, filed as NT 10-Q, NT 10-K or NT 20-F) is a critical alert.',
   'model-floor':
     'Set by a fixed rule. A model no vendor catalog has listed before is always an alert.',
   'prospectus-floor':

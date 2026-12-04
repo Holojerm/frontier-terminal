@@ -1,4 +1,9 @@
-import { cikResolvedAlerts, periodicFloorAlerts, s1FloorAlerts } from './filing-floors'
+import {
+  cikResolvedAlerts,
+  lateFilingFloorAlerts,
+  periodicFloorAlerts,
+  s1FloorAlerts,
+} from './filing-floors'
 import type { FilingRow } from '#layers/core/server/utils/contracts'
 import type { Lane } from '#layers/core/server/pipeline/lanes'
 import {
@@ -70,9 +75,9 @@ function ftsLanes(): Record<string, Lane> {
 
 // One submissions lane per whitelisted CIK. A filer's recent window is a
 // rolling list, so a filing scrolling out was not un-filed: append-only.
-// Both floors run on every feed; a tracked form on a whitelisted CIK is an
+// The filing floors run on every feed; a tracked form on a whitelisted CIK is an
 // alert whichever feed saw it first (the FTS query is S-1-only, so the
-// periodic floor only ever fires from here).
+// periodic and late-filing floors only ever fire from here).
 const SUBMISSIONS_LANE: Lane = {
   sides: [],
   removals: 'append-only',
@@ -84,7 +89,11 @@ const SUBMISSIONS_LANE: Lane = {
       note: skipped ? `${skipped} filings skipped: untracked form` : undefined,
     }
   },
-  alerts: (changes) => [...s1FloorAlerts(changes), ...periodicFloorAlerts(changes)],
+  alerts: (changes) => [
+    ...s1FloorAlerts(changes),
+    ...periodicFloorAlerts(changes),
+    ...lateFilingFloorAlerts(changes),
+  ],
 }
 
 function submissionsLanes(): Record<string, Lane> {

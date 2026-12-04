@@ -849,7 +849,8 @@ sources:
     fixture: fixtures/sec/edgar-submissions-spcx.json  # SPCX example
     caveats: >-
       Same UA + rate rules as edgar-fts. The parser keeps only the tracked
-      forms (S-1, 424B4, 10-Q, 10-K, 8-K and their amendments —
+      forms (S-1, 424B4, 10-Q, 10-K, 20-F, 8-K, the NT 10-Q, NT 10-K and
+      NT 20-F late-filing notices, and their amendments —
       layers/companies/server/pipeline/parsers/sec/forms.ts); Form 4, 144, 3, 13G and D rows
       are dropped at parse so insider trades and notices never reach the
       judge as "an SEC change". SPCX is xAI's parent since the 2025 merger:

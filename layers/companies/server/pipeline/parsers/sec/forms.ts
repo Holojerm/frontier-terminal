@@ -7,17 +7,31 @@
 // the judge "an SEC change" several times a day per filer, none about the business. The
 // FTS feed is not filtered: its query already names the form.
 
+/** Form 12b-25, the notice that a periodic report will miss its deadline: the
+ * late-filing floor. Filing it buys 5 more calendar days for a 10-Q and 15 for
+ * a 10-K or 20-F (17 CFR 240.12b-25(b)). */
+const LATE_FILING_FORMS = ['NT 10-Q', 'NT 10-K', 'NT 20-F'] as const
+
 /** Root form (amendment suffix stripped): "S-1/A" -> "S-1". */
 export function rootForm(form: string): string {
   return form.replace(/\/A$/, '')
 }
 
-/** The S-1 registration family, the final prospectus, and the periodic
- * reports that carry XBRL financials or a material event. 20-F is a foreign
- * private issuer's annual report (Alibaba's), the 10-K's counterpart. Its 6-K
- * is not tracked: 122 of BABA's newest 200 filings are 6-Ks (results,
- * buyback tallies, notices), and none carries a form-level signal. */
-const TRACKED_FORMS: readonly string[] = ['S-1', '424B4', '10-Q', '10-K', '20-F', '8-K']
+/** The S-1 registration family, the final prospectus, the periodic
+ * reports that carry XBRL financials or a material event, and the notices that
+ * one of those reports will be late. 20-F is a foreign private issuer's annual
+ * report (Alibaba's), the 10-K's counterpart. Its 6-K is not tracked: 122 of
+ * BABA's newest 200 filings are 6-Ks (results, buyback tallies, notices), and
+ * none carries a form-level signal. */
+const TRACKED_FORMS: readonly string[] = [
+  'S-1',
+  '424B4',
+  '10-Q',
+  '10-K',
+  '20-F',
+  '8-K',
+  ...LATE_FILING_FORMS,
+]
 
 export function isTrackedForm(form: string): boolean {
   return TRACKED_FORMS.includes(rootForm(form))
@@ -89,4 +103,14 @@ export function isRoutine8K(items: readonly string[]): boolean {
 export function isPeriodicForm(form: string): boolean {
   const root = rootForm(form)
   return root === '10-Q' || root === '10-K' || root === '20-F'
+}
+
+/** An NT 10-Q, NT 10-K or NT 20-F (or its amendment): the late-filing floor. */
+export function isLateFilingForm(form: string): boolean {
+  return (LATE_FILING_FORMS as readonly string[]).includes(rootForm(form))
+}
+
+/** The report a late-filing notice is for: "NT 10-Q/A" -> "10-Q". */
+export function lateReportForm(form: string): string {
+  return rootForm(form).replace(/^NT /, '')
 }

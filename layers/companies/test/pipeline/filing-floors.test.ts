@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   cikResolvedAlerts,
+  lateFilingFloorAlerts,
   periodicFloorAlerts,
   s1FloorAlerts,
 } from '../../server/pipeline/filing-floors'
+import { parseEdgarSubmissions } from '../../server/pipeline/parsers/sec/edgar-submissions'
+import { parseCikWhitelistBlock } from '../../server/pipeline/parsers/sec/whitelist'
 
 // An alert id is its primary key: a change to what goes into the hash would
 // re-alert every stored filing on the next poll. These ids, and the text,
@@ -139,5 +142,63 @@ describe('filing floors', () => {
         },
       ]
     `)
+  })
+
+  it('page on a late-filing notice from a whitelisted filer, once per accession', () => {
+    const nvda = (accession_no: string, form: string, whitelist_cik: string | null) => ({
+      ...filing(accession_no, form, whitelist_cik),
+      ciks: ['0001045810'],
+      display_names: ['NVIDIA CORP'],
+    })
+    const late = lateFilingFloorAlerts([
+      added('filing', nvda('0001045810-26-000091', 'NT 10-Q', '0001045810'), 20),
+      added('filing', nvda('0001045810-26-000092', 'NT 10-K/A', '0001045810'), 21),
+      added('filing', nvda('0001045810-26-000093', 'NT 10-Q', null), 22),
+      added('filing', nvda('0001045810-26-000094', '10-Q', '0001045810'), 23),
+    ])
+    expect(late.map((a) => [a.rule, a.severity, a.headline])).toEqual([
+      [
+        'late-filing-floor',
+        'critical',
+        'NVIDIA CORP will file its 10-Q late: NT 10-Q (2026-09-01)',
+      ],
+      [
+        'late-filing-floor',
+        'critical',
+        'NVIDIA CORP will file its 10-K late: NT 10-K/A (2026-09-01)',
+      ],
+    ])
+    expect(late[0]!.id).toBe(
+      contentHash({ rule: 'late-filing-floor', accession_no: '0001045810-26-000091' }),
+    )
+    expect(late[0]!.explanation).toContain('it gives the filer 5 more calendar days')
+    expect(late[1]!.explanation).toContain('it gives the filer 15 more calendar days')
+    // A late notice is not a periodic report: the periodic floor stays quiet on it.
+    expect(
+      periodicFloorAlerts([
+        added('filing', nvda('0001045810-26-000091', 'NT 10-Q', '0001045810'), 24),
+      ]),
+    ).toEqual([])
+  })
+
+  it('reach the store: the submissions parser keeps NT forms', () => {
+    const doc = {
+      cik: '1045810',
+      name: 'NVIDIA CORP',
+      filings: {
+        recent: {
+          accessionNumber: ['0001045810-26-000091', '0001045810-26-000090', '0001045810-26-000089'],
+          form: ['NT 10-Q', '4', 'NT 11-K'],
+          filingDate: ['2026-12-07', '2026-12-01', '2026-11-30'],
+        },
+      },
+    }
+    const { rows, skipped } = parseEdgarSubmissions(
+      JSON.stringify(doc),
+      parseCikWhitelistBlock('cik_whitelist:\n  NVDA: "0001045810"\n'),
+      { source_url: 'https://data.sec.gov/submissions/CIK0001045810.json', fetched_at: AT },
+    )
+    expect(rows.map((r) => r.form)).toEqual(['NT 10-Q'])
+    expect(skipped).toBe(2)
   })
 })

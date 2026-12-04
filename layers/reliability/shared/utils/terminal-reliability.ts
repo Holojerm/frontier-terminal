@@ -16,6 +16,7 @@ export const DETECTION_RULES = [
   's1-floor',
   'cik-resolved',
   'periodic-floor',
+  'late-filing-floor',
   'prospectus-floor',
 ] as const
 
