@@ -439,10 +439,11 @@ sources:
       devices or manual processes) without written permission from Alibaba
       Cloud is prohibited". www.alibabacloud.com/robots.txt allows /help/.
       Taken: $/MTok list prices for the Qwen-Max, Qwen-Plus and Qwen-Flash
-      lines, every 30 minutes, not on the five-minute tripwire. Restricted: our
-      license covers our compilation of these rows with this terms
-      reading disclosed, never the saved pages. Verdict set 2026-11-11. Read
-      2026-11-04.
+      lines and, since 2026-12-04 (owner's decision), the open-weight
+      section's generation lines, from the same fetch, every 30 minutes, not
+      on the five-minute tripwire. Restricted: our license covers our
+      compilation of these rows with this terms reading disclosed, never the
+      saved pages. Verdict set 2026-11-11. Read 2026-11-04.
     rights: restricted
     fixture: fixtures/pricing/alibaba-pricing.html
     caveats: >-
@@ -450,11 +451,14 @@ sources:
       the China site (help.aliyun.com, CNY) is not read. Only the
       Singapore tab's "International" deployment rows are parsed: Beijing,
       Hong Kong, Frankfurt, Virginia and Tokyo print other prices for the
-      same ids. Only the Qwen-Max, Qwen-Plus and Qwen-Flash lines are read.
-      The specialised lines (Omni, VL, OCR, Coder, Translation and others),
-      the open-weight section and the third-party section (DeepSeek, Kimi,
-      GLM and MiniMax models Alibaba resells) are not Alibaba's list price
-      for a Qwen text model. Prices are tiered by input tokens per request:
+      same ids. The Qwen-Max, Qwen-Plus and Qwen-Flash lines are read, and
+      every line of the "Qwen open-source version" section headed by a Qwen
+      generation (Qwen4, Qwen3.8, …): Alibaba's own API price for its
+      open-weight models, as DeepSeek's and Mistral's are read. Alibaba moved
+      qwen4-35b-a3b there from the Qwen-Max line on 2026-12-04. The
+      specialised lines (Omni, VL, OCR, Coder, Translation and others) and
+      the third-party section (DeepSeek, Kimi, GLM and MiniMax models Alibaba
+      resells) are not Alibaba's list price for a Qwen text model. Prices are tiered by input tokens per request:
       the first band is the standard row and each later band its own tier
       (input_256k_1m). Where non-thinking and thinking output are priced
       apart, the non-thinking price is the output price and the other is

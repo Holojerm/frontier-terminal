@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:test'
+import { inArray } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { MAX_UNJOINED_JOBS } from '../../../talent/server/pipeline/parsers/hiring/common'
@@ -250,7 +251,7 @@ describe('baseline', () => {
     expect(perSource.get('deepseek-pricing-md')).toBe(4)
     // Qwen-Max, -Plus and -Flash in the Singapore tab, one row per request band
     // (qwen4-max's cache price table adds a price to a row, not a row).
-    expect(perSource.get('alibaba-pricing-html')).toBe(49)
+    expect(perSource.get('alibaba-pricing-html')).toBe(58)
     // No prices: the three class-map checks.
     expect(perSource.get('alibaba-models-html')).toBe(3)
     // 3 unpriced catalog rows + the flagship class-map check.
@@ -786,6 +787,46 @@ describe('repeats, retries and re-reads', () => {
     expect(reread.sources[0]).toMatchObject({ status: 'ok', detail: null, modified: 0 })
     expect(await rows.changes()).toHaveLength(0)
     expect((await run('survey', ['xai-models-md'])).sources[0]!.status).toBe('unchanged')
+  })
+
+  it('a lane that widens its scope stores the rows it starts reading without change rows or alerts', async () => {
+    const ID = 'alibaba-pricing-html'
+    const page = fixtureText('fixtures/pricing/alibaba-pricing.html')
+    await run('survey', [ID])
+    // The store as the parser left it before it read the open-weight section
+    // (2026-12-04): those rows unread, and a basis with no scope.
+    const open = (await rows.entities()).filter((e) => e.payload.includes('(open-weight)'))
+    expect(open.length).toBeGreaterThan(0)
+    await db.delete(schema.entities).where(
+      inArray(
+        schema.entities.entity_key,
+        open.map((e) => e.entity_key),
+      ),
+    )
+    const [first] = await rows.runs()
+    const { scope: _scope, ...unscoped } = JSON.parse(first!.parse_basis!) as { scope?: string }
+    await db.update(schema.sourceRuns).set({ parse_basis: JSON.stringify(unscoped) })
+
+    // Alibaba's page differs on every fetch (a per-request trace id).
+    const widened = await run('survey', [ID], fixtureFetcher({ [ID]: `${page}<!-- trace 2 -->` }))
+    expect(widened.sources[0]).toMatchObject({ status: 'ok', added: 0, removed: 0, alerts: 0 })
+    expect(widened.sources[0]!.detail).toBe(
+      `scope widened to qwen text lines and open-weight generations: ${open.length} rows added without change rows`,
+    )
+    expect((await rows.entities()).filter((e) => e.payload.includes('(open-weight)'))).toHaveLength(
+      open.length,
+    )
+    expect(await rows.changes()).toHaveLength(0)
+    expect(await rows.alerts()).toHaveLength(0)
+
+    // Once widened, a new open-weight model is an ordinary added row.
+    const relisted = page.replaceAll('qwen4-35b-a3b', 'qwen4-36b-a3b')
+    const launch = await run('survey', [ID], fixtureFetcher({ [ID]: relisted }))
+    expect(launch.sources[0]).toMatchObject({ status: 'ok', added: 1, removed: 1, detail: null })
+    expect((await rows.changes()).map((c) => [c.entity_key, c.change_type]).sort()).toEqual([
+      ['model:alibaba:qwen4-35b-a3b', 'removed'],
+      ['model:alibaba:qwen4-36b-a3b', 'added'],
+    ])
   })
 
   it('a source that moved URL with byte-identical content still moves every row to the new URL', async () => {

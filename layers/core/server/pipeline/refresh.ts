@@ -248,6 +248,8 @@ const quiet = (
 interface ParseBasis {
   input: string
   context: string
+  /** The lane's scope (Lane.scope), so the parse after it changes can tell. */
+  scope?: string
 }
 
 /** Every tick input, loaded once for the tick (server/registries/lane-context.ts). */
@@ -332,6 +334,7 @@ async function parseAndStore(
       ...citedInputs(inputs, [source.source_id, ...lane.sides]),
     }),
     context: contextFingerprint(lane, blocks, source.url),
+    ...(lane.scope === undefined ? {} : { scope: lane.scope }),
   }
   const basisJson = JSON.stringify(basis)
   const stored = prior?.parse_basis ? (JSON.parse(prior.parse_basis) as Partial<ParseBasis>) : null
@@ -349,6 +352,9 @@ async function parseAndStore(
   // time, is still news (a filing's revenue once its parser is fixed).
   const reread = sameInput && stored?.context !== INCOMPLETE
   const movedFrom = prior && prior.source_url !== source.url ? prior.source_url : null
+  // The parser now reads more of the page (Lane.scope): what it starts reading
+  // was there before we read it, so its rows land as a baseline's would.
+  const widened = stored !== null && stored.scope !== lane.scope
 
   const parsed = lane.parse(body.text, {
     prov: { source_url: source.url, fetched_at },
@@ -455,7 +461,12 @@ async function parseAndStore(
   // loses impact and components on every incident still in the window. Those
   // rows are rewritten in place without a change row, as a baseline would; an
   // added or removed key still logs. A re-read of the same bytes logs nothing.
-  const logged = reread ? [] : movedFrom ? kept.filter((c) => c.change_type !== 'modified') : kept
+  const logged = reread
+    ? []
+    : kept.filter(
+        (c) =>
+          !(movedFrom && c.change_type === 'modified') && !(widened && c.change_type === 'added'),
+      )
   // A transition this entity made before and has since left is a new event,
   // and needs an id of its own (diff.ts › repeatChangeId).
   const repeats = await repeatedChangeIds(deps.db, logged)
@@ -487,11 +498,15 @@ async function parseAndStore(
     : reread && reshaped
       ? `parser or sources.yaml changed: ${rows(reshaped)} re-read in place, not logged as changes`
       : null
+  const unscoped =
+    widened && !reread && added.length
+      ? `scope widened to ${lane.scope ?? '(none)'}: ${rows(added.length)} added without change rows`
+      : null
   return {
     status: 'ok',
-    detail: [massRemoval, unlogged, note].filter(Boolean).join('; ') || null,
+    detail: [massRemoval, unlogged, unscoped, note].filter(Boolean).join('; ') || null,
     snapshot_id: snapshot.id,
-    added: reread ? 0 : added.length,
+    added: reread || widened ? 0 : added.length,
     removed: reread ? 0 : removed.length,
     modified: reread || movedFrom ? 0 : modified.length,
     alerts: alerts.length,

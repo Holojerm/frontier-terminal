@@ -9,8 +9,10 @@ import { htmlText } from './html-table'
 
 // Alibaba Cloud's Model Studio pricing page (www.alibabacloud.com/help/en/
 // model-studio/model-pricing) as the Internet Archive captured it, January
-// to August 2026. Same lines and same rules as the live parser
-// (alibaba-pricing.ts): Qwen-Max, Qwen-Plus and Qwen-Flash, the
+// to August 2026. Same rules as the live parser (alibaba-pricing.ts), and
+// the lines it read until 2026-12-04 (it reads the open-weight section too
+// since; the archive's copies of that section are not read): Qwen-Max,
+// Qwen-Plus and Qwen-Flash, the
 // international list price in USD per million tokens, the first input band
 // as the untiered row and each later band as `input_<from>_<to>`, the
 // non-thinking output as the output price, a "List price $X" cell read as X.
