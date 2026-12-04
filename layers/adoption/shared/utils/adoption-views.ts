@@ -1,6 +1,8 @@
 // The payload behind the adoption panels (layers/adoption/server/utils/terminal-adoption.ts),
 // read from the thesis recipes. Every figure carries its source URL and fetch time.
 
+import type { LabId, RecipeCitation } from '../../../core/shared/types/common'
+
 /** One ISO week (Monday to Sunday, UTC) of a daily count, summed. */
 export interface AdoptionWeek {
   /** The Monday, YYYY-MM-DD. */

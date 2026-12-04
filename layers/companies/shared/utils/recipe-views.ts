@@ -1,6 +1,8 @@
 // The payload behind the parents' panel, read from the investee recipes
 // (layers/companies/server/utils/terminal-parents.ts).
 
+import type { LabId, RecipeCitation } from '../../../core/shared/types/common'
+
 export interface ParentFact {
   key: string
   label: string

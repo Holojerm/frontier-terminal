@@ -414,9 +414,22 @@ export default defineNuxtConfig({
     // Nuxt's (it un-flags `fatal` on 4xx so a missing slug isn't logged as a
     // Workers issue). A hook rather than `nitro.errorHandler`: setting that key
     // makes Nuxt skip registering its own handler, and the error pages with it.
+    //
+    // NuxtHub adds `nodejs_compat` to the module-level Wrangler config, which
+    // Nitro 3 concatenates with wrangler.toml's flags. The generated
+    // .output/server/wrangler.json then names the flag twice and workerd
+    // refuses to start ("Compatibility flag specified multiple times").
+    // wrangler.toml already carries it, so drop the module's copy.
     'nitro:config'(nitroConfig) {
       const existing = nitroConfig.errorHandler ? [nitroConfig.errorHandler].flat() : []
       nitroConfig.errorHandler = [`${useNuxt().options.serverDir}/error`, ...existing]
+
+      const wrangler = nitroConfig.cloudflare?.wrangler
+      if (wrangler?.compatibility_flags) {
+        wrangler.compatibility_flags = wrangler.compatibility_flags.filter(
+          (flag) => flag !== 'nodejs_compat',
+        )
+      }
     },
 
     'pages:extend'(pages) {
@@ -572,16 +585,19 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    // cloudflare_module plus one export: `$DurableObject`, a Durable Object that
-    // runs this app inside it. The latency probes run in one, made with a
-    // location hint, so they leave from one place (wrangler.toml › Probe
-    // placement). Every other handler is cloudflare_module's.
-    preset: 'cloudflare-durable',
-    // The preset minifies the server bundle with terser in-process: about 1.4 GB
-    // of the build's 4.8 GB peak and half its CPU. The browser suites build on a
-    // 5 GB VM (test/server/start.ts), and minifying changes none of the markup or
-    // headers they check, so their build skips it. Deploys keep the default.
-    minify: process.env.BROWSER_SUITE_BUILD === '1' ? false : undefined,
+    // The preset also exports `$DurableObject`, a Durable Object that runs this app
+    // inside it. The latency probes run in one, made with a location hint, so they
+    // leave from one place (wrangler.toml › Probe placement).
+    preset: 'cloudflare_module',
+    // Nitro 3's preset leaves the server bundle unminified; deploys minify it to keep
+    // the Worker's size where Nitro 2 had it. The browser suites build on a 5 GB VM
+    // (test/server/start.ts), and minifying changes none of the markup or headers
+    // they check, so their build skips it.
+    minify: process.env.BROWSER_SUITE_BUILD !== '1',
+    // Nitro 3 runs dev in Miniflare by default, which fails to load the bundle
+    // (`node:process`); the Node runner is what Nitro 2's dev server was, and
+    // NuxtHub still gives it D1, KV and R2.
+    devServer: { runner: 'node-worker' },
     experimental: {
       // Turns on Nitro's task layer: server/tasks/ is scanned, `defineTask` is
       // auto-imported, and `import.meta._tasks` becomes true, which the

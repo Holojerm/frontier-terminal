@@ -7,6 +7,7 @@
 
 import judgePrompt from 'raw:../../pipeline/judge/judge-explain.prompt.md'
 import sourcesYaml from 'raw:~~/sources.yaml'
+import { useNitroHooks } from 'nitro/app'
 
 import { anthropicJudge } from '../../pipeline/judge/api-client'
 import {
@@ -42,7 +43,7 @@ const task = defineTask({
     }
 
     const readRaw = blobRawReader(blob)
-    const nitro = useNitroApp()
+    const hooks = useNitroHooks()
     const leased = await withLock(
       unstorageLockStore(kv),
       JUDGE_LOCK,
@@ -61,7 +62,7 @@ const task = defineTask({
               source: 'api',
               readRaw,
               sourcesYaml,
-              applied: (ctx) => nitro.hooks.callHook('judge:applied', ctx),
+              applied: (ctx) => hooks.callHook('judge:applied', ctx),
             }),
           spool: (detail) =>
             recordOpsEvent(db, { kind: 'judge_api_failed', detail, path: JUDGE_API_OPS_PATH }),

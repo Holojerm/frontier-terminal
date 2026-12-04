@@ -4,8 +4,16 @@
 // and the hardware makers whose monthly prints /compute reads. Nothing here is new data:
 // each tie points back at the table that holds its figures and quotes.
 
-// Imported: listedEvidence's local `count` hides the auto-import from this file.
+import {
+  SUPPLIER_LAYER_LABEL,
+  SUPPLIER_RELATION_LABEL,
+  type SupplierRelation,
+} from '../../../companies/shared/utils/suppliers'
+import { POWER_ROLE_LABEL, type PowerRole } from '../../../compute/shared/utils/power-sites'
+import { labName } from '../../../core/shared/utils/lab-names'
+import type { SupplierLayer } from '../../../core/shared/utils/supplier-layers'
 import { count } from '../../../core/shared/utils/terminal-format'
+import type { ListedHiringData } from '../../../talent/shared/utils/listed-hiring'
 
 /** A filer on the graph: the lines its own XBRL draws to another company. */
 export interface ListedGraphTie {

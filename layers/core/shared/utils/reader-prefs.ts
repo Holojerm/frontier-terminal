@@ -2,6 +2,10 @@
 // holds the live state). Pure, so the parsing and ordering rules are tested
 // without a browser.
 
+import type { LabId } from '../types/common'
+import { LABS } from './lab-names'
+import { isTimeZone } from './terminal-format'
+
 export const PREFS_KEY = 'ft:reader-prefs'
 
 export interface ReaderPrefs {

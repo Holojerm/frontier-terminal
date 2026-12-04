@@ -167,7 +167,7 @@ environment CI does not have. Don't commit it.
 
 ## An auto-import that typechecks can still be missing at runtime
 
-Nuxt writes every auto-imported name to `.nuxt/types/nitro-imports.d.ts` (server) and
+Nuxt writes every auto-imported name to `.nuxt/types/server-imports.d.ts` (server) and
 `.nuxt/imports.d.ts` (app), and the typecheck reads those lists. Injection is a separate step:
 unimport scans each file it transforms for the names it uses and adds their imports. NuxtHub's
 `db`, `kv` and `blob` go through the same `addServerImports` path as our own utils. A

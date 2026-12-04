@@ -2,6 +2,8 @@
 // not a measure of how busy a data center is: demand moves with weather, the
 // economy and every other customer, and nothing here separates the sites' share.
 
+import type { LabId } from '../../../core/shared/types/common'
+
 export interface GridArea {
   /** EIA-930's respondent code. */
   ba: string

@@ -1,6 +1,8 @@
 // The kinds of off-balance-sheet obligation the credit layer reads from 10-Qs, 10-Ks and
 // 20-Fs (layers/credit/server/parse/obligations.ts), in the order the page shows them.
 
+import type { ObligationKind } from '../types/credit'
+
 export const OBLIGATION_KINDS = [
   'lease-not-commenced',
   'lease-for-others',

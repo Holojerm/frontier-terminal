@@ -1,6 +1,8 @@
 // /api/credit and get_credit: what the market charged the companies behind the AI build
 // for new debt, from their own SEC filings (layers/credit/server/utils/terminal-credit.ts).
 
+import type { CreditCampus } from './campus-debt'
+
 export interface CreditTranche {
   label: string
   currency: string

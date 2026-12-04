@@ -279,7 +279,7 @@ max_retries = 5
 # The hourly latency probes run inside a Durable Object made with a location
 # hint, so every probe leaves from one place instead of whichever colo ran the
 # cron (layers/reliability/server/pipeline/probes/placement.ts). The class is
-# Nitro's own: the `cloudflare-durable` preset (nuxt.config.ts) exports
+# Nitro's own: the `cloudflare_module` preset (nuxt.config.ts) exports
 # `$DurableObject`, which runs the app inside the object. A Worker's cron and
 # its fetch path can't be placed otherwise: `[placement]` moves only fetch
 # handlers, and would move every page view with them.

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const key = await rateLimitTerminal(event, { name: 'bulk', limit: 60, windowSeconds: 60 })
   const index = await readBulkIndex(blob)
   if (Object.keys(index.files).length === 0) {
-    setResponseHeader(event, 'Retry-After', 3600)
+    setResponseHeader(event, 'Retry-After', '3600')
     throw createError({
       statusCode: 503,
       message: 'The bulk feed hasn’t been built yet. It’s built once a UTC day.',

@@ -4,10 +4,12 @@
 // Scheduled every five minutes from nuxt.config.ts (SCHEDULED_TASKS); a tick
 // whose (build, stamp) is already warm costs one D1 read and one KV read.
 
+import { serverFetch } from 'nitro/app'
+
 import { THESES } from '../../../../theses/server/theses/registry'
 
 interface CloudflareTaskContext {
-  cloudflare?: { context?: { waitUntil?: (promise: Promise<unknown>) => void } }
+  cloudflare?: { env?: unknown; context?: { waitUntil?: (promise: Promise<unknown>) => void } }
 }
 
 const task = defineTask({
@@ -18,11 +20,7 @@ const task = defineTask({
   },
   async run({ context }) {
     const config = useRuntimeConfig()
-    const nitro = useNitroApp()
     const cloudflare = (context as CloudflareTaskContext).cloudflare
-    // The render reads the host for absolute URLs; this HTML also lands in the
-    // cron's edge cache, where readers are served it.
-    const host = new URL(config.public.appUrl).host
 
     const result = await warmCaches(
       {
@@ -34,17 +32,21 @@ const task = defineTask({
         // the lock then, the next five-minute tick warms instead.
         pollRunning: async () => (await kv.getItem(POLL_LOCK_KEY)) !== null,
         render: async (path) => {
-          // The same context shape the Worker's fetch handler hands Nitro, so
-          // bindings and waitUntil (the deferred KV writes) reach the render
-          // and every API call inside it.
-          const init = {
-            headers: { host, 'x-forwarded-proto': 'https', accept: 'text/html' },
-            context: {
+          // The request shape the Worker's fetch handler hands Nitro (the
+          // cloudflare preset's augmentReq), so bindings and waitUntil (the
+          // deferred KV writes) reach the render and every API call inside it.
+          // The render reads the host for absolute URLs; this HTML also lands in
+          // the cron's edge cache, where readers are served it.
+          const request = Object.assign(
+            new Request(new URL(path, config.public.appUrl), {
+              headers: { 'x-forwarded-proto': 'https', accept: 'text/html' },
+            }),
+            {
+              runtime: { name: 'cloudflare', cloudflare },
               waitUntil: (promise: Promise<unknown>) => cloudflare?.context?.waitUntil?.(promise),
-              _platform: { cloudflare },
             },
-          }
-          const response = await nitro.localFetch(path, init as RequestInit)
+          )
+          const response = await serverFetch(request)
           await response.arrayBuffer()
           return response.status
         },

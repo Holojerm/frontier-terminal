@@ -74,7 +74,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   probe_unpinned: {
     severity: 'warning',
     action:
-      'The probes:latency cron found no PROBES Durable Object binding, so it probed nothing rather than probe from whichever colo ran it. Check wrangler.toml › Probe placement and that nuxt.config.ts still builds with the cloudflare-durable preset, then redeploy. The hours missed cannot be backfilled.',
+      'The probes:latency cron found no PROBES Durable Object binding, so it probed nothing rather than probe from whichever colo ran it. Check wrangler.toml › Probe placement and that nuxt.config.ts still exports the $DurableObject class (the cloudflare_module preset does), then redeploy. The hours missed cannot be backfilled.',
   },
   probe_placement_failed: {
     severity: 'warning',

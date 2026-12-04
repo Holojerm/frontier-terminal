@@ -11,7 +11,7 @@ import { probeOrigin } from '../../pipeline/probes/run'
 const query = z.object({ placement: z.enum(PROBE_PLACEMENTS) })
 
 export default defineEventHandler(async (event) => {
-  if (!insideDurableObject(event.context)) throw createError({ statusCode: 404 })
+  if (!insideDurableObject(event.req.runtime)) throw createError({ statusCode: 404 })
   const { placement } = await getValidatedQuery(event, query.parse)
   return runProbesHere(placement, await probeOrigin((input, init) => fetch(input, init)))
 })

@@ -21,19 +21,19 @@ interface RenderResponse {
   headers?: Record<string, string>
 }
 
+/**
+ * render:before's context. Only written here, so `response` is left wide: Nitro 3
+ * types its headers as h3's (numbers and arrays too), which RenderResponse is not.
+ */
+interface RenderBeforeContext {
+  event: H3Event
+  response?: unknown
+}
+
 /** The Cache API, or undefined off Cloudflare. A runtime detect, not a flag. */
 function edgeCache(): Cache | undefined {
   const c = (globalThis as { caches?: { default?: Cache } }).caches
   return c && typeof c.default?.match === 'function' ? c.default : undefined
-}
-
-/** Cloudflare's waitUntil, so storing never delays the response. */
-function waitUntil(event: H3Event, p: Promise<unknown>): void {
-  const cf = event.context.cloudflare as
-    | { context?: { waitUntil?: (p: Promise<unknown>) => void } }
-    | undefined
-  if (typeof cf?.context?.waitUntil === 'function') cf.context.waitUntil(p)
-  else void p.catch(() => {})
 }
 
 /** Adds this request's Server-Timing (see utils/server-timing.ts), with the whole render as `total`. */
@@ -72,10 +72,7 @@ async function refuseColdRender(event: H3Event): Promise<RenderResponse | undefi
 }
 
 /** Answers the request from the HTML cache when it can; true when it did. */
-async function serveFromCache(
-  ctx: { event: H3Event; response?: RenderResponse },
-  cache: Cache,
-): Promise<boolean> {
+async function serveFromCache(ctx: RenderBeforeContext, cache: Cache): Promise<boolean> {
   const event = ctx.event
   if (!isCacheableDocument({ method: event.method, path: event.path })) return false
 
@@ -119,7 +116,7 @@ async function serveFromCache(
 }
 
 export default defineNitroPlugin((nitro) => {
-  nitro.hooks.hook('render:before', async (ctx: { event: H3Event; response?: RenderResponse }) => {
+  nitro.hooks.hook('render:before', async (ctx: RenderBeforeContext) => {
     const cache = edgeCache()
     if (cache && (await serveFromCache(ctx, cache))) return
     const refused = await refuseColdRender(ctx.event).catch((error: unknown) => {
@@ -158,8 +155,8 @@ export default defineNitroPlugin((nitro) => {
         [HEADER_SIDECAR]: JSON.stringify(headers),
       },
     })
-    waitUntil(
-      ctx.event,
+    // Cloudflare's waitUntil, so storing never delays the response.
+    ctx.event.waitUntil(
       cache.put(new Request(key), stored).catch((error: unknown) => {
         console.warn(JSON.stringify({ kind: 'html_cache_write_failed', error: String(error) }))
       }),

@@ -25,6 +25,9 @@ import { recordOpsEvent } from '../utils/ops'
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('error', async (error, { event }) => {
+    // Nitro 3 hands this hook an HTTPEvent, which has the Request but not h3 v1's
+    // `event.path`/`event.method`.
+    const requestPath = event ? new URL(event.req.url).pathname : undefined
     const status = (error as { statusCode?: number }).statusCode ?? 500
     if (status < 500) return
 
@@ -37,14 +40,14 @@ export default defineNitroPlugin((nitro) => {
       message: detail,
       stack: err.stack,
       // Never event.path verbatim — see server/utils/log.ts.
-      path: pathForLog(event?.path),
-      method: event?.method,
+      path: pathForLog(requestPath),
+      method: event?.req.method,
     })
 
     await recordOpsEvent(db, {
       kind: 'server_error',
       detail: `${status} ${detail}`,
-      path: pathForLog(event?.path),
+      path: pathForLog(requestPath),
     })
   })
 })
