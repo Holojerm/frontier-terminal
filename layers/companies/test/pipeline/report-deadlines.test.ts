@@ -175,4 +175,43 @@ describe('missed-deadline floor', () => {
     // Same deadline, same id: a re-read never pages twice.
     expect(alerts[0]!.id).toBe(alerts[1]!.id)
   })
+
+  it('alerts on a report first seen filed late, but not after an overdue alert', () => {
+    const late = (filings: Filing[]) => {
+      const [latest] = parseReportDeadlines(doc(filings), WHITELIST, {
+        source_url: URL,
+        fetched_at: '2026-12-09T15:00:00.000Z',
+      })
+      const { source_url: _u2, fetched_at: _f2, ...rest } = latest!
+      return rest
+    }
+    const silent = late([['10-Q', '2026-10-25', '2026-12-08'], ...NVDA])
+    const noticed = late([
+      ['10-Q', '2026-10-25', '2026-12-09'],
+      ['NT 10-Q', '2026-10-25', '2026-12-07'],
+      ...NVDA,
+    ])
+    expect(noticed.status).toBe('filed')
+    const lateAfterNotice = late([
+      ['10-Q', '2026-10-25', '2026-12-10'],
+      ['NT 10-Q', '2026-10-25', '2026-12-07'],
+      ...NVDA,
+    ])
+    const alerts = missedDeadlineAlerts([
+      change(10, silent, null),
+      change(11, lateAfterNotice, { ...lateAfterNotice, status: 'extended' }),
+      change(12, silent, overdue),
+    ])
+    expect(alerts.map((a) => [a.severity, a.headline])).toEqual([
+      [
+        'critical',
+        'NVIDIA CORP filed its 10-Q late: quarter ended 2026-10-25, due 2026-12-04, filed 2026-12-08',
+      ],
+      [
+        'notable',
+        'NVIDIA CORP filed its 10-Q late: quarter ended 2026-10-25, due 2026-12-09, filed 2026-12-10',
+      ],
+    ])
+    expect(alerts[0]!.explanation).toContain('No NT 10-Q was filed for it.')
+  })
 })

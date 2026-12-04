@@ -15,7 +15,7 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
     'Set by a fixed rule. When a registration filing’s company name matches a lab we haven’t found on EDGAR yet, we link the two and raise an alert.',
   'periodic-floor': 'Set by a fixed rule. Every new 10-Q/10-K from a company we track is an alert.',
   'missed-deadline-floor':
-    'Set by a fixed rule. When a company we track passes its 10-Q, 10-K or 20-F deadline with nothing on EDGAR, that’s a critical alert. We take the period from its last report and the deadline from the SEC’s filing periods for its filer category, moved past weekends and federal holidays.',
+    'Set by a fixed rule. When a company we track passes its 10-Q, 10-K or 20-F deadline with nothing on EDGAR, that’s a critical alert. A report we first see already filed late is an alert too. We take the period from its last report and the deadline from the SEC’s filing periods for its filer category, moved past weekends and federal holidays.',
   'late-filing-floor':
     'Set by a fixed rule. A notice from a company we track that its 10-Q, 10-K or 20-F will be late (Form 12b-25, filed as NT 10-Q, NT 10-K or NT 20-F) is a critical alert.',
   'model-floor':
