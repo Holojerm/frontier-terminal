@@ -10,7 +10,7 @@
 //
 // A module-scope call to a function this file declares, imports by a relative
 // or alias path (#server, #shared, #layers, ~~, ~), or calls as one of our own
-// Nitro auto-imports (.nuxt/types/nitro-imports.d.ts) is followed up to three
+// Nitro auto-imports (.nuxt/types/server-imports.d.ts) is followed up to three
 // calls deep: its omitted parameters' defaults and its body run at load too.
 // Not followed: a method call (obj.make()), a package, or a re-export. Escape
 // hatch: `global-scope-ok` in a comment on the flagged line or the line above,

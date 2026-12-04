@@ -2,7 +2,7 @@
 //
 // These run in workerd (@cloudflare/vitest-plugin), because `caches.default` is a
 // Workers API and simply does not exist under Node — which is also why
-// `nuxt dev` can never exercise this code: the plugin feature-detects, finds no
+// `nuxt dev` can never exercise this code: the renderer wrapper feature-detects, finds no
 // cache, and no-ops. Everything here is therefore untestable in the dev server
 // and testable only in this pool.
 //
@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 const HTML = '<!DOCTYPE html><html><body>frontier</body></html>'
 const YEAR = 2026
 
-/** What the plugin's render:response path builds. */
+/** What the renderer wrapper's miss path stores (renderer/html-cache.ts). */
 function storable(body: string, headers: Record<string, string>): Response {
   return new Response(body, {
     headers: {

@@ -1113,9 +1113,11 @@ describe('probe placement', () => {
   })
 
   it('runs the probe route only inside a Durable Object', () => {
-    expect(insideDurableObject({})).toBe(false)
-    expect(insideDurableObject({ cloudflare: { env: {}, request: {} } })).toBe(false)
-    expect(insideDurableObject({ cloudflare: { env: {}, durable: {} } })).toBe(true)
+    expect(insideDurableObject(undefined)).toBe(false)
+    const worker = { waitUntil: () => {}, passThroughOnException: () => {} }
+    expect(insideDurableObject({ cloudflare: { context: worker } })).toBe(false)
+    const durable = { id: {}, storage: {}, waitUntil: () => {} }
+    expect(insideDurableObject({ cloudflare: { context: durable } })).toBe(true)
   })
 
   it('reads the router’s name for the provider against the pinned slug', () => {

@@ -17,6 +17,7 @@ import {
 } from '../../pipeline/judge/api-run'
 import { JUDGE_OFFER_KEYS, readJudgePending } from '../../pipeline/judge/payload'
 import { submitJudgeRun } from '../../pipeline/judge/submit'
+import { useNitroHooks } from 'nitro/app'
 
 type JudgeTaskResult =
   | (JudgeApiRunResult & { trigger: 'event' | 'cron' })
@@ -42,7 +43,7 @@ const task = defineTask({
     }
 
     const readRaw = blobRawReader(blob)
-    const nitro = useNitroApp()
+    const hooks = useNitroHooks()
     const leased = await withLock(
       unstorageLockStore(kv),
       JUDGE_LOCK,
@@ -61,7 +62,7 @@ const task = defineTask({
               source: 'api',
               readRaw,
               sourcesYaml,
-              applied: (ctx) => nitro.hooks.callHook('judge:applied', ctx),
+              applied: (ctx) => hooks.callHook('judge:applied', ctx),
             }),
           spool: (detail) =>
             recordOpsEvent(db, { kind: 'judge_api_failed', detail, path: JUDGE_API_OPS_PATH }),

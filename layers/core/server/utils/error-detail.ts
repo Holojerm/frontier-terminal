@@ -5,19 +5,35 @@
  * An error's message with its `cause` folded in.
  * layers/core/server/utils/terminal-handler.ts rethrows every D1 fault as one
  * `503 Database unavailable` with the real error as `cause`, so a digest of the
- * wrapper alone says nothing actionable. One level only (deeper is a stack
- * trace, already on the log line), except a failed Drizzle query (queryDetail).
+ * wrapper alone says nothing actionable. The first cause whose message says
+ * something new (deeper is a stack trace, already on the log line), except a
+ * failed Drizzle query (queryDetail).
  */
 export function errorDetail(error: unknown): string {
   const message = messageOf(error)
-  const cause = causeOf(error)
-  // The cause first: Nitro wraps a thrown query error in an H3Error with the
-  // same message, so the query error is one level down.
-  const query = [cause, error].find((e) => e != null && messageOf(e).startsWith(FAILED_QUERY))
+  const causes = causeChain(error)
+  // Causes first: Nitro wraps a thrown query error in an HTTPError with the
+  // same message, so the query error is further down.
+  const query = [...causes, error].find((e) => messageOf(e).startsWith(FAILED_QUERY))
   if (query !== undefined) return queryDetail(message, query)
-  if (cause === undefined || cause === null) return message
-  const inner = messageOf(cause)
-  return !inner || inner === message ? message : `${message}: ${inner}`
+  const inner = causes.map(messageOf).find((m) => m && m !== message)
+  return inner ? `${message}: ${inner}` : message
+}
+
+/**
+ * Up to three causes down. h3 v2's HTTPError keeps its whole input as `cause`,
+ * so `createError({ …, cause })` puts the error it was given two levels down.
+ */
+function causeChain(error: unknown): unknown[] {
+  const chain: unknown[] = []
+  for (
+    let c = causeOf(error);
+    c != null && chain.length < 3 && !chain.includes(c);
+    c = causeOf(c)
+  ) {
+    chain.push(c)
+  }
+  return chain
 }
 
 const FAILED_QUERY = 'Failed query: '

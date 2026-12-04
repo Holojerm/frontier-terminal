@@ -5,7 +5,7 @@
 // instead of core's rateLimit(); the bearer-gated routes, /mcp and /alerts.xml
 // never come here.
 
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 
 /** `event.context` key the resolved caller is kept under: ApiKey, or null for anonymous. */
 const CONTEXT_KEY = 'terminalApiKey'

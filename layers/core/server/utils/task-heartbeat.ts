@@ -12,7 +12,7 @@
 // build when a scheduled task's file doesn't call withHeartbeat() and
 // TASK_CHECK_OVERRIDES gives it no check of its own.
 
-import type { Task, TaskEvent, TaskResult } from 'nitropack/types'
+import type { Task, TaskEvent, TaskResult } from 'nitro/types'
 
 import * as tables from '#server/db/schema'
 
