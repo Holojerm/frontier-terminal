@@ -312,6 +312,17 @@ export default defineNuxtConfig({
     cache: { driver: 'cloudflare-kv-binding', binding: 'KV' },
   },
 
+  // `nuxt dev` runs on Nitro 3's Node runner (nitro.devServer), which has no
+  // Cloudflare bindings, so the KV, cache and R2 drivers above would throw
+  // `Invalid binding`. Dev keeps them on disk.
+  $development: {
+    hub: {
+      kv: { driver: 'fs-lite', base: '.data/kv' },
+      cache: { driver: 'fs-lite', base: '.data/cache' },
+      blob: { driver: 'fs', dir: '.data/blob' },
+    },
+  },
+
   ui: {
     // The design system is compiled from DESIGN.md into app/app.config.ts and
     // app/assets/css/main.css by /design-sync; only this belongs here. Tailwind
@@ -578,6 +589,10 @@ export default defineNuxtConfig({
     // costs little, and the browser suites, whose markup and headers it doesn't
     // change, skip it.
     minify: process.env.BROWSER_SUITE_BUILD !== '1',
+    // Nitro 3 runs dev in Miniflare by default, which fails to load the bundle
+    // ("Dev worker failed after 3 retries"); the Node runner is what Nitro 2's dev
+    // server was. It has no Cloudflare bindings, hence `$development.hub` below.
+    devServer: { runner: 'node-worker' },
     experimental: {
       // Turns on Nitro's task layer: server/tasks/ is scanned, `defineTask` is
       // auto-imported, and `import.meta._tasks` becomes true, which the
