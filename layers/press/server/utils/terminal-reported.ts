@@ -5,10 +5,11 @@
 // copy. Only figures the judge read as `reported` feed the series; talks and
 // forecasts are listed, never averaged in.
 //
-// Every table read here is append-only, so `as_of` is a cut on found_at,
-// judged_at and figures_at.
+// Every table read here is append-only but for a figure's withdrawn_at, so
+// `as_of` is a cut on found_at, judged_at and figures_at, and a figure withdrawn
+// after as_of still counts.
 
-import { and, count, inArray, isNotNull, isNull, lte, max, eq, type SQL } from 'drizzle-orm'
+import { and, count, gt, inArray, isNotNull, isNull, lte, max, eq, or, type SQL } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { GKG_FROM } from '../pipeline/track-record/gkg'
@@ -20,15 +21,25 @@ export const RECENT_LIMIT = 30
 /** Quarters shown per series. */
 export const QUARTERS_SHOWN = 4
 
-/** A cache variant: the newest article, reading and backfilled file, which the poll stamp does not see. */
+/**
+ * A cache variant: the newest article, reading, withdrawal and backfilled file, which the
+ * poll stamp does not see. A second reading that only withdraws moves no judged_at.
+ */
 export async function reportedStamp(db: PipelineDb): Promise<string> {
-  const [[a], [r], [f]] = await Promise.all([
+  const [[a], [r], [w], [f]] = await Promise.all([
     db.select({ at: max(tables.reportedArticles.found_at) }).from(tables.reportedArticles),
     db.select({ at: max(tables.reportedReviews.judged_at) }).from(tables.reportedReviews),
+    db.select({ at: max(tables.reportedFigures.withdrawn_at) }).from(tables.reportedFigures),
     db.select({ at: max(tables.gdeltFiles.figures_at) }).from(tables.gdeltFiles),
   ])
-  return `${a?.at ?? 'none'}|${r?.at ?? 'none'}|${f?.at ?? 'none'}`
+  return `${a?.at ?? 'none'}|${r?.at ?? 'none'}|${w?.at ?? 'none'}|${f?.at ?? 'none'}`
 }
+
+/** Figures standing at `at` (now when null): never withdrawn, or withdrawn after it. */
+export const standingAt = (at: string | null): SQL | undefined =>
+  at
+    ? or(isNull(tables.reportedFigures.withdrawn_at), gt(tables.reportedFigures.withdrawn_at, at))
+    : isNull(tables.reportedFigures.withdrawn_at)
 
 /** 2026-11-02T18:15:00Z -> 2026-Q4 */
 export function quarterOf(iso: string): string {
@@ -181,7 +192,7 @@ export async function storedHeadlines(
   /** Each headline key's title, at its earliest copy. */
   titles: Map<string, string>
 }> {
-  const judged = at ? lte(tables.reportedFigures.judged_at, at) : undefined
+  const judged = and(at ? lte(tables.reportedFigures.judged_at, at) : undefined, standingAt(at))
   const found = at ? lte(tables.reportedArticles.found_at, at) : undefined
   const [figures, articles] = lab
     ? await labFiguresAndCopies(db, lab, and(judged, found))
@@ -233,6 +244,7 @@ export async function storedDeals(db: PipelineDb): Promise<StoredDeal[]> {
       and(
         inArray(tables.reportedFigures.metric, [...DEAL_METRICS]),
         eq(tables.reportedFigures.basis, 'reported'),
+        standingAt(null),
       ),
     )
   return joinFigures(figures, await articlesOf(db, figures)).deals
@@ -255,6 +267,7 @@ export async function storedRevenueHeadlines(db: PipelineDb): Promise<JudgedHead
         eq(tables.reportedFigures.metric, 'revenue'),
         eq(tables.reportedFigures.basis, 'reported'),
         eq(tables.reportedFigures.currency, 'USD'),
+        standingAt(null),
       ),
     )
   const copies = new Map<string, ArticleRow[]>()

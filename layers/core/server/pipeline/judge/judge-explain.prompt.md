@@ -547,6 +547,16 @@ a party to:
 
 - `revenue_run_rate`: annualized or run-rate revenue, and annual recurring revenue.
 - `revenue`: revenue for a stated period (a quarter, a year).
+
+Both are the whole lab's revenue. Leave out the revenue of one product,
+business line, market or pilot: "OpenAI's ad business hits $1 billion run
+rate", "Claude Code reaches $1B", "OpenAI's API surges to $1B monthly
+revenue" and "OpenAI's US ad pilot exceeds $100 million in annualized
+revenue" state no figure we track. A headline that gives the lab's revenue
+while naming what drove it ("revenue tops $65 billion as Claude Code fuels
+growth") is the lab's. Leave out an amount given per month, week or day
+("$2 billion per month", "$80 million a month"): it is neither a run rate
+nor a period's revenue as written, and the Worker refuses it.
 - `valuation`: what the lab is valued at, including a price paid to buy it.
 - `funding`: the size of one round or raise.
 - `funding_total`: everything the lab has raised to date.
@@ -581,9 +591,11 @@ unclear about which lab it belongs to, or names no single company for a
 `commitment`, `investment` or `financing`. When a headline states none of
 the nine, send `"figures": []`.
 
-Some headlines in the block were read before deals were labeled and are
-here a second time. Read each one the same way as the rest. From those, only
-the deal labels are kept.
+Some headlines in the block were read before and are here a second time:
+before deals were labeled, or before the revenue rules above. Read each one
+the same way as the rest. From those, only the deal and revenue labels are
+kept, and a revenue label the first reading gave that yours leaves out is
+withdrawn.
 
 `amount` is copied from that headline's `amounts[].text` exactly ("$30bn",
 never "$30 billion"). `lab` must be one of its `labs`. Give `period` only
