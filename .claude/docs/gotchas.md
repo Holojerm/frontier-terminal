@@ -167,7 +167,7 @@ environment CI does not have. Don't commit it.
 
 ## An auto-import that typechecks can still be missing at runtime
 
-Nuxt writes every auto-imported name to `.nuxt/types/nitro-imports.d.ts` (server) and
+Nuxt writes every auto-imported name to `.nuxt/types/server-imports.d.ts` (server) and
 `.nuxt/imports.d.ts` (app), and the typecheck reads those lists. Injection is a separate step:
 unimport scans each file it transforms for the names it uses and adds their imports. NuxtHub's
 `db`, `kv` and `blob` go through the same `addServerImports` path as our own utils. A
@@ -192,16 +192,14 @@ unimport scans each file it transforms for the names it uses and adds their impo
 When an auto-import sits on a path that fails open (such as `kv`/`db` in
 `server/utils/rate-limit.ts`), check the running logs, not just the type checker.
 
-## A `fatal` 404 pages the owner unless `server/error.ts` is in the chain
+## A logged 404 pages the owner
 
-Nitro's default error handler `console.error`s every error marked `fatal`, 404s included, and
-Nuxt's handler calls it without `silent`. Workers Issues files each of those lines as an issue
-and the fleet dashboard mails it as Critical, so a crawler asking for a stale alert id pages
-the owner. `server/error.ts` un-flags `fatal` on anything below 500, and the `nitro:config` hook
-in `nuxt.config.ts` puts it ahead of Nuxt's handler. Don't move it to `nitro.errorHandler`:
-setting that key stops Nuxt registering its own handler, and the error pages go with it. To
-check it after an upgrade, serve a build (`npx wrangler --cwd .output dev`), request a missing
-slug, and look for `[request error] [fatal]`.
+Workers Issues files every `console.error` line as an issue, and the fleet dashboard mails it as
+Critical, so a crawler asking for a stale alert id must not log. On Nitro 3 only an `unhandled`
+error is printed (h3 `prepareResponse`); a `createError({ statusCode: 404, fatal: true })` is not.
+Nitro 2 printed every `fatal` error, which an error handler of this app's un-flagged until the move
+to Nitro 3. To check after an upgrade, serve a build (`npx wrangler --cwd .output dev`), request
+a missing slug, and look for an error line.
 
 ## Custom `definePageMeta` keys need two opt-ins, and fail silently without them
 
@@ -389,8 +387,8 @@ catch. Deleting the workflow deletes the CSP gate, and nothing will tell you.
   headers that ship. `/prices` is the slowest test either way (~8s, most of it axe on 1.7 MB of
   HTML).
 - **That build skips the server minify.** `BROWSER_SUITE_BUILD=1` sets `nitro.minify: false`
-  (`nuxt.config.ts`). The worker preset minifies with terser, in-process: 4.8 GB peak with it,
-  3.2 GB without, and the markup and headers the suites check don't change. V8 caps its heap at
+  (`nuxt.config.ts`): the markup and headers the suites check don't change. On Nitro 2 terser
+  took the build to 4.8 GB; Nitro 3 minifies with rolldown, and the whole build peaks near 2 GB. V8 caps its heap at
   about a quarter of RAM, ~1.25 GB on the VM, and the build needs ~1.5 GB, so `start.ts` runs it
   with `--max-old-space-size=2048`. If the VM ever kills the build, look there first.
 - **`reuseExistingServer: false` is on purpose.** A server already on the suite's port wasn't

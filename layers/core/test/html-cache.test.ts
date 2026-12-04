@@ -123,7 +123,7 @@ describe('the cold-render cap', () => {
     expect(refused.statusCode).toBe(429)
     expect(refused.headers['retry-after']).toBe('42')
     expect(refused.headers['cache-control']).toBe('no-store')
-    // Never storable, so render:response could not cache it even unmarked.
+    // Never storable, so the renderer wrapper could not cache it even unmarked.
     expect(isStorableResponse(refused)).toBe(false)
   })
 })

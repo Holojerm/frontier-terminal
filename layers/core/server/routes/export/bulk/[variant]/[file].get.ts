@@ -70,10 +70,10 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 206)
     setResponseHeaders(event, {
       'Content-Range': `bytes ${range.start}-${range.end}/${file.bytes}`,
-      'Content-Length': range.end - range.start + 1,
+      'Content-Length': String(range.end - range.start + 1),
     })
     return sendStream(event, body.slice(range.start, range.end + 1).stream())
   }
-  setResponseHeader(event, 'Content-Length', file.bytes)
+  setResponseHeader(event, 'Content-Length', String(file.bytes))
   return sendStream(event, body.stream())
 })

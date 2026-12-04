@@ -1,7 +1,7 @@
 // Public subscriptions stay inert (no form, 404s, no fan-out) until both the
 // Resend key and the from address are set.
 
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 
 export interface SubscribeConfig {
   apiKey: string

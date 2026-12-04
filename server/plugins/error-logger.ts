@@ -29,6 +29,8 @@ export default defineNitroPlugin((nitro) => {
     if (status < 500) return
 
     const err = error as Error
+    // A pathname has no query string, but pathForLog states the rule here too.
+    const path = event ? pathForLog(new URL(event.req.url).pathname) : undefined
     // errorDetail, not err.message: the message alone is the wrapper's, and
     // the wrapper is usually the least specific thing known about the failure.
     const detail = errorDetail(error)
@@ -36,15 +38,15 @@ export default defineNitroPlugin((nitro) => {
       status,
       message: detail,
       stack: err.stack,
-      // Never event.path verbatim — see server/utils/log.ts.
-      path: pathForLog(event?.path),
-      method: event?.method,
+      // Never the full URL — see server/utils/log.ts.
+      path,
+      method: event?.req.method,
     })
 
     await recordOpsEvent(db, {
       kind: 'server_error',
       detail: `${status} ${detail}`,
-      path: pathForLog(event?.path),
+      path,
     })
   })
 })

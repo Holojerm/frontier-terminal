@@ -36,7 +36,7 @@ interface JudgeAppliedContext {
 
 type JudgeAppliedHook = (ctx: JudgeAppliedContext) => void | Promise<void>
 
-declare module 'nitropack/types' {
+declare module 'nitro/types' {
   interface NitroRuntimeHooks {
     'judge:applied': JudgeAppliedHook
   }

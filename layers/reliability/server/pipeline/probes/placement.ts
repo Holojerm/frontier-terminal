@@ -70,14 +70,15 @@ export interface ProbeNamespace {
 
 /**
  * Whether this request is running inside a Durable Object. Nitro's
- * `cloudflare-durable` entry sets `durable` on the platform context only for
- * a request the object's own fetch handler received.
+ * `$DurableObject` hands its own request to the app with the object's state as
+ * the Cloudflare context, where a Worker request has an ExecutionContext; only
+ * the state has `storage`. Takes `event.req.runtime`.
  */
-export function insideDurableObject(context: object): boolean {
-  const cloudflare = (context as { cloudflare?: unknown }).cloudflare as
-    | { durable?: unknown }
-    | undefined
-  return cloudflare?.durable !== undefined && cloudflare.durable !== null
+export function insideDurableObject(
+  runtime: { cloudflare?: { context?: unknown } } | undefined,
+): boolean {
+  const context = runtime?.cloudflare?.context
+  return typeof context === 'object' && context !== null && 'storage' in context
 }
 
 export interface PlacementRun<Report> {

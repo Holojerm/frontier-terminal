@@ -31,7 +31,7 @@ export const READ_PATH_LIMITER: NativeLimiterSpec = {
 export const PERMALINK_LIMIT = 500
 
 /**
- * Server renders of a page per IP: HTML cache misses only (plugins/html-cache.ts),
+ * Server renders of a page per IP: HTML cache misses only (renderer/html-cache.ts),
  * since a hit costs one stamp read and a cold render a dozen D1 reads plus the
  * page's /api calls.
  *

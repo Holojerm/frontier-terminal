@@ -14,7 +14,7 @@ interface AutoImport {
 }
 
 const LISTS = {
-  server: '.nuxt/types/nitro-imports.d.ts',
+  server: '.nuxt/types/server-imports.d.ts',
   app: '.nuxt/imports.d.ts',
 } as const
 

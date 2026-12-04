@@ -3,11 +3,11 @@
 //
 // Freshness differs by door: a JSON response may trail the newest stamp by up to
 // five minutes at the edge (TERMINAL_CACHE_CONTROL), while the HTML cache
-// (plugins/html-cache.ts) is keyed on the stamp and never serves a page rendered
+// (renderer/html-cache.ts) is keyed on the stamp and never serves a page rendered
 // from an older one.
 
 import { db } from '@nuxthub/db'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 
 import sourcesYaml from 'raw:~~/sources.yaml'
 
