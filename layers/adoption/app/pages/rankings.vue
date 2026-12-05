@@ -108,6 +108,15 @@ const tabs = computed(() => [
 
           <TerminalPanel
             v-if="rankings.status === 'ok'"
+            id="regions"
+            title="Share by region"
+            note="The same tokens by where each lab is based: the US, China or the EU. OpenRouter’s traffic only, not market share."
+          >
+            <TerminalRankingsRegions :rankings="rankings" />
+          </TerminalPanel>
+
+          <TerminalPanel
+            v-if="rankings.status === 'ok'"
             id="models"
             title="Top models per lab"
             note="Most-routed models per lab. Each percentage is of the lab’s own total."

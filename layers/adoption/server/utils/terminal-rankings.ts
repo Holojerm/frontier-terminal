@@ -339,6 +339,8 @@ export async function queryRankings(db: PipelineDb, ctx: QueryContext): Promise<
     top_models: summary.top_models,
     series: summary.series,
     weekly,
+    regions: regionShares(summary.shares),
+    weekly_regions: regionWeeks(weekly),
   }
 }
 
