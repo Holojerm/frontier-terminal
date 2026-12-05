@@ -8,10 +8,6 @@
 // Prices are a series, so a delisted SKU stays visible, struck through, from its
 // removal change.
 //
-// This file holds what every axis shares: the query context, source reads, table
-// counts, baselines, freshness and coverage. Each axis has its own module:
-// terminal-alerts.ts, terminal-prices.ts, terminal-hiring.ts and terminal-incidents.ts.
-//
 // Functions take the Drizzle client explicitly so
 // layers/terminal/test/terminal-db.test.ts drives them against the workerd D1.
 

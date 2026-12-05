@@ -4,8 +4,8 @@ import { parseOpenAiMisalignmentReport } from './parsers/disclosures/openai-misa
 import { parseOpenAiMisalignmentReports } from './parsers/disclosures/openai-misalignment-reports'
 
 // The misalignment-disclosure lanes. Registered in server/registries/lanes.ts.
-// The report pages are derived from the index's slugs by the shell's
-// derived.ts; their lane is matched by prefix.
+// The report pages are derived from the index's slugs (./derived.ts); their
+// lane is matched by prefix.
 
 // A derived misalignment report page: the dates the index omits, one row.
 // The page IS the report's current state.

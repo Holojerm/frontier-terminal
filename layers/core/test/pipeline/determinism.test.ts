@@ -3,13 +3,9 @@ import { describe, expect, test } from 'vitest'
 import '../../../../server/registries/parsers'
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
 
-// Determinism gate: every registered parser, run twice on its committed
-// fixture, must produce byte-identical output hashes. This is the boundary
-// table's "deterministic" promise, executed — with no filesystem in the loop.
-
-// Every parser id with an output schema is a fixed parser — Google's pricing
-// page included, since 2026-09-07. The judge lane has no parser id; it is
-// gated by parseAgentOutput, never by this harness.
+// Every registered parser, run twice on its committed fixture, must produce
+// byte-identical output hashes. The judge lane has no parser id; it is gated by
+// parseAgentOutput, never by this harness.
 describe('determinism gate', () => {
   test('every parser id is registered', () => {
     const expected = (Object.keys(parserOutputSchemas) as ParserId[]).sort()
