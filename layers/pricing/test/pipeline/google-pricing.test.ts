@@ -322,7 +322,7 @@ describe('parseGooglePricing on the 2026-11-02 Markdoc page', () => {
 describe('parseGooglePricing structure guards', () => {
   it('reads a deprecated section with no left column from the line above the rule, not the callout', () => {
     // The live page dropped the two-column layout on 2.5 Pro and Flash after
-    // 2026-11-02; their rows were swept as removals (#114).
+    // 2026-11-02, and their rows were swept as removals.
     const page = [
       '## Gemini 2.5 Pro  {% id="gemini-2.5-pro" %}',
       '',

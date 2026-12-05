@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// The suppliers table on /dependencies: listed chip, hardware and
-// compute-rental companies, and what their own SEC filings say ties them to a
-// lab or a cloud. Two tables. The first is one row per company. The second is
-// one row per filed passage, so every figure keeps its quote and document.
 // /hardware passes `layers` to list the chip and hardware makers only.
 
 import { type SuppliersData } from '../../../shared/utils/suppliers'

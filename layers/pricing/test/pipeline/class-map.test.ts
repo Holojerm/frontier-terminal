@@ -347,7 +347,7 @@ describe('a judge re-mapping', () => {
   })
 
   it('accepts a model’s own description when its row also carries a "From" price note', async () => {
-    // 2026-10-09: Haiku 5.5 replaced Haiku 4.5 with a "From" price, the parser
+    // Haiku 5.5 replaced Haiku 4.5 with a "From" price, the parser
     // appended a note to the row's description, and every re-mapping onto the
     // description was rejected as not the model's own. Replayed here as a
     // hypothetical Haiku 6 that keeps the "From" price.
@@ -475,8 +475,8 @@ describe('the cards on a page that does not name its models', () => {
   })
 
   // Alibaba moved "Complex reasoning and coding" from qwen3.8-max's card to
-  // the new qwen4-max's on 2026-11-16. The sentence never left the page, so a
-  // substring check called the old mapping current (issue #405).
+  // the new qwen4-max's. The sentence never left the page, so a substring
+  // check called the old mapping current.
   it('a sentence that moved to another model’s card is gone for the model it was mapped to', () => {
     const prov = {
       source_url: 'https://www.alibabacloud.com/help/en/model-studio/models',
@@ -517,7 +517,7 @@ describe('a judge re-mapping onto a Google card (issue #360)', () => {
   {% /card %}
 
 `
-  // The 2026-11-10 rewrite as the judge reported it: a Carbon card ahead of
+  // Google's rewrite as the judge reported it: a Carbon card ahead of
   // Argon's, and Argon re-described as the cheaper option.
   const REWRITTEN = GOOGLE.replace(ARGON_OLD, ARGON_NEW).replace(
     '{% card-grid columns="2" %}\n',
@@ -596,7 +596,7 @@ describe('a judge re-mapping onto a Google card (issue #360)', () => {
   })
 
   it('rejects a card that mentions the model only to compare itself to it', async () => {
-    // 2026-11-10: this sentence names Gemini 4 Carbon and no other model, so
+    // This sentence names Gemini 4 Carbon and no other model, so
     // the naming rule passed it, and the matrix showed Carbon as Google's
     // flagship on the strength of Argon's description.
     const report = await submit([google({ basis: ARGON_NEW })])

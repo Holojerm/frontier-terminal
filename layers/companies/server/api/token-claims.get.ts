@@ -1,7 +1,5 @@
-// GET /api/token-claims?lab= — token volumes companies stated in their own words, from the
-// earnings calls we hold and labs’ and inference clouds’ own pages
-// (layers/companies/server/utils/terminal-token-claims.ts). `lab` keeps one lab's claims,
-// cut from the cached payload. `as_of` keeps what was first seen by then.
+// GET /api/token-claims?lab= (layers/companies/server/utils/terminal-token-claims.ts). `lab`
+// is cut from the cached payload. `as_of` keeps what was first seen by then.
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'token-claims', limit: 60, windowSeconds: 60 })

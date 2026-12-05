@@ -12,10 +12,8 @@ import {
   MSFT_Q,
 } from './filed-facts-world'
 
-// The filed facts and SEC's fair-access limit. On 2026-11-04 at 18:01 UTC
-// eighteen instance reads answered 429: the reader ran at the survey instant,
-// beside the survey's own SEC fetches. Now it stays off that instant, paces
-// its requests, and on a 429 stops, sits out the cooldown, and says so once.
+// The filed facts and SEC's fair-access limit: the reader stays off the survey instant,
+// paces its requests, and on a 429 stops, sits out the cooldown, and says so once.
 
 const AMZN_INSTANCE =
   'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930_htm.xml'

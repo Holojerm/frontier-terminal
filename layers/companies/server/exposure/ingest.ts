@@ -1,24 +1,13 @@
-// One run of the filed-facts reader, after each edgar tick's poll (every 30 minutes, never
-// at the survey instant: filedFactsSkip), for each hyperscaler in sources.yaml
-// `filed_fact_sources`:
+// One run of the filed-facts reader, after each edgar tick's poll (never at the survey
+// instant: filedFactsSkip), for each hyperscaler in sources.yaml `filed_fact_sources`: its
+// submissions feed, its company facts, its 10-Q/10-K instances, its earnings releases
+// (guidance.ts) and, for TEXT_FACT_FILERS, its primary documents (text-facts.ts). Company
+// facts are read every six hours, or every run while a filing from the last two weeks has
+// not reached them yet. A filing does not change after it is accepted, so an instance,
+// release or document read once is never fetched again.
 //
-//   1. its submissions feed, for the 10-Q/10-K list (small, every run);
-//   2. its company facts, every six hours, or every run while a filing from the last two
-//      weeks has not reached them yet;
-//   3. for a filer with `instances: true`, each 10-Q/10-K instance since 2020 not yet
-//      read, newest first, at most INSTANCES_PER_RUN a run across filers. An instance read
-//      once is never fetched again (a filing does not change after it is accepted);
-//   4. each earnings release (an 8-K with item 2.02) since GUIDANCE_SINCE not yet read,
-//      for its capex guidance (guidance.ts): the index page, then exhibit 99.1, at most
-//      RELEASES_PER_RUN a run;
-//   5. for a filer in TEXT_FACT_FILERS, each 10-Q/10-K primary document in its closed
-//      window not yet read, for what it says about a lab in words before it tagged it
-//      (text-facts.ts), at most TEXTS_PER_RUN a run.
-//
-// Facts are append-only (filed_facts). Raw bytes of every document that produced facts go
-// to R2 first, so each row's raw_key resolves. Then the filed-fact rule (alerts.ts) runs
-// over each filer that gained facts, and the guidance rule (guidance-alerts.ts) over each
-// that gained facts or guidance.
+// Raw bytes of every document that produced facts go to R2 first, so each row's raw_key
+// resolves.
 //
 // Every request stays under SEC's fair-access limit (layers/core/server/pipeline/sec-pace.ts).
 // On a 429 the run stops fetching: the rest is deferred, the 429 is stored as a failed
