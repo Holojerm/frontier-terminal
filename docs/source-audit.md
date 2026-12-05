@@ -1305,3 +1305,31 @@ Checked because the owner asked what the terminal could borrow from `dashboard.i
 Interpretation, marked as such: none of these is market share. A stated volume is a company's own number, chosen and timed by it. The ECI gap measures benchmark capability, not use. Each surface says so.
 
 **Verdict: include `epoch-eci` and `token-claims` (calls held in R2, plus first-party lab and inference-cloud pages), both built 2026-12-05 (`token-claims-pages` in sources.yaml). Cut `opencode-data` and `vllm-telemetry`. `vercel-ai-gateway` and `artificial-analysis` stay cut.**
+
+## Addendum, 2026-12-05: frontier-scale contracts
+
+Checked because the owner asked whether compute is splitting in two: frontier training clusters getting dearer while one-off GPUs commoditize. No provider lists a price for tens of thousands of GPUs on one network for years, so the frontier side has to come from disclosed contracts. A contract is listed when its parties' own filing or release states a value and a capacity (MW, or a GPU count); press coverage finds deals and is never the source of a number. Every quote was re-read against its page on 2026-12-05.
+
+| Contract | Source | Value, capacity, term | Verdict |
+|---|---|---|---|
+| Microsoft from IREN, 2025-11 | IREN 8-K | ~$9.7B, ~200 MW IT, GB300, five-year average term | **Include** |
+| Microsoft from Aker-Nscale (Narvik), 2025-09 | Aker release; GPU count from Nscale's release | ~$6.2B, ~52,000 GB300, five years | **Include** |
+| Anthropic from Microsoft Azure, 2025-11 | Anthropic's post | $30B, up to 1 GW, no term | **Include**, no rate |
+| OpenAI from AWS, 2026-02 | Amazon's release | $100B over 8 years, ~2 GW Trainium | **Include** |
+| Anthropic from AWS, 2026-04 | Anthropic's post | over $100B over ten years, up to 5 GW Trainium | **Include** (a floor) |
+| Anthropic from SpaceX (Colossus), 2026-05 | SpaceX 424B4 | $1.25B a month through May 2029, ~325,000 NVIDIA GPUs, 90 days' notice after three months | **Include** |
+| OpenAI from Cerebras, 2025-12 | Cerebras 424B4 | over $20B, 750 MW, three or four years per tranche | **Include** |
+| Anthropic from Nscale (Monarch), 2026-08 | Nscale S-1/A | up to ~$44.6B, Vera Rubin NVL72, no capacity or term tied to it | **Include**, no rate |
+| Microsoft from Nscale, all statements of work | Nscale S-1/A | up to ~$43.8B; a GPU count only by adding several releases | **Cut**: overlaps Narvik, and the count is ours |
+| Microsoft–Nebius, Meta–Nebius (twice), Meta–CoreWeave (twice), OpenAI–CoreWeave, OpenAI–AWS 2025, OpenAI–Microsoft | 6-Ks, 8-Ks, releases | A value and a term, no MW or GPU count | **Cut** until a capacity is filed |
+| Anthropic–Google TPUs (2025, 2026), OpenAI–TensorWave, Anthropic–CoreWeave, Microsoft–Lambda | Releases | Capacity, no value | **Cut** |
+| OpenAI–Oracle, Anthropic–Lambda, Meta–Google Cloud | Press | Figures in press only | **Cut** |
+| TeraWulf, Riot, Hut 8 and Cipher leases | 8-Ks, 10-Qs | Powered shells; the tenant brings the chips | **Cut**: not compute rental |
+
+**Findings.**
+
+- **Rates follow commitment length more than size.** On Epoch's site average (about 1,045 H100-equivalents per MW on 2026-11-20), the multi-year contracts come to about $0.20 to $1.10 per H100e-hour. SpaceX's monthly fee, which either side can end on 90 days' notice, comes to $2.08 to $5.26: about on-demand list. IREN says the same in its own words: "Recent 3-year contracts >$20m revenue per MW (IT)" (FY26 results) and "a short-term contract at $40 million per megawatt" (Q1 FY27).
+- **Nscale reports contract prices rising.** Its S-1/A: "contracts signed in the second half of 2026 pricing significantly higher than contracts for the same GPUs signed in the first half of 2026." That is the closest a filing comes to the claim, and it is about time of signing, not cluster size.
+- **Headline values bundle more than compute.** Prepayments (IREN 20%), colocation and cloud services (Nscale), pass-through data-center costs (Cerebras), and "up to" amounts that depend on delivery. Equity investments announced beside a deal (Amazon, Microsoft, NVIDIA) are not part of it.
+
+**Open.** The terms and robots.txt of the company-release sites (Anthropic, Amazon, Cision, Nscale, SpaceX) were not read, so `contracts-company-releases` is `restricted` until they are.

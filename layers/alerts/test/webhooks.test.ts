@@ -10,7 +10,6 @@ import { WEBHOOK_ALERT_LOOKBACK_MS } from '../server/utils/webhook-outbox'
 import { wipe } from '#layers/core/test/pipeline/harness'
 import {
   alertSeeder,
-  KEY_ID,
   seedKey as seedKeyAt,
   seedWebhook as seedWebhookAt,
   webhookRecorder,

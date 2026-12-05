@@ -6,6 +6,7 @@ import {
   type Provenance,
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
+import { priceRow } from './price-row'
 import { isoDate, tablesUnderHeading, usdAmount } from './md-table'
 
 // openai-pricing-md — https://developers.openai.com/api/docs/pricing.md
@@ -137,19 +138,15 @@ export function parseOpenAiPricingMd(
           throw new Error(`${heading}: row has ${cells.length} cells: ${cells[0]}`)
         }
         const m = cells[0]!.match(ANNOTATED)
-        emit(cells, {
-          provider: 'openai',
-          model_slug: m ? m[1]! : cells[0]!,
-          tier,
-          context_window: null, // the page prints a short-context bound at most, never a window
-          input_per_mtok: null,
-          cached_input_per_mtok: null,
-          output_per_mtok: null,
-          currency: 'USD',
-          ...dated,
-          notes: m ? m[2]! : null,
-          ...prov,
-        })
+        emit(
+          cells,
+          priceRow('openai', m ? m[1]! : cells[0]!, prov, {
+            tier,
+            context_window: null, // the page prints a short-context bound at most, never a window
+            ...dated,
+            notes: m ? m[2]! : null,
+          }),
+        )
       }
     }
 

@@ -5,6 +5,7 @@ import {
   type Provenance,
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
+import { priceRow } from './price-row'
 
 // google-model-md-<slug> — https://aistudio.google.com/docs/models/<slug>.md
 // One page per priced Standard-tier SKU, derived from google-pricing-html
@@ -112,20 +113,11 @@ export function parseGoogleModelPage(
   }
 
   const limits = table.get('Token limits') ?? null
-  const row: PriceRow = {
-    provider: 'google',
-    model_slug: expectedSlug,
+  const row: PriceRow = priceRow('google', expectedSlug, prov, {
     tier: 'standard',
     context_window: limits?.match(WINDOW)?.[1] ?? null, // as printed ("1,048,576")
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
     notes: limits?.replace(LINK, '$1').replace(/\*\*/g, '').trim() || null,
-    ...prov,
-  }
+  })
   return GooglePricingOutput.parse({ rows: [row] })
 }
 

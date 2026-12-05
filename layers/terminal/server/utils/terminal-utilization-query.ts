@@ -7,7 +7,7 @@
 import { inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
-import { gpuState } from '#layers/compute/server/recipes/gpu-series'
+import { gpuMedian, gpuState, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'
 import {
   SEC_CRWV_ACTIVE_POWER,
   SEC_GOOGL_API_TOKENS,
@@ -226,6 +226,15 @@ export async function queryUtilization(
     }
   }
 
+  // Epoch's H100-equivalents per MW across the sites it tracks: CoreWeave's floor and the contracts' megawatts both use it.
+  const sites = snapshot(of(EPOCH_DATA_CENTERS.id)).flatMap((r) => {
+    const h100e = payloadOf(r).h100e
+    return typeof h100e === 'number' && r.value! > 0 ? [{ mw: r.value!, h100e }] : []
+  })
+  const h100ePerMw = sites.length
+    ? sites.reduce((n, s) => n + s.h100e, 0) / sites.reduce((n, s) => n + s.mw, 0)
+    : 0
+
   // CoreWeave: filed revenue per quarter beside the active power its release states.
   const powerRows = of(SEC_CRWV_ACTIVE_POWER.id)
   const revenueRows = of(SEC_REVENUE_CRWV.id).filter((r) => r.key === 'revenue')
@@ -242,11 +251,6 @@ export async function queryUtilization(
     })
     const quarters = coreweaveQuarters(new Map(revenueRows.map((r) => [r.date, r.value!])), power)
     const newest = quarters.at(-1)
-    const sites = snapshot(of(EPOCH_DATA_CENTERS.id)).flatMap((r) => {
-      const h100e = payloadOf(r).h100e
-      return typeof h100e === 'number' && r.value! > 0 ? [{ mw: r.value!, h100e }] : []
-    })
-    const h100ePerMw = sites.reduce((n, s) => n + s.h100e, 0) / sites.reduce((n, s) => n + s.mw, 0)
     // CoreWeave's own on-demand price per GPU, put on Epoch's H100-equivalent scale.
     const list = GPU_MODELS.flatMap((model) => {
       const rows = prices.filter((o) => o.provider === 'coreweave' && o.gpu === model && o.counted)
@@ -288,6 +292,62 @@ export async function queryUtilization(
     }
   }
 
+  // Frontier scale: contracts and CoreWeave's revenue against one GPU on demand.
+  let frontier_scale: UtilizationData['frontier_scale'] = null
+  const contracts = frontierContracts()
+  if (h100ePerMw > 0 && ratings.size > 0) {
+    const medians = (observations: readonly GpuObservation[]): OnDemandPoint[] =>
+      GPU_MODELS.flatMap((gpu) => {
+        const m = gpuMedian(gpu, observations)
+        return m.median === null
+          ? []
+          : [{ gpu, median: m.median, providers: Object.keys(m.providers).length }]
+      })
+    const archived = await queryGpuArchive(db)
+    // With no archive held, every date is looked up in our own reads, which start at the live record.
+    const liveFrom = archived?.live_from ?? ''
+    // One read per contract announced since our live record began; contracts are few.
+    const live = new Map<string, OnDemandPoint[]>()
+    for (const c of contracts) {
+      if (c.announced < liveFrom || live.has(c.announced)) continue
+      live.set(c.announced, medians((await gpuState(db, { through: c.announced })).observations))
+    }
+    const onDemandAt: OnDemandAt = (date) => {
+      if (date >= liveFrom) {
+        const m = live.get(date) ?? []
+        return m.length ? { date, basis: 'live', medians: m } : null
+      }
+      if (!archived) return null
+      const i = archived.dates.findLastIndex((d) => d <= date)
+      if (i < 0) return null
+      const m = archived.gpus.flatMap((g) =>
+        g.median[i] == null
+          ? []
+          : [{ gpu: g.gpu, median: g.median[i]!, providers: g.providers[i] ?? 0 }],
+      )
+      return m.length ? { date: archived.dates[i]!, basis: 'archived', medians: m } : null
+    }
+    const built = frontierScale({
+      contracts,
+      ratings,
+      h100ePerMw,
+      onDemandNow: medians(prices),
+      onDemandAt,
+      coreweave: coreweave?.quarters ?? [],
+    })
+    const sitesRow = newestFetched(snapshot(of(EPOCH_DATA_CENTERS.id)))
+    frontier_scale = {
+      ...built,
+      sources: [
+        ...(sitesRow ? [cite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', sitesRow)] : []),
+        cite(EPOCH_CHIP_TYPES.id, 'Epoch AI, AI chip sales', newestFetched(chipRows)!),
+        ...(coreweave?.sources ?? []),
+      ],
+      method: FRONTIER_METHOD,
+      caveat: FRONTIER_CAVEAT,
+    }
+  }
+
   const shape = demandShape(rankings)
   const meta = rankingsMeta(
     ctx,
@@ -313,6 +373,7 @@ export async function queryUtilization(
     implied,
     benchmark_rounds,
     coreweave,
+    frontier_scale,
     demand_shape: shape
       ? { ...shape, source: meta.provenance, citation: meta.meta.citation, caveat: SHAPE_CAVEAT }
       : null,

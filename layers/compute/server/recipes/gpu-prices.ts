@@ -66,6 +66,31 @@ export interface GpuRow {
   spot_usd_per_gpu_hour?: number | null
 }
 
+/** A row priced per GPU-hour with nothing else printed; `printed` sets what the page did print. */
+export function gpuRow(
+  g: { gpu: GpuModel; form_factor: GpuRow['form_factor'] },
+  label: string,
+  usd_per_gpu_hour: number,
+  printed: Partial<Omit<GpuRow, 'gpu' | 'form_factor' | 'label' | 'usd_per_gpu_hour'>> = {},
+): GpuRow {
+  return {
+    ...g,
+    label,
+    usd_per_gpu_hour,
+    gpus_per_instance: null,
+    instance_usd_per_hour: null,
+    region: null,
+    config: null,
+    ...printed,
+  }
+}
+
+/** `value`, or a throw naming what is missing. */
+export const need = <T>(value: T | null | undefined, what: string): T => {
+  if (value === null || value === undefined) throw new Error(`missing ${what}`)
+  return value
+}
+
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000
 
 const slug = (s: string) =>
@@ -168,6 +193,9 @@ export function cellText(fragment: string): string {
 }
 
 /** Every `<table>` as rows of cell text, with the text just before it (its heading). */
+/** Text of a piece split out mid-tag: it starts with the rest of an opening tag's attributes. */
+export const tailText = (piece: string) => cellText(`<x ${piece}`)
+
 export function tablesOf(html: string): { before: string; rows: string[][] }[] {
   const out: { before: string; rows: string[][] }[] = []
   for (const m of html.matchAll(/<table\b[\s\S]*?<\/table>/gi)) {

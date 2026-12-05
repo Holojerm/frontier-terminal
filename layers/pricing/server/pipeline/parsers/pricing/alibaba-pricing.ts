@@ -6,6 +6,7 @@ import {
 } from '../../../../../core/server/utils/contracts'
 import { textOf } from '../../../../../core/server/pipeline/parsers/html-text'
 import { fixtureProvenance } from '../../../../../core/server/utils/fixture-provenance'
+import { priceRow } from './price-row'
 
 // alibaba-pricing-html — www.alibabacloud.com/help/en/model-studio/model-pricing
 // Alibaba Cloud's international site: server-rendered HTML, one <h3> per model line and one
@@ -269,20 +270,15 @@ function tableRows(table: string, line: string, label: string, prov: Provenance)
       think && think.usd !== null ? `thinking-mode output $${think.usd}` : null,
       promo ? `list price shown; ${promo} at the read` : null,
     ].filter((n): n is string => n !== null)
-    rows.push({
-      provider: 'alibaba',
-      model_slug: slug,
-      tier: bandTier(band),
-      context_window: null, // the page prints request bands, not a context window
-      input_per_mtok: input.usd,
-      cached_input_per_mtok: null,
-      output_per_mtok: out.usd,
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: notes.join('; '),
-      ...prov,
-    })
+    rows.push(
+      priceRow('alibaba', slug, prov, {
+        tier: bandTier(band),
+        context_window: null, // the page prints request bands, not a context window
+        input_per_mtok: input.usd,
+        output_per_mtok: out.usd,
+        notes: notes.join('; '),
+      }),
+    )
   }
   return rows
 }

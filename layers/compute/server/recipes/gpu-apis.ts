@@ -3,7 +3,7 @@
 // prices for on-demand (pay-as-you-go) use. Azure's answer also carries each
 // size's Spot meter per region, kept beside the pay-as-you-go row it belongs to.
 
-import { gpuOf, gpuRecipe, type GpuRow } from './gpu-prices'
+import { gpuOf, gpuRecipe, gpuRow, type GpuRow } from './gpu-prices'
 
 interface AzureItem {
   currencyCode: string
@@ -104,15 +104,7 @@ export function oracleRows(body: string): GpuRow[] {
       ?.find((c) => c.currencyCode === 'USD')
       ?.prices.find((p) => p.model === 'PAY_AS_YOU_GO')?.value
     if (typeof price !== 'number') throw new Error(`${item.partNumber}: no pay-as-you-go USD price`)
-    rows.push({
-      ...g,
-      label: item.displayName,
-      usd_per_gpu_hour: price,
-      gpus_per_instance: null,
-      instance_usd_per_hour: null,
-      region: null,
-      config: item.partNumber,
-    })
+    rows.push(gpuRow(g, item.displayName, price, { config: item.partNumber }))
   }
   return rows
 }
