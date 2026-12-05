@@ -1,10 +1,7 @@
-// One run of the print reader, hourly (tasks/prints/read.ts): the feeds
-// (PRINT_FEEDS: TWSE OpenAPI t187ap05_L and Accton's page), stored in R2 only when
-// their figures change; TSMC's revenue 6-Ks, oldest first so vintages stay in
-// release order, at most TSMC_DOCS_PER_RUN; Korea Customs Service's releases
-// (readKcs); and UN Comtrade months that are new or re-released,
-// COMTRADE_SPACING_MS apart (the keyless API 429s a second call within a second).
-// Each step's failure is spooled as one ops event and the other steps still run.
+// One run of the print reader. TSMC's 6-Ks are read oldest first so vintages stay in
+// release order. UN Comtrade calls are COMTRADE_SPACING_MS apart: the keyless API 429s
+// a second call within a second. Each step's failure is spooled as one ops event and
+// the other steps still run.
 
 import { and, eq, inArray } from 'drizzle-orm'
 

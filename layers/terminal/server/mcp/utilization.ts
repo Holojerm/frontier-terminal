@@ -1,6 +1,6 @@
 // get_utilization: the compute layer's utilization reads beside CoreWeave's
 // revenue and OpenRouter's demand shape (terminal-utilization-query.ts), so it
-// stays in the shell with that query. Registered just before the compute tools.
+// stays in the shell with that query.
 
 export function registerUtilizationTools({ server, deps }: McpKit): void {
   server.registerTool(

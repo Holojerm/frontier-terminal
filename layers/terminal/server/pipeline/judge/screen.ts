@@ -12,12 +12,8 @@ import {
 } from '../../../../core/server/pipeline/judge/still-listed'
 
 // What the judge runner (layers/core/server/pipeline/judge/submit.ts) runs on
-// the grounded alerts before it stores them: no still-listed model called
-// delisted, the hiring materiality floor (layers/talent/server/pipeline/hiring-floor.ts),
-// the class-map re-mappings (layers/pricing/server/pipeline/judge/class-map.ts), then the
-// severity gates (severity-gates.ts). In the shell because one gate reads the
-// pricing, talent and companies layers at once; server/registries/judge.ts
-// registers it.
+// the grounded alerts before it stores them. In the shell because one gate reads
+// the pricing, talent and companies layers at once.
 
 export interface ScreenOptions {
   /** The buildout clusters the floor reads; parsed from sourcesYaml when omitted. */
@@ -40,7 +36,7 @@ export const screenJudgeAlerts: JudgeAlertScreen<ScreenOptions> = async ({
   const listed = rejectFalseDelistings(alerts, cited, stillListed)
 
   // The floor runs after grounding and only lowers severity: whatever the
-  // routine sent, a hiring move below it is stored as a ticker line, and a
+  // judge sent, a hiring move below it is stored as a ticker line, and a
   // critical net cut that empties no department is stored as notable.
   const clusters = options.clusters ?? (sourcesYaml ? parseDepartmentClusters(sourcesYaml) : [])
   const floored = await clampHiringAlerts(db, listed.accepted, cited, clusters)

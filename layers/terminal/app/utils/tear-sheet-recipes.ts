@@ -1,7 +1,5 @@
-// The tear sheet's recipe-read sections: enterprise adoption and package downloads,
-// posted pay, data-center power and published rate limits. Each is the lab page's
-// payload narrowed to one lab, printed as the recipe stored it, with the caveat its
-// route carries. A lab a recipe doesn't read gets a stated gap, never a zero.
+// The tear sheet's recipe-read sections, each printed with the caveat its route carries.
+// A lab a recipe doesn't read gets a stated gap, never a zero.
 
 /** The caveats a printed page has to carry beside a recipe's numbers, one per dataset shown. */
 export interface SheetCaveat {

@@ -1,9 +1,7 @@
-// GET /api/probes?lab= — the hourly latency probes as a strain reading per lab:
-// peak against off-peak throughput and the share of probes rate limited or
-// failed, per UTC day, with each lab's newest probe
-// (layers/reliability/server/utils/terminal-probes.ts). `lab` keeps one lab's row,
-// cut from the cached all-lab payload. `as_of` is refused, since each day is
-// dated and nothing here is rewritten later.
+// GET /api/probes?lab=: the hourly latency probes as a strain reading per lab
+// (layers/reliability/server/utils/terminal-probes.ts). `lab` is cut from the cached
+// all-lab payload. `as_of` is refused, since each day is dated and nothing here is
+// rewritten later.
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'probes', limit: 60, windowSeconds: 60 })
