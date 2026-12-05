@@ -58,23 +58,9 @@ export type PriceRow = z.infer<typeof PriceRow>
 // Vendor .md parsers (openai / anthropic / xai) — deterministic.
 export const VendorMdPricingOutput = z.strictObject({ rows: z.array(PriceRow) })
 
-// Google pricing: the one agent-parsed source. Same row shape; provider
-// pinned. This schema IS the validation gate agent output must pass.
+// Google pricing: same row shape, provider pinned.
 export const GooglePricingOutput = z.strictObject({
   rows: z.array(PriceRow.extend({ provider: z.literal('google') })),
-})
-
-// What the model is ASKED for: the row minus its provenance. Code stamps
-// source_url/fetched_at from the fetch record, as the judge lane does for
-// id/rule/created_at/provenance: a field code sets is one the model cannot get
-// wrong, cannot be talked into changing by page content, and spends no output
-// tokens on.
-export const GooglePricingAgentOutput = z.strictObject({
-  rows: z.array(
-    PriceRow.omit({ source_url: true, fetched_at: true }).extend({
-      provider: z.literal('google'),
-    }),
-  ),
 })
 
 // ---- SEC ------------------------------------------------------------------

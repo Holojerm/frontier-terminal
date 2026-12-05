@@ -22,7 +22,6 @@ export function parseMistralAshby(
 
 registerParser({
   name: 'mistral-ashby',
-  lane: 'hiring',
   fixturePath: 'fixtures/hiring/mistral-ashby.json',
   sideFixturePaths: [],
   schema: AshbyJobsOutput,

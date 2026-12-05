@@ -75,7 +75,6 @@ export function parseOpenaiAshby(
 
 registerParser({
   name: 'openai-ashby',
-  lane: 'hiring',
   fixturePath: 'fixtures/hiring/openai-ashby.json',
   sideFixturePaths: [],
   schema: AshbyJobsOutput,

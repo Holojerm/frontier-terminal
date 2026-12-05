@@ -479,7 +479,6 @@ export function parseGooglePricing(page: string, prov: Provenance): GooglePricin
 // keyed on it.
 registerParser({
   name: 'google-pricing-html',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/google-pricing.md',
   sideFixturePaths: [],
   schema: GooglePricingOutput,

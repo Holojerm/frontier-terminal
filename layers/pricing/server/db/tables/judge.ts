@@ -49,5 +49,3 @@ export const priceReadings = sqliteTable(
   },
   (t) => [index('price_readings_source_idx').on(t.source_id, t.read_at)],
 )
-
-export type ClassMapDecision = typeof classMapDecisions.$inferSelect

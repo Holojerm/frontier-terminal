@@ -140,7 +140,6 @@ export const REGISTRATION_FIXTURE = {
 
 registerParser({
   name: REGISTRATION_FIXTURE.indexSourceId as ParserId,
-  lane: 'sec',
   fixturePath: REGISTRATION_FIXTURE.indexPath,
   sideFixturePaths: [],
   schema: FilingIndexOutput,

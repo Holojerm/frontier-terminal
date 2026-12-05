@@ -56,7 +56,6 @@ export function parseOpenAiModelsMd(
 
 registerParser({
   name: 'openai-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/openai-models.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

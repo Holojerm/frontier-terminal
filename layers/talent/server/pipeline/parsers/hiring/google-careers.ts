@@ -111,7 +111,6 @@ export function parseGoogleCareers(
 
 registerParser({
   name: 'google-careers',
-  lane: 'hiring',
   fixturePath: 'fixtures/hiring/google-careers.xml',
   sideFixturePaths: [],
   schema: CareersFeedJobsOutput,

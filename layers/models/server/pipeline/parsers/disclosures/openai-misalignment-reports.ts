@@ -187,7 +187,6 @@ export function parseOpenAiMisalignmentReports(
 
 registerParser({
   name: 'openai-misalignment-reports',
-  lane: 'disclosures',
   fixturePath: 'fixtures/disclosures/openai-misalignment-reports.html',
   sideFixturePaths: [],
   schema: DisclosureIndexOutput,

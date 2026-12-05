@@ -131,7 +131,6 @@ export function parseGoogleModelPage(
 
 registerParser({
   name: 'google-model-md-gemini-4-argon',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/google-model-gemini-4-argon.md',
   sideFixturePaths: [],
   schema: GooglePricingOutput,

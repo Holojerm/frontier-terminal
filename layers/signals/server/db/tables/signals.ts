@@ -81,10 +81,6 @@ export const signalRuns = sqliteTable(
   (t) => [index('signal_runs_started_idx').on(t.started_at)],
 )
 
-export type MarketBar = typeof marketBars.$inferSelect
-export type SignalResult = typeof signalResults.$inferSelect
-export type SignalRun = typeof signalRuns.$inferSelect
-
 // Forward calls: a figure estimated before it is filed, by every method we ran,
 // with the inputs as they stood (layers/signals/server/signals/forward-calls.ts).
 // rule `hand` rows mirror FORWARD_CALLS in code, which a lock test pins; the
@@ -150,6 +146,3 @@ export const forwardCallScores = sqliteTable(
   },
   (t) => [index('forward_call_scores_call_idx').on(t.call_id)],
 )
-
-export type ForwardCallRow = typeof forwardCalls.$inferSelect
-export type ForwardCallScore = typeof forwardCallScores.$inferSelect

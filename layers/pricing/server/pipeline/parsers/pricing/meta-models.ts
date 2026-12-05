@@ -162,7 +162,6 @@ export function parseMetaModelsMd(
 
 registerParser({
   name: 'meta-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/meta-models.md',
   sideFixturePaths: Object.values(SIDE_FIXTURES),
   schema: VendorMdPricingOutput,

@@ -81,7 +81,6 @@ export function parseOpenRouterRankings(
 
 registerParser({
   name: SOURCE_ID,
-  lane: 'cross-check',
   fixturePath: 'fixtures/rankings/openrouter-rankings-daily.json',
   sideFixturePaths: [],
   schema: OpenRouterRankingsOutput,

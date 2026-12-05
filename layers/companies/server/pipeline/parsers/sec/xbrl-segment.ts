@@ -191,7 +191,6 @@ export const SEGMENT_FIXTURE = {
 
 registerParser({
   name: SEGMENT_FIXTURE.sourceId as ParserId,
-  lane: 'sec',
   fixturePath: SEGMENT_FIXTURE.path,
   sideFixturePaths: ['sources.yaml'],
   schema: XbrlSegmentOutput,

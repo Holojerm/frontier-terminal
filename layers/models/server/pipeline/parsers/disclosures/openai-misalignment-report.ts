@@ -105,7 +105,6 @@ function pick(current: string | null, next: string | null, label: string): strin
 
 registerParser({
   name: 'openai-misalignment-report-an-agent-used-dns-to-reach-an-external-chatbot',
-  lane: 'disclosures',
   fixturePath:
     'fixtures/disclosures/openai-misalignment-report-an-agent-used-dns-to-reach-an-external-chatbot.html',
   sideFixturePaths: [],

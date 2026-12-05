@@ -92,6 +92,4 @@ export const probeDays = sqliteTable(
   ],
 )
 
-export type LatencyProbeRow = typeof latencyProbes.$inferSelect
-
 export type ProbeDayRow = typeof probeDays.$inferSelect

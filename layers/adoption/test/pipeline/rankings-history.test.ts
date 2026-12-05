@@ -1,92 +1,49 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  backfillWindows,
-  RANKINGS_SOURCE_ID,
-  windowRows,
-  windowUrl,
-} from '../../server/pipeline/rankings-history'
+  contentHashOfText,
+  SnapshotRow,
+  StoredEntityRow,
+} from '../../../core/server/utils/contracts'
+import { normalizeRankings } from '../../server/pipeline/normalize'
+import { parseOpenRouterRankings } from '../../server/pipeline/parsers/openrouter-rankings'
 import { runRefresh, type RefreshDeps } from '../../../core/server/pipeline/refresh'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 
-// The rankings backfill (scripts/rankings-backfill.ts): windows from the
-// dataset's first day, rows the live lane can sit beside, and a live tick
-// that neither re-reads nor announces them.
+// Production holds rankings from before the live source began (backfilled
+// 2026-11-20), each citing a windowed URL. A live tick must neither re-read
+// nor remove them.
 
+const SOURCE_ID = 'openrouter-rankings-daily'
 const FIXTURE = 'fixtures/rankings/openrouter-rankings-daily.json'
-const DAY_MS = 86_400_000
-const span = (w: { start: string; end: string }) =>
-  (Date.parse(w.end) - Date.parse(w.start)) / DAY_MS
+const OLD_DAY = '2025-01-01'
+const OLD_URL = `https://openrouter.ai/api/v1/datasets/rankings-daily?start_date=${OLD_DAY}&end_date=${OLD_DAY}`
 
-const history = (start: string, end: string, data: object[]) =>
-  JSON.stringify({
-    data,
-    meta: { as_of: '2026-11-20T12:00:00.000Z', version: 'v1', start_date: start, end_date: end },
+/** One stored row from before the live series, as the backfill wrote it. */
+function olderRow() {
+  const fetched_at = '2026-11-20T12:00:00.000Z'
+  const text = JSON.stringify({
+    data: [{ date: OLD_DAY, model_permaslug: 'other', total_tokens: '7' }],
+    meta: { as_of: fetched_at, version: 'v1', start_date: OLD_DAY, end_date: OLD_DAY },
   })
-const row = (date: string, model_permaslug: string, total_tokens: string) => ({
-  date,
-  model_permaslug,
-  total_tokens,
-})
-
-describe('backfillWindows', () => {
-  it('reaches 2025-01-01 from the day before the oldest stored, newest first, within the 366-day cap', () => {
-    const windows = backfillWindows('2026-08-10')
-    expect(windows).toEqual([
-      { start: '2025-08-09', end: '2026-08-09' },
-      { start: '2025-01-01', end: '2025-08-08' },
-    ])
-    for (const w of windows) expect(span(w)).toBeLessThanOrEqual(366)
+  const snapshot = SnapshotRow.parse({
+    id: `${SOURCE_ID}:${fetched_at}`,
+    source_id: SOURCE_ID,
+    content_hash: contentHashOfText(text),
+    raw_key: `raw/${SOURCE_ID}/${fetched_at}.json`,
+    http_status: 200,
+    bytes: text.length,
+    source_url: OLD_URL,
+    fetched_at,
   })
+  const { rows } = parseOpenRouterRankings(text, { source_url: OLD_URL, fetched_at })
+  const entities = normalizeRankings(rows, snapshot.id).map((row) =>
+    StoredEntityRow.parse({ ...row, source_id: SOURCE_ID, first_seen_at: fetched_at }),
+  )
+  return { snapshot, entities }
+}
 
-  it('asks for nothing once the oldest stored day is the first day of the dataset', () => {
-    expect(backfillWindows('2025-01-01')).toEqual([])
-    expect(backfillWindows('2025-01-02')).toEqual([{ start: '2025-01-01', end: '2025-01-01' }])
-  })
-})
-
-describe('windowRows', () => {
-  const window = { start: '2026-08-08', end: '2026-08-09' }
-  const text = history(window.start, window.end, [
-    row('2026-08-08', 'anthropic/claude-sonnet-5-20260630', '100'),
-    row('2026-08-09', 'openai/gpt-5.6-luna-20260709', '200'),
-    row('2026-08-09', 'other', '50'),
-  ])
-
-  it('is a snapshot and ranking entities citing the windowed URL', () => {
-    const at = '2026-11-20T12:00:01.000Z'
-    const out = windowRows(window, text, at)
-    const url = windowUrl(window)
-    expect(url).toBe(
-      'https://openrouter.ai/api/v1/datasets/rankings-daily?start_date=2026-08-08&end_date=2026-08-09',
-    )
-    expect(out.snapshot).toMatchObject({
-      id: `${RANKINGS_SOURCE_ID}:${at}`,
-      raw_key: `raw/${RANKINGS_SOURCE_ID}/${at}.json`,
-      source_url: url,
-      fetched_at: at,
-    })
-    expect(out.entities.map((e) => [e.entity_key, e.provider])).toEqual([
-      ['ranking:2026-08-08:anthropic/claude-sonnet-5-20260630', 'anthropic'],
-      ['ranking:2026-08-09:openai/gpt-5.6-luna-20260709', 'openai'],
-      ['ranking:2026-08-09:other', 'other'],
-    ])
-    for (const e of out.entities) {
-      expect(e).toMatchObject({ source_url: url, snapshot_id: out.snapshot.id, first_seen_at: at })
-    }
-  })
-
-  it('refuses an answer for other dates than asked, and a row outside the window', () => {
-    const at = '2026-11-20T12:00:01.000Z'
-    expect(() => windowRows(window, history('2025-01-01', window.end, []), at)).toThrow(
-      'OpenRouter answered 2025-01-01..2026-08-09',
-    )
-    const stray = history(window.start, window.end, [row('2026-08-10', 'other', '1')])
-    expect(() => windowRows(window, stray, at)).toThrow('row dated 2026-08-10 outside')
-  })
-})
-
-describe('beside the live source', () => {
+describe('rankings stored before the live source', () => {
   let tick = Date.parse('2026-09-09T12:01:00Z')
   const deps = (text: string): RefreshDeps => ({
     db,
@@ -108,30 +65,25 @@ describe('beside the live source', () => {
     }
   })
 
-  it('a live tick after a backfill logs only its own revision and leaves the history alone', async () => {
+  it('survive a live tick, which logs only its own revision', async () => {
     const live = fixtureText(FIXTURE)
-    await runRefresh(deps(live), 'survey', [RANKINGS_SOURCE_ID])
+    await runRefresh(deps(live), 'survey', [SOURCE_ID])
 
-    const window = backfillWindows('2026-08-10').at(-1)!
-    const back = windowRows(
-      window,
-      history(window.start, window.end, [row(window.start, 'other', '7')]),
-      '2026-11-20T12:00:00.000Z',
-    )
+    const back = olderRow()
     await db.insert(schema.snapshots).values(back.snapshot)
     await db.insert(schema.entities).values(back.entities)
 
     const doc = JSON.parse(live) as { data: { date: string; total_tokens: string }[] }
     doc.data.find((r) => r.date === '2026-09-08')!.total_tokens = '1'
-    const report = await runRefresh(deps(JSON.stringify(doc)), 'survey', [RANKINGS_SOURCE_ID])
+    const report = await runRefresh(deps(JSON.stringify(doc)), 'survey', [SOURCE_ID])
     expect(report.sources[0]).toMatchObject({ status: 'ok', added: 0, removed: 0, modified: 1 })
 
     const changes = await db.select().from(schema.changes)
     expect(changes.map((c) => c.change_type)).toEqual(['modified'])
     const kept = await db.select().from(schema.entities)
     expect(kept).toHaveLength(1531)
-    expect(kept.find((e) => e.entity_key === `ranking:${window.start}:other`)).toMatchObject({
-      source_url: windowUrl(window),
+    expect(kept.find((e) => e.entity_key === `ranking:${OLD_DAY}:other`)).toMatchObject({
+      source_url: OLD_URL,
     })
   })
 })

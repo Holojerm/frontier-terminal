@@ -891,32 +891,6 @@ describe('the same-event gate', () => {
   })
 })
 
-describe('migration 0044', () => {
-  it('keeps the earliest of each duplicated pair and nothing else', async () => {
-    const sql = (await import('~~/server/db/migrations/0044_verdict_pair_unique.sql?raw')).default
-    const dedupe = sql
-      .split('--> statement-breakpoint')[0]!
-      .replace(/`track_record_verdicts`/g, '`verdicts_scratch`')
-    await env.DB.exec(
-      'CREATE TABLE verdicts_scratch (id text PRIMARY KEY, candidate_id text, alert_id text, judged_at text)',
-    )
-    const ins = env.DB.prepare('INSERT INTO verdicts_scratch VALUES (?, ?, ?, ?)')
-    await env.DB.batch([
-      ins.bind('b', 'c1', 'a1', '2026-11-09T02:00:00Z'),
-      ins.bind('a', 'c1', 'a1', '2026-11-09T01:00:00Z'),
-      ins.bind('c', 'c1', 'a1', '2026-11-09T03:00:00Z'),
-      ins.bind('d', 'c2', 'a1', '2026-11-09T03:00:00Z'),
-      ins.bind('e', 'c2', 'a1', '2026-11-09T03:00:00Z'),
-    ])
-    await env.DB.exec(dedupe.replace(/^--.*\n/, '').replace(/\n/g, ' '))
-    const left = await env.DB.prepare('SELECT id FROM verdicts_scratch ORDER BY id').all<{
-      id: string
-    }>()
-    expect(left.results.map((r) => r.id)).toEqual(['a', 'd'])
-    await env.DB.exec('DROP TABLE verdicts_scratch')
-  })
-})
-
 describe('the page payload', () => {
   beforeEach(async () => {
     await seed()

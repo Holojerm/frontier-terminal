@@ -38,5 +38,3 @@ export const archivedIncidents = sqliteTable(
     index('archived_incidents_captured_id_idx').on(t.captured_at, t.id),
   ],
 )
-
-export type ArchivedIncidentRow = typeof archivedIncidents.$inferSelect
