@@ -13,6 +13,7 @@ import {
 } from '#layers/companies/server/mcp/exposure'
 import { registerFeedTools } from '#layers/terminal/server/mcp/feed'
 import { registerFilingTools } from '#layers/companies/server/mcp/filings'
+import { registerTokenClaimTools } from '#layers/companies/server/mcp/tokens'
 import { registerListedTools } from '#layers/terminal/server/mcp/listed'
 import { registerPressTools } from '#layers/press/server/mcp/press'
 import { registerHiringTools } from '#layers/talent/server/mcp/hiring'
@@ -40,6 +41,7 @@ export const MCP_TOOLS: readonly ((kit: McpKit) => void)[] = [
   registerDemandTools,
   registerGpuPriceTools,
   registerAdoptionTools,
+  registerTokenClaimTools,
   registerFilingTools,
   registerPressTools,
   registerExposureTools,
@@ -58,7 +60,7 @@ export const MCP_INSTRUCTIONS =
   '(OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba (Qwen), Moonshot AI (Kimi)) and the public companies around them. ' +
   'Per lab: API price lists, hiring boards (with the physical-infrastructure buildout cluster) and posted pay (get_pay), the listed companies’ hiring with their data-center roles (get_listed_hiring), SEC filings and disclosed revenue, ' +
   'status-page incidents, latency probes and published rate limits (get_rate_limits), misalignment disclosures, each model’s capability against the closed frontier at release (get_capability), OpenRouter demand share with its implied spend share, ' +
-  'and adoption outside the labs’ own numbers (get_adoption). ' +
+  'adoption outside the labs’ own numbers (get_adoption), and the token volumes companies state in their own words (get_token_claims). ' +
   'Around the labs: hyperscaler exposure, what Microsoft and Amazon file about OpenAI and Anthropic (get_parents), who sells to and funds whom, suppliers, listed companies, ' +
   'compute (GPU rental prices, utilization readings in get_utilization), hardware (the monthly prints of the foundry and server makers, point in time, in get_hardware_prints), ' +
   'power (Epoch AI’s data-center power in get_datacenters, who powers each lab site in get_power_sites, grid load where those sites are in get_grid_load), ' +

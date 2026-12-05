@@ -212,6 +212,7 @@ function termsOf(change: ChangeRow): SearchTerms | null {
     case 'rate_limit':
     case 'pay_band':
     case 'capability':
+    case 'token_claim':
       // Package downloads, a site's estimated power, a docs table, a posted band and a
       // benchmark index score are a source's numbers, not a story the press files under one: a
       // search would be none-found by construction. Not searched.

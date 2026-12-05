@@ -23,6 +23,16 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.43.0 (2026-12-05)
+
+Stated token volumes. `token_claims` is a new table: each token figure a
+company stated in its own words, read from the earnings calls we hold and
+hand-read from labs' and inference clouds' own pages. Each row has `tokens`,
+the period it covers (`per`), `per_day` (the figure spread over its period,
+null for a running total), the company's `qualifier` and a `quote` of at most
+25 words. A new alert rule, `token-claim-floor`, sets a newly stated figure
+beside the company's previous one over the same period.
+
 ## 1.42.0 (2026-12-04)
 
 Filing deadlines. `report_deadlines` is a new table: for each filer with a

@@ -13,11 +13,13 @@ definePageMeta({
   },
 })
 
-const [{ data: rankings, error }, { data: spend }, { data: adoption }] = await Promise.all([
-  useFetch<RankingsData>('/api/rankings'),
-  useFetch<SpendData>('/api/spend'),
-  useFetch<AdoptionData>('/api/adoption'),
-])
+const [{ data: rankings, error }, { data: spend }, { data: adoption }, { data: claims }] =
+  await Promise.all([
+    useFetch<RankingsData>('/api/rankings'),
+    useFetch<SpendData>('/api/spend'),
+    useFetch<AdoptionData>('/api/adoption'),
+    useFetch<TokenClaimsData>('/api/token-claims'),
+  ])
 
 const site = useSiteContext()
 
@@ -51,6 +53,7 @@ const tabs = computed(() => [
   ...(rankings.value ? [{ value: 'openrouter', label: 'OpenRouter' }] : []),
   ...(adoption.value?.ramp ? [{ value: 'enterprise', label: 'Enterprise' }] : []),
   ...(adoption.value ? [{ value: 'developers', label: 'Developers' }] : []),
+  ...(claims.value?.rows.length ? [{ value: 'stated', label: 'Stated volumes' }] : []),
 ])
 </script>
 
@@ -220,6 +223,25 @@ const tabs = computed(() => [
             </div>
           </TerminalPanel>
         </template>
+      </template>
+
+      <template #stated>
+        <TerminalPanel
+          v-if="claims?.rows.length"
+          id="stated"
+          title="Stated token volumes"
+          note="What companies say they process, from their earnings calls and their own sites."
+          flush
+        >
+          <TerminalTokenClaimsTable
+            :rows="claims.rows"
+            caption="Token volumes companies stated in their own words, newest first"
+            flow
+          />
+          <template #foot>
+            <p class="text-xs text-muted">{{ claims.caveat }}</p>
+          </template>
+        </TerminalPanel>
       </template>
     </TerminalTabs>
   </TerminalPage>
