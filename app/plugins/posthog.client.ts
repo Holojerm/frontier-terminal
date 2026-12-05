@@ -34,7 +34,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       api_host: '/ingest',
       ui_host: 'https://us.posthog.com',
       // Includes `capture_pageview: 'history_change'`, which follows the Vue
-      // router. The URLs it records go through `sanitize_properties`, which
+      // router. The URLs it records go through `before_send`, which
       // redacts the digest's confirm (`?t=`) and unsubscribe (`?u=`) tokens.
       defaults: '2026-08-30',
 
@@ -54,7 +54,9 @@ export default defineNuxtPlugin((nuxtApp) => {
       capture_performance: false,
 
       // Dev traffic stays out of production analytics. Dropped in `before_send`
-      // because cookieless mode ignores the SDK's opt-out.
+      // because cookieless mode ignores the SDK's opt-out. This replaces the
+      // privacy scrubber's `before_send`, which is fine only because nothing is
+      // sent at all.
       ...(import.meta.dev ? { before_send: () => null } : {}),
     })
 
