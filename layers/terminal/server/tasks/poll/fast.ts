@@ -1,8 +1,7 @@
 // Cron task: the fast tick, every fifteen minutes on minutes no other trigger
-// uses: the status pages, OpenRouter's model list, Meta's model pages and the
-// newsroom feeds (layers/core/server/pipeline/scopes.ts). Same wiring and the
-// same reasons as poll/edgar.ts. The newsroom posts are stored here and read by
-// the track record's own task (track-record:search).
+// uses (layers/core/server/pipeline/scopes.ts). Same wiring and the same reasons
+// as poll/edgar.ts. The newsroom posts are stored here and read by the track
+// record's own task (track-record:search).
 
 import sourcesYaml from 'raw:~~/sources.yaml'
 

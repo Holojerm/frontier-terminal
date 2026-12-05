@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// What the terminal is, the one rule every number obeys, where the caveats
-// live, and how stale a number can be. The coverage endpoint is read for
-// the page's dateModified only.
-
 import manifest from '~~/fleet.json'
 
 definePageMeta({

@@ -126,8 +126,8 @@ async function readReport(db: PipelineDb, link: ErcotReportLink, deps: ErcotDeps
 export async function runErcotLargeLoads(db: PipelineDb, deps: ErcotDeps): Promise<ErcotRunReport> {
   const links = new Map<string, ErcotReportLink>()
   const listing_failures: string[] = []
-  // A listing waiting on the relay's first copy was not read (2026-11-22's first
-  // relayed run alerted "no report linked" on three such pages).
+  // A listing waiting on the relay's first copy was not read, so it must not
+  // alert "no report linked".
   let listings_waiting = 0
   for (const listing of ercotListings(deps.now)) {
     const page = await deps.fetcher({

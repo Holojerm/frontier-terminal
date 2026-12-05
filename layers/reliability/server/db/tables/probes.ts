@@ -16,11 +16,9 @@ export const latencyProbes = sqliteTable(
     lab: text('lab').notNull(),
     model: text('model').notNull(),
     route: text('route').notNull(), // openrouter
-    // The provider slug the request was pinned to, and who the stream says served it.
     provider: text('provider').notNull(),
     served_by: text('served_by'),
     started_at: text('started_at').notNull(),
-    // ok | rate_limited | failed | timeout | setup | router (pipeline/probes/stream.ts)
     outcome: text('outcome').notNull(),
     http_status: integer('http_status'),
     detail: text('detail'),
@@ -33,16 +31,9 @@ export const latencyProbes = sqliteTable(
     finish_reason: text('finish_reason'),
     cost_usd: real('cost_usd'),
     generation_id: text('generation_id'),
-    // Where the request left from: `cloudflare:<colo>`, or `local` off the Worker.
     ran_from: text('ran_from').notNull(),
-    // The location hint of the Durable Object that ran the probe (pipeline/probes/placement.ts),
-    // or `unpinned` for rows from before placement, which left from whichever colo ran the cron.
     placement: text('placement').notNull().default('unpinned'),
-    // Whether the router says the pinned provider served it (served_by against
-    // provider); null when the stream named nobody.
     served_by_pinned: integer('served_by_pinned', { mode: 'boolean' }),
-    // The response's rate-limit headers (x-ratelimit-*, retry-after) as a JSON
-    // object, null when it sent none.
     rate_limit_headers: text('rate_limit_headers'),
     raw_key: text('raw_key'),
     ...provenance,
@@ -63,11 +54,9 @@ export const probeDays = sqliteTable(
   {
     lab: text('lab').notNull(),
     day: text('day').notNull(), // YYYY-MM-DD, UTC
-    // latency_probes.placement of every probe the row was rolled from.
     placement: text('placement').notNull().default('unpinned'),
     model: text('model').notNull(),
     route: text('route').notNull(),
-    // Probes that say something about the lab: every outcome but setup and router.
     probes: integer('probes').notNull(),
     ok: integer('ok').notNull(),
     rate_limited: integer('rate_limited').notNull(),

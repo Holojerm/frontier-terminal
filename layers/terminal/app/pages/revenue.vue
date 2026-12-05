@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The disclosed-revenue axis: what each lab, or the public parent that consolidates it,
-// has reported to the SEC, and for the labs that have reported nothing, exactly that. Most
-// of these companies have no primary source for revenue yet; this page says so precisely
-// and is ready the day that changes.
+// The disclosed-revenue axis. Most of these labs have no primary source for revenue yet,
+// so the page says so for each and is ready the day that changes.
 
 const watchlist = useWatchlist()
 

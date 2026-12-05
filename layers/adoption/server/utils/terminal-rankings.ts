@@ -1,7 +1,6 @@
 // The demand-share axis: OpenRouter's daily rankings folded into a 7-day token share per
-// lab (and its change), top models, a 30-day series, and the weekly and monthly history. Split from
-// terminal-db.ts so layers/adoption/test/terminal-rankings.test.ts drives the pure half
-// without a database.
+// lab. Split from terminal-db.ts so layers/adoption/test/terminal-rankings.test.ts drives
+// the pure half without a database.
 //
 // Windows count DAYS PRESENT, newest first, not calendar days from the clock: a feed that
 // lags two days still reports its newest seven, and the dates ship with the number.

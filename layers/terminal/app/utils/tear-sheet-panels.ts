@@ -1,7 +1,5 @@
-// The tear sheet's lab-page panels: new SKUs, implied spend share, measured strain,
-// misalignment disclosures and capability at release. Each reads the lab page's payload narrowed to one lab and
-// prints what that panel shows, cut to what fits on paper. A lab a dataset doesn't cover
-// gets a stated gap, never a zero.
+// The tear sheet's lab-page panels, cut to what fits on paper. A lab a dataset doesn't
+// cover gets a stated gap, never a zero.
 
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
 export const SHEET_RELEASES = 5

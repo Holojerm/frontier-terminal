@@ -1,7 +1,5 @@
-// Dev-only task: fill the store from the committed fixtures instead of the network. The
-// same pipeline the crons run (dev/fixture-fill.ts), with a fetcher that answers each
-// source from fixtures/ by URL, so every page renders real-shaped rows offline and the
-// same way every time.
+// Dev-only task: fill the store from the committed fixtures (dev/fixture-fill.ts) instead of
+// the network, so every page renders real-shaped rows offline and the same way every time.
 //
 // Called by `bun run dev:poll --fixtures` on a running dev server; the browser suites run
 // the same fill against the built Worker's store (test/server/fill.ts). Never scheduled,

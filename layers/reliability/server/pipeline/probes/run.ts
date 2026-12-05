@@ -1,9 +1,5 @@
-// The probes:latency cron: settle each lab's model (resolve.ts), probe each
-// target once, one after another, store a row and the stream's trace for
-// each, then re-roll the day's reading.
-//
-// One at a time on purpose. A Worker holds six connections open at once and
-// queues the rest, and a queued probe's wait would be read as the lab's.
+// The probes:latency cron. Probes run one at a time: a Worker holds six connections
+// open at once and queues the rest, and a queued probe's wait would be read as the lab's.
 
 import * as tables from '#server/db/schema'
 import { effectiveClassMap } from '#layers/pricing/server/pipeline/class-map'

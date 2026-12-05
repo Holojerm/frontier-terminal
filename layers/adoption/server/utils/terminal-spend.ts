@@ -9,9 +9,6 @@
 //
 // The month-to-date figures run the same join over the newest calendar month's days and
 // stretch them to the whole month at the daily average of the days present.
-//
-// The pure half (summarizeSpend, spendMonthToDate, matchSku) has no clock and no database;
-// layers/adoption/test/terminal-spend.test.ts drives it on fixture rows.
 
 import { eq } from 'drizzle-orm'
 

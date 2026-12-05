@@ -6,8 +6,7 @@
 // H100-equivalent hour, the unit Epoch AI rates chips and sites in, so a GB300
 // contract, a megawatt and an H100 rental can sit in one column. A contract that
 // names a mix of chips or a term of "three or four years" gives a range, never a
-// midpoint. Pure; the query (layers/terminal/server/utils/terminal-utilization-query.ts)
-// feeds it and layers/compute/test/frontier-scale.test.ts drives it.
+// midpoint.
 
 import { z } from 'zod'
 

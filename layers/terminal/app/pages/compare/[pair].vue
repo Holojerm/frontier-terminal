@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// Two labs on every axis, side by side: the readout rows, then each axis panel handed a
-// payload narrowed to the pair. Same components, queries and cache as the axis pages and
-// lab pages, so a number here is the number there. The pair is a route parameter in LABS
-// order; the reverse spelling redirects to it, and anything else is a 404.
+// Two labs side by side. Same components, queries and cache as the axis pages and lab
+// pages, so a number here is the number there.
 
 // Inert for a dynamic route: sitemap.xml and llms.txt append the compare pages from
 // layers/terminal/shared/utils/terminal-compare.ts. Declared anyway: the seo gate's

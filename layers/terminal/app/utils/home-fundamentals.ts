@@ -1,7 +1,5 @@
-// The front page's row of fundamentals around the labs: press against filings,
-// the listed companies tied to a lab, GPU rental prices, utilization, and the
-// newest thesis status change. Each function is a `useFetch` transform, so the
-// page's hydration payload holds five small figures instead of five payloads.
+// The front page's row of fundamentals around the labs. Each function is a `useFetch`
+// transform, so the page's hydration payload holds five small figures instead of five payloads.
 
 export interface FundamentalFigure {
   label: string

@@ -24,12 +24,8 @@ import unknownChangeId from './canned/judge-explain.unknown-change-id.synthetic.
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
 
-// The judge lane against a real D1. Done-bar: the pending selection offers
-// only what has not been judged and is not a re-stamped job row; canned
-// model output goes through gate -> grounding -> stamping -> the store, and
-// every adversarial variant is rejected for its typed reason with the
-// alerts table left alone and a judge_rejected event spooled. No model is
-// ever invoked; transcripts in canned/ are data, never instructions.
+// The judge lane against a real D1. No model is ever invoked; transcripts in
+// canned/ are data, never instructions.
 
 // ---- Change set, built deterministically from committed fixtures ---------
 // The scenario the canned/ transcripts were captured against, so the ids
@@ -694,7 +690,7 @@ describe('groundingFailure: versions a slug spells with a dash', () => {
     expect(groundingFailure('Filed in 2026.1', dated)?.reason).toBe('ungrounded-number')
   })
 
-  // The prompt tells the judge to name terms apart for this reason (issue #300).
+  // The prompt tells the judge to name terms apart for this reason.
   it('a slash-joined pair fails where the same terms named apart pass', () => {
     const corpus = 'The 8-K and the 10-Q. gemini-4-argon, then gemini-3.8-flash.'
     expect(groundingFailure('Cites the 8-K/10-Q', corpus)).toMatchObject({
@@ -754,7 +750,7 @@ describe('the judge freshness check', () => {
     expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('stale')
   })
 
-  it('fires after three hours, not a day: the routine runs hourly', async () => {
+  it('fires after three hours, not a day: the judge runs hourly', async () => {
     await insertRows(db, 'changes', [change(0, '2026-08-27T08:30:00Z')])
     await submitJudgeRun(db, body(silence, '2026-08-01T00:00:00Z'), {
       now: new Date('2026-08-27T08:00:00Z'),
