@@ -1,7 +1,7 @@
-// Degraded sources on the coverage panel (server/utils/source-health.ts),
-// replayed on the two shapes that prompted it: a status feed refused for
-// hours (mistral-status, issue #406) and docs pages that fail about one poll
-// a day and recover (openai-*-md, issue #402).
+// Degraded sources on the coverage panel (server/utils/source-health.ts), on
+// the two shapes that prompted it: a status feed refused for hours
+// (mistral-status) and docs pages that fail about one poll a day and recover
+// (openai-*-md).
 
 import { beforeEach, describe, expect, it } from 'vitest'
 

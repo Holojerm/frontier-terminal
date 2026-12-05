@@ -42,7 +42,7 @@ const FAILED_QUERY = 'Failed query: '
  * Drizzle's DrizzleQueryError message is the whole statement, one `?` per
  * bound id, then every parameter, and the spool keeps 500 characters
  * (server/utils/ops.ts › recordOpsEvent). So the D1 error it wraps, the only
- * part that says why, was always cut off (#182). The reason goes first, and
+ * part that says why, was always cut off. The reason goes first, and
  * the statement follows with each `?` run folded to a count.
  */
 function queryDetail(message: string, query: unknown): string {

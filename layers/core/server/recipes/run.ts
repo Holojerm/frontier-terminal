@@ -272,8 +272,7 @@ async function failureAlertDue(
  * Two passes: every recipe's own run first, then the backfills. Recipes on one
  * host share its limits, and a limiter that trips partway through a tick
  * should cost only past days, which the next tick's walk asks for again, never
- * a recipe's current reading (#699: Jules's daily search came after Claude
- * Code's and Codex's backfills). A run's row is written in the first pass, so
+ * a recipe's current reading. A run's row is written in the first pass, so
  * a tick cut short still records it, and the backfill adds to it.
  */
 export async function runRecipes(

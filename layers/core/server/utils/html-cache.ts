@@ -11,10 +11,7 @@
 // The same construction layers/core/server/utils/terminal-cache.ts already uses for the
 // JSON payloads: the key contains the poll stamp. A poll writes a new
 // source_runs row, the stamp moves, every key rotates, and the next request
-// misses and re-renders. A reader cannot be served HTML from before the tick
-// that HTML claims to reflect — not because a timer expired, but because the
-// entry is unreachable by key. The TTL below is garbage collection, nothing
-// else.
+// misses and re-renders.
 //
 // The cost of that guarantee is one D1 read per page request, to learn the
 // stamp before the key can be built. That is ~90ms against ~900ms to render,
