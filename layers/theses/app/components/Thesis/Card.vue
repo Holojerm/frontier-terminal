@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// One thesis on the index: who it is about, where it stands claim by claim,
-// and the way in.
-
 import { type ThesisCardView } from '../../../shared/utils/thesis-format'
 
 const props = defineProps<{ thesis: ThesisCardView }>()

@@ -4,12 +4,8 @@
 // finding is the error. Only a lab that files for itself counts (`disclosure: 'issuer'`): a
 // parent's consolidated revenue isn't the lab's.
 //
-// The flood guard is the deal-score rule's (deal-alerts.ts). A report counts only when
-//   - the figure was first filed in the last FRESH_DAYS,
-//   - the judge had labeled the report before the day the figure was filed (a headline read
-//     back from GDELT's archive is scored by filings it already knew about and is the page's,
-//     not an alert), and
-//   - the report came at most MAX_LEAD_DAYS before the filing.
+// The flood guard is the deal-score rule's (deal-alerts.ts): the figure first filed in the
+// last FRESH_DAYS, the report labeled before the filing day, and at most MAX_LEAD_DAYS ahead.
 // A backfill alerts on nothing, the rule's first run alerts only on a filing from its last 14
 // days, and one filing that scores many headlines over several periods is one alert. Restated
 // reports (the press repeating a filed figure) don't alert. Ids hash the lab and the accession,

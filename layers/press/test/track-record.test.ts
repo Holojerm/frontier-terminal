@@ -366,8 +366,7 @@ describe('GDELT GKG files', () => {
   })
 
   it('drops a row with a field longer than the routes accept', () => {
-    // An archive file's 1,000+ character headline made /api/gdelt/archive refuse the file
-    // on every run for a day and a half.
+    // An archive file's 1,000+ character headline made /api/gdelt/archive refuse the file.
     const long = cnetRow.replace('Big Subscription', `Big ${'x'.repeat(GKG_FIELD_MAX.title)}`)
     expect(parseGkgRow(long)).toBeNull()
     const atMax = cnetRow.replace(

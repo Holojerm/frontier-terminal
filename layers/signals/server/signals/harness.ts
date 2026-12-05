@@ -20,9 +20,8 @@
 // shrink is the whole overlap, about n × spacing / h, for a plain mean. For a correlation
 // or a signed mean it is only as much of the overlap as the signal's changes or the
 // events' signs repeat from one observation to the next. Shrinking those by the whole
-// overlap, as this did until 2026-12-03, left a test that rejected nothing: over noise it
-// found p < 0.05 in 0 of 960 weekly series at 20 sessions, where an honest test finds
-// about 48 (signals-calibration.test.ts holds every statistic to that).
+// overlap gives a test that rejects nothing (signals-calibration.test.ts holds every
+// statistic to the nominal rate over noise).
 //
 // An observation older than the ticker's first close is left out of both the test and
 // the hold-out split: the panel can't say which session followed it, and a search would

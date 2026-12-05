@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// The two things every thesis surface says last: the payload's own caveat,
-// and where a missing dataset can be asked for.
-
 import manifest from '~~/fleet.json'
 
 defineProps<{ caveat: string }>()

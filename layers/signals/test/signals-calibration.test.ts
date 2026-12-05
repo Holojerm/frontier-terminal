@@ -1,9 +1,8 @@
 // The harness over noise. Every series here is made with no relation to the
 // returns it is tested against, so a p-value under 0.05 should turn up about
 // one time in twenty, whatever the horizon. A test that finds more is too
-// easy. One that finds none can never pass anything, which is what the overlap
-// correction did to every cell with a horizon longer than its spacing until
-// 2026-12-03 (harness.ts › overlapInflation).
+// easy. One that finds none can never pass anything (harness.ts › overlapInflation
+// once did that to every cell with a horizon longer than its spacing).
 //
 // The made-up market has what makes real returns awkward: a market factor, a
 // sector factor every stock shares, fat-tailed noise of each stock's own, and

@@ -1,10 +1,4 @@
 <script setup lang="ts">
-// Ground truth: how the data checks out against what was filed later. Press
-// reports of a lab's revenue are scored against the lab's own filing, press
-// reports of a deal's size against the other company's filing, and capex
-// guidance against the year's filed capex. The alert track record's totals
-// sit beside them (its rows are on /alerts).
-
 definePageMeta({
   publicPage: {
     changefreq: 'daily',
