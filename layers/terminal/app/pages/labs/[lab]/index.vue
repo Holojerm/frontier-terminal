@@ -350,7 +350,13 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <TerminalPage :title="display" :lede="lede" :as-of="alerts.data.value?.as_of" :error="failed">
+  <TerminalPage
+    range
+    :title="display"
+    :lede="lede"
+    :as-of="alerts.data.value?.as_of"
+    :error="failed"
+  >
     <template #header>
       <UButton
         :to="tearSheetPath(lab)"

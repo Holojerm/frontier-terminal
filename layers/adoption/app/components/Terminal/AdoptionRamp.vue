@@ -69,6 +69,7 @@ const rows = computed(() =>
         :series="chartSeries"
         :format="pct"
         :x-label="monthLabel"
+        credit="Ramp AI Index (ramp.com/data/ai-index)"
         :title="`Share of US businesses on Ramp paying ${chartSeries.map((s) => s.label).join(', ')}, monthly, ${monthLabel(ramp.months[0]!)} to ${monthLabel(ramp.months.at(-1)!)}`"
       />
       <TerminalTable

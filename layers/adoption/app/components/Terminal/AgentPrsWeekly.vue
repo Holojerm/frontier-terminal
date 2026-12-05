@@ -102,6 +102,7 @@ const rows = computed(() => {
           </h3>
           <TerminalLineChart
             :gap-note="false"
+            :tools="false"
             v-if="c.x.length > 1"
             :x="c.x"
             :series="c.series"
@@ -123,7 +124,19 @@ const rows = computed(() => {
           />
         </section>
       </div>
-      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+        <TerminalChartTools
+          class="ml-auto"
+          :title="'Public GitHub pull requests per week from each coding agent'"
+          :tables="
+            charts.map((c) => ({
+              x: c.x,
+              series: c.series.map((s) => ({ ...s, label: `${c.agent} ${s.label.toLowerCase()}` })),
+            }))
+          "
+        />
+      </div>
       <p class="text-xs text-muted">
         Weeks run Monday to Sunday, UTC. Weeks counted later miss PRs deleted or made private since.
       </p>

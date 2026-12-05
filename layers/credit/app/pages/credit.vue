@@ -28,6 +28,7 @@ useSeo({
 
 <template>
   <TerminalPage
+    range
     title="Credit"
     lede="What the market charged the companies behind the AI build to borrow, deal by deal, from their own SEC filings."
     :as-of="data?.as_of"

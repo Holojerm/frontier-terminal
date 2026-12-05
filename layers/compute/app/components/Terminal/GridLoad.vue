@@ -112,6 +112,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
         <TerminalCard v-for="c in charts" :id="`grid-load-${c.ba}`" :key="c.ba" :title="c.title">
           <TerminalLineChart
             :gap-note="false"
+            :tools="false"
             :x="c.x"
             :series="c.series"
             :format="change"
@@ -122,7 +123,14 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
           />
         </TerminalCard>
       </div>
-      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+        <TerminalChartTools
+          class="ml-auto"
+          :title="'Average monthly load against the same month a year before'"
+          :tables="charts.map((c) => ({ x: c.x, series: c.series }))"
+        />
+      </div>
       <TerminalTable
         caption="Each lab site placed on a grid, with the page or EIA-861 row that places it"
         :columns="siteColumns"

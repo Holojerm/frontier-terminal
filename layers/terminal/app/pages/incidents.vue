@@ -64,6 +64,7 @@ const columns: TableColumn[] = [
 
 <template>
   <TerminalPage
+    range
     title="Incidents"
     lede="Every status-page incident, in the vendor’s own words, linked to the incident page it was read from."
     :as-of="incidents?.as_of"

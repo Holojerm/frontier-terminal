@@ -87,6 +87,7 @@ const filerLine = computed(() =>
 
 <template>
   <TerminalPage
+    range
     title="Exposure"
     lede="What the hyperscalers spend and have sold forward, and what Microsoft and Amazon report about OpenAI and Anthropic. Quarterly from 2020, read from XBRL (the SEC’s tagged financial data) in each filing."
     :as-of="data?.as_of"

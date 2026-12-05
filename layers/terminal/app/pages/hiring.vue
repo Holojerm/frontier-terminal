@@ -126,6 +126,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
 
 <template>
   <TerminalPage
+    range
     title="Hiring"
     lede="Open roles per day for each lab, from its own job board."
     :as-of="hiring?.as_of"
