@@ -71,7 +71,6 @@ export function parseGoogleCloudStatus(
 
 registerParser({
   name: 'google-cloud-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/google-cloud-status.json',
   sideFixturePaths: [],
   schema: GoogleCloudIncidentsOutput,

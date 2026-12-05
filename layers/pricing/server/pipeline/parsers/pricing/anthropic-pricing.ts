@@ -176,7 +176,6 @@ export function parseAnthropicPricingMd(
 
 registerParser({
   name: 'anthropic-pricing-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/anthropic-pricing.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

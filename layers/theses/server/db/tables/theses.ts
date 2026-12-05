@@ -74,8 +74,4 @@ export const claimVerdicts = sqliteTable(
   ],
 )
 
-export type ClaimReading = typeof claimReadings.$inferSelect
-
 export type ClaimStatusChange = typeof claimStatusChanges.$inferSelect
-
-export type ClaimVerdict = typeof claimVerdicts.$inferSelect

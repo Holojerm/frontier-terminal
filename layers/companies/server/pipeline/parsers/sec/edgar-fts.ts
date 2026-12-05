@@ -65,7 +65,6 @@ export const FTS_SOURCES: Readonly<Record<string, string>> = {
 for (const [sourceId, fixturePath] of Object.entries(FTS_SOURCES)) {
   registerParser({
     name: sourceId as ParserId,
-    lane: 'sec',
     fixturePath,
     sideFixturePaths: ['sources.yaml'],
     schema: EdgarFtsOutput,

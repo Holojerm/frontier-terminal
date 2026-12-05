@@ -90,7 +90,6 @@ export function parseProspectus(
 
 registerParser({
   name: PROSPECTUS_FIXTURE.sourceId as ParserId,
-  lane: 'sec',
   fixturePath: PROSPECTUS_FIXTURE.path,
   sideFixturePaths: [],
   schema: ProspectusOutput,

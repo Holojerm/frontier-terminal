@@ -32,5 +32,3 @@ export const tokenClaims = sqliteTable(
     index('token_claims_lab_idx').on(t.lab, t.stated_on),
   ],
 )
-
-export type TokenClaim = typeof tokenClaims.$inferSelect

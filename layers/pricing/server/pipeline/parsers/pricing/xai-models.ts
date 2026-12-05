@@ -56,7 +56,6 @@ export function parseXaiModelsMd(
 
 registerParser({
   name: 'xai-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/xai-models.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

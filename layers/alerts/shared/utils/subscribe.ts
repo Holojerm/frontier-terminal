@@ -21,7 +21,6 @@ export const subscribeBody = z.object({
   /** Honeypot: a person never sees this field, so any value means a bot. */
   website: z.string().max(200).optional(),
 })
-export type SubscribeBody = z.infer<typeof subscribeBody>
 
 export const tokenBody = z.object({ token: z.string().min(16).max(256) })
 

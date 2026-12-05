@@ -98,7 +98,6 @@ export function parseAnthropicModelsOverviewMd(
 
 registerParser({
   name: 'anthropic-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/anthropic-models-overview.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

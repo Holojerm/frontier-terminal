@@ -20,7 +20,6 @@ export function parseAnthropicStatus(
 
 registerParser({
   name: 'anthropic-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/anthropic-status.xml',
   sideFixturePaths: [],
   schema: StatuspageIncidentsOutput,

@@ -57,7 +57,6 @@ export function parseMoonshotModelsMd(
 
 registerParser({
   name: 'moonshot-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/moonshot-models.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

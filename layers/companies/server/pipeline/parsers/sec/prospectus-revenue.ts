@@ -247,7 +247,6 @@ export function revenueFromStatement(
 
 registerParser({
   name: REGISTRATION_FIXTURE.prospectusSourceId as ParserId,
-  lane: 'sec',
   fixturePath: REGISTRATION_FIXTURE.prospectusPath,
   sideFixturePaths: [],
   schema: ProspectusRevenueOutput,

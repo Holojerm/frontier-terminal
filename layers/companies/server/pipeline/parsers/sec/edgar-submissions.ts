@@ -116,7 +116,6 @@ export function parseEdgarSubmissionsSpcx(
 for (const [sourceId, fixturePath] of Object.entries(SUBMISSIONS_SOURCES)) {
   registerParser({
     name: sourceId as ParserId,
-    lane: 'sec',
     fixturePath,
     sideFixturePaths: ['sources.yaml'],
     schema: EdgarSubmissionsOutput,

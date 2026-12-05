@@ -69,7 +69,6 @@ export function parseOpenAiModelPage(
 
 registerParser({
   name: 'openai-model-md-gpt-5.6-sol',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/openai-model-gpt-5.6-sol.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

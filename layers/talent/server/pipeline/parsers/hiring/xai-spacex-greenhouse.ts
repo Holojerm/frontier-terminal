@@ -65,7 +65,6 @@ export function parseXaiSpacexGreenhouse(
 
 registerParser({
   name: 'xai-spacex-greenhouse',
-  lane: 'hiring',
   fixturePath: 'fixtures/hiring/xai-spacex-greenhouse.json',
   sideFixturePaths: [DEPARTMENTS_FIXTURE],
   schema: GreenhouseJobsOutput,
