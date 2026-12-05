@@ -83,11 +83,32 @@ function niceCeil(max: number): number {
   return 10 * exp
 }
 
+// Every UTC day from the first to the last: a day the feed has no rows for keeps its slot,
+// drawn as an empty outline, so the axis never closes up over it.
+const DAY_MS = 86_400_000
+const days = computed(() => {
+  const first = props.series[0]?.date
+  const last = props.series.at(-1)?.date
+  if (!first || !last) return []
+  const at = new Map(props.series.map((d) => [d.date, d]))
+  const out: { date: string; day: RankingDay | null }[] = []
+  for (
+    let t = Date.parse(`${first}T00:00:00Z`);
+    t <= Date.parse(`${last}T00:00:00Z`);
+    t += DAY_MS
+  ) {
+    const date = new Date(t).toISOString().slice(0, 10)
+    out.push({ date, day: at.get(date) ?? null })
+  }
+  return out
+})
+const missing = computed(() => days.value.filter((d) => d.day === null).length)
+
 const yMax = computed(() => niceCeil(Math.max(0, ...props.series.map((d) => d.total))))
 const ticks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax.value))
 const y = (v: number) => PAD.top + plotH - (v / yMax.value) * plotH
 
-const slot = computed(() => (props.series.length ? plotW.value / props.series.length : plotW.value))
+const slot = computed(() => (days.value.length ? plotW.value / days.value.length : plotW.value))
 const barW = computed(() => Math.min(24, Math.max(4, slot.value - 4)))
 const x = (i: number) => PAD.left + i * slot.value + (slot.value - barW.value) / 2
 
@@ -101,9 +122,10 @@ interface Segment {
 }
 
 const columns = computed(() =>
-  props.series.map((day, i) => {
+  days.value.map(({ date, day }, i) => {
     let acc = 0
     const segments: Segment[] = []
+    if (!day) return { date, day, x: x(i), segments }
     for (const s of STACK) {
       const v = day.tokens[s.id]
       if (v <= 0) continue
@@ -115,15 +137,15 @@ const columns = computed(() =>
       const h = Math.max(0, bottom - top - (segments.length ? GAP : 0))
       segments.push({ id: s.id, cls: s.cls, opacity: s.opacity, x: x(i), y: bottom - h, h })
     }
-    return { day, segments }
+    return { date, day, x: x(i), segments }
   }),
 )
 
-const labelEvery = computed(() => (props.series.length > 12 ? 5 : props.series.length > 6 ? 2 : 1))
+const labelEvery = computed(() => (days.value.length > 12 ? 5 : days.value.length > 6 ? 2 : 1))
 const xLabels = computed(() =>
-  props.series
+  days.value
     .map((d, i) => ({ text: d.date.slice(5), x: x(i) + barW.value / 2, i }))
-    .filter(({ i }) => i % labelEvery.value === 0 || i === props.series.length - 1),
+    .filter(({ i }) => i % labelEvery.value === 0 || i === days.value.length - 1),
 )
 
 const describe = (day: RankingDay) =>
@@ -157,7 +179,10 @@ const tableColumns: TableColumn[] = [
       :aria-describedby="`${uid}-desc`"
     >
       <title :id="`${uid}-title`">Tokens routed per UTC day, stacked by lab</title>
-      <desc :id="`${uid}-desc`">{{ series.length }} days. Every value is in the table below.</desc>
+      <desc :id="`${uid}-desc`">
+        {{ series.length }} days{{ missing ? `, ${missing} with no data` : '' }}. Every value is in
+        the table below.
+      </desc>
 
       <!-- gridlines: hairline, recessive -->
       <g class="stroke-current text-muted" stroke-width="1" stroke-opacity="0.35">
@@ -176,8 +201,19 @@ const tableColumns: TableColumn[] = [
         </text>
       </g>
 
-      <g v-for="col in columns" :key="col.day.date">
-        <title>{{ describe(col.day) }}</title>
+      <g v-for="col in columns" :key="col.date">
+        <title>{{ col.day ? describe(col.day) : `${stamps.date(col.date)}: no data` }}</title>
+        <rect
+          v-if="!col.day"
+          :x="col.x"
+          :y="PAD.top"
+          :width="barW"
+          :height="plotH"
+          fill="none"
+          stroke-dasharray="2 3"
+          stroke-opacity="0.5"
+          class="stroke-current text-muted"
+        />
         <rect
           v-for="seg in col.segments"
           :key="seg.id"
@@ -195,6 +231,10 @@ const tableColumns: TableColumn[] = [
         <text v-for="l in xLabels" :key="l.i" :x="l.x" :y="H - 8">{{ l.text }}</text>
       </g>
     </svg>
+
+    <p v-if="missing" class="text-xs text-muted">
+      An outlined day is missing data, not zero: {{ missing }} of {{ days.length }} days.
+    </p>
 
     <TerminalExpand show="Show the daily table" hide="Hide the daily table">
       <TerminalTable

@@ -111,6 +111,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
       <div v-if="charts.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <TerminalCard v-for="c in charts" :id="`grid-load-${c.ba}`" :key="c.ba" :title="c.title">
           <TerminalLineChart
+            :gap-note="false"
             :x="c.x"
             :series="c.series"
             :format="change"
@@ -121,6 +122,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
           />
         </TerminalCard>
       </div>
+      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
       <TerminalTable
         caption="Each lab site placed on a grid, with the page or EIA-861 row that places it"
         :columns="siteColumns"

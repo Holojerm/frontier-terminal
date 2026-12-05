@@ -69,4 +69,5 @@ export const MCP_INSTRUCTIONS =
   'Theses (get_theses) are arguments built on this data, each claim checked against a kill condition. ' +
   'The signal scorecard (get_signals) tests each series against the stocks it is expected to lead, with a held-out sample. ' +
   'Not investment advice. Start with `describe` (the site map) or `get_overview` (what moved). ' +
+  'A null in any series is a day, week or month with no data, never zero: leave it out, don’t fill it with 0. ' +
   PROVENANCE

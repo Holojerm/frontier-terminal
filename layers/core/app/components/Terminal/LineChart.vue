@@ -31,8 +31,10 @@ const props = withDefaults(
     height?: number
     /** The hover readout's x text, when the axis ticks read shorter (`xLabel` otherwise). */
     pointLabel?: (x: string) => string
+    /** The line saying a break is missing data. Off in a grid of charts, which prints it once. */
+    gapNote?: boolean
   }>(),
-  { step: false, height: 220 },
+  { step: false, height: 220, gapNote: true },
 )
 
 // The drawing width is the box's own width in CSS pixels, measured on mount, so
@@ -394,11 +396,12 @@ const readout = computed(() => {
             </svg>
           </span>
           <span class="font-mono text-highlighted">{{
-            r.value === null ? '—' : format(r.value)
+            r.value === null ? 'no data' : format(r.value)
           }}</span>
           <span class="text-toned">{{ r.label }}</span>
         </p>
       </div>
     </div>
+    <TerminalGapNote v-if="gapNote" :series="series" />
   </figure>
 </template>
