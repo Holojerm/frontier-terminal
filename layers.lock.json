@@ -3,8 +3,8 @@
   "repo": "Holojerm/nuxt-cf-template",
   "layers": {
     "social": {
-      "ref": "4613310",
-      "sha": "4d8d51cdd8e0417cae0da2223802439303879311",
+      "ref": "d986a06c027fe3e234b167ee0a493a560abc8825",
+      "sha": "d986a06c027fe3e234b167ee0a493a560abc8825",
       "hash": "486db24d4b85820c87fe72cc492dbeeba8e01c05341ee4fdd3c8cade1e431971"
     }
   }

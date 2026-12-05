@@ -10,11 +10,11 @@
 // fail in the other, and that failure mode is exactly why numbered Tailwind
 // scales are a build error.
 
-import AxeBuilder from '@axe-core/playwright'
 import type { Result } from 'axe-core'
 import { expect, type Page, test } from '@playwright/test'
 
 import { TEAR_SHEET_PAGES } from '../../layers/terminal/shared/utils/terminal-lab-summary'
+import { scanPage } from '../lib/axe'
 
 // /design-system is deliberately excluded: it is a token gallery, so it renders
 // `text-dimmed` swatches on their own. Dimmed is the placeholder/disabled token
@@ -82,17 +82,6 @@ const ROUTES = [
 const DYNAMIC = [/^\/filings\/\d{10}-\d{2}-\d{6}$/, /^\/compare\/[a-z]+-vs-[a-z]+$/]
 
 const COLOR_MODES = ['light', 'dark'] as const
-
-const WCAG_TAGS = [
-  'wcag2a',
-  'wcag2aa',
-  'wcag21a',
-  'wcag21aa',
-  'wcag22aa',
-  // Not WCAG, but it carries `region` (all content inside a landmark) and
-  // `heading-order` — both rules DESIGN.md states as requirements.
-  'best-practice',
-]
 
 /** axe's raw output is deeply nested; a failed assertion has to be readable in
  *  CI logs without opening the HTML report. Contrast failures additionally carry
@@ -168,14 +157,7 @@ for (const route of ROUTES) {
         else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
         await settle(page)
 
-        // `nuxt-error-overlay-badge` is Nuxt's dev-only problems badge (4.7+). It shows
-        // whenever the dev server has logged a warning, sits outside every landmark,
-        // and never ships, so it is not the page under test.
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(WCAG_TAGS)
-          .exclude('nuxt-error-overlay-badge')
-          .analyze()
-        expect.soft(format(violations), `${route} in ${mode} mode`).toEqual([])
+        expect.soft(format(await scanPage(page)), `${route} in ${mode} mode`).toEqual([])
       })
     }
 

@@ -17,7 +17,7 @@ Supported: `sync`, `status`, `enable <name>`, `disable <name>`, `run <name>`.
    `scope: fleet` means the owner runs that definition from one routine across every repo,
    named `all-repos-<file-stem>`, not one routine per repo.
 4. Fetch existing routines with `RemoteTrigger {action: "list"}`. A definition file matches an
-   existing routine by exact name `<repo>-<file-stem>` (e.g. `sysdesign-prep-issue-triage`).
+   existing routine by exact name `<repo>-<file-stem>` (e.g. `drawthesystem-issue-triage`).
 
 ## sync
 
