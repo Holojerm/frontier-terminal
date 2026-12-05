@@ -1,5 +1,5 @@
 // The demand-share axis: OpenRouter's daily rankings folded into a 7-day token share per
-// lab (and its change), top models, a 30-day series and the weekly history. Split from
+// lab (and its change), top models, a 30-day series, and the weekly and monthly history. Split from
 // terminal-db.ts so layers/adoption/test/terminal-rankings.test.ts drives the pure half
 // without a database.
 //
@@ -14,6 +14,7 @@ import type {
   ProviderShare,
   ProviderTopModels,
   RankingDay,
+  RankingMonth,
   RankingWeek,
   RankingsCoverage,
   RankingsData,
@@ -38,6 +39,8 @@ import {
 export const RANKINGS_SOURCE_ID = 'openrouter-rankings-daily'
 export const SHARE_WINDOW_DAYS = 7
 export const SERIES_DAYS = 30
+/** Enough days for a whole calendar month: the month-to-date spend reads this many. */
+export const MONTH_READ_DAYS = 31
 export const TOP_MODELS = 5
 
 const PROVIDERS: readonly ProviderId[] = [...PROVIDER_ORDER, 'other']
@@ -229,14 +232,25 @@ export async function rankingObservations(
   return out
 }
 
-/** One (ISO week, permaslug prefix) group of the long-run read. */
+/** Pure: the rows of the newest `days` days present in `rows`, by calendar date. */
+export function newestDays(
+  rows: readonly RankingObservation[],
+  days: number,
+): RankingObservation[] {
+  const newest = rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null)
+  if (newest === null) return []
+  const cutoff = daysBefore(newest, days - 1)
+  return rows.filter((r) => r.date >= cutoff)
+}
+
+/** One (period, permaslug prefix) group of the long-run read: a week or a month. */
 export interface WeekPrefixTokens {
-  /** The week's Monday. */
+  /** The period's first day: the week's Monday, or the month's 1st. */
   week: string
   /** Text before the permaslug's `/`, or the whole slug for the aggregated `other` row. */
   prefix: string
   tokens: number
-  /** Bit i set when the week's day i (Monday = 0) has a row in this group. */
+  /** Bit i set when the period's day i (Monday, or the 1st, = 0) has a row in this group. */
   mask: number
 }
 
@@ -247,7 +261,9 @@ const popcount = (mask: number) => {
 }
 const highestBit = (mask: number) => 31 - Math.clz32(mask)
 
-/** Pure: the weekly share per lab from the grouped rows, oldest week first. */
+/** Pure: the share per lab per period from the grouped rows, oldest first. Named for weeks,
+ * its first caller; the arithmetic is by offset from the period's first day, so months fold
+ * the same way (foldRankingMonths). */
 export function foldRankingWeeks(groups: readonly WeekPrefixTokens[]): RankingWeek[] {
   const weeks = new Map<string, { tokens: Record<ProviderId, number>; mask: number }>()
   for (const g of groups) {
@@ -283,12 +299,36 @@ export function foldRankingWeeks(groups: readonly WeekPrefixTokens[]): RankingWe
  * from the same single scan.
  */
 export async function rankingWeeks(db: PipelineDb): Promise<RankingWeek[]> {
-  const groups = await db.all<WeekPrefixTokens>(
+  return foldRankingWeeks(await rankingPeriods(db, 'week'))
+}
+
+/** The whole stored history by UTC calendar month, the newest one projected while it runs. */
+export async function rankingMonths(db: PipelineDb): Promise<RankingMonth[]> {
+  return foldRankingMonths(await rankingPeriods(db, 'month'))
+}
+
+const PERIODS = {
+  week: {
+    start: sql.raw(`date(d, '-6 days', 'weekday 1')`),
+    day: sql.raw(`(cast(strftime('%w', d) as integer) + 6) % 7`),
+  },
+  // Day 31 is bit 30: the mask still fits the 32 bits JS bitwise operators read.
+  month: {
+    start: sql.raw(`date(d, 'start of month')`),
+    day: sql.raw(`cast(strftime('%d', d) as integer) - 1`),
+  },
+}
+
+async function rankingPeriods(
+  db: PipelineDb,
+  period: keyof typeof PERIODS,
+): Promise<WeekPrefixTokens[]> {
+  return db.all<WeekPrefixTokens>(
     sql`select week, prefix, sum(tokens) as tokens, sum(distinct 1 << day) as mask
       from (
         select
-          date(d, '-6 days', 'weekday 1') as week,
-          (cast(strftime('%w', d) as integer) + 6) % 7 as day,
+          ${PERIODS[period].start} as week,
+          ${PERIODS[period].day} as day,
           case when instr(s, '/') > 0 then substr(s, 1, instr(s, '/') - 1) else s end as prefix,
           t as tokens
         from (
@@ -304,7 +344,26 @@ export async function rankingWeeks(db: PipelineDb): Promise<RankingWeek[]> {
       where week is not null
       group by week, prefix`,
   )
-  return foldRankingWeeks(groups)
+}
+
+/** Pure: the monthly fold, with the straight-line projection on the newest month while it runs. */
+export function foldRankingMonths(groups: readonly WeekPrefixTokens[]): RankingMonth[] {
+  const months = foldRankingWeeks(groups)
+  return months.map(({ week, ...m }, i) => {
+    const days_in_month = daysInMonthOf(week)
+    const project = i === months.length - 1 && projectable(m.to, m.days)
+    const projected = project ? emptyTokens() : null
+    if (projected) {
+      for (const p of PROVIDERS) projected[p] = projectMonth(m.tokens[p], m.days, days_in_month)
+    }
+    return {
+      month: week,
+      ...m,
+      days_in_month,
+      projected,
+      projected_total: project ? projectMonth(m.total, m.days, days_in_month) : null,
+    }
+  })
 }
 
 /** meta.as_of from the newest run whose detail carries one (lanes.ts). */
@@ -324,9 +383,10 @@ export async function rankingsAsOf(db: PipelineDb): Promise<string | null> {
 }
 
 export async function queryRankings(db: PipelineDb, ctx: QueryContext): Promise<RankingsData> {
-  const [rows, weekly, reads, as_of] = await Promise.all([
+  const [rows, weekly, monthly, reads, as_of] = await Promise.all([
     rankingObservations(db),
     rankingWeeks(db),
+    rankingMonths(db),
     sourceReads(db),
     rankingsAsOf(db),
   ])
@@ -338,6 +398,7 @@ export async function queryRankings(db: PipelineDb, ctx: QueryContext): Promise<
     shares: summary.shares,
     top_models: summary.top_models,
     series: summary.series,
+    monthly,
     weekly,
   }
 }

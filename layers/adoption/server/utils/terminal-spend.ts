@@ -7,14 +7,22 @@
 // price, all at the output price). A model the catalog does not list counts in tokens and
 // is excluded from dollars, with coverage printed beside the share.
 //
-// The pure half (summarizeSpend, matchSku) has no clock and no database;
+// The month-to-date figures run the same join over the newest calendar month's days and
+// stretch them to the whole month at the daily average of the days present.
+//
+// The pure half (summarizeSpend, spendMonthToDate, matchSku) has no clock and no database;
 // layers/adoption/test/terminal-spend.test.ts drives it on fixture rows.
 
 import { eq } from 'drizzle-orm'
 
 import type { LabId, SourceRef } from '#layers/core/shared/types/common'
 import type { DateWindow } from '../../shared/types/rankings'
-import type { SpendData, SpendModel, SpendProviderView } from '../../shared/types/spend'
+import type {
+  SpendData,
+  SpendModel,
+  SpendMonthToDate,
+  SpendProviderView,
+} from '../../shared/types/spend'
 
 import * as tables from '#server/db/schema'
 import { providerOfOpenRouterId } from '#layers/reliability/server/pipeline/parsers/openrouter'
@@ -22,7 +30,10 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { sourceReads, type QueryContext } from '#layers/core/server/utils/terminal-db'
 import { byString, num, parseJson, str } from '#layers/core/server/utils/terminal-json'
 import {
+  MONTH_READ_DAYS,
+  SERIES_DAYS,
   SHARE_WINDOW_DAYS,
+  newestDays,
   rankingObservations,
   rankingsAsOf,
   rankingsMeta,
@@ -118,13 +129,15 @@ export interface SpendSummary {
   excluded: SpendData['excluded']
 }
 
-/** Pure: the whole panel from the stored observations and catalog rows. */
+/** Pure: the whole panel from the stored observations and catalog rows, over the dates
+ * `pick` keeps (by default the newest SHARE_WINDOW_DAYS present). */
 export function summarizeSpend(
   rows: readonly RankingObservation[],
   catalog: readonly SkuPrice[],
+  pick: (dates: string[]) => string[] = (dates) => dates.slice(-SHARE_WINDOW_DAYS),
 ): SpendSummary {
   const dates = [...new Set(rows.map((r) => r.date))].sort(byString)
-  const windowDates = dates.slice(-SHARE_WINDOW_DAYS)
+  const windowDates = pick(dates)
   const inWindow = new Set(windowDates)
   const window: DateWindow | null = windowDates.length
     ? { from: windowDates[0]!, to: windowDates.at(-1)! }
@@ -224,6 +237,49 @@ export function summarizeSpend(
   }
 }
 
+/** Pure: the newest calendar month's spend so far, projected while the month runs. */
+export function spendMonthToDate(
+  rows: readonly RankingObservation[],
+  catalog: readonly SkuPrice[],
+): SpendMonthToDate | null {
+  const newest = rows.reduce<string | null>((m, r) => (m === null || r.date > m ? r.date : m), null)
+  if (newest === null) return null
+  const month = monthStart(newest)
+  const summary = summarizeSpend(rows, catalog, (dates) => dates.filter((d) => d >= month))
+  const days = new Set(rows.filter((r) => r.date >= month).map((r) => r.date)).size
+  const days_in_month = daysInMonthOf(month)
+  const project = projectable(newest, days)
+  const stretch = (v: number) => (project ? projectMonth(v, days, days_in_month) : null)
+  const providers = summary.providers.map((p) => ({
+    provider: p.provider,
+    display: p.display,
+    tokens: p.tokens,
+    priced_tokens: p.priced_tokens,
+    spend_low: p.spend_low,
+    spend_high: p.spend_high,
+    projected_low: p.priced_tokens > 0 ? stretch(p.spend_low) : null,
+    projected_high: p.priced_tokens > 0 ? stretch(p.spend_high) : null,
+  }))
+  const { tokens, priced_tokens, spend_low, spend_high } = summary.totals
+  return {
+    month,
+    from: summary.window!.from,
+    to: newest,
+    days,
+    days_in_month,
+    providers,
+    totals: {
+      tokens,
+      priced_tokens,
+      spend_low,
+      spend_high,
+      projected_low: priced_tokens > 0 ? stretch(spend_low) : null,
+      projected_high: priced_tokens > 0 ? stretch(spend_high) : null,
+    },
+    excluded: summary.excluded,
+  }
+}
+
 /** Every current price row, as the join reads it. */
 export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
   const rows = await db
@@ -258,12 +314,13 @@ export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
 }
 
 export async function querySpend(db: PipelineDb, ctx: QueryContext): Promise<SpendData> {
-  const [rows, catalog, reads, openRouterAsOf] = await Promise.all([
-    rankingObservations(db),
+  const [monthRows, catalog, reads, openRouterAsOf] = await Promise.all([
+    rankingObservations(db, MONTH_READ_DAYS),
     catalogRows(db),
     sourceReads(db),
     rankingsAsOf(db),
   ])
+  const rows = newestDays(monthRows, SERIES_DAYS)
   const summary = summarizeSpend(rows, catalog)
   const rankings = rankingsMeta(ctx, rows, reads, openRouterAsOf, summarizeRankings(rows).coverage)
 
@@ -284,6 +341,7 @@ export async function querySpend(db: PipelineDb, ctx: QueryContext): Promise<Spe
     window: summary.window,
     providers: summary.providers,
     totals: summary.totals,
+    month_to_date: spendMonthToDate(monthRows, catalog),
     excluded: summary.excluded,
     rankings: { provenance: rankings.provenance, source: rankings.source, meta: rankings.meta },
     price_sources,

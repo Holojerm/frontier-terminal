@@ -316,6 +316,17 @@ describe('queryRankings', () => {
       expect(w.total).toBe(days.reduce((acc, d) => acc + d.total, 0))
     }
 
+    // The monthly fold covers the same days; September is running, August is closed.
+    expect(r.monthly.map((m) => [m.month, m.from, m.to, m.days])).toEqual([
+      ['2026-08-01', '2026-08-10', '2026-08-31', 22],
+      ['2026-09-01', '2026-09-01', '2026-09-08', 8],
+    ])
+    expect(r.monthly.reduce((acc, m) => acc + m.total, 0)).toBe(
+      r.series.reduce((acc, d) => acc + d.total, 0),
+    )
+    expect(r.monthly[0]!.projected_total).toBeNull()
+    expect(r.monthly[1]!.projected_total).toBeCloseTo((r.monthly[1]!.total / 8) * 30, 0)
+
     // The per-model rows are read here, never bulk-exported (OpenRouter's
     // "not … a competing free API"; docs/source-audit.md).
     expect(EXPORT_TABLES).not.toHaveProperty('rankings_daily')
