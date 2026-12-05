@@ -102,6 +102,7 @@ const rows = computed(() =>
         <div class="space-y-1">
           <h4 class="text-xs text-muted">Median on-demand price, $ per GPU-hour</h4>
           <TerminalLineChart
+            :gap-note="false"
             :x="history.dates"
             :series="c.price"
             :format="gpuHour"
@@ -116,6 +117,7 @@ const rows = computed(() =>
         <div class="space-y-1">
           <h4 class="text-xs text-muted">Spot price as % of on-demand</h4>
           <TerminalLineChart
+            :gap-note="false"
             v-if="c.spot.length"
             :x="history.dates"
             :series="c.spot"
@@ -141,6 +143,7 @@ const rows = computed(() =>
         </div>
       </TerminalCard>
     </div>
+    <TerminalGapNote :series="charts.flatMap((c) => [...c.price, ...c.spot])" />
 
     <TerminalExpand show="Every date, as a table" hide="Hide the table">
       <TerminalTable

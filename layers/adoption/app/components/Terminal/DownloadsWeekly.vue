@@ -180,6 +180,7 @@ const caption = computed(() => {
             }}</span>
           </h3>
           <TerminalLineChart
+            :gap-note="false"
             v-if="c.x.length > 1"
             :x="c.x"
             :series="c.series"
@@ -201,6 +202,7 @@ const caption = computed(() => {
           />
         </section>
       </div>
+      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
       <p class="text-xs text-muted">
         Weeks run Monday to Sunday, UTC.
         <template v-if="starts.npm"

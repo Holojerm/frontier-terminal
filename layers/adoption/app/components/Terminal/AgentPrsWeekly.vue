@@ -101,6 +101,7 @@ const rows = computed(() => {
             }}</span>
           </h3>
           <TerminalLineChart
+            :gap-note="false"
             v-if="c.x.length > 1"
             :x="c.x"
             :series="c.series"
@@ -122,6 +123,7 @@ const rows = computed(() => {
           />
         </section>
       </div>
+      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
       <p class="text-xs text-muted">
         Weeks run Monday to Sunday, UTC. Weeks counted later miss PRs deleted or made private since.
       </p>

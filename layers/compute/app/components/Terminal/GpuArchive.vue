@@ -66,6 +66,7 @@ const copies = computed(() =>
           <span>Median of {{ c.providers }} providers a week</span>
         </template>
         <TerminalLineChart
+          :gap-note="false"
           :x="archived.dates"
           :series="c.series"
           :format="gpuHour"
@@ -75,6 +76,7 @@ const copies = computed(() =>
         />
       </TerminalCard>
     </div>
+    <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
 
     <TerminalTable
       caption="How far back each provider’s archived GPU prices reach"
