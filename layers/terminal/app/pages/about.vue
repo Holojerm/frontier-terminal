@@ -120,7 +120,9 @@ useSeo({
       <div class="max-w-2xl space-y-3 text-default">
         <p>
           There are no accounts, no ads and no cookies of ours. Cloudflare serves the site. It keeps
-          standard request logs and counts visits without cookies.
+          standard request logs and counts visits without cookies. PostHog counts them too, also
+          without cookies (see
+          <a href="#analytics" class="text-primary underline underline-offset-2">Analytics</a>).
         </p>
         <p>
           If you subscribe to the weekly digest, we store your email address, when you signed up,
@@ -138,6 +140,17 @@ useSeo({
           >.
         </p>
       </div>
+    </TerminalPanel>
+
+    <TerminalPanel id="analytics" title="Analytics">
+      <p class="max-w-2xl text-sm text-default">
+        We use PostHog to see which pages people read. It records page views, clicks and errors, and
+        stores nothing in your browser: no cookie, nothing in local storage. It counts visitors with
+        a hash that changes every day, so it can’t follow you from one day to the next. PostHog also
+        uses your IP address to estimate your location. We don’t record your screen, and there’s no
+        account or email to tie any of it to you. The tokens in digest links are removed before
+        anything reaches PostHog. Cloudflare Web Analytics also counts page loads, without a cookie.
+      </p>
     </TerminalPanel>
 
     <TerminalPanel id="caveats" title="Caveats">

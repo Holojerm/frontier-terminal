@@ -13,7 +13,7 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `app/pages/auth/` — magic-link verification page; no accounts (fleet.json features.auth is false)
 - `app/pages/dashboard.vue` — signed-in dashboard; no accounts (fleet.json features.auth is false)
 - `app/types/auth.d.ts` — session type augmentation; no accounts (fleet.json features.auth is false)
-- `app/utils/` — helpers for the removed account, admin, checkout, pricing and changelog pages
+- `app/utils/` — helpers for the removed account, admin, checkout, pricing and changelog pages; `analytics-privacy.ts` is kept as the template has it
 - `server/api/account/` — account endpoints (export, notifications, sessions); no accounts (fleet.json features.auth is false)
 - `server/api/auth/` — sign-in endpoints (OAuth, magic link, logout); no accounts (fleet.json features.auth is false)
 - `server/utils/account-email.ts` — account emails; no accounts (fleet.json features.auth is false)
@@ -81,17 +81,13 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 ## Removed: analytics and attribution
 
 - `app/plugins/attribution.client.ts` — signup attribution capture; no signups
-- `app/plugins/posthog.client.ts` — PostHog client; fleet.json features.posthog is null
-- `server/routes/ingest/` — PostHog reverse proxy; fleet.json features.posthog is null
-- `server/utils/posthog.ts` — PostHog server client; fleet.json features.posthog is null
-- `server/utils/ingest-headers.ts` — header allowlist for the PostHog relay; fleet.json features.posthog is null
-- `server/utils/ingest-relay.ts` — the PostHog relay's forwarding and optional rate limit; fleet.json features.posthog is null
-- `app/composables/useFlag.ts` — PostHog feature flags; fleet.json features.posthog is null
+- `server/utils/posthog.ts` — PostHog server client; every event this app records comes from the browser
+- `app/composables/useFlag.ts` — PostHog feature flags; this app has none
 - `app/composables/useFragmentParams.ts` — reads credentials from the URL fragment of sign-in and unsubscribe links; no accounts (fleet.json features.auth is false)
 - `shared/utils/attribution.ts` — signup attribution shapes; no signups
 - `server/utils/fleet-funnel.ts` — signup-to-paid funnel counters for /api/fleet; no signups or payments
 - `server/utils/fleet-cohorts.ts`, `server/utils/fleet-email.ts`, `shared/utils/landing-path.ts` — weekly signup cohorts, landing-page and campaign counts, and lifecycle email sends for /api/fleet; no signups or customer email
-- `scripts/flags.ts`, `scripts/lib/flags.ts` — creates and rolls out `growth-*` PostHog flags; fleet.json features.posthog is null
+- `scripts/flags.ts`, `scripts/lib/flags.ts` — creates and rolls out `growth-*` PostHog flags; this app has none
 
 ## Removed: blog, changelog and legal pages
 
@@ -124,6 +120,9 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `playwright.config.ts` — the suites run against the production build under `wrangler dev` (`test/server/start.ts`), on a `.data-browser` store filled from fixtures, with no warm-up pass, and record traces on the CI retry only; the dev server was SIGKILLed on the 5 GB merge-queue VM (upstream candidate: the built server)
 - `wrangler.toml` — `[observability.traces] head_sampling_rate` is 0.1, not the template's 1: the crons run about 160K D1 queries a day, each one a span, and from 2026-12-01 stored traces count against the account's shared Observability allowance; logs stay at 1 (not in `fleet.json`: fleet does not compare this file); `[limits] cpu_ms` is 120000, not the platform's 30 s default, because the survey tick uses about 30 s of CPU and was killed at that limit (#804); the `PROBES` Durable Object binding and its `[[migrations]]` are the latency probes' placement (not in `fleet.json`, whose manifest has no field for Durable Objects)
 - `test/a11y/accessibility.spec.ts` — the product's route list, and a duplicate-id assertion after axe, which only flags ids that ARIA references (upstream candidate: the assertion)
+- `app/plugins/posthog.client.ts` — imports the SDK after hydration instead of in the entry chunk (upstream candidate); pageviews come from `defaults`' history-change capture rather than a router hook, still scrubbed by `sanitize_properties`; no heatmaps or web vitals, which /about says; no identify, since there are no accounts; reports Vue errors through the `vue:error` hook rather than replacing Nuxt's `config.errorHandler` (upstream candidate)
+- `server/routes/ingest/` — the optional limiter keys by address, like every limiter here, instead of `clientIpHash()` (see `server/utils/hash.ts` below); it stays off, so nothing is counted
+- `server/utils/ingest-headers.ts` — forwards `Origin` too: in cookieless mode PostHog's `/flags` answers 400 "Missing required property: host" without it, so every page load logged a failed request (upstream candidate: a template bug since cookieless became the default)
 - `app/composables/useSeo.ts` — adds dateModified and about inputs and a repoUrl in the site context in place of supportEmail and legalEntity (upstream candidate: dateModified/about)
 - `scripts/check-design-tokens.ts` — the app's own palette ramp in the allowed-color list is `iris`, not `clay`
 - `scripts/check-mirrors.ts` — reference pass only; the template's mirror pass compares server/utils/users.ts with mcp/src/server.ts, neither of which exists here (upstream candidate: skip a mirror whose files are absent)
@@ -138,7 +137,7 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `server/tasks/seo/indexnow.ts` — ends in `export default withHeartbeat(task)` so the freshness checks see it run, like every task here (upstream candidate, with the registry); reads the sitemap through `serverFetch` from `nitro/app`, as Nitro 3 has no global `$fetch` (upstream with the Nitro 3 move)
 - `server/utils/extensions.ts` — trimmed to the fleet extra-counter registry; account, admin, onboarding and purge contributors, and the deletion guard and resolver, view-as, funnel-stage, lifecycle-step, access-gate, billing-outcome, earned-access, entitlement-view and signup registries, belong to the removed subsystems
 - `server/utils/fleet-status.ts` — no users, entitlements or funnel counters; adds collectStatus() and latestFetchBySource() for the public status payload
-- `server/utils/hash.ts` — no `clientIpHash()`: it salts with the template's session secret, which this app has no use for; nothing here hashes an IP, and `clientIp()` is kept for rate limiting; imports its types from `nitro/h3`, since a bare `h3` resolves to v1 under Nitro 3
+- `server/utils/hash.ts` — no `clientIpHash()`: it salts with the template's session secret, which this app does not have; nothing here hashes an IP, and `clientIp()` is kept for rate limiting; imports its types from `nitro/h3`, since a bare `h3` resolves to v1 under Nitro 3
 - `server/utils/fleet-auth.ts` — imports from `nitro/h3`, since a bare `h3` resolves to v1 under Nitro 3 while events are v2 (upstream with the Nitro 3 move)
 - `scripts/check-method-bodies.ts` — the comment says why the rule outlives Nitro 2's body stripping (upstream with the Nitro 3 move)
 - `server/utils/seo.ts` — adds per-page lastmods, the data-tables and licence blocks of llms.txt; no blog, support or legal-entity lines
