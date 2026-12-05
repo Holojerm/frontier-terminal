@@ -17,7 +17,7 @@ import { priceRow } from './price-row'
 //   - the "Text generation - Qwen open-source version" section, every line headed by a Qwen
 //     generation (Qwen4, Qwen3.8, …): Alibaba's own API price for its open-weight models, as
 //     Mistral's and DeepSeek's are read. Alibaba moved qwen4-35b-a3b there from the Qwen-Max
-//     line on 2026-12-04, an hour after listing it, and it read as delisted;
+//     line an hour after listing it, and it read as delisted;
 //   - not the specialised lines (Omni, VL, OCR, Coder, Translation, …) or the "third-party
 //     models" section (DeepSeek, Kimi, GLM, MiniMax, which Alibaba resells), which are not
 //     Alibaba's list price for a Qwen text model;
@@ -25,7 +25,7 @@ import { priceRow } from './price-row'
 //     Beijing, Hong Kong, Frankfurt, Virginia and Tokyo print other prices for the same ids.
 //
 // Alibaba republishes the page as a fresh machine translation now and then ("Input price"
-// became "Input unit price"; #427), so headings and column labels match on their words, not
+// became "Input unit price"), so headings and column labels match on their words, not
 // their punctuation or casing. A heading or label that matches nothing, or more than one
 // thing, still fails the parse.
 //
@@ -44,7 +44,7 @@ import { priceRow } from './price-row'
 // (N% off for a limited time)" cell stores X and notes the promotion; the page states no end
 // date, so no effective_until is set. Most cache and batch discounts are percentages on other
 // pages and are not read. The exception is a tab that prints its own cache price table under a
-// "<slug> — Cache unit prices (per million tokens)" caption (qwen4-max, #405): its cache hit
+// "<slug> — Cache unit prices (per million tokens)" caption (qwen4-max): its cache hit
 // is the cached-input price and its 5m and 1h cache creations go in notes, as Anthropic's are.
 
 const SECTION = 'Text generation - Qwen'

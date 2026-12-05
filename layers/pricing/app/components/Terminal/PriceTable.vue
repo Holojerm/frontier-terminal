@@ -1,14 +1,7 @@
 <script setup lang="ts">
-// The full catalog: one row per SKU key, priced rows first, each with its delta against the
-// previous revision, a sparkline once observed more than once, a link to its own page, and its
-// provenance. Batch, long-context and promo rows sit here, not in the matrix.
-//
 // The page's catalog prints 25 rows at a time, with every row one click away (all of them at
-// once, for find-in-page). A lab page prints the rows it is given whole.
-//
-// A column every filtered row would print as a dash is left out for that filter. A context
-// window read from another page on the row's own host links that page by name, so the host
-// prints once.
+// once, for find-in-page). A context window read from another page on the row's own host
+// links that page by name, so the host prints once.
 
 import type { PricesData } from '../../../shared/types/prices'
 

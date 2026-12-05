@@ -3,7 +3,7 @@
 // cik_whitelist where those list the same company). `filings` says where their new-issue
 // pricing is filed: registered deals file a pricing term sheet (Form FWP); notes sold to
 // institutions under Rule 144A file only an 8-K (6-K for a foreign filer) pricing release.
-// The owner's rule (2026-11-29): any company that matters to the AI build.
+// The owner's rule: any company that matters to the AI build.
 
 export interface CreditIssuer {
   ticker: string

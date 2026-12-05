@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// The tracked companies' new-issue debt: one row per company with its newest deal, then
-// every deal by company. A spread is what the market charged the day the deal priced.
-// An 8-K note's spread is derived from its coupon and says so on its row, and a campus
-// builder's notes name the campus they fund.
-
 const stamps = useStamps()
 
 const props = defineProps<{ data: CreditData }>()

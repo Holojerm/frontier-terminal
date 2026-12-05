@@ -14,15 +14,15 @@ export const filedFacts = sqliteTable(
     ticker: text('ticker').notNull(),
     cik: text('cik').notNull(),
     concept: text('concept').notNull(),
-    dims: text('dims').notNull(), // '' when the context names no dimension
-    start: text('start'), // null for a balance (an instant)
+    dims: text('dims').notNull(),
+    start: text('start'),
     end: text('end').notNull(),
     value: real('value').notNull(),
     unit: text('unit').notNull(),
     form: text('form').notNull(),
     filed: text('filed').notNull(),
     accession_no: text('accession_no').notNull(),
-    basis: text('basis').notNull(), // companyfacts | instance
+    basis: text('basis').notNull(),
     raw_key: text('raw_key').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
     ...provenance,
@@ -48,11 +48,11 @@ export const filedTextFacts = sqliteTable(
     cik: text('cik').notNull(),
     lab: text('lab').notNull(),
     metric: text('metric').notNull(),
-    start: text('start'), // null for a balance or a commitment
+    start: text('start'),
     end: text('end').notNull(),
     value: real('value').notNull(),
-    unit: text('unit').notNull(), // USD
-    qualifier: text('qualifier'), // approximately | primarily
+    unit: text('unit').notNull(),
+    qualifier: text('qualifier'),
     sentence: text('sentence').notNull(),
     form: text('form').notNull(),
     filed: text('filed').notNull(),
@@ -115,25 +115,25 @@ export const filedGuidance = sqliteTable(
     filed: text('filed').notNull(),
     fiscal_year: integer('fiscal_year').notNull(),
     low: real('low').notNull(),
-    high: real('high').notNull(), // equal to low for a single figure
+    high: real('high').notNull(),
     sentence: text('sentence').notNull(),
     raw_key: text('raw_key').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
     source: text('source').notNull().default('release'),
-    metric: text('metric').notNull().default('capex'), // capex | revenue | segment_revenue | ai_revenue | gross_margin | backlog
+    metric: text('metric').notNull().default('capex'),
     segment: text('segment'),
-    basis: text('basis'), // gaap | non_gaap, when the sentence says
-    unit: text('unit').notNull().default('USD'), // USD | percent | growth_yoy | growth_qoq
-    bound: text('bound').notNull().default('range'), // range | about | at_least | at_most
-    fiscal_quarter: integer('fiscal_quarter'), // null for a fiscal year
+    basis: text('basis'),
+    unit: text('unit').notNull().default('USD'),
+    bound: text('bound').notNull().default('range'),
+    fiscal_quarter: integer('fiscal_quarter'),
     period_start: text('period_start'),
     period_end: text('period_end'),
     speaker: text('speaker'),
-    at_ms: integer('at_ms'), // where in the replay the sentence starts (audio)
-    page: integer('page'), // the document page it is on (PDF)
+    at_ms: integer('at_ms'),
+    page: integer('page'),
     call_document_id: text('call_document_id'),
-    page_url: text('page_url'), // the company's own page for the call
-    method: text('method').notNull().default('parser'), // parser | judge
+    page_url: text('page_url'),
+    method: text('method').notNull().default('parser'),
     ...provenance,
   },
   (t) => [
@@ -157,13 +157,13 @@ export const callDocuments = sqliteTable(
     // When EDGAR accepted the earnings filing, in UTC (exhibits only). A filing
     // accepted after 16:00 Eastern is first traded the next session.
     accepted_at: text('accepted_at'),
-    period_label: text('period_label').notNull(), // the quarter the call reported, e.g. Q3 FY2027
+    period_label: text('period_label').notNull(),
     fiscal_year: integer('fiscal_year').notNull(),
     fiscal_quarter: integer('fiscal_quarter').notNull(),
-    kind: text('kind').notNull(), // exhibit | transcript | remarks | audio
+    kind: text('kind').notNull(),
     url: text('url').notNull(),
     page_url: text('page_url'),
-    produced_by: text('produced_by'), // LSEG, FactSet, S&P, Bloomberg, company, AssemblyAI
+    produced_by: text('produced_by'),
     accession_no: text('accession_no'),
     status: text('status').notNull(), // pending | submitted | read | failed | skipped
     detail: text('detail'),
@@ -204,7 +204,7 @@ export const guidanceResolutions = sqliteTable(
     actual: real('actual').notNull(),
     guided_mid: real('guided_mid').notNull(),
     error_share: real('error_share').notNull(),
-    state: text('state').notNull(), // met | above | below
+    state: text('state').notNull(),
     concept: text('concept').notNull(),
     form: text('form').notNull(),
     filed: text('filed').notNull(),
