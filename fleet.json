@@ -152,7 +152,6 @@
       "server/utils/hash.ts",
       "server/utils/identity-link.ts",
       "server/utils/ingest-headers.ts",
-      "server/utils/ingest-relay.ts",
       "server/utils/lifecycle-definitions.ts",
       "server/utils/lifecycle-emails.ts",
       "server/utils/lifecycle-runtime.ts",
@@ -201,7 +200,7 @@
   "features": {
     "auth": false,
     "billing": false,
-    "posthog": null,
+    "posthog": { "projectId": 721429 },
     "opsEvents": true
   },
   "secrets": [
