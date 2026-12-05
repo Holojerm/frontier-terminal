@@ -4425,7 +4425,23 @@ cut:
       "shows each model, lab, app, or provider's percentage share or rank,
       never absolute volumes", so it can't say how many tokens were served.
       The export endpoint is /api/ai/leaderboard-export, and vercel.com's
-      robots.txt has "Disallow: /api/".
+      robots.txt has "Disallow: /api/". Re-read 2026-12-05: unchanged, and
+      the leaderboard page's Download CSV button calls the same path.
+  opencode-data:
+    verdict: cut (nothing stored)
+    reason: >-
+      opencode.ai/data/index.json (read 2026-12-05) gives daily tokens per
+      model through OpenCode's own inference, mostly cheap open-weight
+      models. Its Terms of Use (effective 2026-11-25) bar anyone who
+      "crawls," "scrapes," or "spiders" any page or data and who "copies or
+      stores any significant portion of the Content". Linked only.
+  vllm-telemetry:
+    verdict: cut (not published)
+    reason: >-
+      vLLM's usage telemetry (GPU hours by model) is shown on Interconnects'
+      Open Models Dashboard from data the Inferact team released to it,
+      marked "not fully audited". No public endpoint or license exists
+      (checked 2026-12-05).
   inferencex:
     verdict: cut (benchmark results not stored)
     reason: >-
