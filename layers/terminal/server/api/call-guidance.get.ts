@@ -1,11 +1,7 @@
-// GET /api/call-guidance?ticker=&lab=: what management guided on each listed company's
-// earnings call (from the release, the company's transcript or remarks, or our transcript
-// of its replay), each figure scored against the 10-Q or 10-K that later filed it
-// (layers/companies/server/utils/terminal-call-guidance.ts). Without either, the newest
-// CALL_GUIDANCE_LIMIT statements and every company's coverage; with `ticker`, all of that
-// company's; with `lab`, all of the call companies /api/listed?lab= ties to that lab
-// (terminal-listed-ties.ts), with the tally over them. `as_of` counts what was first seen
-// by then. The query is companies'; the route is the shell's because the ties are.
+// GET /api/call-guidance?ticker=&lab=: earnings-call guidance, each figure scored against
+// the 10-Q or 10-K that later filed it. `lab` narrows to the call companies /api/listed?lab=
+// ties to that lab (terminal-listed-ties.ts). The query is companies'; the route is the
+// shell's because the ties are.
 
 import { z } from 'zod'
 

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 // /data#reliability: the feed's own track record, for a reviewer deciding
-// whether to depend on it. Each source's checks, the periods our data was
-// older than we say, how fast a filing reached an alert, each deploy's smoke
-// test, and the corrections log. Every figure comes from /api/reliability,
-// which computes it from stored records (terminal-reliability.ts).
+// whether to depend on it. Every figure comes from /api/reliability, which
+// computes it from stored records (terminal-reliability.ts).
 
 import manifest from '~~/fleet.json'
 

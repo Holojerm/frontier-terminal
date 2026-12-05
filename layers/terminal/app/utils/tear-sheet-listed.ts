@@ -1,9 +1,7 @@
-// The tear sheet's listed-company panels: open roles on their job boards and what their
-// management guided on earnings calls. Which companies a lab's sheet carries is the
+// The tear sheet's listed-company panels. Which companies a lab's sheet carries is the
 // listed table's rule, applied on the server (`?lab=` on both routes,
-// layers/terminal/server/utils/terminal-listed-ties.ts): the lab or its listed parent, a
-// company a filing or cited page names beside the lab, or one whose power site the lab
-// uses. So these panels name only companies the sheet's Listed companies table lists.
+// layers/terminal/server/utils/terminal-listed-ties.ts), so these panels name only
+// companies the sheet's Listed companies table lists.
 
 export interface SheetBoard {
   key: string

@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The listed-companies table on /dependencies: every ticker the graph, the
-// suppliers table and the power table name, one row each. A row says what
-// each table ties the company to and links to the table that has the figures.
-// With `lab` (a lab page) the payload is the companies tied to that lab
-// (/api/listed?lab=), and the counts are of that set. With two labs (a compare
-// page) it is the companies tied to both. A company whose job board we read
-// links to its open roles on /hiring.
+// The listed-companies table on /dependencies. With `lab` (a lab page) the payload is the
+// companies tied to that lab (/api/listed?lab=); with two labs (a compare page), the
+// companies tied to both.
 
 import { type ListedData } from '../../../shared/utils/listed'
 import type { LabId } from '../../../../core/shared/types/common'

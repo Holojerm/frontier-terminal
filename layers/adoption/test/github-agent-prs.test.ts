@@ -10,7 +10,7 @@ import {
   missingDays,
 } from '../server/recipes/github-agent-prs'
 
-// The coding-agent PR recipes against GitHub's search limits (#699): every
+// The coding-agent PR recipes against GitHub's search limits: every
 // daily search goes before any backfill, the fetcher spaces the searches and
 // says why a 403 came, and a day a run failed on is asked for again.
 

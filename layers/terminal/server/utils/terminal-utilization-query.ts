@@ -1,8 +1,6 @@
-// GET /api/utilization and the get_utilization MCP tool: the compute layer's
-// utilization reads (layers/compute/server/utils/terminal-utilization.ts) set
-// beside the two that come from other domains, CoreWeave's XBRL revenue and
-// OpenRouter's demand shape. It stays in the shell until those domains have
-// layers of their own that compute may read.
+// The compute layer's utilization reads set beside two from other domains (CoreWeave's
+// XBRL revenue, OpenRouter's demand shape). It stays in the shell until those domains
+// have layers of their own that compute may read.
 
 import { inArray } from 'drizzle-orm'
 

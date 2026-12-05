@@ -13,14 +13,8 @@ import { FRESHNESS_CHECK_FAILED_KIND } from '#layers/core/server/utils/freshness
 import { TASK_FAILED_KIND } from '#layers/core/server/utils/task-heartbeat'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
 
-// The freshness checks (server/utils/freshness.ts): the coverage gate that
-// keeps every scheduled task and every producer off the Worker under one rule,
-// then the rule itself, the heartbeat behind the task checks, each producer's
-// evidence against a real D1, and the deploy of main.
-
 const SCHEDULED = readScheduledTasks(nuxtConfigSource)
 
-// Every task file in the app and its layers, as source text.
 const TASK_SOURCES = import.meta.glob(['/server/tasks/**/*.ts', '/layers/*/server/tasks/**/*.ts'], {
   query: '?raw',
   import: 'default',
@@ -493,8 +487,8 @@ describe('hand-checked listing status', () => {
 })
 
 describe('the deploy of main', () => {
-  // The 2026-11-03 incident: #117 merged at 16:43, its build timed out before
-  // starting, and production stayed on c2aa4d1 until a manual retry at 23:42.
+  // A merge whose build times out before starting leaves production on the old
+  // sha for hours: main's head must not drift from the deployed build unnoticed.
   const DEPLOYED = 'c2aa4d101fdc3e2e5375a3eb33e8ec5b1c656a32'
   const HEAD = '188fab3f94a7ad466729a472c8d1359a30f98b96'
   const at = (hhmm: string) => new Date(`2026-11-03T${hhmm}:00Z`)

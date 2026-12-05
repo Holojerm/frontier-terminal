@@ -13,7 +13,6 @@ export const powerSiteTies = sqliteTable(
   {
     id: text('id').primaryKey(),
     site: text('site').notNull(),
-    // utility | generation | equipment | host | grid
     role: text('role').notNull(),
     company_name: text('company_name').notNull(),
     parent: text('parent'),

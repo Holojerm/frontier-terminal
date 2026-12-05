@@ -1,9 +1,7 @@
 <script setup lang="ts">
-// One lab across every axis: the readout as figures, the alerts that cite it, then each
-// axis panel filtered to the lab. The panels are the axis pages' components, handed a
-// payload narrowed to one provider, so a number here is the number there (same query,
-// cache and provenance). The lab is a route parameter; a name outside the tracked labs is
-// a 404.
+// One lab across every axis. The panels are the axis pages' components, handed a payload
+// narrowed to one provider, so a number here is the number there (same query, cache and
+// provenance).
 
 import { count } from '#layers/core/shared/utils/terminal-format'
 import type { ThesisView } from '../../../../../theses/shared/utils/thesis-types'

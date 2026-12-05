@@ -7,10 +7,6 @@ import { normalizeJobs, type JobRow } from '../../../talent/server/pipeline/norm
 import { normalizeFilings, stableStringify } from '../../../companies/server/pipeline/normalize'
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
 
-// Normalize + diff golden tests. Done-bar: diff of two entity sets produces
-// ChangeRow[] that validate, and a change is reproducible from the two
-// snapshots alone.
-//
 // Entity sets are built here from committed fixtures with minimal inline
 // mapping (no parser imports — the lane is tested on its own). Provenance
 // (source_url, fetched_at) is read from fixtures/manifest.json, never invented.

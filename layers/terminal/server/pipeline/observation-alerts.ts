@@ -1,7 +1,6 @@
-// The five recipe-observation alert rules, the token-claims rule and the deal-score and
-// revenue-score rules, run on the survey tick after the recipes have stored their reads (the
-// press rules read the stored press figures and filings, the token rule the call reader's claims). A rule that throws is spooled as an ops event and never stops the others
-// or the tick: the rules only read what the recipes stored.
+// The recipe-observation and score alert rules, run on the survey tick after the recipes
+// have stored their reads. A rule that throws is spooled as an ops event and never stops
+// the others or the tick: the rules only read what the recipes stored.
 
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { recordOpsEvent } from '#server/utils/ops'
