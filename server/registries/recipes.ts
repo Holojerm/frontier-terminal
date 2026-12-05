@@ -7,6 +7,7 @@ import { CLOUDFLARE_CHANGELOG } from '#layers/theses/server/recipes/cloudflare-c
 import type { Recipe } from '#layers/core/server/recipes/contract'
 import { EARNINGS_RELEASE_RECIPES } from '#layers/compute/server/recipes/earnings-releases'
 import { EPOCH_CHIP_TYPES, EPOCH_CHIP_USERS } from '#layers/compute/server/recipes/epoch-chip-users'
+import { EPOCH_ECI } from '#layers/models/server/recipes/epoch-eci'
 import {
   EPOCH_DATA_CENTERS,
   EPOCH_DATA_CENTER_TIMELINES,
@@ -63,4 +64,6 @@ export const RECIPES: readonly Recipe[] = [
   MLPERF_INFERENCE,
   EPOCH_CHIP_USERS,
   EPOCH_CHIP_TYPES,
+  // Each release's capability score, for its gap to the closed frontier.
+  EPOCH_ECI,
 ]

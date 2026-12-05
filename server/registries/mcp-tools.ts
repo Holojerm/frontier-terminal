@@ -19,7 +19,11 @@ import { registerHiringTools } from '#layers/talent/server/mcp/hiring'
 import { registerRateLimitTools } from '#layers/pricing/server/mcp/limits'
 import { registerReliabilityTools } from '#layers/reliability/server/mcp/reliability'
 import { registerPriceTools } from '#layers/pricing/server/mcp/prices'
-import { registerDisclosureTools, registerReleaseTools } from '#layers/models/server/mcp/models'
+import {
+  registerCapabilityTools,
+  registerDisclosureTools,
+  registerReleaseTools,
+} from '#layers/models/server/mcp/models'
 import { registerSignalTools } from '#layers/signals/server/mcp/signals'
 import { registerThesisTools } from '#layers/theses/server/mcp/theses'
 import { registerUtilizationTools } from '#layers/terminal/server/mcp/utilization'
@@ -28,6 +32,7 @@ export const MCP_TOOLS: readonly ((kit: McpKit) => void)[] = [
   registerAlertTools,
   registerPriceTools,
   registerReleaseTools,
+  registerCapabilityTools,
   registerHiringTools,
   registerReliabilityTools,
   registerRateLimitTools,
@@ -52,7 +57,7 @@ export const MCP_INSTRUCTIONS =
   `${MCP_SERVER_NAME}: a free, public, read-only terminal of fundamentals on the frontier AI labs ` +
   '(OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba (Qwen), Moonshot AI (Kimi)) and the public companies around them. ' +
   'Per lab: API price lists, hiring boards (with the physical-infrastructure buildout cluster) and posted pay (get_pay), the listed companies’ hiring with their data-center roles (get_listed_hiring), SEC filings and disclosed revenue, ' +
-  'status-page incidents, latency probes and published rate limits (get_rate_limits), misalignment disclosures, OpenRouter demand share with its implied spend share, ' +
+  'status-page incidents, latency probes and published rate limits (get_rate_limits), misalignment disclosures, each model’s capability against the closed frontier at release (get_capability), OpenRouter demand share with its implied spend share, ' +
   'and adoption outside the labs’ own numbers (get_adoption). ' +
   'Around the labs: hyperscaler exposure, what Microsoft and Amazon file about OpenAI and Anthropic (get_parents), who sells to and funds whom, suppliers, listed companies, ' +
   'compute (GPU rental prices, utilization readings in get_utilization), hardware (the monthly prints of the foundry and server makers, point in time, in get_hardware_prints), ' +

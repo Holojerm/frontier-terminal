@@ -111,6 +111,7 @@ export interface TearSheet {
   incidents: SheetFigure
   probes: SheetFigure
   disclosures: SheetFigure
+  capability: SheetFigure
   /** Ramp adoption and coding-agent PRs, read beside the OpenRouter share. */
   adoption: SheetFigure[]
   downloads: SheetRecipes['downloads']
@@ -564,6 +565,7 @@ export function buildTearSheet(
     incidents,
     probes: panels.probes,
     disclosures: panels.disclosures,
+    capability: panels.capability,
     adoption: recipes.adoption,
     downloads: recipes.downloads,
     pay: recipes.pay,
