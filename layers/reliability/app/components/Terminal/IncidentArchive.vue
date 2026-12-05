@@ -52,6 +52,7 @@ const rows = computed(() => [
         :title="c.lab.display"
       >
         <TerminalLineChart
+          :gap-note="false"
           :x="archived.months"
           :series="[{ id: 'count', label: 'Incidents', values: c.values }]"
           :format="(v) => count(v)"
@@ -63,6 +64,7 @@ const rows = computed(() => [
         />
       </TerminalCard>
     </div>
+    <TerminalGapNote :series="charts" />
 
     <TerminalTable
       caption="Archived copies of each lab’s status feed"
