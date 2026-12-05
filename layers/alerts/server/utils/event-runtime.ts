@@ -3,6 +3,7 @@
 // outbox is null when its secret is unset, which is how an unconfigured
 // outbox stays free: its steps never touch D1.
 
+import judgeTask from '../../../core/server/tasks/judge/run'
 import { parsePressList } from '../../../press/server/pipeline/press'
 
 export function eventDeps(env: Record<string, unknown> | undefined): EventDeps {
@@ -41,7 +42,13 @@ export function eventDeps(env: Record<string, unknown> | undefined): EventDeps {
           }
         : null,
     record: (kind, detail) => recordOpsEvent(db, { kind, detail }),
-    judge: () => runTask('judge:run', { payload: { trigger: 'event' } }),
+    // Not runTask: Nitro shares one in-flight promise per task name across the isolate,
+    // so a message arriving while another invocation judges awaited that invocation's
+    // promise, which Workers refuses ("created by a request that has since ended";
+    // every judge.run failed from 2026-12-05 11:00 UTC). The task's KV lease already
+    // keeps two runs apart.
+    judge: async () =>
+      judgeTask.run({ name: 'judge:run', payload: { trigger: 'event' }, context: {} }),
   }
 }
 
