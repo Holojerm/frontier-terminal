@@ -130,8 +130,8 @@ export const STAMP_SHARE_WAIT_MS = 1000
 
 /**
  * Workers' rejection for a promise owned by an ended request. Joiners see this
- * instead of a hang when the owner was cancelled; on 2026-11-22 it turned one
- * cancelled read under D1 load into 133 503s across every route in a second.
+ * instead of a hang when the owner was cancelled. It once turned one cancelled
+ * read under D1 load into 133 503s across every route in a second.
  */
 const ENDED_REQUEST = /request that has since ended/
 

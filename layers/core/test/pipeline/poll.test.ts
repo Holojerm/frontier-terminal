@@ -6,9 +6,8 @@ import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The cron-collision policy: edgar and the survey are both due at :00 of
-// every hour, and the survey must be the one that runs there. Observed
-// failing in production 2026-09-09T00:00Z, when edgar won the lock twice in a
-// row and the survey's sources went a whole survey period stale.
+// every hour, and the survey must be the one that runs there, or its sources
+// go a whole survey period stale when edgar wins the lock.
 
 describe('isSurveyInstant', () => {
   it.each([

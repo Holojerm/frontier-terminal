@@ -112,9 +112,8 @@ describe('a Parquet file', () => {
     expect(back.rows).toHaveLength(4)
   })
 
-  // 2026-11-05: zstd from workerd's node:zlib threw "Unexpected end of file" on
-  // any page that compressed to more than ~40 KB, which every build of
-  // snapshots (a column of SHA-256 hashes) hit. A page of hashes, in workerd.
+  // zstd from workerd's node:zlib threw "Unexpected end of file" on any page
+  // that compressed to more than ~40 KB. A page of hashes, in workerd.
   it('writes a page that compresses to well over 64 KB', async () => {
     const hex = () =>
       Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>

@@ -2,8 +2,7 @@
 // Every entry on each lab's own misalignment-disclosure index, in the lab's
 // words, with the discovery and publication dates printed on each report's
 // page and the days between them. Only OpenAI publishes an index; the other
-// labs are rows that say so. The landing page's Disclosures panel is the
-// summary of this.
+// labs are rows that say so.
 
 definePageMeta({
   publicPage: {
