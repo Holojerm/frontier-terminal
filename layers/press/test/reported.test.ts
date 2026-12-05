@@ -265,8 +265,8 @@ describe('the figure gate', () => {
     expect((await figureReview(db)).map((r) => r.article_id)).not.toContain(id)
   })
 
-  // #725: the routine read a block of other outlets' headlines on the same
-  // stories as a repeat. A headline it rated, figures or none, never returns.
+  // The judge once read a block of other outlets' headlines on the same stories
+  // as a repeat. A headline it rated, figures or none, never returns.
   it('retires every headline it reads, figures or none, and ignores a second reading', async () => {
     await storeAll()
     const id = articleId(seeks().article.url)
@@ -374,7 +374,7 @@ describe('the page payload', () => {
   })
 })
 
-// 2026-12-04: the judge had read OpenAI's ad business ($1 billion run rate) as
+// Before these rules the judge read OpenAI's ad business ($1 billion run rate) as
 // OpenAI's own run rate, and "$2 billion per month" as a year's revenue. The
 // titles are real headlines from production's reported_articles.
 describe('the revenue rules', () => {

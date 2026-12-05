@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// Hiring at the listed companies around the labs (/api/hiring/listed): one
-// row per board with its newest read and the change on the week before, and
-// the data-center roles per week once there are two. The boards we don't
-// read are one line each under the table.
-
 import type { ListedHiringData } from '../../../shared/utils/listed-hiring'
 
 const props = defineProps<{ data: ListedHiringData }>()

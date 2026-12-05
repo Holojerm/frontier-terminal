@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// Forward calls: dated estimates of a figure not yet filed, one row per
-// method, each scored once the filing prints the actual. The inputs as they
-// stood sit one click away.
-
 import type { ForwardCallView } from '../../../shared/utils/signals'
 
 const props = defineProps<{ calls: ForwardCallView[] }>()

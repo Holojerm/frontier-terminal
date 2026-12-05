@@ -140,7 +140,7 @@ export async function queryTrackRecord(
 
   const [changes, searches, candidates, verdicts] = await Promise.all([
     // Never before_json / after_json: a snapshot-sized row there makes D1 fail the whole
-    // read with SQLITE_TOOBIG, and nothing below reads them (#182).
+    // read with SQLITE_TOOBIG, and nothing below reads them.
     inChunks(changeIds, (g) =>
       db
         .select({
