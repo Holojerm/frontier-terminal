@@ -39,6 +39,6 @@ export const PRICING_FAST_SCOPE: ScopeEntry = {
  * The derived per-model pages ride the survey's six-hourly ticks: they add
  * context windows to a SKU the catalogs above already announced, they number
  * about seventy, and developers.openai.com turned the Worker away for half a
- * day when they ran every six hours (#698).
+ * day when they ran every six hours.
  */
 export const PRICING_SIX_HOURLY: ScopeEntry = { prefixes: ['openai-model-md-', 'google-model-md-'] }

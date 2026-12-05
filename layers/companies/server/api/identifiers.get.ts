@@ -1,7 +1,5 @@
-// GET /api/identifiers — the security-master registry: each company's CIK,
-// LEI, ticker, MIC and FIGI with the URL and time each was read
-// (layers/companies/server/utils/terminal-identifiers.ts), and the securities
-// that carry each lab (terminal-entities.ts). `?entity=` narrows both to one id.
+// GET /api/identifiers (layers/companies/server/utils/terminal-identifiers.ts and
+// terminal-entities.ts). `?entity=` narrows both to one id.
 
 import { z } from 'zod'
 

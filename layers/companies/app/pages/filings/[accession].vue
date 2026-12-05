@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// One revenue-bearing SEC filing at a citable URL: every period it reported, the value,
-// the tag or statement row it came from, and whether a later filing restated it, with the
-// EDGAR link on every line. Regrouped from the cached /api/revenue payload
+// Regrouped from the cached /api/revenue payload
 // (layers/companies/shared/utils/terminal-filings.ts).
 
 const figures = useFigures()

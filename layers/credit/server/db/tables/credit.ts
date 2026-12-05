@@ -45,10 +45,8 @@ export const creditDocuments = sqliteTable(
 export const debtOfferings = sqliteTable(
   'debt_offerings',
   {
-    // The document it was read from (credit_documents.document_id).
     id: text('id').primaryKey(),
     cik: text('cik').notNull(),
-    // Null for a sweep issuer outside issuers.ts.
     ticker: text('ticker'),
     issuer: text('issuer').notNull(),
     accession_no: text('accession_no').notNull(),
@@ -56,9 +54,7 @@ export const debtOfferings = sqliteTable(
     filed: text('filed').notNull(),
     trade_date: text('trade_date').notNull(),
     settlement_date: text('settlement_date'),
-    // term-sheet | pricing-release
     basis: text('basis').notNull(),
-    // tracked | sweep
     scope: text('scope').notNull(),
     moodys: text('moodys'),
     moodys_outlook: text('moodys_outlook'),
@@ -67,7 +63,6 @@ export const debtOfferings = sqliteTable(
     fitch: text('fitch'),
     fitch_outlook: text('fitch_outlook'),
     rating_notch: integer('rating_notch'),
-    // The ratings line as the document prints it.
     ratings_text: text('ratings_text'),
     raw_key: text('raw_key').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
@@ -87,37 +82,29 @@ export const debtOfferings = sqliteTable(
 export const debtTranches = sqliteTable(
   'debt_tranches',
   {
-    // <offering id>#<n>, n from 1 in document order.
     id: text('id').primaryKey(),
     offering_id: text('offering_id').notNull(),
     cik: text('cik').notNull(),
     ticker: text('ticker'),
     trade_date: text('trade_date').notNull(),
-    // "4.950% notes due 2031", "Floating rate notes due 2029".
     label: text('label').notNull(),
     // USD | EUR | GBP | CHF | JPY | CAD | AUD
     currency: text('currency').notNull(),
     principal: real('principal'),
     maturity: text('maturity').notNull(),
-    // year | day: an 8-K that names only the year of maturity is read as 1 July.
     maturity_precision: text('maturity_precision').notNull(),
     tenor_years: real('tenor_years').notNull(),
     coupon: real('coupon'),
-    // fixed | floating | convertible
     rate_type: text('rate_type').notNull(),
     price_to_public: real('price_to_public'),
     benchmark: text('benchmark'),
-    // treasury | other
     benchmark_kind: text('benchmark_kind'),
     benchmark_yield: real('benchmark_yield'),
     spread_bp: real('spread_bp'),
     yield: real('yield'),
-    // stated | derived
     spread_basis: text('spread_basis'),
-    // ok | mismatch | unchecked
     check: text('check').notNull(),
     cusip: text('cusip'),
-    // The document's words the spread (or, for an 8-K, the coupon) was read from.
     quote: text('quote').notNull(),
     ...provenance,
   },

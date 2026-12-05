@@ -1,7 +1,5 @@
-// GET /api/exposure — hyperscaler capex, backlog, and what Microsoft and Amazon
-// tag on OpenAI and Anthropic, quarterly from 2020, from filed XBRL facts
-// (layers/companies/server/utils/terminal-exposure.ts). `as_of` keeps the facts
-// filed before that day.
+// GET /api/exposure (layers/companies/server/utils/terminal-exposure.ts). `as_of` keeps the
+// facts filed before that day.
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'exposure', limit: 60, windowSeconds: 60 })

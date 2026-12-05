@@ -19,9 +19,7 @@ import { judgeReview } from '#layers/core/server/pipeline/judge/review'
 // (recommendations.ts) found the current sentence gone within
 // REVIEW_WINDOW_MS. Or it is a gap (no mapping, CLASS_GAPS says why) and the
 // provider launched a model within REVIEW_WINDOW_MS: a launch is when a vendor
-// writes the sentence a gap lacked. Gemini 4 Hydrogen was listed on
-// 2026-11-12 with a card that answers Google's balanced column, and nothing
-// offered that cell to anyone, because only a mapped cell has a sentence to
+// writes the sentence a gap lacked, and only a mapped cell has a sentence to
 // lose. A gap re-opened by a launch may be filled only with a launched model:
 // the older models were weighed when the gap was written.
 //

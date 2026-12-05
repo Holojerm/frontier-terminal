@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// The credit layer: what the market charged the companies behind the AI build for new
-// debt, deal by deal, from their own SEC filings (layers/credit/server/utils/terminal-credit.ts),
-// and what they keep off their balance sheets (terminal-obligations.ts).
-
 definePageMeta({
   publicPage: {
     changefreq: 'daily',

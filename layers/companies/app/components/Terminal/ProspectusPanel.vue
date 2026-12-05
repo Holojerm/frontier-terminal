@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// What a lab's own registration filings print beyond revenue, as printed:
-// the statement of operations line by line, the commitment schedules, the
-// 10%-customer tables, the share counts in "The Offering", and the risk-factor
-// headings with what each amendment changed. A line the statement does not
-// print and a count the filing leaves blank are stated as gaps, never filled.
+// A line the statement does not print and a count the filing leaves blank are stated as
+// gaps, never filled.
 
 import { type ProspectusIssuerView } from '../../../shared/utils/terminal-prospectus'
 

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// What a parent tags on a lab, as a table: each line's newest value and the
-// period it covers, and every earlier value one click away. Used on /exposure
-// for the lines too short or too irregular to chart (a stake, a commitment,
+// For the lines on /exposure too short or too irregular to chart (a stake, a commitment,
 // a nine-month mark).
 
 import type { ExposureSeries } from '../../../shared/utils/terminal-exposure'
