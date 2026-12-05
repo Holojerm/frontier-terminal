@@ -86,6 +86,7 @@
     "hyparquet-writer": "0.18.3",
     "mustache": "^4.2.0",
     "nuxt": "^4.7.1",
+    "posthog-js": "^1.457.10",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1",
