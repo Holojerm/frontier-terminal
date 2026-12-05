@@ -186,7 +186,7 @@ const [adoption, limits, pay, parents, power] = await Promise.all([
 type ThesisLink = Pick<ThesisView, 'id' | 'title' | 'stance' | 'position'> & {
   role: 'subject' | 'compared'
 }
-const [truth, listed, probes, disclosures, theses, capability] = await Promise.all([
+const [truth, listed, probes, disclosures, theses, capability, tokens] = await Promise.all([
   useFetch<GroundTruthData>('/api/ground-truth', { key: `lab-truth:${lab}`, query: { lab } }),
   useFetch<ListedData>('/api/listed', { key: `lab-listed:${lab}`, query: { lab } }),
   useFetch<ProbesData>('/api/probes', { key: `lab-probes:${lab}`, query: { lab } }),
@@ -217,7 +217,9 @@ const [truth, listed, probes, disclosures, theses, capability] = await Promise.a
         })),
   }),
   useFetch<CapabilityData>('/api/capability', { key: `lab-capability:${lab}`, query: { lab } }),
+  useFetch<TokenClaimsData>('/api/token-claims', { key: `lab-tokens:${lab}`, query: { lab } }),
 ])
+const labTokens = computed(() => tokens.data.value?.rows ?? [])
 const labCapability = computed(() => capability.data.value?.rows ?? [])
 const newestCapability = computed(() => capability.data.value?.labs[0]?.newest ?? null)
 const listedCount = computed(() => listed.data.value?.counts.companies ?? 0)
@@ -654,6 +656,23 @@ const tabs = computed(() => [
             <TerminalDownloadsTable
               :downloads="adoption.data.value.downloads"
               :caveat="adoption.data.value.caveats.downloads"
+            />
+          </TerminalPanel>
+
+          <TerminalPanel
+            v-if="labTokens.length"
+            id="stated"
+            title="Stated token volumes"
+            note="What this lab’s company says it processes, on its earnings calls and its own site."
+            :more="{ label: 'Every company’s figures', to: '/rankings#stated' }"
+            flush
+            class="lg:col-span-2"
+          >
+            <TerminalTokenClaimsTable
+              :rows="labTokens"
+              :caption="`Token volumes ${display}’s company stated, newest first`"
+              flow
+              scoped
             />
           </TerminalPanel>
         </div>

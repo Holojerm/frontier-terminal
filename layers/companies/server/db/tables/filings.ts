@@ -178,6 +178,8 @@ export const callDocuments = sqliteTable(
     submitted_at: text('submitted_at'),
     read_at: text('read_at'),
     judged_at: text('judged_at'),
+    // When the token-claims reader read the stored text (layers/companies/server/tokens/).
+    tokens_read_at: text('tokens_read_at'),
     ...provenance,
   },
   (t) => [

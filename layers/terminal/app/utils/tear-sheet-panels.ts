@@ -31,6 +31,8 @@ export interface SheetPanels {
   disclosures: SheetFigure
   /** The newest model on Epoch's Capabilities Index against the closed frontier. */
   capability: SheetFigure
+  /** The newest token volume the lab stated, on a call or its own site. */
+  tokens: SheetFigure
   caveats: SheetCaveat[]
 }
 
@@ -49,6 +51,8 @@ export interface PanelInputs {
   disclosures?: Pick<DisclosuresData, 'providers'> | null
   /** /api/capability?lab=, its summary only. */
   capability?: Pick<CapabilityData, 'labs' | 'source' | 'caveat'> | null
+  /** /api/token-claims?lab=, its company lines only. */
+  tokens?: Pick<TokenClaimsData, 'companies' | 'caveat'> | null
 }
 
 type Cite = (prov: Prov, label: string) => number
@@ -259,6 +263,21 @@ function capabilityFigure(data: PanelInputs['capability'], cite: Cite): SheetFig
   }
 }
 
+function tokensFigure(data: PanelInputs['tokens'], cite: Cite): SheetFigure {
+  const label = 'Stated token volume'
+  const own = data?.companies[0]
+  if (!own) return gapFigure(label, 'No figure stated on its own calls or pages')
+  const c = own.latest
+  return {
+    label,
+    value: compactTokens(c.tokens),
+    delta: null,
+    lines: [`${tokenClaimText(c)}, stated ${day(c.stated_on)} by ${c.company}.`, `“${c.quote}”`],
+    gap: null,
+    ref: cite(c, `${c.company}, ${c.origin === 'call' ? 'earnings call' : 'own site'}`),
+  }
+}
+
 /** The lab-page panels for one lab, citing into the sheet's one source list. */
 export function buildLabPanels(
   lab: LabId,
@@ -285,5 +304,9 @@ export function buildLabPanels(
   if (input.capability && capability.value !== null) {
     caveats.push({ label: 'Capability', text: input.capability.caveat })
   }
-  return { releases, spend, probes, disclosures, capability, caveats }
+  const tokens = tokensFigure(input.tokens, cite)
+  if (input.tokens && tokens.value !== null) {
+    caveats.push({ label: 'Token volume', text: input.tokens.caveat })
+  }
+  return { releases, spend, probes, disclosures, capability, tokens, caveats }
 }

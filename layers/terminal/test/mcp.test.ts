@@ -196,6 +196,7 @@ describe('tools/list', () => {
       'get_status',
       'get_suppliers',
       'get_theses',
+      'get_token_claims',
       'get_track_record',
       'get_utilization',
     ])

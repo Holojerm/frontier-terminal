@@ -119,6 +119,7 @@ describe('the table registry', () => {
       'filed_guidance',
       'guidance_resolutions',
       'call_documents',
+      'token_claims',
       'exposure_quarters',
       'dependency_edges',
       'source_runs',
