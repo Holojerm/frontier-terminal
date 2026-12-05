@@ -46,7 +46,7 @@
   "deploy": "workers-builds",
   "template": {
     "repo": "Holojerm/nuxt-cf-template",
-    "syncedSha": "4d8d51cdd8e0417cae0da2223802439303879311",
+    "syncedSha": "d986a06c027fe3e234b167ee0a493a560abc8825",
     "customized": [
       ".github/workflows/browser-suites.yml",
       "app/components/Account/",
@@ -138,7 +138,6 @@
       "server/utils/billing-outcome.ts",
       "server/utils/blog.ts",
       "server/utils/earned-access.ts",
-      "server/utils/fleet-auth.ts",
       "server/utils/email-notes.ts",
       "server/utils/email-queue.ts",
       "server/utils/email-templates.ts",
@@ -151,7 +150,6 @@
       "server/utils/fleet-status.ts",
       "server/utils/hash.ts",
       "server/utils/identity-link.ts",
-      "server/utils/ingest-headers.ts",
       "server/utils/lifecycle-definitions.ts",
       "server/utils/lifecycle-emails.ts",
       "server/utils/lifecycle-runtime.ts",

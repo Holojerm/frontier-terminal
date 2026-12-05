@@ -212,9 +212,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The registered bindings found on the Worker env. Nitro puts `env` on
- * `event.req.runtime.cloudflare` (production and `nuxt dev` via getPlatformProxy),
- * typed as an open record, so only the `typeof limit === 'function'` check
+ * The registered bindings found on the Worker env. Nitro 3's cloudflare preset
+ * puts `env` on `event.req.runtime.cloudflare` (not h3 v1's `event.context`),
+ * typed `unknown`, so only the `typeof limit === 'function'` check
  * proves a binding is there. A trimmed wrangler.toml or non-Cloudflare preset
  * gets KV instead of a TypeError.
  */
