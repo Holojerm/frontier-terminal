@@ -14,6 +14,7 @@ import {
 } from '../server/prints/parse'
 import { printsStamp, storeObservations } from '../server/prints/store'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
 // The print reader on the committed bytes: the exchange feed, Accton's page
 // and three of TSMC's 6-Ks (2015, 2019, 2026), then the append-only store and
@@ -181,9 +182,7 @@ const write = (fetched_at: string) => ({
 })
 
 beforeEach(async () => {
-  for (const table of [schema.hardwarePrints, schema.printDocuments, schema.opsEvents]) {
-    await db.delete(table)
-  }
+  await wipe(schema.hardwarePrints, schema.printDocuments, schema.opsEvents)
 })
 
 describe('storeObservations', () => {
@@ -224,7 +223,6 @@ describe('storeObservations', () => {
   })
 })
 
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const DOCS: Record<string, string> = {
   'https://www.sec.gov/Archives/edgar/data/1046179/000104617926000796/tsm-revenue20261110.htm':
     TSM_2026,

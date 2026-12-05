@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { fillFromFixtures, type FixtureFillReport } from '../server/dev/fixture-fill'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
+import { memoryStore } from '#layers/core/test/pipeline/harness'
 
 // The offline fill, as dev:fixtures and the browser suites run it. The suites
 // sweep whatever the fill stores, so a page whose rows the fill stops reaching
@@ -14,19 +15,6 @@ import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 const FILL = 120_000
 
 const sourcesYaml = fixtureText('sources.yaml')
-
-const memoryLock = (): LockStore => {
-  let value: string | null = null
-  return {
-    get: async () => value,
-    put: async (_k, v) => {
-      value = v
-    },
-    delete: async () => {
-      value = null
-    },
-  }
-}
 
 // Advances a second per read, so the time-derived snapshot ids stay unique.
 let clock = Date.parse('2026-11-20T02:00:00Z')
@@ -41,7 +29,7 @@ beforeAll(async () => {
     db,
     raw,
     readRaw: async (key) => (await env.BLOB.get(key))?.text() ?? null,
-    lock: memoryLock(),
+    lock: memoryStore(),
     sourcesYaml,
     read: fixtureText,
     now,

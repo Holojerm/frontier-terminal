@@ -14,6 +14,7 @@ import {
 import { runRefresh } from '../../../core/server/pipeline/refresh'
 import { sourceIdsForScope } from '../../../core/server/pipeline/scopes'
 import { fixtureText, manifest, provenanceOf, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // Google Cloud segment revenue: Alphabet's per-filing XBRL instance, derived
 // from its submissions feed. The parser on the committed 10-Q first, then the
@@ -160,17 +161,7 @@ const fetcher: SourceFetcher = async (source) => {
 }
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
 })
 
 describe('Google Cloud segment end to end', () => {

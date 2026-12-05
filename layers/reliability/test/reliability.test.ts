@@ -21,26 +21,20 @@ import {
 import { rollRuns, rollSourceRuns, type RunPoint } from '../server/pipeline/reliability/rollup'
 import { statedIntervalMinutes } from '../../core/server/pipeline/scopes'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 const sourcesYaml = fixtureText('sources.yaml')
 const REPO = 'https://github.com/Holojerm/frontier-terminal'
 const RUNS_URL = workflowRunsUrl('Holojerm/frontier-terminal')
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
+  await wipeStore(
     schema.sourceRunDays,
     schema.pollTicks,
-    schema.alerts,
-    schema.changes,
-    schema.snapshots,
     schema.filingDetections,
     schema.deployChecks,
     schema.rollupState,
-  ]) {
-    await db.delete(table)
-  }
+  )
 })
 
 const point = (

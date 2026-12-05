@@ -26,6 +26,7 @@ import { GPU_RECIPES } from '#layers/compute/server/recipes/gpu-recipes'
 import { runRecipes } from '../../core/server/recipes/run'
 import { evaluateClaim, type MeasuredClaim, type StoredReading } from '../server/theses/status'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { BOARD_URL, entityMaker, RANKINGS_URL } from './seed'
 
 // The Compute thesis: the GPU price recipes against pages captured
 // 2026-11-02 (fixtures/manifest.json), the equal-weight medians, the
@@ -378,28 +379,7 @@ describe('sustained drawdown', () => {
 const sourcesYaml = fixtureText('sources.yaml')
 const NOW = new Date('2026-11-02T12:00:00Z')
 const NEWEST_RANKING = '2026-11-01'
-const RANKINGS_URL = 'https://openrouter.ai/api/v1/datasets/rankings-daily'
-const BOARD_URL = 'https://boards-api.greenhouse.io/v1/boards/anthropic/jobs'
-
-const entity = (
-  source_id: string,
-  entity_key: string,
-  entity_type: string,
-  provider: string,
-  payload: Record<string, unknown>,
-  source_url: string,
-) => ({
-  source_id,
-  entity_key,
-  entity_type,
-  provider,
-  content_hash: entity_key,
-  payload: JSON.stringify(payload),
-  snapshot_id: `snap-${source_id}`,
-  first_seen_at: '2026-08-25T00:00:00Z',
-  source_url,
-  fetched_at: '2026-11-02T06:00:00Z',
-})
+const entity = entityMaker('2026-11-02T06:00:00Z')
 
 // The class map's flagship slugs, priced so the blends are 11.25, 10, 4.5, 6 and 2.
 const FLAGSHIPS = [

@@ -5,6 +5,7 @@ import { normalizeJobs } from '../server/pipeline/normalize'
 import { parseGreenhouseBoard } from '../server/pipeline/parsers/hiring/common'
 import { applyDiff, recordRun } from '#layers/core/server/utils/pipeline-store'
 import { fixtureFetcher, fixtureText, provenanceOf, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // xAI's roles moved from its own Greenhouse board (retired, no longer polled) to
 // SpaceX's. The retired board's rows stay in the store as they were last read, and
@@ -82,15 +83,7 @@ let switchedAt = ''
 
 beforeEach(async () => {
   tick = Date.parse('2026-09-05T10:00:00Z')
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
   oldCount = await seedOldBoard()
   const report = await runRefresh(
     { db, raw, fetcher: fixtureFetcher(), sourcesYaml, now },

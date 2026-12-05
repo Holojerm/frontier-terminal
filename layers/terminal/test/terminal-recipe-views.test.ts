@@ -13,13 +13,13 @@ import { RAMP_AI_INDEX } from '../../adoption/server/recipes/ramp-ai-index'
 import { RATE_LIMIT_RECIPES } from '../../pricing/server/recipes/rate-limits'
 import { runRecipes } from '../../core/server/recipes/run'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The panels' read side over a store the recipe runner filled from the
 // committed fixtures: the numbers a page shows are the sources' own.
 
 const NOW = new Date('2026-11-04T12:00:00Z')
 const raw = { put: async (key: string, body: string) => void (await env.BLOB.put(key, body)) }
-const ok = (text: string) => ({ ok: true as const, status: 200, text, bytes: text.length })
 
 const BODIES: Record<string, string> = {
   'https://ramp.com/data/ai-index': ramp,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { runRefresh, type RefreshDeps } from '../../core/server/pipeline/refresh'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The share arithmetic without a database, then the query against the real
 // D1 in each of the three states the panel has to render honestly.
@@ -212,17 +213,7 @@ const skippedFetcher: SourceFetcher = async () => ({
 })
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
 })
 
 describe('queryRankings', () => {

@@ -13,6 +13,7 @@ import { storeObservations } from '../server/prints/store'
 import { SIGNALS } from '#layers/signals/server/signals/registry'
 import { createLoader } from '#layers/signals/server/signals/sources'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
 // UN Comtrade's Korea HS 8542 months on the committed bytes: getDA (four of
 // its 156 months) and the preview for each. Then the reader against a fake
@@ -23,7 +24,6 @@ const f = (name: string) => fixtureText(`fixtures/prints/${name}`)
 const DA = f('comtrade-getda-410.json')
 const PERIODS = ['2013-01', '2014-01', '2024-12', '2025-12'] as const
 const preview = (p: string) => f(`comtrade-preview-${p.replace('-', '')}.json`)
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 
 const releases = parseComtradeAvailability(DA)
 const release = (p: string) => releases.find((r) => r.period === p)!
@@ -97,9 +97,7 @@ const deps = (fetcher: SourceFetcher) => ({
 beforeEach(async () => {
   requested.length = 0
   sleeps.length = 0
-  for (const table of [schema.hardwarePrints, schema.printDocuments, schema.opsEvents]) {
-    await db.delete(table)
-  }
+  await wipe(schema.hardwarePrints, schema.printDocuments, schema.opsEvents)
 })
 
 describe('readComtrade', () => {

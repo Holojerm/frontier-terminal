@@ -1,54 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { INSTANCES_PER_RUN, filedFactsSkip, runFiledFacts } from '../server/exposure/ingest'
-import type { FetchSource } from '#layers/core/server/utils/pipeline-fetch'
 import { SEC_MIN_INTERVAL_MS, paceSec } from '#layers/core/server/pipeline/sec-pace'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
+import {
+  AMZN,
+  AMZN_Q,
+  FILED_FACTS_YAML as YAML,
+  filedFactsWorld,
+  MSFT,
+  MSFT_Q,
+} from './filed-facts-world'
 
 // The filed facts and SEC's fair-access limit. On 2026-11-04 at 18:01 UTC
 // eighteen instance reads answered 429: the reader ran at the survey instant,
 // beside the survey's own SEC fetches. Now it stays off that instant, paces
 // its requests, and on a 429 stops, sits out the cooldown, and says so once.
 
-const MSFT = '0000789019'
-const AMZN = '0001018724'
-const MSFT_Q = '0001193125-26-436133'
-const AMZN_Q = '0001018724-26-000040'
 const AMZN_INSTANCE =
   'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930_htm.xml'
 
-const YAML = `cik_whitelist:
-  MSFT: "${MSFT}"
-  AMZN: "${AMZN}"
-
-filed_fact_sources:
-  filed-facts-msft:
-    ticker: MSFT
-    url: https://data.sec.gov/api/xbrl/companyfacts/CIK${MSFT}.json
-    instances: true
-    rights: ours
-  filed-facts-amzn:
-    ticker: AMZN
-    url: https://data.sec.gov/api/xbrl/companyfacts/CIK${AMZN}.json
-    instances: true
-    rights: ours
-`
-
-const submissions = (cik: string, rows: [string, string, string, string][]) =>
-  JSON.stringify({
-    cik,
-    filings: {
-      recent: {
-        form: rows.map((r) => r[0]),
-        accessionNumber: rows.map((r) => r[1]),
-        filingDate: rows.map((r) => r[2]),
-        primaryDocument: rows.map((r) => r[3]),
-      },
-    },
-  })
-
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
-const missing: FetchOutcome = { ok: false, status: 404, detail: 'HTTP 404' }
 const tooMany: FetchOutcome = {
   ok: false,
   status: 429,
@@ -56,32 +28,11 @@ const tooMany: FetchOutcome = {
   retryAfterMs: 7_200_000,
 }
 
-function world(msftRows: [string, string, string, string][]) {
-  const docs: Record<string, FetchOutcome> = {
-    [`https://data.sec.gov/submissions/CIK${MSFT}.json`]: ok(submissions(MSFT, msftRows)),
-    [`https://data.sec.gov/submissions/CIK${AMZN}.json`]: ok(
-      submissions(AMZN, [['10-Q', AMZN_Q, '2026-10-30', 'amzn-20260930.htm']]),
-    ),
-    [`https://data.sec.gov/api/xbrl/companyfacts/CIK${MSFT}.json`]: ok(
-      fixtureText('fixtures/filed-facts/companyfacts-msft.json'),
-    ),
-    [`https://data.sec.gov/api/xbrl/companyfacts/CIK${AMZN}.json`]: ok(
-      fixtureText('fixtures/filed-facts/companyfacts-amzn.json'),
-    ),
-    'https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930_htm.xml': ok(
-      fixtureText('fixtures/filed-facts/msft-20260930.xml'),
-    ),
-    [AMZN_INSTANCE]: ok(fixtureText('fixtures/filed-facts/amzn-20260930.xml')),
-  }
-  const fetched: string[] = []
-  const fetcher = async (s: FetchSource) => {
-    fetched.push(s.url)
-    return docs[s.url] ?? missing
-  }
-  const raw = { put: async () => {} }
-  const readRaw = async () => null
-  return { docs, fetched, fetcher, raw, readRaw }
-}
+// Nothing read back from the raw store: every run fetches.
+const world = (msftRows: Parameters<typeof filedFactsWorld>[0]) => ({
+  ...filedFactsWorld(msftRows),
+  readRaw: async () => null,
+})
 
 const MSFT_LATEST: [string, string, string, string] = [
   '10-Q',
@@ -93,15 +44,13 @@ const MSFT_LATEST: [string, string, string, string] = [
 const events = () => db.select().from(schema.opsEvents)
 
 beforeEach(async () => {
-  for (const table of [
+  await wipe(
     schema.filedFactReads,
     schema.filedFacts,
     schema.alerts,
     schema.changes,
     schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  )
 })
 
 describe('filedFactsSkip', () => {

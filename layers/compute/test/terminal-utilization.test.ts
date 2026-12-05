@@ -42,6 +42,7 @@ import {
 import { runRecipes } from '#layers/core/server/recipes/run'
 import { SEC_REVENUE_CRWV } from '#layers/companies/server/recipes/sec-revenue'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The utilization read: the recipes it adds against fixtures fetched
 // 2026-11-20 (fixtures/manifest.json), the bounds arithmetic on its own, and
@@ -690,7 +691,6 @@ describe('demandShape', () => {
 
 const NOW = new Date('2026-11-20T06:00:00Z')
 const raw = { put: async (key: string, body: string) => void (await env.BLOB.put(key, body)) }
-const ok = (body: string) => ({ ok: true as const, status: 200, text: body, bytes: body.length })
 
 /** The stated history, through the real extractors, without committing every release. */
 const stated = (

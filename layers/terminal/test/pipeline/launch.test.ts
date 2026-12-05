@@ -4,6 +4,7 @@ import { checkLaunchCoverage } from '../../../models/server/pipeline/launch-watc
 import { runRefresh } from '../../../core/server/pipeline/refresh'
 import { isPollInstant, runTripwire } from '../../../models/server/pipeline/tripwire'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // Launch day, end to end on the workerd D1/R2 bindings: a lab ships a model
 // and rewrites its "start with" sentence, and the terminal has to (1) poll the
@@ -84,18 +85,7 @@ const ops = () => db.select().from(schema.opsEvents)
 const runs = () => db.select().from(schema.sourceRuns)
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-    schema.classMapDecisions,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.classMapDecisions)
 })
 
 describe('model-floor', () => {

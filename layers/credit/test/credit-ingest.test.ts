@@ -7,6 +7,7 @@ import type { FetchOutcome, SourceFetcher } from '#layers/core/server/utils/pipe
 import { newIssueAlert } from '../server/alerts'
 import { runCreditReads } from '../server/ingest'
 import { dueMonth } from '../server/sweep'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The credit reader end to end on the committed filings: EDGAR's search (made up here,
 // in its own shape) finds the tracked companies' term sheets and CoreWeave's pricing
@@ -153,7 +154,6 @@ const SWEEP = answer([
 ])
 const EMPTY = answer([])
 
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const fetched: string[] = []
 
 const fetcher: SourceFetcher = async (source) => {

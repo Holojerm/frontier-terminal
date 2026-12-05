@@ -11,6 +11,7 @@ import {
   queryCapability,
   type EciModel,
 } from '../server/utils/terminal-capability'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The capability read: Epoch's ECI file fetched 2026-12-05 (fixtures/manifest.json),
 // the frontier arithmetic on a hand-built file, and the payload over a store the
@@ -145,7 +146,6 @@ describe('capabilityRead', () => {
 // ── The payload, over a store the runner filled ─────────────────────────────
 
 const raw = { put: async (key: string, body: string) => void (await env.BLOB.put(key, body)) }
-const ok = (body: string) => ({ ok: true as const, status: 200, text: body, bytes: body.length })
 
 describe('queryCapability', () => {
   const ctx = (now: Date) => queryContext(fixtureText('sources.yaml'), null, () => now)

@@ -16,6 +16,7 @@ import { filingReview } from '../../server/pipeline/judge/filing-review'
 import { submitJudgeRun } from '../../../core/server/pipeline/judge/submit'
 import { runRefresh } from '../../../core/server/pipeline/refresh'
 import { fixtureText, manifest, provenanceOf, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // Revenue from a lab's own S-1 when the filing tags no financial XBRL: the
 // filing index locates the prospectus, and the prospectus's audited
@@ -168,19 +169,7 @@ const ctx = async () =>
   queryContext(sourcesYaml, (await terminalStamps(db)).poll, () => new Date('2026-11-02T12:00:00Z'))
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-    schema.filingReadings,
-    schema.judgeRuns,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.filingReadings, schema.judgeRuns)
 })
 
 describe('S-1 revenue end to end', () => {

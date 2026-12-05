@@ -21,6 +21,7 @@ import {
   type JudgeFigure,
 } from '../server/pipeline/reported/review'
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
+import { missing, ok } from '#layers/core/test/pipeline/harness'
 
 // The two ground-truth checks beside revenue. Guidance: the parser on trimmed
 // earnings releases as EDGAR served them on 2026-11-19, scored against capex
@@ -923,9 +924,6 @@ filed_fact_sources:
     instances: false
     rights: ours
 `
-
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
-const missing: FetchOutcome = { ok: false, status: 404, detail: 'HTTP 404' }
 
 /** Meta's feed with two results 8-Ks (one whose index page lists no release) and one 8-K without results. */
 const RELEASE = '0001326801-25-000014'

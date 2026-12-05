@@ -11,8 +11,13 @@ import {
   manifest,
   raw,
   xaiJobsWithout,
+  ftsWithNewHits,
+  REMOVED_XAI_JOB,
+  SPCX_CIK,
+  xaiRepriced,
 } from '#layers/core/test/pipeline/fixtures'
 import { indexPage } from '../../../models/test/pipeline/misalignment-index'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The refresh end-to-end against the real D1 and R2 test bindings, driven by
 // a fetcher that serves the committed fixtures (edited in place for the
@@ -48,13 +53,8 @@ const rows = {
 
 // ── Fixture edits for the change scenarios ──────────────────────────────────
 
-const REMOVED_JOB = 8946164002 // Human Data Manager, SpaceXSI role on SpaceX's board
-const XAI_PRICE_LINE = '| grok-4.6 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |'
-const xaiPricesRepriced = () => {
-  const md = fixtureText('fixtures/pricing/xai-models.md')
-  expect(md).toContain(XAI_PRICE_LINE)
-  return md.replace(XAI_PRICE_LINE, XAI_PRICE_LINE.replace('$2.00', '$2.50'))
-}
+const REMOVED_JOB = REMOVED_XAI_JOB
+const xaiPricesRepriced = () => xaiRepriced('grok-4.6')
 
 const XAI_FLAGSHIP = 'use Grok 4.7. It is the most capable model'
 /** The xAI models page after the vendor re-points developers at a successor. */
@@ -97,37 +97,8 @@ const spcxFactsRestated = () => {
   return JSON.stringify(doc)
 }
 
-const SPCX_CIK = '0001181412'
-/** The committed FTS response plus new S-1 hits prepended. */
-const ftsWithNewHits = (hits: { adsh: string; cik: string; name: string; form: string }[]) => {
-  const doc = JSON.parse(fixtureText('fixtures/sec/edgar-fts.json')) as {
-    hits: { hits: unknown[] }
-  }
-  const extra = hits.map((h) => ({
-    _source: {
-      adsh: h.adsh,
-      form: h.form,
-      file_date: '2026-09-01',
-      ciks: [h.cik],
-      display_names: [h.name],
-    },
-  }))
-  return JSON.stringify({ ...doc, hits: { ...doc.hits, hits: [...extra, ...doc.hits.hits] } })
-}
-
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-    schema.classMapDecisions,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.classMapDecisions)
 })
 
 describe('scopes', () => {
