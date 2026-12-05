@@ -147,7 +147,7 @@ const [adoption, pay, limits, datacenters] = await Promise.all([
 // The lab page's other panels (tear-sheet-panels.ts) and the listed companies' hiring and
 // call guidance (tear-sheet-listed.ts). Probes, disclosures, listed hiring and call
 // guidance take `?lab=`; releases and spend are narrowed here, as on the lab page.
-const [releases, spend, probes, disclosures, listedHiring, calls] = await Promise.all([
+const [releases, spend, probes, disclosures, listedHiring, calls, capability] = await Promise.all([
   useFetch('/api/releases', {
     key: `sheet-releases:${lab}`,
     transform: (d: ReleasesData) => releasesInput(d, lab),
@@ -201,6 +201,15 @@ const [releases, spend, probes, disclosures, listedHiring, calls] = await Promis
     query: { lab },
     transform: (d: CallGuidanceData) => callsInput(d),
   }),
+  useFetch('/api/capability', {
+    key: `sheet-capability:${lab}`,
+    query: { lab },
+    transform: (d: CapabilityData): NonNullable<PanelInputs['capability']> => ({
+      labs: d.labs,
+      source: d.source,
+      caveat: d.caveat,
+    }),
+  }),
 ])
 
 const config = useRuntimeConfig()
@@ -231,6 +240,7 @@ const sheet = computed(() =>
       spend: spend.data.value,
       probes: probes.data.value,
       disclosures: disclosures.data.value,
+      capability: capability.data.value,
       listedHiring: listedHiring.data.value,
       calls: calls.data.value,
       siteUrl: appUrl,
@@ -275,6 +285,7 @@ const failed = computed(() =>
     disclosures,
     listedHiring,
     calls,
+    capability,
   ].some((r) => r.error.value !== null && r.error.value !== undefined),
 )
 
@@ -417,6 +428,7 @@ const PRINT_INK = [
           <p v-else-if="sheet.releases.gap">
             <TearSheetGap :title="sheet.releases.gap.title" :reason="sheet.releases.gap.reason" />
           </p>
+          <TearSheetFigures :figures="[sheet.capability]" />
         </TearSheetSection>
 
         <TearSheetSection id="revenue" title="Disclosed revenue" :note="sheet.revenue.scope">

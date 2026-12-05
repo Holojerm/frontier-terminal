@@ -58,6 +58,8 @@ export const SURFACE_WAIVERS = {
     '/api/probes': 'not yet: latency strain raises no alert',
     '/api/prints':
       'not yet: a new month or a revision raises no alert; the signal registry grades the series instead',
+    '/api/capability':
+      'not yet: a release that moves the closed or open frontier could raise one, once a rule tells a new model from an Epoch refit',
     '/api/prospectus':
       'covered: prospectus rows are sec and revenue change rows (ENTITY_AXIS), read in full on /revenue',
     '/api/releases': 'covered: a new SKU is a pricing change row (ENTITY_AXIS), read on /prices',

@@ -1,5 +1,5 @@
-// The tear sheet's lab-page panels: new SKUs, implied spend share, measured strain and
-// misalignment disclosures. Each reads the lab page's payload narrowed to one lab and
+// The tear sheet's lab-page panels: new SKUs, implied spend share, measured strain,
+// misalignment disclosures and capability at release. Each reads the lab page's payload narrowed to one lab and
 // prints what that panel shows, cut to what fits on paper. A lab a dataset doesn't cover
 // gets a stated gap, never a zero.
 
@@ -29,6 +29,8 @@ export interface SheetPanels {
   spend: SheetFigure
   probes: SheetFigure
   disclosures: SheetFigure
+  /** The newest model on Epoch's Capabilities Index against the closed frontier. */
+  capability: SheetFigure
   caveats: SheetCaveat[]
 }
 
@@ -45,6 +47,8 @@ export interface PanelInputs {
   probes?: Pick<ProbesData, 'labs' | 'placement' | 'caveat'> | null
   /** /api/disclosures?lab=, without its entries. */
   disclosures?: Pick<DisclosuresData, 'providers'> | null
+  /** /api/capability?lab=, its summary only. */
+  capability?: Pick<CapabilityData, 'labs' | 'source' | 'caveat'> | null
 }
 
 type Cite = (prov: Prov, label: string) => number
@@ -223,6 +227,38 @@ function disclosuresFigure(
   }
 }
 
+const CAPABILITY_PLACE: Record<FrontierPosition, string> = {
+  ahead: 'Ahead of the best closed model before it',
+  at: 'At the best closed model before it',
+  behind: 'Behind the best closed model before it',
+  first: 'No closed model came before it',
+}
+
+function capabilityFigure(data: PanelInputs['capability'], cite: Cite): SheetFigure {
+  const label = 'Newest model, Epoch Capabilities Index'
+  if (!data?.source) return gapFigure(label, 'No Epoch file read yet')
+  const own = data.labs[0]
+  if (!own) return gapFigure(label, 'Epoch’s index scores no model of this lab yet')
+  const n = own.newest
+  const lines = [
+    `${n.model}, released ${day(n.released)}.`,
+    n.frontier
+      ? `${CAPABILITY_PLACE[n.position]} (${n.frontier.model}, ${grouped(n.frontier.eci, 1)}).`
+      : `${CAPABILITY_PLACE[n.position]}.`,
+  ]
+  if (own.best.model !== n.model) {
+    lines.push(`Best: ${own.best.model}, ${grouped(own.best.eci, 1)}.`)
+  }
+  return {
+    label,
+    value: grouped(n.eci, 1),
+    delta: null,
+    lines,
+    gap: null,
+    ref: cite(data.source, data.source.label),
+  }
+}
+
 /** The lab-page panels for one lab, citing into the sheet's one source list. */
 export function buildLabPanels(
   lab: LabId,
@@ -245,5 +281,9 @@ export function buildLabPanels(
   if (disclosures.value !== null && own?.caveat) {
     caveats.push({ label: 'Disclosures', text: own.caveat })
   }
-  return { releases, spend, probes, disclosures, caveats }
+  const capability = capabilityFigure(input.capability, cite)
+  if (input.capability && capability.value !== null) {
+    caveats.push({ label: 'Capability', text: input.capability.caveat })
+  }
+  return { releases, spend, probes, disclosures, capability, caveats }
 }

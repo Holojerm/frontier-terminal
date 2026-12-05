@@ -186,7 +186,7 @@ const [adoption, limits, pay, parents, power] = await Promise.all([
 type ThesisLink = Pick<ThesisView, 'id' | 'title' | 'stance' | 'position'> & {
   role: 'subject' | 'compared'
 }
-const [truth, listed, probes, disclosures, theses] = await Promise.all([
+const [truth, listed, probes, disclosures, theses, capability] = await Promise.all([
   useFetch<GroundTruthData>('/api/ground-truth', { key: `lab-truth:${lab}`, query: { lab } }),
   useFetch<ListedData>('/api/listed', { key: `lab-listed:${lab}`, query: { lab } }),
   useFetch<ProbesData>('/api/probes', { key: `lab-probes:${lab}`, query: { lab } }),
@@ -216,7 +216,10 @@ const [truth, listed, probes, disclosures, theses] = await Promise.all([
           role: t.company === lab ? 'subject' : 'compared',
         })),
   }),
+  useFetch<CapabilityData>('/api/capability', { key: `lab-capability:${lab}`, query: { lab } }),
 ])
+const labCapability = computed(() => capability.data.value?.rows ?? [])
+const newestCapability = computed(() => capability.data.value?.labs[0]?.newest ?? null)
 const listedCount = computed(() => listed.data.value?.counts.companies ?? 0)
 const thesisLinks = computed(() => theses.data.value ?? [])
 const ownTheses = computed(() => thesisLinks.value.filter((t) => t.role === 'subject'))
@@ -459,6 +462,55 @@ const tabs = computed(() => [
             </template>
             <TerminalGap v-else-if="releases.data.value" title="No new SKU since tracking began." />
             <TerminalGap v-else title="Didn’t load." />
+          </TerminalPanel>
+
+          <TerminalPanel
+            id="capability"
+            title="Capability at release"
+            :note="
+              newestCapability?.frontier
+                ? `Epoch Capabilities Index. ${newestCapability.model} scored ${grouped(newestCapability.eci, 1)} against ${grouped(newestCapability.frontier.eci, 1)} for the best closed model before it.`
+                : 'Epoch Capabilities Index, against the best closed model before each release.'
+            "
+            :flush="labCapability.length > 0"
+            class="xl:col-span-2"
+          >
+            <template v-if="labCapability.length">
+              <TerminalCapabilityTable
+                :rows="labCapability.slice(0, RELEASES_SHOWN)"
+                :caption="`${display} models on the Epoch Capabilities Index against the closed frontier at release, newest first`"
+                flow
+                scoped
+              />
+              <div
+                v-if="labCapability.length > RELEASES_SHOWN"
+                class="border-t border-default px-3"
+              >
+                <TerminalExpand
+                  :show="`Show ${labCapability.length - RELEASES_SHOWN} earlier models`"
+                  hide="Hide the earlier models"
+                >
+                  <TerminalCapabilityTable
+                    :rows="labCapability.slice(RELEASES_SHOWN)"
+                    :caption="`Earlier ${display} models on the Epoch Capabilities Index`"
+                    flow
+                    scoped
+                  />
+                </TerminalExpand>
+              </div>
+            </template>
+            <TerminalGap
+              v-else-if="capability.data.value"
+              title="Epoch’s index scores no model of this lab yet."
+            />
+            <TerminalGap v-else title="Didn’t load." />
+            <template v-if="capability.data.value?.source" #foot>
+              <TerminalSources :sources="[capability.data.value.source]">
+                <NuxtLink to="/releases#capability" class="underline underline-offset-2"
+                  >Every lab</NuxtLink
+                >
+              </TerminalSources>
+            </template>
           </TerminalPanel>
         </div>
 
