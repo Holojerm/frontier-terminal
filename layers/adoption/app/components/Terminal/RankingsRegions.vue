@@ -16,12 +16,17 @@ const tickPct = (v: number) => percent(v * 100)
 const weeks = computed(() => props.rankings.weekly_regions)
 const first = computed(() => weeks.value[0] ?? null)
 const last = computed(() => weeks.value.at(-1) ?? null)
+// Every Monday from the first stored week to the last: a week with no rows breaks the lines.
+const x = computed(() =>
+  weeks.value.length ? weekColumns(weeks.value[0]!.week, weeks.value.at(-1)!.week) : [],
+)
+const byWeek = computed(() => new Map(weeks.value.map((w) => [w.week, w])))
 const LINES = ['us', 'china', 'eu'] as const
 const series = computed(() =>
   LINES.map((r) => ({
     id: r,
     label: REGION_DISPLAY[r],
-    values: weeks.value.map((w) => w.share[r]),
+    values: x.value.map((c) => byWeek.value.get(c)?.share[r] ?? null),
   })),
 )
 
@@ -64,13 +69,14 @@ const rows = computed(() =>
     />
     <template v-else>
       <TerminalLineChart
-        :x="weeks.map((w) => w.week)"
+        :x="x"
         :series="series"
         :format="sharePct"
         :tick-format="tickPct"
         :x-label="monthLabel"
         :point-label="weekLabel"
         :title="`Weekly share of OpenRouter tokens for US, Chinese and EU labs, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
+        :credit="rankings.meta.citation"
       />
       <p v-if="last!.days < 7" class="text-xs text-muted">
         The newest week has {{ last!.days }} day{{ last!.days === 1 ? '' : 's' }} so far.

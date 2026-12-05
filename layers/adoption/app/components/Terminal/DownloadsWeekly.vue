@@ -181,6 +181,7 @@ const caption = computed(() => {
           </h3>
           <TerminalLineChart
             :gap-note="false"
+            :tools="false"
             v-if="c.x.length > 1"
             :x="c.x"
             :series="c.series"
@@ -202,7 +203,19 @@ const caption = computed(() => {
           />
         </section>
       </div>
-      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+        <TerminalChartTools
+          class="ml-auto"
+          :title="`${what} per week`"
+          :tables="
+            charts.map((c) => ({
+              x: c.x,
+              series: c.series.map((s) => ({ ...s, label: `${c.registry} ${s.label}` })),
+            }))
+          "
+        />
+      </div>
       <p class="text-xs text-muted">
         Weeks run Monday to Sunday, UTC.
         <template v-if="starts.npm"

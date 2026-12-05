@@ -67,6 +67,7 @@ const copies = computed(() =>
         </template>
         <TerminalLineChart
           :gap-note="false"
+          :tools="false"
           :x="archived.dates"
           :series="c.series"
           :format="gpuHour"
@@ -76,7 +77,19 @@ const copies = computed(() =>
         />
       </TerminalCard>
     </div>
-    <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+      <TerminalChartTools
+        class="ml-auto"
+        :title="'Weekly median on-demand price per GPU-hour, archived'"
+        :tables="[
+          {
+            x: archived.dates,
+            series: charts.map((c) => ({ label: c.gpu, values: c.series[0]!.values })),
+          },
+        ]"
+      />
+    </div>
 
     <TerminalTable
       caption="How far back each provider’s archived GPU prices reach"
