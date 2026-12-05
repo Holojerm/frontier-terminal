@@ -24,6 +24,7 @@ import { SIGNALS } from '#layers/signals/server/signals/registry'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 import { relayMemory } from '#layers/core/test/pipeline/relay-memory'
 import { putRelayCopy, RELAY_MAX_AGE_MS, wantedUrls } from '#layers/core/server/pipeline/relay'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
 // Korea Customs Service's releases on the committed bytes: the board, four
 // release pages (three under KOGL Type 1, one with no mark), the viewer's
@@ -229,7 +230,6 @@ const RELEASES = ['10183383', '10182926', '10181824', '10177443'] as const
 const HASH: Record<string, string> = Object.fromEntries(
   parseKcsBoard(BOARD).rows.map((r) => [r.ntt_sn, r.ntt_url]),
 )
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const routes = new Map<string, string>([[kcsBoardUrl(1), BOARD]])
 // The page after the last: the count and no rows.
 routes.set(kcsBoardUrl(2), BOARD.replace(/<table>[\s\S]*<\/table>/, ''))
@@ -249,9 +249,7 @@ const fetcher: SourceFetcher = async (source) => {
 
 beforeEach(async () => {
   requested.length = 0
-  for (const table of [schema.hardwarePrints, schema.printDocuments, schema.opsEvents]) {
-    await db.delete(table)
-  }
+  await wipe(schema.hardwarePrints, schema.printDocuments, schema.opsEvents)
 })
 
 describe('readKcs', () => {

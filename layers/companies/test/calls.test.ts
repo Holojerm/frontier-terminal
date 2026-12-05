@@ -63,6 +63,7 @@ import {
 } from '../server/calls/text'
 import { decoded, pdfPages } from '#layers/core/server/pipeline/pdf-text'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The earnings-call reader on committed bytes: EDGAR's submissions feed, an
 // 8-K index and release outlook, a company-concept document, excerpts of
@@ -549,7 +550,6 @@ describe('the curated list', () => {
 // ─── the reader against fake fetchers ───────────────────────────────────────
 
 const store = new Map<string, string>()
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const fetcherOf =
   (pages: Record<string, string>): SourceFetcher =>
   async (s) =>

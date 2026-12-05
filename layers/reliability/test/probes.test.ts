@@ -623,20 +623,28 @@ async function seedCatalog(text: string = CATALOG_TEXT) {
 
 const noRaw = async () => null
 
+/** runProbes as most cases run it: a test key, no catalog, local and unpinned, never fetching. */
+const probeRun = (over: Partial<Parameters<typeof runProbes>[1]>) =>
+  runProbes(db, {
+    fetch: async () => {
+      throw new Error('must not be called')
+    },
+    clock: () => 0,
+    now: () => NOW,
+    apiKey: 'or-test',
+    raw: fakeRaw().store,
+    readRaw: noRaw,
+    ranFrom: 'local',
+    placement: 'unpinned',
+    ...over,
+  })
+
 describe('runProbes', () => {
   it('probes nothing and stores nothing without a key', async () => {
     const raw = fakeRaw()
-    const report = await runProbes(db, {
-      fetch: async () => {
-        throw new Error('must not be called')
-      },
-      clock: () => 0,
-      now: () => NOW,
+    const report = await probeRun({
       apiKey: ' ',
       raw: raw.store,
-      readRaw: noRaw,
-      ranFrom: 'local',
-      placement: 'unpinned',
     })
     expect(report).toEqual({
       skipped: OPENROUTER_KEY_UNSET,
@@ -675,11 +683,9 @@ describe('runProbes', () => {
       }
       return streamResponse(GOOD, clock)
     }
-    const report = await runProbes(db, {
+    const report = await probeRun({
       fetch: fetcher,
       clock: clock.clock,
-      now: () => NOW,
-      apiKey: 'or-test',
       raw: raw.store,
       readRaw: await seedCatalog(),
       ranFrom: 'cloudflare:EWR',
@@ -745,19 +751,14 @@ describe('runProbes', () => {
 
   it('keeps the row when the trace cannot be stored', async () => {
     const clock = fakeClock()
-    await runProbes(db, {
+    await probeRun({
       fetch: async () => streamResponse(GOOD, clock),
       clock: clock.clock,
-      now: () => NOW,
-      apiKey: 'or-test',
       raw: {
         put: async () => {
           throw new Error('R2 is down')
         },
       },
-      readRaw: noRaw,
-      ranFrom: 'local',
-      placement: 'unpinned',
       targets: [TARGET],
     })
     const [row] = await db.select().from(schema.latencyProbes)
@@ -779,15 +780,10 @@ describe('runProbes', () => {
       fetched_at: '2026-11-20T12:00:00.000Z',
     })
     const clock = fakeClock()
-    const report = await runProbes(db, {
+    const report = await probeRun({
       fetch: async () => streamResponse(GOOD, clock),
       clock: clock.clock,
-      now: () => NOW,
-      apiKey: 'or-test',
-      raw: fakeRaw().store,
       readRaw: await seedCatalog(),
-      ranFrom: 'local',
-      placement: 'unpinned',
     })
     expect(report.probes.find((p) => p.lab === 'openai')!.model).toBe('openai/gpt-6.2-sol')
     const rows = await db.select().from(schema.latencyProbes)
@@ -809,18 +805,13 @@ describe('runProbes', () => {
     })
     const clock = fakeClock()
     const models: string[] = []
-    const report = await runProbes(db, {
+    const report = await probeRun({
       fetch: async (_url, init) => {
         models.push(JSON.parse(init.body as string).model)
         return streamResponse(GOOD, clock)
       },
       clock: clock.clock,
-      now: () => NOW,
-      apiKey: 'or-test',
-      raw: fakeRaw().store,
       readRaw: await seedCatalog(),
-      ranFrom: 'local',
-      placement: 'unpinned',
     })
     // Never the old id, and nothing else in the family.
     expect(models.filter((m) => m.startsWith('anthropic/'))).toEqual([])
@@ -836,18 +827,7 @@ describe('runProbes', () => {
   })
 
   it('probes no flagship target when no catalog is stored, and spools each lab', async () => {
-    const report = await runProbes(db, {
-      fetch: async () => {
-        throw new Error('must not be called')
-      },
-      clock: () => 0,
-      now: () => NOW,
-      apiKey: 'or-test',
-      raw: fakeRaw().store,
-      readRaw: noRaw,
-      ranFrom: 'local',
-      placement: 'unpinned',
-    })
+    const report = await probeRun({})
     expect(report.probes).toEqual([])
     const events = await db.select().from(schema.opsEvents)
     expect(events.map((e) => e.kind)).toEqual(PROBE_TARGETS.map(() => PROBE_MODEL_UNRESOLVED_KIND))

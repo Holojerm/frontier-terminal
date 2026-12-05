@@ -8,6 +8,7 @@ import {
   raw,
   xaiJobsWithout,
 } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The three history derivations, first as pure functions over a handful of
 // typed rows (every rule has one row that exercises it), then against a real
@@ -362,15 +363,7 @@ const xaiRepricedAndListed = () => {
 const REMOVED_JOB = 8946164002
 describe('the history queries on an empty store', () => {
   beforeEach(async () => {
-    for (const table of [
-      schema.sourceRuns,
-      schema.sourceStats,
-      schema.changes,
-      schema.entities,
-      schema.snapshots,
-    ]) {
-      await db.delete(table)
-    }
+    await wipeStore()
   })
 
   it('answer honestly and never throw', async () => {
@@ -394,15 +387,7 @@ describe('the history queries on an empty store', () => {
 
 describe('after a baseline and a second poll', () => {
   beforeEach(async () => {
-    for (const table of [
-      schema.sourceRuns,
-      schema.sourceStats,
-      schema.changes,
-      schema.entities,
-      schema.snapshots,
-    ]) {
-      await db.delete(table)
-    }
+    await wipeStore()
     tick = Date.parse('2026-09-07T10:00:00Z')
     await run(ALL_IDS)
     tick = Date.parse('2026-09-08T10:00:00Z')

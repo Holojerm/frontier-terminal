@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runPoll, type PollDeps } from '../../server/pipeline/poll'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { memoryStore, wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The alert-flood regression, end to end: the cron entry point (runPoll) over
 // the whole committed fixture world, the way dev:fixtures and the crons drive
@@ -38,19 +39,6 @@ const down =
   async () =>
     outcome
 
-const memoryLock = (): LockStore => {
-  let value: string | null = null
-  return {
-    get: async () => value,
-    put: async (_k, v) => {
-      value = v
-    },
-    delete: async () => {
-      value = null
-    },
-  }
-}
-
 // Advances one second per read, so snapshot ids (time-derived) stay unique.
 let tickMs = 0 // monotonic across scopes and ticks
 const poll = (scope: PollScope, at: string, fetcher: SourceFetcher) => {
@@ -60,7 +48,7 @@ const poll = (scope: PollScope, at: string, fetcher: SourceFetcher) => {
     raw,
     fetcher,
     sourcesYaml,
-    lock: memoryLock(),
+    lock: memoryStore(),
     now: () => new Date((tickMs += 1000)),
     surveyLockRetry: { retries: 0, delayMs: 0 },
   }
@@ -81,18 +69,7 @@ const counts = async () => ({
 
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-    schema.classMapDecisions,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.classMapDecisions)
 })
 
 describe('alert flood', () => {

@@ -5,6 +5,7 @@ import { pendingChanges } from '#layers/core/server/pipeline/judge/pending'
 import { runRefresh } from '../../core/server/pipeline/refresh'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 import { indexPage, withReport } from './pipeline/misalignment-index'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The disclosures axis end to end: poll the index, derive one page per
 // report from the stored rows, poll those, and read the payload the page and
@@ -43,18 +44,7 @@ const reportPageIds = async () =>
     .map((s) => s.source_id)
 
 beforeEach(async () => {
-  for (const table of [
-    schema.judgeRuns,
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.judgeRuns)
   tick = Date.parse('2026-09-27T06:00:00Z')
 })
 

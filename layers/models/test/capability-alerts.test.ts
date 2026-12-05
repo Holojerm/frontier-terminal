@@ -13,6 +13,7 @@ import {
   writeCapabilityAlerts,
   type ScoredModel,
 } from '../server/pipeline/capability-alerts'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The capability rule: a model new to Epoch's file that tops its weight group alerts once;
 // refits, renames, backfills and unreleased models never do. The store is filled through the
@@ -75,7 +76,6 @@ describe('the capability rule, pure', () => {
 })
 
 const raw = { put: async (key: string, body: string) => void (await env.BLOB.put(key, body)) }
-const ok = (body: string) => ({ ok: true as const, status: 200, text: body, bytes: body.length })
 const fill = async (body: string, at: string) => {
   const results = await runRecipes(
     db,

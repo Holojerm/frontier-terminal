@@ -16,6 +16,7 @@ import { runRefresh } from '../../../core/server/pipeline/refresh'
 import { sourceIdsForScope } from '../../../core/server/pipeline/scopes'
 import { CAREERS_SOURCES } from '../../../talent/server/pipeline/scopes'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The two things the store derives for itself: a lab's CIK from its own S-1
 // (and the feeds that follow from it), and the OpenAI per-model pages from
@@ -335,17 +336,7 @@ const ctx = async () =>
   queryContext(sourcesYaml, (await terminalStamps(db)).poll, () => new Date('2026-09-22T12:00:00Z'))
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
   tick = Date.parse('2026-09-22T04:00:00Z')
 })
 

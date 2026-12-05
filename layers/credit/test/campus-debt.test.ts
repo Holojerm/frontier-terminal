@@ -10,6 +10,7 @@ import { ISSUER_BY_CIK } from '../server/issuers'
 import { parsePricingRelease } from '../server/parse/pricing-release'
 import { filingText } from '../server/parse/text'
 import { RELEASE_PHRASES } from '../server/search'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The campus link against the filings themselves (fixtures/credit/, fetched 2026-11-29):
 // each campus builder's pricing release, found by the "has priced" search and read by the
@@ -95,7 +96,6 @@ describe('subsidiary pricing releases', () => {
 })
 
 // The reader end to end: the "has priced" search lists every campus release, and only it.
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const answer = (hits: unknown[]) =>
   JSON.stringify({ hits: { total: { value: hits.length }, hits } })
 const PRICED = answer(

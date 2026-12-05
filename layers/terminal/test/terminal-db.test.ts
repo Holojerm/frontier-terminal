@@ -9,7 +9,11 @@ import {
   manifest,
   raw,
   xaiJobsWithout,
+  ftsWithSpcxFiling,
+  REMOVED_XAI_JOB,
+  xaiRepricedAndDelisted,
 } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The UI's query layer against a real D1, seeded the way production is: the
 // committed fixtures pushed through runRefresh (fetch → parse → normalize →
@@ -37,50 +41,15 @@ const ctx = async () => queryContext(sourcesYaml, (await terminalStamps(db)).pol
 
 // ── Fixture edits for the change scenarios ──────────────────────────────────
 
-const REMOVED_JOB = 8946164002 // Human Data Manager, SpaceXSI role on SpaceX's board
-const XAI_PRICE_LINE = '| grok-4.7 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |'
-const xaiRepricedAndDelisted = () => {
-  const md = fixtureText('fixtures/pricing/xai-models.md')
-  expect(md).toContain(XAI_PRICE_LINE)
-  return md
-    .replace(XAI_PRICE_LINE, XAI_PRICE_LINE.replace('$2.00', '$2.50'))
-    .split('\n')
-    .filter((line) => !line.startsWith('| grok-build-0.1 ('))
-    .join('\n')
-}
-
-const SPCX_CIK = '0001181412'
-const ftsWithNewS1 = () => {
-  const doc = JSON.parse(fixtureText('fixtures/sec/edgar-fts.json')) as {
-    hits: { hits: unknown[] }
-  }
-  const hit = {
-    _source: {
-      adsh: '0001628280-26-099999',
-      form: 'S-1/A',
-      file_date: '2026-09-01',
-      ciks: [SPCX_CIK],
-      display_names: ['SPACE EXPLORATION TECHNOLOGIES CORP  (SPCX)  (CIK 0001181412)'],
-    },
-  }
-  return JSON.stringify({ ...doc, hits: { ...doc.hits, hits: [hit, ...doc.hits.hits] } })
-}
+const REMOVED_JOB = REMOVED_XAI_JOB
+const repricedAndDelisted = () => xaiRepricedAndDelisted('grok-4.7')
+const ftsWithNewS1 = () => ftsWithSpcxFiling('S-1/A')
 
 beforeEach(async () => {
   // Every test starts its clock at T0: the tables are wiped below, and a
   // clock carried across tests pushed later ones past the 10:0x assertions.
   tick = T0
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
 })
 
 describe('an empty store renders an honest empty state, never a throw', () => {
@@ -636,7 +605,7 @@ describe('after a second poll that moves prices, closes a role, and files an S-1
     await run(
       ['xai-models-md', 'xai-spacex-greenhouse', 'edgar-fts'],
       fixtureFetcher({
-        'xai-models-md': xaiRepricedAndDelisted(),
+        'xai-models-md': repricedAndDelisted(),
         'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB),
         'edgar-fts': ftsWithNewS1(),
       }),

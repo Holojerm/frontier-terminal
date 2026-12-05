@@ -7,7 +7,13 @@ import handlerSource from '~~/layers/core/server/utils/terminal-handler.ts?raw'
 import { runRefresh } from '../../core/server/pipeline/refresh'
 import { powerSitesStamp } from '#layers/compute/server/power/stamp'
 import { THESES } from '../../theses/server/theses/registry'
-import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import {
+  fixtureFetcher,
+  fixtureText,
+  ftsWithSpcxFiling,
+  manifest,
+  raw,
+} from '#layers/core/test/pipeline/fixtures'
 
 // The MCP endpoint over HTTP, as a client speaks it: a legacy (2025-era)
 // `initialize`, then tools/list and tools/call, each a stateless POST with
@@ -20,22 +26,7 @@ const db = drizzle(env.DB, { schema })
 const sourcesYaml = fixtureText('sources.yaml')
 const ALL_IDS = includeSources(sourcesYaml, manifest.fixtures).map((s) => s.source_id)
 
-const SPCX_CIK = '0001181412'
-const ftsWithNewS1 = () => {
-  const doc = JSON.parse(fixtureText('fixtures/sec/edgar-fts.json')) as {
-    hits: { hits: unknown[] }
-  }
-  const hit = {
-    _source: {
-      adsh: '0001628280-26-099999',
-      form: 'S-1',
-      file_date: '2026-09-01',
-      ciks: [SPCX_CIK],
-      display_names: ['SPACE EXPLORATION TECHNOLOGIES CORP  (SPCX)  (CIK 0001181412)'],
-    },
-  }
-  return JSON.stringify({ ...doc, hits: { ...doc.hits, hits: [hit, ...doc.hits.hits] } })
-}
+const ftsWithNewS1 = () => ftsWithSpcxFiling('S-1')
 
 let tick = Date.parse('2026-09-07T10:00:00Z')
 const now = () => new Date((tick += 1000))

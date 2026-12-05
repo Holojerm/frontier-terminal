@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runPoll, type PollDeps } from '../../server/pipeline/poll'
 import { isSixHourlyInstant, isSurveyInstant } from '../../server/pipeline/scopes'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The cron-collision policy: edgar and the survey are both due at :00 of
 // every hour, and the survey must be the one that runs there. Observed
@@ -96,17 +97,7 @@ const warnings = () =>
 
 beforeEach(async () => {
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.snapshots,
-    schema.entities,
-    schema.changes,
-    schema.alerts,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
 })
 
 afterEach(() => {

@@ -14,22 +14,27 @@ import {
   quarterly,
   type StoredFact,
 } from '../server/exposure/series'
-import type { FetchSource } from '#layers/core/server/utils/pipeline-fetch'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 import { parseCikWhitelistBlock } from '../server/pipeline/parsers/sec/whitelist'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok } from '#layers/core/test/pipeline/harness'
+import {
+  AMZN,
+  AMZN_Q,
+  FILED_FACTS_YAML as YAML,
+  filedFactsWorld,
+  MSFT,
+  MSFT_Q,
+  submissions,
+} from './filed-facts-world'
 
 // The hyperscaler filed facts: the two readers on trimmed EDGAR documents,
 // the quarterly series and their restatements, the run's fetch policy and its
 // quiet first read, the alert a new filing raises, and as_of by filing date.
 
-const MSFT = '0000789019'
-const AMZN = '0001018724'
-const MSFT_Q = '0001193125-26-436133'
 const NONOP = 'us-gaap:NonoperatingIncomeExpense'
 const MARKS =
   'us-gaap:EquitySecuritiesWithoutReadilyDeterminableFairValueUpwardPriceAdjustmentAnnualAmount'
-const AMZN_Q = '0001018724-26-000040'
 const OPENAI = 'msft:OpenAIGlobalLlcMember'
 const ANTHROPIC = 'amzn:AnthropicMember'
 
@@ -306,79 +311,7 @@ describe('headlineFor', () => {
 
 // ---- the run --------------------------------------------------------------
 
-const YAML = `cik_whitelist:
-  MSFT: "${MSFT}"
-  AMZN: "${AMZN}"
-
-filed_fact_sources:
-  filed-facts-msft:
-    ticker: MSFT
-    url: https://data.sec.gov/api/xbrl/companyfacts/CIK${MSFT}.json
-    instances: true
-    rights: ours
-  filed-facts-amzn:
-    ticker: AMZN
-    url: https://data.sec.gov/api/xbrl/companyfacts/CIK${AMZN}.json
-    instances: true
-    rights: ours
-`
-
-const submissions = (cik: string, rows: [string, string, string, string][]) =>
-  JSON.stringify({
-    cik,
-    filings: {
-      recent: {
-        form: rows.map((r) => r[0]),
-        accessionNumber: rows.map((r) => r[1]),
-        filingDate: rows.map((r) => r[2]),
-        primaryDocument: rows.map((r) => r[3]),
-      },
-    },
-  })
-
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
-const missing: FetchOutcome = { ok: false, status: 404, detail: 'HTTP 404' }
-
-function world() {
-  const docs: Record<string, FetchOutcome> = {
-    [`https://data.sec.gov/submissions/CIK${MSFT}.json`]: ok(
-      submissions(MSFT, [
-        ['10-Q', MSFT_Q, '2026-10-28', 'msft-20260930.htm'],
-        ['8-K', '0001193125-26-000001', '2026-10-28', 'x.htm'],
-      ]),
-    ),
-    [`https://data.sec.gov/submissions/CIK${AMZN}.json`]: ok(
-      submissions(AMZN, [['10-Q', AMZN_Q, '2026-10-30', 'amzn-20260930.htm']]),
-    ),
-    [`https://data.sec.gov/api/xbrl/companyfacts/CIK${MSFT}.json`]: ok(
-      fixtureText('fixtures/filed-facts/companyfacts-msft.json'),
-    ),
-    [`https://data.sec.gov/api/xbrl/companyfacts/CIK${AMZN}.json`]: ok(
-      fixtureText('fixtures/filed-facts/companyfacts-amzn.json'),
-    ),
-    'https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930_htm.xml': ok(
-      fixtureText('fixtures/filed-facts/msft-20260930.xml'),
-    ),
-    'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930_htm.xml': ok(
-      fixtureText('fixtures/filed-facts/amzn-20260930.xml'),
-    ),
-  }
-  const fetched: string[] = []
-  const stored: string[] = []
-  const fetcher = async (s: FetchSource) => {
-    fetched.push(s.url)
-    return docs[s.url] ?? missing
-  }
-  const bodies = new Map<string, string>()
-  const raw = {
-    put: async (key: string, body: string) => {
-      stored.push(key)
-      bodies.set(key, body)
-    },
-  }
-  const readRaw = async (key: string) => bodies.get(key) ?? null
-  return { docs, fetched, stored, bodies, fetcher, raw, readRaw }
-}
+const world = () => filedFactsWorld()
 
 describe('runFiledFacts', () => {
   it('back-fills quietly, re-reads nothing it holds, and alerts on the next filing with its number', async () => {
