@@ -4,12 +4,10 @@ import { runPoll, type PollDeps } from '../../server/pipeline/poll'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore, wipeStore } from '#layers/core/test/pipeline/harness'
 
-// The alert-flood regression, end to end: the cron entry point (runPoll) over
-// the whole committed fixture world, the way dev:fixtures and the crons drive
-// it. Two floods were real bugs: #80 (an edgar-fts 429 streak mailed every
-// tick) and #84 (class-map and google-pricing alerting on every run). The unit
-// tests pin each cause; this pins the symptom, whatever the cause, so a third
-// one cannot ship as a flood.
+// The alert-flood regression, end to end: runPoll over the whole committed
+// fixture world. The unit tests pin each past cause (a 429 streak mailed every
+// tick, sources alerting on every run); this pins the symptom, whatever the
+// cause.
 //
 // Caps are the measured behaviour, not a budget to grow into. A cold start is a
 // baseline and alerts on nothing (refresh.test.ts › baseline), so pass 1 is
@@ -17,7 +15,7 @@ import { memoryStore, wipeStore } from '#layers/core/test/pipeline/harness'
 // in the same PR and say why. A re-run of identical bytes is capped at 0.
 
 const COLD_START_ALERT_CAP = 0
-// One mail per failing source per outage, never one per tick (the #80 shape).
+// One mail per failing source per outage, never one per tick.
 const OUTAGE_MAILS_PER_SOURCE_CAP = 1
 
 // Each test runs several polls of every fixture source, which takes seconds in

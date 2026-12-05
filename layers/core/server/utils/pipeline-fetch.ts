@@ -193,7 +193,7 @@ export function parseRetryAfter(header: string | null, now: number = Date.now())
 /**
  * Start to start, between two GitHub search calls through one fetcher: 24 a
  * minute, under the authenticated limit of 30. A survey tick sends 21, and
- * fired back to back they drew bare 403s (#699), which is how GitHub's
+ * fired back to back they drew bare 403s, which is how GitHub's
  * secondary limit answers a burst inside the documented one.
  */
 export const GITHUB_SEARCH_MIN_INTERVAL_MS = 2_500
@@ -323,7 +323,7 @@ export function createFetcher(options: FetcherOptions): SourceFetcher {
           return { ok: false, status: response.status, detail: REDIRECT_REFUSED }
         }
         // GitHub's body is read only on a failure, where it is a short JSON
-        // error, so the next 403 says why it came (#699).
+        // error, so the next 403 says why it came.
         const refusal =
           new URL(source.url).hostname === 'api.github.com'
             ? await readGithubRefusal(response)

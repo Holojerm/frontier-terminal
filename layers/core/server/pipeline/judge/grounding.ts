@@ -89,7 +89,7 @@ function quotedSpans(text: string): string[] {
 /**
  * A quoted span grounds if it appears verbatim, or does once trailing
  * punctuation is dropped: English puts the comma inside the closing quote,
- * which lost three real alerts (issue #23).
+ * which lost three real alerts.
  */
 function spanIsGrounded(span: string, corpusLower: string): boolean {
   const lower = span.toLowerCase()
@@ -101,7 +101,7 @@ function spanIsGrounded(span: string, corpusLower: string): boolean {
 /**
  * Versions a slug spells with a dash, read as the dotted number a headline
  * prints: claude-opus-5-5 → 5.5. Records carry only the slug, so without this
- * a flagship price-cut alert was rejected as an invented number (issue #54).
+ * a flagship price-cut alert was rejected as an invented number.
  * Only slugs count, so a date's "2026-10" never grounds 2026.1.
  */
 function slugVersions(text: string): Set<string> {

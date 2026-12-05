@@ -1,4 +1,4 @@
-// A D1 failure inside a route's query answers 503, not a bare 500 (#182).
+// A D1 failure inside a route's query answers 503, not a bare 500.
 
 import { describe, expect, it } from 'vitest'
 
@@ -28,7 +28,7 @@ describe('d1 fault mapping', () => {
     expect(detail).toContain('SQLITE_TOOBIG')
   })
 
-  // Both forms production logged on 2026-11-24 and 2026-11-28, behind drizzle's wrapper.
+  // Both forms production has logged, behind drizzle's wrapper.
   const overloaded = (why: string) =>
     Object.assign(new Error('Failed query: select max("started_at") from "source_runs"'), {
       cause: new Error(`D1_ERROR: D1 DB is overloaded. ${why}`),

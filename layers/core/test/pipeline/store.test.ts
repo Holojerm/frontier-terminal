@@ -98,11 +98,11 @@ describe('applyDiff', () => {
     alerts: [],
   })
 
-  // The 2026-09-22 google-pricing-html failure: entities landed, the changes
-  // INSERT did not, and the next tick diffed the re-added model to nothing.
+  // Entities landed, the changes INSERT did not, and the next tick diffed the
+  // re-added model to nothing.
   it('leaves the entity set and change log untouched when a later insert fails', async () => {
     // Enough entities to span several statements, then a change INSERT that
-    // fails after them all, as the changes table did that day.
+    // fails after them all.
     await db.run(
       sql.raw(`CREATE TRIGGER fail_change BEFORE INSERT ON changes
         BEGIN SELECT RAISE(ABORT, 'change insert failed'); END`),
@@ -170,9 +170,8 @@ describe('applyDiff', () => {
     expect(await db.select().from(schema.changes)).toHaveLength(1)
   })
 
-  // edgar-fts and edgar-fts-openai both returned one filing; the second
-  // source's identical change id hit the primary key and every tick rolled
-  // back from 2026-10-09 on.
+  // Two sources returned one filing; the second source's identical change id
+  // hit the primary key and every tick rolled back.
   it('applies the diff when another source already logged the same change', async () => {
     await insertRows(db, 'changes', [change(3)])
     await applyDiff(db, 'xai-spacex-greenhouse', writes(3))
@@ -180,8 +179,8 @@ describe('applyDiff', () => {
     expect(await db.select().from(schema.changes)).toHaveLength(1)
   })
 
-  // edgar-fts-openai, 2026-11-02: a concurrent source stored the alert between
-  // this source's unstoredAlerts read and its write.
+  // A concurrent source stored the alert between this source's unstoredAlerts
+  // read and its write.
   it('applies the diff when another source already stored the same alert', async () => {
     const alert = {
       id: 'alert:filing:0000000000-26-000001',

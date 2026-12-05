@@ -12,7 +12,7 @@ import { sourcesWithGoodRun } from '../utils/pipeline-store'
 // resolve the scope, run the refresh, log one line. At the shared :00 instant
 // edgar yields without touching the lock, since the survey re-fetches its
 // sources (scopes.ts); letting whichever won the lock run left pricing and
-// hiring a whole survey period stale (2026-09-09).
+// hiring a whole survey period stale.
 
 export interface PollDeps extends Omit<RefreshDeps, 'db'> {
   db: RefreshDeps['db']

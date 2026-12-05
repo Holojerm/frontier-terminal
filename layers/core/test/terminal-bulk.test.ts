@@ -7,11 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import * as schema from '~~/server/db/schema'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 
-// The bulk feed against a real D1: files land in the store, gzipped CSV and
-// Parquet, with a SHA-256 that matches their bytes, the recent file is the
-// license window, the full file labels every row, the full files (and only
-// they) live in the licensed bucket, and a second run the same day does
-// nothing.
+// The bulk feed against a real D1.
 
 const db = drizzle(env.DB, { schema })
 const NOW = new Date('2026-11-04T03:41:00.000Z')
@@ -283,8 +279,8 @@ describe('the bulk build', () => {
     expect(store.data.has(BULK_INDEX_PATH)).toBe(true)
   })
 
-  // 2026-11-05: snapshots failed every run, first, and spent the run's budget,
-  // so each hourly run built about one other table and the feed never caught up.
+  // A table that failed every run, first, spent the run's budget, so the feed
+  // never caught up.
   it('lets a table that fails every run go last, so the rest still get built', async () => {
     // Fails while its files are written, as the zstd pages did: every row has a
     // value its Parquet column can't hold.

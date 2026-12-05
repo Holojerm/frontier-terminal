@@ -1,4 +1,4 @@
-// A cold lab render's ~19 computes reach D1 a few at a time (2026-11-24, 2026-11-28).
+// A cold lab render's ~19 computes reach D1 a few at a time.
 
 import { describe, expect, it } from 'vitest'
 
