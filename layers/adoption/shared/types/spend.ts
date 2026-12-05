@@ -54,6 +54,8 @@ export interface SpendData extends Stamp {
     spend_low: number
     spend_high: number
   }
+  /** The newest month's implied spend so far, and its straight-line projection. Null with no rows. */
+  month_to_date: SpendMonthToDate | null
   /** Labs with tokens in the window but no priced SKU matched: in the token share, out of the dollar share, and said so. */
   excluded: { provider: LabId; display: string; reason: string }[]
   /** The rankings feed's provenance, citation and caveat travel with the derivation. */
@@ -62,4 +64,30 @@ export interface SpendData extends Stamp {
   price_sources: SourceRef[]
   /** What this number is and is not, stated once. */
   caveat: string
+}
+
+/** One lab's month so far at today's list prices. */
+export interface SpendMonthProvider {
+  provider: LabId
+  display: string
+  tokens: number
+  priced_tokens: number
+  spend_low: number
+  spend_high: number
+  /** spend at the daily average of the days present, over the whole month; null when the month
+   * is over, too young to project, or the lab has nothing priced. */
+  projected_low: number | null
+  projected_high: number | null
+}
+
+export interface SpendMonthToDate {
+  /** The month's first day. */
+  month: string
+  from: string
+  to: string
+  days: number
+  days_in_month: number
+  providers: SpendMonthProvider[]
+  totals: Omit<SpendMonthProvider, 'provider' | 'display'>
+  excluded: SpendData['excluded']
 }

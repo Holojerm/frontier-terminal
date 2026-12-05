@@ -91,6 +91,15 @@ const tabs = computed(() => [
 
           <TerminalPanel
             v-if="rankings.status === 'ok'"
+            id="month"
+            title="This month so far"
+            note="Tokens and implied spend per lab since the 1st, with the month at the same pace."
+          >
+            <TerminalRankingsMonthToDate :rankings="rankings" :spend="spend ?? null" />
+          </TerminalPanel>
+
+          <TerminalPanel
+            v-if="rankings.status === 'ok'"
             id="series"
             title="30-day series"
             note="Tokens routed per UTC day, stacked by lab."

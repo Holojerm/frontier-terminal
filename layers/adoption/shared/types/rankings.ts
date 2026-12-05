@@ -50,6 +50,26 @@ export interface RankingWeek {
   share: Record<ProviderId, number | null>
 }
 
+/** One UTC calendar month of the long-run read. */
+export interface RankingMonth {
+  /** The month's first day. */
+  month: string
+  /** First and last day present in the month. */
+  from: string
+  to: string
+  /** Days present; fewer than days_in_month means the month is running or has days missing. */
+  days: number
+  days_in_month: number
+  tokens: Record<ProviderId, number>
+  total: number
+  share: Record<ProviderId, number | null>
+  /** Newest month only, while it runs and once it has MIN_PROJECTION_DAYS: each lab's tokens
+   * at the daily average of the days present, over the whole month. A straight line, not a
+   * forecast. Null otherwise. */
+  projected: Record<ProviderId, number> | null
+  projected_total: number | null
+}
+
 export interface DateWindow {
   from: string
   to: string
@@ -89,6 +109,8 @@ export interface RankingsData extends Stamp {
   shares: ProviderShare[]
   top_models: ProviderTopModels[]
   series: RankingDay[]
+  /** Every stored month, oldest first; the newest carries the month-to-date projection. */
+  monthly: RankingMonth[]
   /** Every stored week, oldest first: the long-run share per lab. */
   weekly: RankingWeek[]
   /** The share window's shares folded by where each lab is based (shared/utils/regions.ts). */

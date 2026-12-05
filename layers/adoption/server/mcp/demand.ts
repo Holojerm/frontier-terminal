@@ -17,6 +17,11 @@ export function registerDemandTools({ server, deps }: McpKit): void {
         'not calendar days (meta.coverage names them). status is ok, not_configured (no API key on the poller, nothing fetched) ' +
         'or no_rows. The data is CC BY 4.0 and republication requires the citation carried in meta.citation, with OpenRouter’s ' +
         'own meta.as_of filled in; reproduce it beside any figure you quote. ' +
+        'monthly[] is every stored UTC calendar month, oldest first, with tokens, share, the days present and days_in_month; ' +
+        'while the newest month runs (and has ' +
+        MIN_PROJECTION_DAYS +
+        ' days or more) projected and projected_total stretch it ' +
+        'to the whole month at the daily average of the days present: a straight line, not a forecast, so call it a pace. ' +
         PROVENANCE,
       annotations: READ_ONLY,
     },
@@ -35,6 +40,11 @@ export function registerDemandTools({ server, deps }: McpKit): void {
         'slice of the tracked labs’ tokens (NOT of all OpenRouter tokens, which get_rankings reports); priced_token_share is the lab’s slice of the priced tokens only, the same universe as the dollar shares, so compare dollars with priced_token_share. models[] shows the join per model, with reason (free, unlisted, ' +
         'unpriced) for every model excluded from dollars. This is one aggregator’s channel at list price, not revenue and not market ' +
         'share; cite it as implied OpenRouter-channel spend and reproduce the CC BY 4.0 citation in rankings.meta.citation. ' +
+        'month_to_date runs the same join over the newest UTC calendar month’s days so far (from, to, days, days_in_month), with ' +
+        'projected_low/projected_high per lab and in totals: the spend at the daily average of the days present over the whole ' +
+        'month, null once the month is over, under ' +
+        MIN_PROJECTION_DAYS +
+        ' days, or for a lab with nothing priced. ' +
         PROVENANCE,
       annotations: READ_ONLY,
     },
