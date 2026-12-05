@@ -38,6 +38,7 @@ import {
   PROVIDER_ORDER,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
+import { DAY_MS } from '../../../core/shared/utils/dates'
 
 export const PROSPECTUS_RULE =
   'Read from the lab’s own registration statements (S-1 and its amendments) as printed. That covers the statement of operations line by line, the contractual-commitment schedules, the 10%-customer tables, “The Offering” share counts, and the risk-factor headings. ' +
@@ -60,7 +61,6 @@ const SCHEDULE_ORDER: readonly CommitmentView['schedule'][] = [
   'purchase_commitments',
 ]
 
-const DAY_MS = 86_400_000
 const daysBetween = (start: string, end: string) =>
   Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS) + 1
 

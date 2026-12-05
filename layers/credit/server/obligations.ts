@@ -21,6 +21,7 @@ import { CREDIT_ISSUERS, ISSUER_BY_CIK, type CreditIssuer } from './issuers'
 import { writeOffBalanceAlerts } from './obligation-alerts'
 import { parseObligations } from './parse/obligations'
 import { RateLimited } from './search'
+import { archiveUrl, feedRows, submissionsUrl } from '#layers/core/server/pipeline/edgar'
 
 /** Filings filed before this are not read. */
 export const OBLIGATIONS_SINCE = '2024-01-01'
@@ -45,37 +46,15 @@ export interface PeriodicFiling {
  * and the original's figures stay the ones first filed.
  */
 export function periodicFilings(body: string, cik: string, since: string): PeriodicFiling[] {
-  const doc = JSON.parse(body) as {
-    cik?: string
-    filings?: {
-      recent?: {
-        form: string[]
-        accessionNumber: string[]
-        filingDate: string[]
-        reportDate?: string[]
-        primaryDocument: string[]
-      }
-    }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  if (Number(doc.cik) !== Number(cik)) throw new Error(`submissions feed is for CIK ${doc.cik}`)
-  const out: PeriodicFiling[] = []
-  for (let i = 0; i < r.form.length; i++) {
-    const form = r.form[i]!
-    const filed = r.filingDate[i]!
-    const primary = r.primaryDocument[i]!
-    if (!FORMS.has(form) || filed < since || !/^[\w.-]+\.htm$/.test(primary)) continue
-    const accession_no = r.accessionNumber[i]!
-    out.push({
+  return feedRows(body, cik)
+    .filter((f) => FORMS.has(f.form) && f.filed >= since && /^[\w.-]+\.htm$/.test(f.primary))
+    .map(({ accession_no, form, filed, report_date, primary }) => ({
       accession_no,
       form,
       filed,
-      report_date: r.reportDate?.[i] || null,
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession_no.replace(/-/g, '')}/${primary}`,
-    })
-  }
-  return out
+      report_date,
+      url: archiveUrl(cik, accession_no, primary),
+    }))
 }
 
 export interface ObligationDeps {
@@ -105,7 +84,7 @@ export function feedsDue(now: Date, all = false): CreditIssuer[] {
 }
 
 async function discover(db: PipelineDb, deps: ObligationDeps, issuer: CreditIssuer) {
-  const url = `https://data.sec.gov/submissions/CIK${issuer.cik}.json`
+  const url = submissionsUrl(issuer.cik)
   const res = await deps.fetcher({
     source_id: `credit-submissions-${issuer.ticker.toLowerCase()}`,
     url,

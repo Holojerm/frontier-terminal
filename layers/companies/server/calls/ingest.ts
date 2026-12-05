@@ -68,6 +68,7 @@ import {
   spokenSentences,
   type DocSentence,
 } from './text'
+import { submissionsUrl } from '#layers/core/server/pipeline/edgar'
 
 const KIND_CALL_READ_FAILED = 'call_read_failed'
 export const KIND_ASSEMBLYAI_CREDITS = 'assemblyai_credits'
@@ -343,7 +344,7 @@ export async function listFilings(db: PipelineDb, deps: CallDeps): Promise<numbe
     let found = 0
     let failed: string | null = null
     for (const feed of feedsOf(c)) {
-      const url = `https://data.sec.gov/submissions/CIK${feed.cik}.json`
+      const url = submissionsUrl(feed.cik)
       const res = await deps.fetcher({ source_id: 'call-edgar-submissions', url, ext: 'json' })
       if (!res.ok) {
         failed = `${url}: ${res.detail}`
@@ -430,7 +431,7 @@ export async function listFilings(db: PipelineDb, deps: CallDeps): Promise<numbe
         if (p.detail) await fail(db, `${ticker} ${p.url}: ${p.detail}`)
       }
     }
-    const url = `https://data.sec.gov/submissions/CIK${c.cik}.json`
+    const url = submissionsUrl(c.cik)
     await logRead(
       db,
       {

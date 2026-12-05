@@ -13,6 +13,7 @@ import {
   WEBHOOK_TIMEOUT_SECONDS,
   type WebhookPayload,
 } from '../../shared/utils/webhooks'
+import { base64url, sha256Hex, toHex } from '../../../../server/utils/hash'
 
 export const WEBHOOK_SECRET_PREFIX = 'whsec_'
 
@@ -20,16 +21,6 @@ export const WEBHOOK_SECRET_PREFIX = 'whsec_'
 export const WEBHOOK_SIGNING_KEY_MIN_LENGTH = 32
 
 const encoder = new TextEncoder()
-
-function hex(bytes: ArrayBuffer | Uint8Array): string {
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-function base64url(bytes: ArrayBuffer): string {
-  let binary = ''
-  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
 
 async function hmac(key: string, message: string): Promise<ArrayBuffer> {
   const cryptoKey = await crypto.subtle.importKey(
@@ -40,10 +31,6 @@ async function hmac(key: string, message: string): Promise<ArrayBuffer> {
     ['sign'],
   )
   return crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(message))
-}
-
-async function sha256(text: string): Promise<string> {
-  return hex(await crypto.subtle.digest('SHA-256', encoder.encode(text)))
 }
 
 /** Null when the Worker secret is usable, else why not. */
@@ -57,7 +44,7 @@ export function signingKeyRefusal(key: string | undefined | null): string | null
 
 /** A non-secret name for the Worker secret, stored beside each webhook. */
 export async function signingKeyId(key: string): Promise<string> {
-  return (await sha256(`ftwh-key-id:${key}`)).slice(0, 12)
+  return (await sha256Hex(`ftwh-key-id:${key}`)).slice(0, 12)
 }
 
 /** The secret a licensee verifies signatures with. Shown once, by webhooks:add. */
@@ -66,12 +53,12 @@ export async function deriveWebhookSecret(key: string, webhookId: string): Promi
 }
 
 export async function hashWebhookSecret(secret: string): Promise<string> {
-  return sha256(secret)
+  return sha256Hex(secret)
 }
 
 /** `sha256=<hex HMAC-SHA256 of the raw body, keyed with the secret>`. */
 export async function signWebhookBody(secret: string, body: string): Promise<string> {
-  return `sha256=${hex(await hmac(secret, body))}`
+  return `sha256=${toHex(await hmac(secret, body))}`
 }
 
 /** Constant-time check of a signature header, as a receiver would do it. */
@@ -89,7 +76,7 @@ export async function verifyWebhookSignature(
 
 /** The id a webhook is listed, tested and removed under. Not secret. */
 export function generateWebhookId(): string {
-  return `whk_${hex(crypto.getRandomValues(new Uint8Array(5)))}`
+  return `whk_${toHex(crypto.getRandomValues(new Uint8Array(5)))}`
 }
 
 export const WEBHOOK_ID_SHAPE = /^whk_[0-9a-f]{10}$/

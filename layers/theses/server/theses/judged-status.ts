@@ -16,8 +16,6 @@ export interface StoredVerdict {
   detected_at: string
 }
 
-const DAY_MS = 86_400_000
-
 export function confirmationOf(spec: JudgedSpec, subject: string): Confirmation | null {
   if (spec.review !== 'incidents-and-disclosures') return null
   return spec.confirmations.findLast((c) => c.subject === subject) ?? null

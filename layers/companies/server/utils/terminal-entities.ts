@@ -5,6 +5,8 @@
 // for it (fixtures/sec/); layers/companies/test/terminal-entities.test.ts fails on
 // drift. A parent or investor row cites its disclosing filing (disclosed_in).
 
+import { submissionsUrl } from '#layers/core/server/pipeline/edgar'
+
 export const ENTITY_SECURITY_COLUMNS = [
   'entity',
   'entity_name',
@@ -40,7 +42,6 @@ export interface EntitySecurity extends Record<Column, string | null> {
 }
 
 const CHECKED = '2026-11-04'
-const submissions = (cik: string) => `https://data.sec.gov/submissions/CIK${cik}.json`
 
 /** The filing that discloses each parent or investor relationship (fixtures/identifiers/, fixtures/recipes/). */
 export const DISCLOSED = {
@@ -91,7 +92,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000BVPV84',
     disclosed_in: DISCLOSED.amznAnthropic,
-    source_url: submissions('0001018724'),
+    source_url: submissionsUrl('0001018724'),
     checked_on: CHECKED,
   },
   {
@@ -108,7 +109,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG009S39JX6',
     disclosed_in: DISCLOSED.anthropicNotePurchase,
-    source_url: submissions('0001652044'),
+    source_url: submissionsUrl('0001652044'),
     checked_on: '2026-11-05',
   },
   {
@@ -142,7 +143,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000BPH459',
     disclosed_in: DISCLOSED.msftOpenai,
-    source_url: submissions('0000789019'),
+    source_url: submissionsUrl('0000789019'),
     checked_on: CHECKED,
   },
   {
@@ -159,7 +160,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG009S39JX6',
     disclosed_in: DISCLOSED.alphabetSubsidiaries,
-    source_url: submissions('0001652044'),
+    source_url: submissionsUrl('0001652044'),
     checked_on: CHECKED,
   },
   {
@@ -176,7 +177,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG009S3NB30',
     disclosed_in: DISCLOSED.alphabetSubsidiaries,
-    source_url: submissions('0001652044'),
+    source_url: submissionsUrl('0001652044'),
     checked_on: CHECKED,
   },
   {
@@ -193,7 +194,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000MM2P62',
     disclosed_in: null,
-    source_url: submissions('0001326801'),
+    source_url: submissionsUrl('0001326801'),
     checked_on: CHECKED,
   },
   {
@@ -210,7 +211,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000NQF3Z5',
     disclosed_in: DISCLOSED.spacexMerger,
-    source_url: submissions('0001181412'),
+    source_url: submissionsUrl('0001181412'),
     checked_on: CHECKED,
   },
   {
@@ -261,7 +262,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNYS',
     figi: 'BBG006G2JVL2',
     disclosed_in: DISCLOSED.alibabaSubsidiaries,
-    source_url: submissions('0001577552'),
+    source_url: submissionsUrl('0001577552'),
     checked_on: CHECKED,
   },
   {
@@ -295,7 +296,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000BPH459',
     disclosed_in: null,
-    source_url: submissions('0000789019'),
+    source_url: submissionsUrl('0000789019'),
     checked_on: CHECKED,
   },
   {
@@ -312,7 +313,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000BVPV84',
     disclosed_in: null,
-    source_url: submissions('0001018724'),
+    source_url: submissionsUrl('0001018724'),
     checked_on: CHECKED,
   },
   {
@@ -329,7 +330,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNGS',
     figi: 'BBG000BBJQV0',
     disclosed_in: null,
-    source_url: submissions('0001045810'),
+    source_url: submissionsUrl('0001045810'),
     checked_on: CHECKED,
   },
   {
@@ -346,7 +347,7 @@ export const ENTITY_SECURITIES: readonly EntitySecurity[] = [
     mic: 'XNYS',
     figi: 'BBG000BQLTW7',
     disclosed_in: null,
-    source_url: submissions('0001341439'),
+    source_url: submissionsUrl('0001341439'),
     checked_on: CHECKED,
   },
   {

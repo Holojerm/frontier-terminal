@@ -23,7 +23,7 @@ import {
 } from '../../../companies/server/utils/terminal-ground-truth-guidance'
 import { daysBefore } from '#layers/adoption/server/utils/terminal-rankings'
 import { spotRead } from '#layers/compute/server/utils/terminal-utilization'
-import { gpuState, median, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'
+import { gpuState, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'
 import type { SignalDeps, SignalReading } from './signals'
 
 type Spec<S extends string> = Extract<SignalSpec, { signal: S }>

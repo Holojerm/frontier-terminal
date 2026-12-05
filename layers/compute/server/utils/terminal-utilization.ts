@@ -14,7 +14,7 @@ import type {
   UtilizationData,
 } from '../../shared/utils/compute-views'
 
-import { median, type GpuObservation } from '../recipes/gpu-series'
+import { type GpuObservation } from '../recipes/gpu-series'
 import { GPU_MODELS } from '../recipes/gpu-prices'
 
 /** Providers that must print a spot price for one GPU before a combined figure is shown. */

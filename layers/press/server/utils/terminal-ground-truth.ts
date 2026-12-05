@@ -24,7 +24,6 @@ import { DEAL_WORDS } from '../pipeline/reported/figures'
 /** Open reports listed. */
 export const OPEN_LIMIT = 50
 
-const DAY_MS = 86_400_000
 const dayOf = (iso: string) => iso.slice(0, 10)
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`)
 const daysBetween = (from: string, to: string) => Math.round((utc(to) - utc(from)) / DAY_MS)

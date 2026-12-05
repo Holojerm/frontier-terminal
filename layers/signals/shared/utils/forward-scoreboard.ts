@@ -4,6 +4,7 @@
 // methods of that kind it ran, so a call with three baselines isn't three
 // votes.
 
+import { middle } from '../../../core/shared/utils/median'
 import type { ForwardCallView } from './signals'
 
 /**
@@ -86,12 +87,6 @@ export interface ForwardScoreboard {
   rows: ForwardScoreRow[]
 }
 
-function median(values: readonly number[]): number {
-  const s = [...values].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
-}
-
 /** Per kind, the call's absolute error: the median over its methods of that kind that were scored. */
 function callErrors(call: ForwardCallView): Map<ForwardFamily, number> {
   const by = new Map<ForwardFamily, number[]>()
@@ -100,7 +95,7 @@ function callErrors(call: ForwardCallView): Map<ForwardFamily, number> {
     const family = forwardFamily(m)
     by.set(family, [...(by.get(family) ?? []), Math.abs(m.error_pct)])
   }
-  return new Map([...by].map(([family, errors]) => [family, median(errors)]))
+  return new Map([...by].map(([family, errors]) => [family, middle(errors)]))
 }
 
 export function forwardScoreboard(calls: readonly ForwardCallView[]): ForwardScoreboard {
@@ -121,7 +116,7 @@ export function forwardScoreboard(calls: readonly ForwardCallView[]): ForwardSco
         label: FORWARD_FAMILY_LABEL[family],
         settled: mine.length,
         open: openCalls,
-        median_abs_error_pct: mine.length >= FORWARD_MIN_CALLS ? median(mine) : null,
+        median_abs_error_pct: mine.length >= FORWARD_MIN_CALLS ? middle(mine) : null,
         closer_than_own_history:
           family === 'own_history' || paired.length < FORWARD_MIN_CALLS
             ? null

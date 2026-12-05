@@ -3,6 +3,7 @@ import { and, count, desc, eq, gte, gt, min, ne } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import type { SourceHealth, SourceRunStamp } from '../../shared/types/coverage'
 import type { PipelineDb } from './pipeline-store'
+import { DAY_MS } from '../../shared/utils/dates'
 
 // Whether a source is degraded, for the coverage panel. The last check's badge
 // hides the two common failures: a source refused on every poll reads "failed",
@@ -20,8 +21,6 @@ export const HEALTH_WINDOW_DAYS = 7
 
 /** Failed checks in the window that make a passing source "intermittent". */
 export const INTERMITTENT_MIN_FAILURES = 3
-
-const DAY_MS = 86_400_000
 
 /** Pure: the verdict for one source at `asOf` (the newest check of any source, never the wall clock). */
 export function sourceHealth(

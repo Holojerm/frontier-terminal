@@ -4,48 +4,22 @@
 // the URL it was read from and when; a recipe with no stored rows yet yields
 // no page, never a guess.
 
-import { inArray } from 'drizzle-orm'
-
-import * as tables from '#server/db/schema'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { RATE_LIMIT_RECIPES } from '../recipes/rate-limits'
-
-type Row = typeof tables.recipeObservations.$inferSelect
 
 /** Every recipe the limits view reads, for the cache key. */
 export const LIMIT_RECIPE_IDS = RATE_LIMIT_RECIPES.map((r) => r.id)
 
 const isLab = (c: CompanyId): c is LabId => (PROVIDER_ORDER as readonly string[]).includes(c)
 
-async function rowsOf(db: PipelineDb, ids: readonly string[]): Promise<Row[]> {
-  if (ids.length === 0) return []
-  return db
-    .select()
-    .from(tables.recipeObservations)
-    .where(inArray(tables.recipeObservations.recipe_id, [...ids]))
-}
-
-const payloadOf = (r: Row): Record<string, unknown> =>
-  JSON.parse(r.payload) as Record<string, unknown>
-
-function newestRow(rows: readonly Row[]): Row | null {
-  return rows.reduce<Row | null>((a, b) => (!a || b.fetched_at > a.fetched_at ? b : a), null)
-}
-
-function cite(recipe_id: string, label: string, r: Row): RecipeCitation {
-  return { recipe_id, label, source_url: r.source_url, fetched_at: r.fetched_at }
-}
-
-const asOf = (rows: readonly Row[]) => newestRow(rows)?.fetched_at ?? null
-
 export const LIMITS_CAVEAT =
   'The limits each lab publishes in its docs. They reflect tier design and abuse control as much as capacity, and they change in announced steps. We store a new reading only when a limit changes. Google and Mistral publish no per-model limits. Anthropic’s history before our first read is from Internet Archive copies of the same page.'
 
-function snapshotRows(rows: readonly Row[]): { metrics: string[]; rows: LimitRow[] } {
+function snapshotRows(rows: readonly RecipeRow[]): { metrics: string[]; rows: LimitRow[] } {
   const metrics: string[] = []
   const grouped = new Map<string, LimitRow>()
   for (const r of rows) {
-    const p = payloadOf(r) as { model?: string; tier?: string; metric?: string; text?: string }
+    const p = recipePayload(r) as { model?: string; tier?: string; metric?: string; text?: string }
     const model = p.model ?? r.key.split('|')[0]!
     const tier = p.tier ?? r.key.split('|')[1]!
     const metric = p.metric ?? r.key.split('|')[2]!
@@ -63,7 +37,7 @@ function snapshotRows(rows: readonly Row[]): { metrics: string[]; rows: LimitRow
 
 export async function queryLimits(db: PipelineDb): Promise<LimitsData> {
   const [rows, copies, changes] = await Promise.all([
-    rowsOf(
+    recipeRows(
       db,
       RATE_LIMIT_RECIPES.map((r) => r.id),
     ),
@@ -110,10 +84,14 @@ export async function queryLimits(db: PipelineDb): Promise<LimitsData> {
         snapshot,
         previous,
         changed,
-        source: cite(recipe.id, `${companyName(recipe.company)} rate limits`, newestRow(now)!),
+        source: recipeCite(
+          recipe.id,
+          `${companyName(recipe.company)} rate limits`,
+          newestRecipeRow(now)!,
+        ),
         archived: archivedOf(recipe.id),
       },
     ]
   })
-  return { as_of: asOf(rows), pages, caveat: LIMITS_CAVEAT }
+  return { as_of: recipeAsOf(rows), pages, caveat: LIMITS_CAVEAT }
 }

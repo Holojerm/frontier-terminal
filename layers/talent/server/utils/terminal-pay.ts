@@ -3,39 +3,13 @@
 // the reading before. Every figure keeps the URL it was read from and when; a
 // recipe with no stored rows yet yields no board, never a guess.
 
-import { inArray } from 'drizzle-orm'
-
-import * as tables from '#server/db/schema'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { PAY_RECIPES } from '../recipes/pay-bands'
-
-type Row = typeof tables.recipeObservations.$inferSelect
 
 /** Every recipe the pay view reads, for the cache key. */
 export const PAY_RECIPE_IDS = PAY_RECIPES.map((r) => r.id)
 
 const isLab = (c: CompanyId): c is LabId => (PROVIDER_ORDER as readonly string[]).includes(c)
-
-async function rowsOf(db: PipelineDb, ids: readonly string[]): Promise<Row[]> {
-  if (ids.length === 0) return []
-  return db
-    .select()
-    .from(tables.recipeObservations)
-    .where(inArray(tables.recipeObservations.recipe_id, [...ids]))
-}
-
-const payloadOf = (r: Row): Record<string, unknown> =>
-  JSON.parse(r.payload) as Record<string, unknown>
-
-function newestRow(rows: readonly Row[]): Row | null {
-  return rows.reduce<Row | null>((a, b) => (!a || b.fetched_at > a.fetched_at ? b : a), null)
-}
-
-function cite(recipe_id: string, label: string, r: Row): RecipeCitation {
-  return { recipe_id, label, source_url: r.source_url, fetched_at: r.fetched_at }
-}
-
-const asOf = (rows: readonly Row[]) => newestRow(rows)?.fetched_at ?? null
 
 export const PAY_CAVEAT =
   'The median midpoint of each posted US annual salary band. Bands are posted ranges, not offers, and leave out equity, which is the larger part of pay at these labs. We map departments by hand for each board and leave out sales (Anthropic posts on-target earnings, OpenAI base pay). So compare each cell with itself over time instead of comparing labs. xAI and Mistral post no usable pay.'
@@ -47,7 +21,7 @@ const PAY_LABELS: Record<string, string> = {
 }
 
 export async function queryPay(db: PipelineDb): Promise<PayData> {
-  const rows = await rowsOf(
+  const rows = await recipeRows(
     db,
     PAY_RECIPES.map((r) => r.id),
   )
@@ -60,7 +34,7 @@ export async function queryPay(db: PipelineDb): Promise<PayData> {
     const previous = dates.at(-2) ?? null
     const now = rs.filter((r) => r.date === date)
     const cells: PayCell[] = now.map((r) => {
-      const p = payloadOf(r) as {
+      const p = recipePayload(r) as {
         n: number
         p25: number
         p75: number
@@ -78,7 +52,7 @@ export async function queryPay(db: PipelineDb): Promise<PayData> {
         previous: prev ? { date: prev.date, median: prev.value! } : null,
       }
     })
-    const roles = (payloadOf(now[0]!) as { roles_on_board?: number }).roles_on_board ?? 0
+    const roles = (recipePayload(now[0]!) as { roles_on_board?: number }).roles_on_board ?? 0
     return [
       {
         recipe_id: recipe.id,
@@ -88,9 +62,13 @@ export async function queryPay(db: PipelineDb): Promise<PayData> {
         cells: cells.sort(
           (a, b) => Object.keys(PAY_LABELS).indexOf(a.key) - Object.keys(PAY_LABELS).indexOf(b.key),
         ),
-        source: cite(recipe.id, `${companyName(recipe.company)} job board`, newestRow(now)!),
+        source: recipeCite(
+          recipe.id,
+          `${companyName(recipe.company)} job board`,
+          newestRecipeRow(now)!,
+        ),
       },
     ]
   })
-  return { as_of: asOf(rows), boards, caveat: PAY_CAVEAT }
+  return { as_of: recipeAsOf(rows), boards, caveat: PAY_CAVEAT }
 }

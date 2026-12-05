@@ -6,8 +6,7 @@
 // `recent`; older ones sit in the paged files it names under `files`, each
 // with the same columns. A page that ends before BACKFILL_SINCE isn't read.
 
-const archive = (cik: string, accession: string) =>
-  `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replace(/-/g, '')}/`
+import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 
 /** Earnings filings filed before this aren't read: the backfill's floor. */
 export const BACKFILL_SINCE = '2018-01-01'
@@ -69,7 +68,7 @@ function filingsOf(r: FeedColumns, cik: string, since: string): EarningsFiling[]
       form: form as '8-K' | '6-K',
       filed,
       accepted: accepted && UTC_INSTANT.test(accepted) ? accepted : null,
-      index_url: `${archive(cik, accession_no)}${accession_no}-index.html`,
+      index_url: archiveUrl(cik, accession_no, `${accession_no}-index.html`),
     })
   }
   return out.sort((a, b) => a.filed.localeCompare(b.filed))
@@ -128,7 +127,7 @@ export function earningsExhibits(
   if (!indexHtml.includes(accession)) {
     throw new Error(`index page does not name accession ${accession}`)
   }
-  const base = archive(cik, accession)
+  const base = archiveUrl(cik, accession)
   const out: Exhibit[] = []
   for (const row of indexHtml.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)) {
     const cells = [...row[1]!.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) =>

@@ -22,8 +22,6 @@ import * as tables from '#server/db/schema'
 import { JUDGED_HOLD_MS } from '../pipeline/social'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 
-const DAY_MS = 86_400_000
-
 /**
  * Alerts written further back than this are not offered. Every alert write
  * emits a fan-out and the hourly sweep backs it up, so this only bites after

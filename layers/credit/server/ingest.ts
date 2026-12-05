@@ -28,7 +28,6 @@ import {
   addPending,
   creditFilerName,
   HISTORY_FROM,
-  isoDay,
   RateLimited,
   RELEASE_PHRASES,
   searchAll,
@@ -66,9 +65,9 @@ async function discoverTracked(db: PipelineDb, deps: CreditDeps, kind: DocKind):
     .from(tables.creditDocuments)
     .where(and(eq(tables.creditDocuments.kind, kind), eq(tables.creditDocuments.scope, 'tracked')))
   const startdt = newest?.filed
-    ? isoDay(Date.parse(`${newest.filed}T00:00:00Z`) - OVERLAP_MS)
+    ? utcDay(Date.parse(`${newest.filed}T00:00:00Z`) - OVERLAP_MS)
     : HISTORY_FROM
-  const enddt = isoDay(deps.now.getTime())
+  const enddt = utcDay(deps.now.getTime())
   const ciks = issuers.map((i) => i.cik)
   const tracked = (cik: string) => ISSUER_BY_CIK.has(cik)
   const { docs } = await searchAll(

@@ -9,6 +9,8 @@
 // Both are pure and throw on a shape they don't recognize: an unreadable source is a
 // failed read, never an empty one.
 
+import { archiveUrl, byFiledDesc, feedRows } from '#layers/core/server/pipeline/edgar'
+
 /** One fact as a filing reported it, before the filer's ticker and CIK are attached. */
 export interface FactInput {
   /** Prefixed concept, e.g. us-gaap:PaymentsToAcquirePropertyPlantAndEquipment. */
@@ -98,36 +100,18 @@ export interface InstanceDocument {
  * way only some of the time.
  */
 export function instanceDocuments(body: string, cik: string, since: string): InstanceDocument[] {
-  const doc = JSON.parse(body) as {
-    cik?: string
-    filings?: {
-      recent?: {
-        form: string[]
-        accessionNumber: string[]
-        filingDate: string[]
-        primaryDocument: string[]
-      }
-    }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  if (Number(doc.cik) !== Number(cik)) throw new Error(`submissions feed is for CIK ${doc.cik}`)
-  const out: InstanceDocument[] = []
-  for (let i = 0; i < r.form.length; i++) {
-    const form = r.form[i]
-    const filed = r.filingDate[i]!
-    const primary = r.primaryDocument[i]!
-    if ((form !== '10-Q' && form !== '10-K') || filed < since) continue
-    if (!/^[\w.-]+\.htm$/.test(primary)) continue
-    const accession_no = r.accessionNumber[i]!
-    out.push({
+  return feedRows(body, cik)
+    .filter(
+      ({ form, filed, primary }) =>
+        (form === '10-Q' || form === '10-K') && filed >= since && /^[\w.-]+\.htm$/.test(primary),
+    )
+    .map(({ accession_no, form, filed, primary }) => ({
       accession_no,
-      form,
+      form: form as InstanceDocument['form'],
       filed,
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession_no.replace(/-/g, '')}/${primary.replace(/\.htm$/, '_htm.xml')}`,
-    })
-  }
-  return out.sort((a, b) => (a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : 0))
+      url: archiveUrl(cik, accession_no, primary.replace(/\.htm$/, '_htm.xml')),
+    }))
+    .sort(byFiledDesc)
 }
 
 interface Context {

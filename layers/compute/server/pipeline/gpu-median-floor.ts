@@ -21,8 +21,6 @@ const CRITICAL_PCT = 15
 /** Providers priced on both reads below which there is no median to speak of. */
 const MIN_PROVIDERS = 3
 
-const DAY_MS = 86_400_000
-
 type Severity = 'notable' | 'critical'
 
 /** The tier of a percent move; null below NOTABLE_PCT. */

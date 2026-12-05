@@ -4,7 +4,7 @@ import { z } from 'zod'
 import * as tables from '#server/db/schema'
 import { archivesCik, cellText, registrationTarget } from '../parsers/sec/filing-index'
 import { coverName } from '../parsers/sec/prospectus'
-import { MONTHS, docLines, docText } from '../parsers/sec/prospectus-doc'
+import { docLines, docText } from '../parsers/sec/prospectus-doc'
 import { PROSPECTUS_FLOOR_RULE, freshRegistrationKey, usd } from '../prospectus-floor'
 import { amountsIn } from '#layers/core/server/pipeline/amounts'
 import { judgeReview } from '#layers/core/server/pipeline/judge/review'
@@ -187,15 +187,15 @@ export async function filingReview(
 
 const dateWords = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
-  return `${MONTHS[m! - 1]} ${d}, ${y}`
+  return `${MONTH_NAMES[m! - 1]} ${d}, ${y}`
 }
-const ENDED = new RegExp(String.raw`\bended (${MONTHS.join('|')}) (\d{1,2}), (\d{4})`, 'g')
+const ENDED = new RegExp(String.raw`\bended (${MONTH_NAMES.join('|')}) (\d{1,2}), (\d{4})`, 'g')
 
 /** Every "ended <Month D, YYYY>" date in a quote, as ISO dates, oldest first. */
 function periodEnds(quote: string): string[] {
   return [...quote.matchAll(ENDED)]
     .map((m) => {
-      const month = String(MONTHS.indexOf(m[1] as (typeof MONTHS)[number]) + 1).padStart(2, '0')
+      const month = String(MONTH_NAMES.indexOf(m[1]!) + 1).padStart(2, '0')
       return `${m[3]}-${month}-${m[2]!.padStart(2, '0')}`
     })
     .sort()

@@ -66,7 +66,6 @@ interface SkippedEvent {
   reason: string
 }
 
-const DAY_MS = 86_400_000
 const day = (iso: string) => iso.slice(0, 10)
 const addDays = (date: string, n: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)

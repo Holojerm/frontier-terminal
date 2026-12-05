@@ -10,8 +10,6 @@ import * as tables from '#server/db/schema'
 export const INCIDENT_WINDOW_DAYS = 30
 export const INCIDENT_HISTORY_DAYS = 90
 
-const DAY_MS = 86_400_000
-
 function incidentFromPayload(
   base: {
     entity_key: string

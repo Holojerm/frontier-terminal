@@ -19,7 +19,6 @@ export interface Point {
   fetched_at: string
 }
 
-const DAY_MS = 86_400_000
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const round = (n: number) => Math.round(n * 10_000) / 10_000
 

@@ -21,7 +21,6 @@ export const GPU_ARCHIVE_METHOD =
   `Each week’s median takes every provider’s newest copy from that week or the ${GPU_ARCHIVE_STALE_DAYS} days before it, so it moves when a provider’s copies start or stop, with no price changing. ` +
   'Archived prices never reach the Compute thesis, its median floor, alerts or the judge.'
 
-const DAY_MS = 86_400_000
 const dayOf = (iso: string) => iso.slice(0, 10)
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)

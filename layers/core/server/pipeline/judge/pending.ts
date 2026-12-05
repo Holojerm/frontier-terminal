@@ -177,8 +177,6 @@ export async function judgedThrough(db: PipelineDb): Promise<string | null> {
   return row?.at ?? null
 }
 
-const DAY_MS = 86_400_000
-
 /**
  * The WHERE fragment for "detected after the cursor", compared as instants.
  * The string bound a day early keeps the detected_at index in play (it holds
