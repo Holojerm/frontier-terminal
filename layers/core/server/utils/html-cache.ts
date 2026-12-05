@@ -81,7 +81,8 @@ export function htmlCacheKey(path: string, stamp: string | null, year: number): 
  *
  * Deliberately narrow. A query string is excluded rather than keyed on: it is
  * an open set an attacker can walk to fill the cache with near-identical
- * copies, and no public page here varies on one. Anything but a plain GET, and
+ * copies. The one a page reads, the charts' `?range=`, is rare enough (a shared
+ * link) to render fresh. Anything but a plain GET, and
  * anything that did not render as a 200 HTML document, is left alone — an
  * error page cached under a stamp would outlive the condition that caused it.
  */

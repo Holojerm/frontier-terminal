@@ -87,6 +87,7 @@ const rows = computed(() =>
           </h3>
           <TerminalLineChart
             :gap-note="false"
+            :tools="false"
             :x="x"
             :series="c.series"
             :format="sharePct"
@@ -99,7 +100,15 @@ const rows = computed(() =>
           />
         </section>
       </div>
-      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+        <TerminalChartTools
+          class="ml-auto"
+          :title="'Weekly share of OpenRouter tokens per lab'"
+          :tables="[{ x, series: charts.flatMap((c) => c.series) }]"
+          :credits="[rankings.meta.citation]"
+        />
+      </div>
     </template>
 
     <TerminalExpand show="Every week, as a table" hide="Hide the weekly table">

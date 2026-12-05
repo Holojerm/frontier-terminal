@@ -133,6 +133,7 @@ const POINT_COLUMNS: TableColumn[] = [
 
 <template>
   <TerminalPage
+    range
     :back="{ label: 'Prices', to: '/prices' }"
     :as-of="history?.as_of"
     :error="Boolean(error)"

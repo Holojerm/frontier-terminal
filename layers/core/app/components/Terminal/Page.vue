@@ -16,6 +16,8 @@ withDefaults(
     errorBody?: string
     /** A prose page: cap the column at reading width. */
     narrow?: boolean
+    /** The page has time-series charts: show the one date range they share (`?range=`). */
+    range?: boolean
   }>(),
   {
     title: undefined,
@@ -54,6 +56,10 @@ withDefaults(
       <p v-if="lede || $slots.lede" class="max-w-3xl text-sm text-muted">
         <slot name="lede">{{ lede }}</slot>
       </p>
+      <div v-if="range" class="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span>Charts show</span>
+        <TerminalRangePicker />
+      </div>
       <slot name="header" />
     </header>
 

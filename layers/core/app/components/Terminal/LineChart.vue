@@ -2,7 +2,8 @@
 // One line chart as inline SVG from the token layer. Up to three series share one
 // y axis; series inks are the accent, the ink and the muted ink, never a second hue
 // (DESIGN.md allows one accent per viewport). Every page that renders a chart also
-// renders its numbers as a table.
+// renders its numbers as a table. The chart cuts itself to the page's range (`?range=`,
+// useChartRange) and offers its numbers as CSV and a link to itself.
 
 interface Series {
   id: string
@@ -33,8 +34,12 @@ const props = withDefaults(
     pointLabel?: (x: string) => string
     /** The line saying a break is missing data. Off in a grid of charts, which prints it once. */
     gapNote?: boolean
+    /** CSV and link buttons. Off in a grid of charts, which offers them once for the grid. */
+    tools?: boolean
+    /** Upstream attribution the CSV carries beside ours (a CC BY citation). */
+    credit?: string | null
   }>(),
-  { step: false, height: 220, gapNote: true },
+  { step: false, height: 220, gapNote: true, tools: true, credit: null },
 )
 
 // The drawing width is the box's own width in CSS pixels, measured on mount, so
@@ -62,20 +67,31 @@ const INK = ['text-primary', 'text-highlighted', 'text-muted'] as const
 const DASHES = ['6 4', '2 3'] as const
 const dashOf = (k: number) => (k < INK.length ? undefined : DASHES[(k - INK.length) % 2])
 
-const times = computed(() => props.x.map((v) => Date.parse(v)))
+const chartRange = useChartRange()
+const view = computed(() => clipChart(props.x, props.series, chartRange.days.value))
+const xs = computed(() => view.value.x)
+const shown = computed(() => view.value.series)
+// The accessible name says when the range hides part of what the title spans.
+const ariaTitle = computed(() =>
+  xs.value.length < props.x.length
+    ? `${props.title} (${CHART_RANGES.find((r) => r.value === chartRange.range.value)!.name.toLowerCase()} shown)`
+    : props.title,
+)
+
+const times = computed(() => xs.value.map((v) => Date.parse(v)))
 
 // The rule counts toward the range: a kill line off the top of the plot is
 // the one line a reader most needs to see.
 const yMax = computed(() => {
   let max = Math.max(0, props.yMax ?? 0, props.rule?.value ?? 0)
-  for (const s of props.series) for (const v of s.values) if (v !== null && v > max) max = v
+  for (const s of shown.value) for (const v of s.values) if (v !== null && v > max) max = v
   return niceCeil(max)
 })
 
 // Zero unless a value is negative (a loss), so the axis still starts at zero.
 const yMin = computed(() => {
   let min = Math.min(0, props.rule?.value ?? 0)
-  for (const s of props.series) for (const v of s.values) if (v !== null && v < min) min = v
+  for (const s of shown.value) for (const v of s.values) if (v !== null && v < min) min = v
   return min < 0 ? -niceCeil(-min) : 0
 })
 
@@ -106,7 +122,7 @@ const yTicks = computed(() =>
 
 /** Up to five x labels, evenly spread over the columns. */
 const xTicks = computed(() => {
-  const n = props.x.length
+  const n = xs.value.length
   if (n === 0) return []
   const want = Math.min(5, n)
   // Evenly spaced in time, not in index: an irregular series (weekly archive
@@ -124,7 +140,7 @@ const xTicks = computed(() => {
   // to their own edge instead.
   return [...idx].map((i) => {
     const x = xAt(i)
-    const label = props.xLabel(props.x[i]!)
+    const label = props.xLabel(xs.value[i]!)
     const half = (label.length * LABEL_CHAR) / 2
     const anchor = x + half > W.value ? 'end' : x - half < 0 ? 'start' : 'middle'
     return { i, x, label, anchor }
@@ -157,7 +173,7 @@ function pathOf(values: (number | null)[]): string {
   return parts.join(' ')
 }
 
-const paths = computed(() => props.series.map((s) => pathOf(s.values)))
+const paths = computed(() => shown.value.map((s) => pathOf(s.values)))
 
 const lastPoint = (s: Series) => {
   for (let i = s.values.length - 1; i >= 0; i--) {
@@ -172,7 +188,7 @@ const lastPoint = (s: Series) => {
 // apart, never clip them). A single line needs none: the title names it.
 const endLabels = computed(() => {
   if (!endFits.value) return []
-  const ends = props.series.map((s) => ({ label: s.label, at: lastPoint(s) }))
+  const ends = shown.value.map((s) => ({ label: s.label, at: lastPoint(s) }))
   const ys = ends.map((e) => e.at?.y ?? null).filter((y): y is number => y !== null)
   for (let a = 0; a < ys.length; a++) {
     for (let b = a + 1; b < ys.length; b++) if (Math.abs(ys[a]! - ys[b]!) < 16) return []
@@ -187,12 +203,12 @@ const hover = ref<number | null>(null)
 
 function onMove(e: PointerEvent) {
   const el = svg.value
-  if (!el || props.x.length === 0) return
+  if (!el || xs.value.length === 0) return
   const rect = el.getBoundingClientRect()
   const px = ((e.clientX - rect.left) / rect.width) * W.value
   let best = 0
   let dist = Infinity
-  for (let i = 0; i < props.x.length; i++) {
+  for (let i = 0; i < xs.value.length; i++) {
     const d = Math.abs(xAt(i) - px)
     if (d < dist) {
       dist = d
@@ -209,8 +225,8 @@ const readout = computed(() => {
     x: xAt(i),
     left: `${((xAt(i) / W.value) * 100).toFixed(1)}%`,
     flip: xAt(i) / W.value > 0.6,
-    label: (props.pointLabel ?? props.xLabel)(props.x[i]!),
-    rows: props.series.map((s, k) => ({
+    label: (props.pointLabel ?? props.xLabel)(xs.value[i]!),
+    rows: shown.value.map((s, k) => ({
       ink: INK[k] ?? INK[2],
       dash: dashOf(k),
       label: s.label,
@@ -222,24 +238,36 @@ const readout = computed(() => {
 
 <template>
   <figure class="space-y-2">
-    <figcaption v-if="series.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-toned">
-      <span v-for="(s, k) in series" :key="s.id" class="inline-flex items-center gap-1.5">
-        <span :class="INK[k] ?? INK[2]" aria-hidden="true">
-          <svg width="16" height="6" viewBox="0 0 16 6" class="block">
-            <line
-              x1="0"
-              y1="3"
-              x2="16"
-              y2="3"
-              stroke="currentColor"
-              stroke-width="2"
-              :stroke-dasharray="dashOf(k)"
-            />
-          </svg>
+    <div
+      v-if="shown.length > 1 || tools"
+      class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"
+    >
+      <figcaption v-if="shown.length > 1" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-toned">
+        <span v-for="(s, k) in shown" :key="s.id" class="inline-flex items-center gap-1.5">
+          <span :class="INK[k] ?? INK[2]" aria-hidden="true">
+            <svg width="16" height="6" viewBox="0 0 16 6" class="block">
+              <line
+                x1="0"
+                y1="3"
+                x2="16"
+                y2="3"
+                stroke="currentColor"
+                stroke-width="2"
+                :stroke-dasharray="dashOf(k)"
+              />
+            </svg>
+          </span>
+          {{ s.label }}
         </span>
-        {{ s.label }}
-      </span>
-    </figcaption>
+      </figcaption>
+      <TerminalChartTools
+        v-if="tools"
+        class="ml-auto"
+        :title="title"
+        :tables="[{ x, series }]"
+        :credits="[credit]"
+      />
+    </div>
 
     <div ref="box" class="relative">
       <svg
@@ -249,7 +277,7 @@ const readout = computed(() => {
         preserveAspectRatio="xMinYMid meet"
         class="block w-full"
         role="img"
-        :aria-label="title"
+        :aria-label="ariaTitle"
         @pointermove="onMove"
         @pointerleave="hover = null"
       >
@@ -312,7 +340,7 @@ const readout = computed(() => {
 
         <!-- Series: 2px round-joined lines, an 8px end dot with a surface ring. -->
         <g
-          v-for="(s, k) in series"
+          v-for="(s, k) in shown"
           :key="s.id"
           :class="INK[k] ?? INK[2]"
           fill="none"
@@ -402,6 +430,6 @@ const readout = computed(() => {
         </p>
       </div>
     </div>
-    <TerminalGapNote v-if="gapNote" :series="series" />
+    <TerminalGapNote v-if="gapNote" :series="shown" />
   </figure>
 </template>

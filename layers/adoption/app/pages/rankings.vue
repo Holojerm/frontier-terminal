@@ -59,6 +59,7 @@ const tabs = computed(() => [
 
 <template>
   <TerminalPage
+    range
     title="Demand"
     lede="OpenRouter tokens per lab, enterprise adoption, SDK downloads, and coding-agent activity. None of them is market share."
     :as-of="rankings?.as_of"
