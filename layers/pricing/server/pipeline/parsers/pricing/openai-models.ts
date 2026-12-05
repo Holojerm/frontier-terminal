@@ -5,6 +5,7 @@ import {
   type Provenance,
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
+import { priceRow } from './price-row'
 
 // openai-models-md — https://developers.openai.com/api/docs/models.md
 // The page is a catalog: model links + one-line descriptions. It prints NO
@@ -35,20 +36,13 @@ export function parseOpenAiModelsMd(
     const [, , slug, description] = m
     if (seen.has(slug!)) continue // stable keys: one row per slug
     seen.add(slug!)
-    rows.push({
-      provider: 'openai',
-      model_slug: slug!,
-      tier: null,
-      context_window: null, // page prints none
-      input_per_mtok: null, // page prints no prices — stays null, never guessed
-      cached_input_per_mtok: null,
-      output_per_mtok: null,
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: description!,
-      ...prov,
-    })
+    rows.push(
+      priceRow('openai', slug!, prov, {
+        context_window: null, // page prints none
+        input_per_mtok: null, // page prints no prices — stays null, never guessed
+        notes: description!,
+      }),
+    )
   }
   rows.sort((a, b) => (a.model_slug < b.model_slug ? -1 : a.model_slug > b.model_slug ? 1 : 0))
   return VendorMdPricingOutput.parse({ rows })

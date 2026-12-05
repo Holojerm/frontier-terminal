@@ -5,6 +5,7 @@ import {
   type Provenance,
 } from '../../../../../core/server/utils/contracts'
 import { htmlGridTables, htmlText, stripInvisible } from './html-table'
+import { priceRow } from './price-row'
 
 // DeepSeek's own pricing page as the Internet Archive captured it
 // (archive/eras.ts names each era's URL and window): platform.deepseek.com/
@@ -29,23 +30,6 @@ import { htmlGridTables, htmlText, stripInvisible } from './html-table'
 // and hours in notes.
 
 const MODEL = /^deepseek-[a-z0-9][a-z0-9.-]*$/
-
-function base(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'deepseek',
-    model_slug: slug,
-    tier: null,
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
-}
 
 const keyOf = (r: PriceRow) => modelKey(r.provider, r.model_slug, r.tier)
 
@@ -128,7 +112,7 @@ function rowPerModel(table: string[][], prov: Provenance, originalFirst: boolean
     const slug = modelName(cells[0] ?? '')
     if (!MODEL.test(slug)) throw new Error(`unrecognised model: ${cells[0]}`)
     const notes: string[] = cells[0] !== slug ? [`printed as "${cells[0]}"`] : []
-    const row: PriceRow = { ...base(slug, prov) }
+    const row: PriceRow = { ...priceRow('deepseek', slug, prov) }
     cols.forEach((f, i) => {
       if (!f) return
       const { price, extra } = usd(cells[i] ?? '', slug, originalFirst)
@@ -165,7 +149,7 @@ function columnPerModel(table: string[][], prov: Provenance, originalFirst: bool
       const row =
         rows.get(key) ??
         ({
-          ...base(slug, prov),
+          ...priceRow('deepseek', slug, prov),
           tier: band.tier,
           notes: [version?.[first + i], band.note].filter(Boolean).join('; ') || null,
         } satisfies PriceRow)

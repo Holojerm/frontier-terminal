@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading, usdAmount } from './md-table'
+import { priceRow } from './price-row'
 
 // openai-model-md-<slug> — https://developers.openai.com/api/docs/models/<slug>.md
 // One page per priced Standard-tier SKU, derived from openai-pricing-md
@@ -50,20 +51,13 @@ export function parseOpenAiModelPage(
     }
   }
 
-  const row: PriceRow = {
-    provider: 'openai',
-    model_slug: slug,
-    tier: null,
+  const row: PriceRow = priceRow('openai', slug, prov, {
     context_window: text.match(CONTEXT_WINDOW)?.[1] ?? null, // as printed ("1,050,000")
     input_per_mtok: prices.input,
     cached_input_per_mtok: prices.cached,
     output_per_mtok: prices.output,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
     notes: text.match(CUTOFF)?.[1] ?? null,
-    ...prov,
-  }
+  })
   return VendorMdPricingOutput.parse({ rows: [row] })
 }
 

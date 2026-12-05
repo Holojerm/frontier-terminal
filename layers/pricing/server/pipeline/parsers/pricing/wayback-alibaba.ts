@@ -6,6 +6,7 @@ import {
 import { textOf } from '../../../../../core/server/pipeline/parsers/html-text'
 import { bandTier, columnLabels, grid, type Cell } from './alibaba-pricing'
 import { htmlText } from './html-table'
+import { priceRow } from './price-row'
 
 // Alibaba Cloud's Model Studio pricing page (www.alibabacloud.com/help/en/
 // model-studio/model-pricing) as the Internet Archive captured it, January
@@ -108,31 +109,25 @@ function tableRows(table: string, line: string, tab: string, scoped: boolean, pr
     const out = price(cells[output]?.text ?? '', where)
     const think = thinking === undefined ? null : price(cells[thinking]?.text ?? '', where)
     const promo = input.promo ?? out.promo
-    rows.push({
-      provider: 'alibaba',
-      model_slug: slug,
-      tier: bandTier(band),
-      context_window: null,
-      input_per_mtok: input.usd,
-      cached_input_per_mtok: null,
-      output_per_mtok: out.usd,
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: [
-        `${line}, ${tab}`,
-        `input tokens per request ${band}`,
-        // Spaced text: the plain cell text runs the alias into the next badge.
-        htmlText(cells[col.model]!.html).match(
-          /Currently equivalent to [a-z0-9][a-z0-9.-]*/,
-        )?.[0] ?? null,
-        think && think.usd !== null ? `thinking-mode output $${think.usd}` : null,
-        promo ? `list price shown; ${promo} at the read` : null,
-      ]
-        .filter((n): n is string => n !== null)
-        .join('; '),
-      ...prov,
-    })
+    rows.push(
+      priceRow('alibaba', slug, prov, {
+        tier: bandTier(band),
+        input_per_mtok: input.usd,
+        output_per_mtok: out.usd,
+        notes: [
+          `${line}, ${tab}`,
+          `input tokens per request ${band}`,
+          // Spaced text: the plain cell text runs the alias into the next badge.
+          htmlText(cells[col.model]!.html).match(
+            /Currently equivalent to [a-z0-9][a-z0-9.-]*/,
+          )?.[0] ?? null,
+          think && think.usd !== null ? `thinking-mode output $${think.usd}` : null,
+          promo ? `list price shown; ${promo} at the read` : null,
+        ]
+          .filter((n): n is string => n !== null)
+          .join('; '),
+      }),
+    )
   }
   return rows
 }

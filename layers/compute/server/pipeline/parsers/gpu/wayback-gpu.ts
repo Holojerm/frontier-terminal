@@ -7,14 +7,12 @@ import {
   contentOf,
   dollars,
   gpuOf,
+  gpuRow,
+  need,
   tablesOf,
+  tailText,
   type GpuRow,
 } from '../../../recipes/gpu-prices'
-
-const need = <T>(value: T | null | undefined, what: string): T => {
-  if (value === null || value === undefined) throw new Error(`missing ${what}`)
-  return value
-}
 
 /** 1/1/2024 -> 2024-01-01 */
 const usDate = (m: string, d: string, y: string) =>
@@ -67,23 +65,18 @@ export function lambdaArchivedRows(body: string, capturedAt: string): GpuRow[] {
       const gpus = Number(m[1])
       const perGpu = perGpuHeader || /\/\s*GPU\b/i.test(cell)
       if (!perGpu && !/\/\s*hr\b/i.test(cell)) throw new Error(`${m[0]}: "${cell}" is not hourly`)
-      rows.push({
-        ...g,
-        label,
-        usd_per_gpu_hour: perGpu ? price : price / gpus,
-        gpus_per_instance: gpus,
-        instance_usd_per_hour: perGpu ? null : price,
-        region: null,
-        config: `${gpus}x`,
-      })
+      rows.push(
+        gpuRow(g, label, perGpu ? price : price / gpus, {
+          gpus_per_instance: gpus,
+          instance_usd_per_hour: perGpu ? null : price,
+          config: `${gpus}x`,
+        }),
+      )
     }
   }
   if (priced === 0) throw new Error('missing the on-demand GPU cloud pricing table')
   return need(rows.length ? rows : null, 'an on-demand H100 or B200 row')
 }
-
-/** Text of a piece split out mid-tag: it starts with the rest of an opening tag's attributes. */
-const tailText = (piece: string) => cellText(`<x ${piece}`)
 
 /**
  * CoreWeave until April 2026: Webflow "table-v2" lists, a header row of
@@ -126,15 +119,9 @@ export function coreweaveArchivedRows(body: string): GpuRow[] {
       if (price === null) continue
       const gpus = Number(cells[col.gpus])
       if (!Number.isInteger(gpus) || gpus < 1) throw new Error(`${label}: no GPU count`)
-      rows.push({
-        ...g,
-        label,
-        usd_per_gpu_hour: price / gpus,
-        gpus_per_instance: gpus,
-        instance_usd_per_hour: price,
-        region: null,
-        config: null,
-      })
+      rows.push(
+        gpuRow(g, label, price / gpus, { gpus_per_instance: gpus, instance_usd_per_hour: price }),
+      )
     }
   }
   if (priced === 0) throw new Error('missing an instance price list')
@@ -155,17 +142,7 @@ export function nebiusAiArchivedRows(body: string): GpuRow[] {
     const g = gpuOf(label!)
     const price = dollars(cell!)
     if (!g || price === null) return []
-    return [
-      {
-        ...g,
-        label: label!,
-        usd_per_gpu_hour: price,
-        gpus_per_instance: null,
-        instance_usd_per_hour: null,
-        region: null,
-        config: null,
-      },
-    ]
+    return [gpuRow(g, label!, price)]
   })
   return need(rows.length ? rows : null, 'a "GPU type: … PAYG price" line for an H100 or B200')
 }
@@ -203,15 +180,10 @@ export function nebiusTableArchivedRows(body: string): GpuRow[] {
     if (!m || !g || price === null) return []
     const gpus = m[1] ? Number(m[1]) : null
     return [
-      {
-        ...g,
-        label: m[2]!.trim(),
-        usd_per_gpu_hour: gpus ? price / gpus : price,
+      gpuRow(g, m[2]!.trim(), gpus ? price / gpus : price, {
         gpus_per_instance: gpus,
         instance_usd_per_hour: gpus ? price : null,
-        region: null,
-        config: null,
-      },
+      }),
     ]
   })
   return need(rows.length ? rows : null, 'an on-demand H100 or B200 row')
@@ -239,17 +211,7 @@ export function nebiusGpuHourArchivedRows(body: string): GpuRow[] {
     const g = gpuOf(row[0] ?? '')
     const price = dollars(row[col] ?? '')
     if (!g || price === null) return []
-    return [
-      {
-        ...g,
-        label: row[0]!,
-        usd_per_gpu_hour: price,
-        gpus_per_instance: null,
-        instance_usd_per_hour: null,
-        region: null,
-        config: null,
-      },
-    ]
+    return [gpuRow(g, row[0]!, price)]
   })
   return need(rows.length ? rows : null, 'an H100 or B200 row')
 }
@@ -272,17 +234,7 @@ export function crusoeTableArchivedRows(body: string): GpuRow[] {
     const price = dollars(row[col] ?? '')
     if (!g || price === null) return []
     if (!/\/\s*hr$/i.test(row[col]!)) throw new Error(`${row[0]}: "${row[col]}" is not hourly`)
-    return [
-      {
-        ...g,
-        label: row[0]!,
-        usd_per_gpu_hour: price,
-        gpus_per_instance: null,
-        instance_usd_per_hour: null,
-        region: null,
-        config: null,
-      },
-    ]
+    return [gpuRow(g, row[0]!, price)]
   })
   return need(rows.length ? rows : null, 'an on-demand H100 or B200 row')
 }
@@ -318,17 +270,7 @@ export function crusoeListArchivedRows(body: string): GpuRow[] {
       if (!g || price === null) return []
       if (!/\/GPU-hr$/i.test(onDemand))
         throw new Error(`${label}: "${onDemand}" is not per GPU-hour`)
-      return [
-        {
-          ...g,
-          label,
-          usd_per_gpu_hour: price,
-          gpus_per_instance: null,
-          instance_usd_per_hour: null,
-          region: null,
-          config: null,
-        },
-      ]
+      return [gpuRow(g, label, price)]
     })
   return need(rows.length ? rows : null, 'an on-demand H100 or B200 item')
 }
@@ -368,15 +310,11 @@ export function datacrunchProductsArchivedRows(body: string): GpuRow[] {
       const gpus = Number(row[col.gpus])
       if (!Number.isInteger(gpus) || gpus < 1) throw new Error(`${row[col.name]}: no GPU count`)
       return [
-        {
-          ...g,
-          label: row[col.model]!,
-          usd_per_gpu_hour: price / gpus,
+        gpuRow(g, row[col.model]!, price / gpus, {
           gpus_per_instance: gpus,
           instance_usd_per_hour: price,
-          region: null,
           config: row[col.name]!,
-        },
+        }),
       ]
     })
   })
@@ -400,17 +338,7 @@ export function togetherClustersArchivedRows(body: string): GpuRow[] {
     const g = gpuOf(label)
     const price = dollars(cell!)
     if (!g || price === null || /\binference\b/i.test(label)) return []
-    return [
-      {
-        ...g,
-        label,
-        usd_per_gpu_hour: price,
-        gpus_per_instance: null,
-        instance_usd_per_hour: null,
-        region: null,
-        config: 'GPU Clusters',
-      },
-    ]
+    return [gpuRow(g, label, price, { config: 'GPU Clusters' })]
   })
   return need(rows.length ? rows : null, 'an on-demand H100 or B200 cluster card')
 }
