@@ -288,6 +288,9 @@ const quarterMs = (end: string): number => {
   return Date.parse(`${end}T00:00:00Z`) + 86_400_000 - Date.UTC(y, m - 3, 1)
 }
 
+/** Hours in the calendar quarter that ends on `end` (YYYY-MM-DD). */
+export const quarterHours = (end: string): number => quarterMs(end) / 3_600_000
+
 export interface QuarterPower {
   period_end: string
   quarter: string
@@ -329,7 +332,7 @@ export function listPriceFloor(
   listPerH100eHour: readonly number[],
 ): Bounds | null {
   if (listPerH100eHour.length === 0 || !(h100ePerMw > 0)) return null
-  const hours = quarterMs(quarter.period_end) / 3_600_000
+  const hours = quarterHours(quarter.period_end)
   const h100eHours = quarter.avg_active_mw * h100ePerMw * hours
   return {
     low: quarter.revenue_usd / (h100eHours * Math.max(...listPerH100eHour)),

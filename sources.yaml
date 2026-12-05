@@ -3314,6 +3314,36 @@ power_site_sources:
       everything. The site has a privacy notice and no terms of use. Taken:
       one sentence. Read 2026-11-20.
     rights: restricted
+# The contracts behind the "Frontier scale against one GPU" panel on /compute
+# (layers/compute/server/curated/frontier-contracts.json, read by hand). A
+# contract is listed only when its parties' own filing or release states a
+# value and a capacity; the rate also needs a term. Press coverage finds deals
+# and is never the source of a number. Each row quotes the sentences that hold
+# its figures. Read 2026-12-05; the deals left out and why are in
+# docs/source-audit.md (Addendum, 2026-12-05: frontier-scale contracts).
+# Nothing reads this section yet.
+frontier_contract_sources:
+  contracts-sec-filings:
+    publisher: SEC EDGAR filings (IREN 8-K, SpaceX 424B4, Cerebras 424B4, Nscale S-1/A)
+    url: https://www.sec.gov/Archives/edgar/data/
+    format: HTML, two to six sentences per contract, read by hand
+    verdict: include
+    terms: >-
+      SEC fair-access policy, as recorded under sec-msft-openai.
+      www.sec.gov/robots.txt allows /Archives/edgar/data. Taken: the
+      sentences stating each contract's value, capacity and term. Read
+      2026-12-05.
+    rights: ours
+  contracts-company-releases:
+    publisher: Anthropic, Amazon, Aker ASA (via Cision), Nscale, SpaceX
+    url: https://www.anthropic.com/news/anthropic-amazon-compute
+    format: HTML, two to three sentences per contract, read by hand
+    verdict: include
+    terms: >-
+      Each party's own announcement, quoted with attribution and a link. The
+      sites' terms and robots.txt were not read on 2026-12-05, so rights stay
+      restricted until they are.
+    rights: restricted
 # The files behind /api/grid-load and the "Grid load where the lab sites are"
 # and "Large loads on ERCOT" panels on /power (layers/compute/server/power/
 # grid-load.ts, ercot-large-loads.ts). Each lab site is placed in a balancing

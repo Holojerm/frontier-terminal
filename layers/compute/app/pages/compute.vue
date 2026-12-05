@@ -8,7 +8,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Compute',
     summary:
-      'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, MLPerf Inference tokens per second per accelerator in each round we hold, and CoreWeave’s revenue per megawatt of active power, each with its source page.',
+      'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, MLPerf Inference tokens per second per accelerator in each round we hold, CoreWeave’s revenue per megawatt of active power, and disclosed multi-year compute contracts set against one GPU on demand per H100-equivalent hour, each with its source page.',
   },
 })
 
@@ -127,6 +127,15 @@ const gpuSources = computed(() => {
         note="Filed revenue against the active power CoreWeave states each quarter."
       >
         <TerminalRevenuePerMw :coreweave="utilization.coreweave" />
+      </TerminalPanel>
+
+      <TerminalPanel
+        v-if="utilization.frontier_scale"
+        id="frontier-scale"
+        title="Frontier scale against one GPU"
+        note="Disclosed multi-year contracts and CoreWeave’s revenue, against one GPU on demand, per H100-equivalent hour."
+      >
+        <TerminalFrontierScale :frontier="utilization.frontier_scale" />
       </TerminalPanel>
     </template>
   </TerminalPage>
