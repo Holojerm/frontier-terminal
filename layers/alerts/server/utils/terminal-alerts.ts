@@ -294,6 +294,7 @@ function summarize(entityType: string, payload: Json | null): string {
       'data_center',
       'rate_limit',
       'pay_band',
+      'capability',
       'deal_score',
       'revenue_score',
       'supplier_passage',

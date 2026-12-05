@@ -36,6 +36,8 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
     'Set by a fixed rule. A new Epoch AI data center of 100 MW or more, or a site whose current power moves 25% and 50 MW or more between two snapshots, is an alert.',
   'limits-floor':
     'Set by a fixed rule. A published API rate limit that moves 10% or more, or goes to or from no limit, is an alert, one per model. New and retired models and tiers don’t count.',
+  'capability-floor':
+    'Set by a fixed rule. A model new to Epoch AI’s Capabilities Index that scores above every other closed-weight, or every other open-weight, model in the same file is an alert. Refits of models already listed, renames and late additions don’t count.',
   'pay-floor':
     'Set by a fixed rule. A lab’s posted-pay median for all roles, research or software engineering that holds a move of 5% or more over a week is an alert. A median that flips back and forth doesn’t count.',
   'deal-score-floor':

@@ -211,9 +211,10 @@ function termsOf(change: ChangeRow): SearchTerms | null {
     case 'data_center':
     case 'rate_limit':
     case 'pay_band':
-      // Package downloads, a site's estimated power, a docs table and a posted band are the
-      // lab's numbers, not a story the press files under one: a search would be none-found by
-      // construction. Not searched.
+    case 'capability':
+      // Package downloads, a site's estimated power, a docs table, a posted band and a
+      // benchmark index score are a source's numbers, not a story the press files under one: a
+      // search would be none-found by construction. Not searched.
       return null
     case 'deal_score':
     case 'revenue_score':

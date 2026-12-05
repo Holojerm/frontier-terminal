@@ -25,7 +25,7 @@ with the source URL and fetch time of the read that found it. Alerts come from t
   - `gpu-median-floor`: `layers/compute/server/pipeline/gpu-median-floor.ts`
   - `supplier-passage-floor`: `layers/companies/server/suppliers/alerts.ts`, through the
     recipe-observation writer, run when the judge's supplier readings are stored. Candidate 6.
-  - `adoption-floor`, `datacenter-floor`, `limits-floor`, `pay-floor`: the recipe-observation rules,
+  - `adoption-floor`, `datacenter-floor`, `limits-floor`, `capability-floor`, `pay-floor`: the recipe-observation rules,
     below. One writer (`layers/core/server/pipeline/observation-alerts.ts`), one rule file per
     domain, all run by `layers/terminal/server/pipeline/observation-alerts.ts` on the survey tick.
   - `deal-score-floor`: `layers/press/server/pipeline/deal-alerts.ts`, through the same writer and
@@ -67,7 +67,7 @@ Built for the five waivers that read "recipe observations raise no alert". Every
 newest read of a recipe with the one before, never walks history (so a first run over stored rows
 alerts on nothing), ids hash the rule, entity and period (so a re-run writes nothing twice), and
 writes only `notable`: never `critical`, which posts to X and Bluesky. Each cites one change row of
-its own entity type (`adoption_series`, `data_center`, `rate_limit`, `pay_band`), kept from the
+its own entity type (`adoption_series`, `data_center`, `rate_limit`, `pay_band`, `capability`), kept from the
 judge and `not-searchable` in the track record.
 
 | Rule | Axis | Alerts when | Noise it avoids |
@@ -75,6 +75,7 @@ judge and `not-searchable` in the track record.
 | `adoption-floor` | demand | A complete week of an npm or PyPI lab package, or of a coding agent's public PRs, moves 25% or more and 3 times its median move over the earlier 8 weeks; or a Ramp vendor's month moves 2 points or more and 3 times its monthly median | Partial weeks, retrospective (counted-after-the-fact) weeks, a series under 4 earlier changes, a week under 1,000, a series that has gone quiet |
 | `datacenter-floor` | compute | An Epoch AI site of 100 MW or more appears, or a site's current power moves 25% and 50 MW | Removals and renames (Epoch edits names), small sites, owner and user edits |
 | `limits-floor` | pricing | A published limit present in both snapshots moves 10% or more, or goes to or from no limit; one alert per model | New and retired models and tiers (a new model is a `model-floor` alert), prose rows |
+| `capability-floor` | pricing | A model new to Epoch AI's Capabilities Index scores above every other closed-weight, or every other open-weight, model in the same file | Refits (scores of listed models move between files), renames (same organization and release date), models added more than 60 days after release, unreleased models |
 | `pay-floor` | hiring | A cell's 7-day median of posted pay holds a move of 5% or more against the 7 days before, every day of one window beyond every day of the other, on 30 bands or more | A median that flips as one role opens or closes; a lasting move alerts once in 14 days |
 
 Posted-pay and the recipe's other stored rows are written only on a day a cell changes, so the pay

@@ -49,13 +49,13 @@ export const AXIS_PATH: Record<AlertAxis, string> = {
  * Routes an axis alerts on that sit outside its AXIS_PATH page. The GPU median
  * rule reads the prices /api/gpu-prices serves, and they read in full on
  * /compute; the observation rules read what /api/datacenters, /api/limits,
- * /api/pay and /api/adoption serve; the deal-score rule reads the press figures
+ * /api/pay, /api/adoption and /api/capability serve; the deal-score rule reads the press figures
  * the reported pipeline stores, the table /api/reported serves. The supplier-passage
  * rule reads the passages /api/suppliers serves. `bun run surfaces:check` reads this beside AXIS_PATH.
  */
 export const AXIS_ROUTES: Partial<Record<AlertAxis, readonly string[]>> = {
   compute: ['/api/gpu-prices', '/api/datacenters'],
-  pricing: ['/api/limits'],
+  pricing: ['/api/limits', '/api/capability'],
   hiring: ['/api/pay'],
   demand: ['/api/adoption'],
   revenue: ['/api/reported'],
@@ -89,6 +89,7 @@ export const ENTITY_AXIS: Record<ChangeView['entity_type'], AlertAxis> = {
   adoption_series: 'demand',
   data_center: 'compute',
   rate_limit: 'pricing',
+  capability: 'pricing',
   pay_band: 'hiring',
   deal_score: 'revenue',
   revenue_score: 'revenue',
