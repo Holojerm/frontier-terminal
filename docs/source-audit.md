@@ -1,6 +1,6 @@
 # Ground-truth source audit — 2026-08-25
 
-Five parallel audit agents live-fetched every candidate source (curl + WebFetch, no auth anywhere). Full raw reports are in the bootstrap session transcript (`transcripts/`). Every number below was fetched this session; interpretation is marked as such.
+Five parallel audit agents live-fetched every candidate source (curl + WebFetch, no auth anywhere). Every number below was fetched this session; interpretation is marked as such.
 
 ## Verdict table
 
@@ -39,7 +39,7 @@ Five parallel audit agents live-fetched every candidate source (curl + WebFetch,
 
 **Addendum, 2026-09-08 — demand share.** For labs that are still private, the best public proxy for relative demand is OpenRouter's usage rankings: `GET /api/v1/datasets/rankings-daily` returns the top 50 public models per completed UTC day by total tokens plus one aggregated `other` row, needs `Authorization: Bearer <OPENROUTER_API_KEY>`, and is licensed CC BY 4.0 with the required citation "Source: OpenRouter (openrouter.ai/rankings), as of {meta.as_of}." plus "Licensed under CC BY 4.0" when the data is republished (docs read 2026-09-08). No key existed on the audit machine, so the source shipped recording `skipped` — never fetched anonymously — until `NUXT_OPENROUTER_API_KEY` was set on 2026-09-09; the committed fixture is that first keyed fetch (survey tick 2026-09-09T12:00Z: 1,530 rows, 30 UTC days 2026-08-10 to 2026-09-08, `meta.as_of` 2026-09-09T12:00:03.352Z), replacing the schema-constructed placeholder. Interpretation, marked as such: this is OpenRouter share, not market share — one aggregator's traffic — and every surface says so. Two alternatives were evaluated and cut: Artificial Analysis, whose data API free tier reads "Internal use only; no redistribution." (redistribution comes only with a commercial package), and LMArena (now arena.ai), which publishes no data endpoint or license. Both are linked as external references, never ingested.
 
-## Recommended scope (decision pending)
+## Recommended scope
 
 Go deep on **pricing (+catalog byproduct)** and **hiring**; carry **SEC S-1 watch** as a thin high-value rider (~15 build-minutes); cut compute-deal extraction. Google: include for pricing (agent-assisted parse), honest "no feed" for hiring.
 

@@ -1,13 +1,9 @@
-# Alerts for the new datasets
+# Alerts
 
-A plan for six candidate alert sources, approved by the owner, ending with a recommended order.
-Figures were read from production on 2026-11-20.
-
-Built: step 1 (the `exposure` axis and the `filed_fact` track-record terms), step 2
-(candidate 1, hyperscaler lab facts), step 3 (candidate 2, capex against guidance) and step 5's
-median half (candidate 4, the GPU median rule on the `compute` axis), step 4 (candidate 3,
-the `deal-score-floor` rule, below, and its revenue twin `revenue-score-floor`) and step 6 (candidate 6, the `supplier-passage-floor` rule,
-below). Left: single-provider GPU moves (waiting for a judge block) and latency strain (5).
+How alerts are written, the rules built for the new datasets, and the two sources still planned:
+single-provider GPU moves (4, waiting for a judge block) and latency strain (5, not before 28 days
+of probes, and `info` until the OpenRouter cross-check has run for a month). Figures were read
+from production on 2026-11-20.
 
 ## How alerts work today
 
@@ -24,7 +20,7 @@ with the source URL and fetch time of the read that found it. Alerts come from t
   - `guidance-floor`: `layers/companies/server/exposure/guidance-alerts.ts`
   - `gpu-median-floor`: `layers/compute/server/pipeline/gpu-median-floor.ts`
   - `supplier-passage-floor`: `layers/companies/server/suppliers/alerts.ts`, through the
-    recipe-observation writer, run when the judge's supplier readings are stored. Candidate 6.
+    recipe-observation writer, run when the judge's supplier readings are stored. Candidate 6, below.
   - `adoption-floor`, `datacenter-floor`, `limits-floor`, `capability-floor`, `token-claim-floor`, `pay-floor`: the recipe-observation rules,
     below. One writer (`layers/core/server/pipeline/observation-alerts.ts`), one rule file per
     domain, all run by `layers/terminal/server/pipeline/observation-alerts.ts` on the survey tick.
@@ -85,7 +81,7 @@ as `filed-fact-floor` series, so its waiver is `covered`.
 
 ## The deal-score rule
 
-Candidate 3, built 2026-11-24. When a filing scores press reports of a deal's size (the deal half
+Built 2026-11-24. When a filing scores press reports of a deal's size (the deal half
 of `/ground-truth`, `scoreDeal`), one `notable` alert per filed figure states the figure and each
 report's error, a match and a miss alike. It cites one `deal_score` change row (revenue axis,
 kept from the judge, `not-searchable` in the track record) carrying the figure, the report count,
@@ -98,10 +94,9 @@ for deals, is labeled after the filings that score it, so a backfill alerts on n
 rule's first run over stored deals alerts only on a filing from its last 14 days. One filing
 that scores many headlines is one alert. Ids hash the measure, period and accession.
 
-Two departures from the plan below. Restated reports don't alert: a headline that repeats a
-filed figure is the press repeating the filing. And the rule reads the same `reported_figures`
-table `/api/reported` serves, so it closes that route's `alerts` waiver (`AXIS_ROUTES` on
-`revenue`).
+Restated reports don't alert: a headline that repeats a filed figure is the press repeating the
+filing. The rule reads the same `reported_figures` table `/api/reported` serves, so it closes that
+route's `alerts` waiver (`AXIS_ROUTES` on `revenue`).
 
 ### Revenue headlines against the lab's own filing
 
@@ -117,38 +112,6 @@ registration filings printed was first filed by 2026-11-02, so the first deploy 
 rule first fires on its first 10-Q or 10-K.
 
 ## The candidates
-
-### 1. Hyperscaler filed facts about a lab
-
-Built, in `filed-fact-floor`. The lab series that are commitments or claims on a lab alert
-beside the capex and backlog series.
-
-### 2. Capex against guidance
-
-Built, as `guidance-floor` (the `guidance` and `guidance_check` entity types).
-
-### 3. A deal headline scored against a filing
-
-- **Change row.** The ground-truth page already scores press reports of deal sizes against the
-  other company's filing (`layers/press/server/utils/terminal-ground-truth-deals.ts`). Of 43
-  reports, 5 are scored and all 5 missed (median error 37%). 8 were restated, and 30 can't be
-  scored yet (most name a counterparty whose filings we don't read). The alert would fire when
-  a report moves from open to scored, and the change row is that transition: the report, the
-  filed figure, the error and the days between.
-- **Rule or judge.** A rule on the scoring. The judge already labels the figure in each
-  headline (FIGURE REVIEW). The comparison is fixed by `DEAL_MEASURES`, so no model needs to
-  weigh it again. A deal headline on its own never alerts, because we'd be repeating the press.
-- **Tier.** `notable` whether or not the filing is within `TOLERANCE_PCT` of the press figure,
-  because the finding is the error itself. `info` for a restated report.
-- **Track record.** This candidate doesn't fit. The event is a filing, and the filing already
-  has its own alert (`periodic-floor` or `filed-fact-floor`). The press story came first by
-  construction, so a search would only find the article we scored. Leave these alerts out of
-  the track record with a stated reason, the way a ranking alert is `not-searchable`.
-- **False positives.** Medium. The press figure is a headline, read by the judge, so it can be a
-  run rate, a total over years, or a rumor. `DEAL_MEASURES` keeps unlike measures apart, which
-  is why 30 of 43 are unsettled. The second risk is volume: every scored report would alert,
-  including old ones the first time a filer is read. Use a baseline like `filed-fact-floor`,
-  so only a report scored by a filing newer than the first read alerts.
 
 ### 4. A GPU price move
 
@@ -193,7 +156,7 @@ The median half is built (`gpu-median-floor`). What is left is a single provider
 
 ### 6. A new supplier passage
 
-Built 2026-11-25 as `supplier-passage-floor`, under the second option below. The filings lane
+Built 2026-11-25 as `supplier-passage-floor`. The filings lane
 reads each supplier's new 10-Q, 10-K and 8-K (20-F and 6-K for a foreign filer), the judge finds
 the passages that tie it to a lab or a cloud, and the Worker checks each quote and figure
 against the stored document (`layers/companies/server/suppliers/`). Once a run's readings are
@@ -228,49 +191,12 @@ A counterparty is matched with its legal-form words aside ("Google LLC", "OpenAI
 the window. A relabel only joins a tie to its counterparty's other rows, so it can turn a passage
 into old news but never into new, and an alert already written keeps its id.
 
-Tier, as planned: `info` by default, `notable` when a new passage names a tracked lab or cloud
+Tier: `info` by default, `notable` when a new passage names a tracked lab or cloud
 and states a figure (dollars, shares, gigawatts or a share of revenue, each already checked to
 be written in the quote). A customer the filing doesn't name stays `info`. In the track record
 a lab tie is searched by the lab's names and the supplier's, and a tie to a cloud alone isn't
 searched (the GKG vocabulary keeps rows naming a lab, a tracked filer or a model).
 
-Two departures from the plan below. The rule is not a judge alert: the judge only finds the
-passage, and the alert's text is built from the stored row, so the judge's own severity gates
-don't apply. And a share of revenue counts as a figure for the tier, alongside dollars.
-
-The plan, as approved:
-
-- **Change row.** None exists yet. The filings lane reads each supplier's new filings and the
-  judge reads the passages from them (`layers/companies/server/suppliers/`), checked against
-  the stored document. The table started from 110 passages read by hand. What is left is the
-  alert. Two options:
-  - Alert on deploy, with a `supplier_passage` change row per new curated row, dated by its
-    `filed` date and our `fetched_at`.
-  - Send each new supplier 10-Q, 10-K and 8-K to the judge as a review block, with the Worker
-    checking any quote it returns against the stored document (the `filing-review.ts`
-    pattern). A passage the Worker verifies becomes a change row the same day.
-- **Rule or judge.** The judge, under the second option, because finding a passage that ties a
-  chip maker to a lab is reading prose, and the Worker's verbatim check holds it to the
-  filing. The first option is a rule on a diff of the curated file.
-- **Tier.** `notable` for a passage with a figure (a commitment, a prepayment, a share of
-  revenue), and `info` for a passage that only names the lab.
-- **Track record.** Under the first option these would always lag the press and the filing,
-  so leave them out. Under the second they fit: the filing is the event and the search terms
-  are the supplier's and the lab's names.
-- **False positives.** Low under the first option (a person read it). Medium under the second.
-  Supplier filings name labs in risk factors and customer lists, and the judge must tell a
-  boilerplate mention from a disclosed tie. Start the judge output at `info` and let the
-  Worker raise it only when the verified quote contains a dollar figure.
-
-## Recommended order
-
-1. **The `filed_fact` axis and track-record terms.** Built.
-2. **Hyperscaler lab facts (1).** Built.
-3. **Capex guidance revisions and the 10-Q check (2).** Built.
-4. **Deal scoring (3).** Built (`deal-score-floor`). A rule, but outside the track record. Wait until more counterparties'
-   filings are read, so it isn't mostly unsettled.
-5. **GPU price moves (4).** The median is built. Single-provider moves wait for the judge
-   block.
-6. **Supplier passages (6).** Built (`supplier-passage-floor`), as the filing-watch option.
-7. **Latency strain (5).** Not before 28 days of probes, and `info` until the OpenRouter
-   cross-check has run for a month.
+The rule is not a judge alert: the judge only finds the passage, and the alert's text is built
+from the stored row, so the judge's own severity gates don't apply. A share of revenue counts as a
+figure for the tier, alongside dollars.

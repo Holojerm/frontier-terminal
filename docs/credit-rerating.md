@@ -181,54 +181,6 @@ master):
 - **Out:** SoftBank and the private labs and neoclouds (Lambda, Crusoe, Nscale), which file
   nothing with the SEC.
 
-## Data model
-
-A new `credit` layer: `uses: [core, companies]` (CIKs, the SEC fetch and pacing). The
-companies layer is already the largest, and credit gets its own axis and page. Signals,
-terminal and theses add `credit` to their `uses` when they read it.
-
-Tables, in `layers/credit/server/db/tables/`, each with `provenance` and `raw_key`:
-
-- **`debt_offerings`**, one row per deal: `cik`, `ticker`, `issuer`, `accession_no`, `form`,
-  `trade_date`, `settlement_date`, `currency`, `ratings` (Moody's, S&P and Fitch, each with
-  its outlook, as printed), `basis` (`term-sheet` | `8-k`).
-- **`debt_tranches`**, one row per tranche: `offering_id`, `cusip`, `isin`, `principal`,
-  `maturity`, `coupon`, `rate_type` (`fixed` | `floating`), `price_to_public`,
-  `benchmark` (the Treasury or Bund named), `benchmark_yield`, `spread_bp`, `yield`,
-  `tenor_years`, `spread_basis` (`stated` | `derived`), and `quote` (the term-sheet line it
-  came from, verbatim).
-- **`credit_reads`**, the fetch log, as `supplier_documents` does for the suppliers reader.
-- **`treasury_par_curve`**, one row per date and tenor. Read only to derive 144A spreads.
-
-The derived numbers are computed in queries, not stored:
-
-- **Tenor-matched spread.** Each deal's spread at 5 and 10 years, interpolated between its own
-  tranches. Where a deal has no tranche on both sides of a tenor, it shows the nearest and
-  says so.
-- **Re-rating.** The change in tenor-matched spread from the issuer's previous deal in the
-  same currency, minus the change in the IG median over the same dates (step 5). Before
-  step 5 exists, the raw change is shown with that caveat.
-- **Rating gap (step 5).** The notch our new-issue curve implies for that spread, against
-  the ratings printed on the same term sheet. The same idea as the article's notch gap, built
-  from term sheets instead of Bloomberg's CDS.
-
-## Surfaces
-
-From `.claude/docs/surfaces.md`:
-
-1. **Page** `/credit` (`layers/credit/app/pages/credit.vue`). Per issuer: tenor-matched spread
-   by deal date at 5 and 10 years, the ratings printed on each term sheet, and a deal table
-   with a link to each FWP. `publicPage`, `useSeo()`.
-2. **Lab page and tear sheet.** Waived `not yet:` at first. Later, a "backers' credit" panel
-   could follow the lab's parents and counterparties in `terminal-parents.ts` (Oracle and
-   Microsoft for OpenAI, Amazon and Alphabet for Anthropic).
-3. **MCP tool** `credit` (`get_new_issue_spreads`), on the same cache name as the route.
-4. **Export** `debt_offerings` and `debt_tranches`, with dictionary entries, `EXPORT_HISTORY`,
-   a schema release and `schema:lock`.
-5. **Alert axis** `credit` (`AlertAxis`, `AXIS_DISPLAY`, `ENTITY_AXIS`, `entityTypeEnum`
-   `debt_offering`), and a `termsOf` case so the track record can search press for the deal.
-6. **Overview.** Not a headline at first.
-
 ## The alert
 
 `new-issue-floor`, a rule with no model in the loop, run when the credit reader stores a deal.
@@ -268,22 +220,12 @@ as its own family:
 
 ## Build order
 
-Each step is one PR.
+The layer, page, alert, 144A deals, IG curve and signal are built. Left, one PR each:
 
-| Step | What | Size | Depends on |
-| --- | --- | --- | --- |
-| 0 | Source audit. Done 2026-11-29: FWP layouts, the Treasury curve, CoreWeave's 8-Ks, TRACE and Databento. Left: DTCC SBSDR through the relay, then the `docs/source-audit.md` addendum | S | None |
-| 1 | `credit` layer, tables, the term-sheet parser (both layouts, floating tranches, non-USD), fixtures (the six filings above), the side reader on the `filings` tick (as `runSupplierReads`), backfill from 2018 for the eight IG issuers | M | 0 |
-| 2 | `/api/credit`, the `/credit` page, MCP tool, export tables, waivers | M | 1 |
-| 3 | `new-issue-floor` alert and its `termsOf` case | S | 1 |
-| 4 | 144A deals from 8-K items 1.01/2.03 with derived spreads from the Treasury par curve | M | 1 |
-| 5 | The IG curve: every issuer's FWP on EDGAR (a few hundred deals a year), median spread by printed rating and tenor, by month. Re-rating net of it, and the rating gap | L | 1 |
-| 6 | Signal registration and the per-event ticker in the harness | M | 3, 5 |
-| 7 | Only if step 0 clears it: DTCC CDS prints for the tracked names | M | 0 |
-| 8 | Optional: credit implied from the stock price, internal until Databento's derived-data terms allow showing it | M | 1 |
-
-Steps 1 to 3 answer the question on their own. Step 5 makes the answer fair, because it
-separates "Oracle is being re-rated" from "every BBB issuer is paying more this month."
+- DTCC CDS prints for the tracked names, only if the DTCC SBSDR audit (through the relay) clears
+  it; then the `docs/source-audit.md` addendum.
+- Optional: credit implied from the stock price, internal until Databento's derived-data terms
+  allow showing it.
 
 Not in the plan: the article's campus marks. They need lease terms we hold for few sites
 (`layers/compute/server/curated/power-sites.json` quotes some, without rent), plus a recovery

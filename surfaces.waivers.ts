@@ -54,7 +54,7 @@ export const SURFACE_WAIVERS = {
     '/api/parents':
       'covered: the facts that move (stake, funding, revenue, receivables, gains, credit lines) are read from the same filings as filed-fact-floor series (exposure axis) and alert there; a second rule on the recipe rows would alert twice',
     '/api/power-sites':
-      'not yet: a new tie raises no alert, like a new supplier passage (docs/alerts-expansion.md › 6)',
+      'not yet: a new tie raises no alert; a rule would follow supplier-passage-floor (docs/alerts-expansion.md › 6)',
     '/api/probes': 'not yet: latency strain raises no alert',
     '/api/prints':
       'not yet: a new month or a revision raises no alert; the signal registry grades the series instead',
