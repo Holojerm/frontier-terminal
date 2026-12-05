@@ -197,8 +197,7 @@ When an auto-import sits on a path that fails open (such as `kv`/`db` in
 Workers Issues files every `console.error` line as an issue, and the fleet dashboard mails it as
 Critical, so a crawler asking for a stale alert id must not log. On Nitro 3 only an `unhandled`
 error is printed (h3 `prepareResponse`); a `createError({ statusCode: 404, fatal: true })` is not.
-Nitro 2 printed every `fatal` error, which an error handler of this app's un-flagged until the move
-to Nitro 3. To check after an upgrade, serve a build (`npx wrangler --cwd .output dev`), request
+To check after an upgrade, serve a build (`npx wrangler --cwd .output dev`), request
 a missing slug, and look for an error line.
 
 ## Custom `definePageMeta` keys need two opt-ins, and fail silently without them
@@ -275,15 +274,8 @@ name in the main checkout (`my-app.localhost`), and `<worktree-dir>.my-app.local
 linked worktree. It prints the host on startup.
 
 portless's own worktree prefix comes from the **branch**, and a branch is not a unique key for a
-worktree. Three ways that collides, all silent:
-
-| Case | portless alone | Why it happens |
-| --- | --- | --- |
-| Worktree checked out on `main` | `my-app.localhost`, same as the main checkout | `main`/`master` are treated as default branches and skipped |
-| Detached-HEAD worktree | `my-app.localhost` | Branch reads as `HEAD`, also skipped (Claude Code creates detached worktrees) |
-| `feat/pricing` vs `claude/pricing` | both `pricing.my-app.localhost` | The prefix is only the branch's last path segment |
-
-The worktree directory is unique (git won't create two worktrees at one path) and doesn't change
+worktree: a worktree on `main` or a detached HEAD gets the main checkout's host, and
+`feat/pricing` and `claude/pricing` share one, all silently. The worktree directory is unique (git won't create two worktrees at one path) and doesn't change
 when you switch branches, so the URL stays stable.
 
 `scripts/dev.ts` uses the positional `portless <name> <cmd>` form, which takes the name verbatim.
@@ -375,20 +367,11 @@ catch. Deleting the workflow deletes the CSP gate, and nothing will tell you.
   `webServer` runs `test/server/start.ts`: `nuxt build`, the migrations into a fresh
   `.data-browser`, the fixture fill (`test/server/fill.ts`), then `wrangler dev` on `.output`.
   The dev server didn't fit: the merge-queue VM (3 CPUs, 5 GB) SIGKILLed it at `/prices`.
-  Measured on the Mac mini, one worker as on CI:
-
-  | | dev server | built Worker |
-  | --- | --- | --- |
-  | peak while testing (server + Chromium + runner) | 5.6 GB (2.7 + 1.8 + 1.4) | 4.1–4.4 GB (1.8 + 1.6 + 1.2) |
-  | peak before the first test | 2.6 GB (boot and warm-up) | 3.2 GB (`nuxt build`, alone) |
-  | `bun run test:a11y` wall time | 136s | 114s |
-
-  Nothing compiles on a first visit, so there is no warm-up pass, and the CSP suite reads the
+  The built Worker also peaks about 1.3 GB lower and runs faster. Nothing compiles on a first visit, so there is no warm-up pass, and the CSP suite reads the
   headers that ship. `/prices` is the slowest test either way (~8s, most of it axe on 1.7 MB of
   HTML).
 - **That build skips the server minify.** `BROWSER_SUITE_BUILD=1` sets `nitro.minify: false`
-  (`nuxt.config.ts`): the markup and headers the suites check don't change. On Nitro 2 terser
-  took the build to 4.8 GB; Nitro 3 minifies with rolldown, and the whole build peaks near 2 GB. V8 caps its heap at
+  (`nuxt.config.ts`): the markup and headers the suites check don't change. V8 caps its heap at
   about a quarter of RAM, ~1.25 GB on the VM, and the build needs ~1.5 GB, so `start.ts` runs it
   with `--max-old-space-size=2048`. If the VM ever kills the build, look there first.
 - **`reuseExistingServer: false` is on purpose.** A server already on the suite's port wasn't
@@ -405,12 +388,8 @@ catch. Deleting the workflow deletes the CSP gate, and nothing will tell you.
   doesn't, which is why the fill opens `<store>/v3`. It needs
   `--tsconfig-override=.nuxt/tsconfig.server.json` for the layer's `#server` imports. Without
   rows the sweep only judges empty states ([`local-data.md`](local-data.md)).
-- **One worker on CI.** Two workers OOM'd the dev server. The build leaves room for two, but one
-  fits the job, and the axe pass on `/prices` is the peak. If a SIGKILL line appears again,
+- **One worker on CI.** The axe pass on `/prices` is the peak. If a SIGKILL line appears again,
   sample `free -m` and `ps` in the workflow step before guessing.
 - **Traces are recorded on the CI retry only** (`trace: 'on-first-retry'`). Locally, rerun a
   failure with `--trace on`.
 
-## Don't add `nuxt-mcp-toolkit` config under `mcp:` in `nuxt.config.ts`
-
-If you ever pull in `@nuxtjs/mcp-toolkit` (not installed), its `ModuleOptions` augmentation doesn't surface as a top-level `mcp:` key in `defineNuxtConfig`, so TypeScript rejects it. Configure via `defineMcpHandler` in `server/mcp/index.ts` instead. <!-- refs-check-ignore: hypothetical, the module is not installed -->

@@ -41,36 +41,13 @@ Every skill here is listed in every session, and `AGENTS.md` › Agent tooling n
 each one is loaded. A skill nobody is told to load never runs, so a new one comes with its row
 there. The pack comes from the template: each skill is a plain copy pinned in
 `skills-lock.json` (source, commit, hash), and a template sync carries it. Licences and
-copyright lines are in `.claude/skills/THIRD_PARTY_NOTICES.md`.
-
-| Skill | Source | Purpose |
-| --- | --- | --- |
-| `nuxt-ui` | nuxt/ui | NuxtUI v4 components, theming, forms, layouts. Complements the `nuxt-ui` MCP server (live API lookups) |
-| `frontend-design` | anthropics/skills | Visual direction for a new page or a redesign, inside `DESIGN.md` |
-| `web-design-guidelines` | vercel-labs/agent-skills | Reviews changed UI files against a pinned copy of the Web Interface Guidelines |
-| `design-qa-checklist` | Owl-Listener/designer-skills | Every state, touch target and edge case checked before UI work is called done |
-| `state-machine` | Owl-Listener/designer-skills | Enumerates a flow's states so none is impossible or a dead end |
-| `loading-states` | Owl-Listener/designer-skills | Waiting by duration tier, no layout shift, optimistic updates with rollback |
-| `error-handling-ux` | Owl-Listener/designer-skills | Error placement by context, preserved input, what/why/what-next messages |
-| `feedback-patterns` | Owl-Listener/designer-skills | Confirmations and toasts: where, how long, undo over "are you sure" |
-| `ux-writing` | Owl-Listener/designer-skills | Labels, errors, empty states, CTAs (voice comes from `.claude/docs/voice.md`) |
-| `a-b-test-design` | Owl-Listener/designer-skills | Hypothesis, one primary metric plus guardrails, sample size, when not to test |
-| `copywriting` | coreyhaines31/marketingskills | Landing copy whose every claim can be backed |
-| `seo-audit` | coreyhaines31/marketingskills | Technical and on-page SEO audit beyond `bun run seo:check` |
-| `workers-best-practices` | cloudflare/skills | Workers code and config rules, for sessions without the Cloudflare plugin |
-| `systematic-debugging` | obra/superpowers | Root cause before any fix |
+copyright lines are in `.claude/skills/THIRD_PARTY_NOTICES.md`; each skill's `SKILL.md` frontmatter says what it
+does.
 
 ## Slash Commands (`.claude/commands/`)
 
-| Command | Usage | Purpose |
-| --- | --- | --- |
-| `/scaffold-component` | `/scaffold-component Feature/Name` | Generate a Vue component following project conventions |
-| `/design-sync` | `/design-sync [brief\|url]` | Compile `DESIGN.md` into the NuxtUI token layer, then verify |
-| `/logo-sync` | `/logo-sync [brief\|path.svg]` | Design the brand mark from `DESIGN.md`, then generate every icon from it |
-| `/scaffold-api` | `/scaffold-api [path] [method]` | Generate a public, rate-limited API route with Zod validation |
-| `/db-migrate` | `/db-migrate` | Run the full Drizzle migration workflow |
-| `/new-feature` | `/new-feature FeatureName` | Full stack scaffold: component + API routes + schema |
-| `/routines` | `/routines sync\|status\|enable\|disable\|run` | Manage the cloud routines defined in `.claude/routines/` |
+One file per command, whose heading and Usage section say what it does and how to call it.
+`/routines` manages the cloud routines below.
 
 ## Cloud Routines (`.claude/routines/`)
 
