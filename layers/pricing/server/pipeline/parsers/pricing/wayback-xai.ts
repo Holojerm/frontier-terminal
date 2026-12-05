@@ -1,12 +1,8 @@
-import {
-  VendorMdPricingOutput,
-  modelKey,
-  type PriceRow,
-  type Provenance,
-} from '../../../../../core/server/utils/contracts'
+import { type PriceRow, type Provenance } from '../../../../../core/server/utils/contracts'
 import { htmlSections, htmlText, stripInvisible, usdPerMillion } from './html-table'
 import { tableAfterHeading } from './md-table'
 import { parseXaiModelsMd } from './xai-models'
+import { finishPriceRows, priceRow } from './price-row'
 
 // xAI's own pages as the Internet Archive captured them (archive/eras.ts
 // names each era's URL and window):
@@ -25,48 +21,14 @@ import { parseXaiModelsMd } from './xai-models'
 // says the page printed a single price. Model ids are kept exactly as each
 // page printed them (grok-4.20-beta-0309-reasoning stays as printed).
 
-function base(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'xai',
-    model_slug: slug,
-    tier: 'standard',
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
-}
+const base = (slug: string, prov: Provenance) => priceRow('xai', slug, prov, { tier: 'standard' })
 
 const SINGLE = 'one price printed per model (the base, short-prompt price)'
 const MODEL = /^grok-[a-z0-9][a-z0-9.-]*$/
-const keyOf = (r: PriceRow) => modelKey(r.provider, r.model_slug, r.tier)
-
-/** One row per key; a key printed twice must carry the same prices. */
-function finish(rows: PriceRow[], what: string, passed: string[] = []) {
-  const byKey = new Map<string, PriceRow>()
-  for (const r of rows) {
-    const held = byKey.get(keyOf(r))
-    if (!held) {
-      byKey.set(keyOf(r), r)
-      continue
-    }
-    if (
-      held.input_per_mtok !== r.input_per_mtok ||
-      held.cached_input_per_mtok !== r.cached_input_per_mtok ||
-      held.output_per_mtok !== r.output_per_mtok
-    ) {
-      throw new Error(`${what}: ${r.model_slug} printed twice at different prices`)
-    }
-  }
-  if (byKey.size === 0) throw new Error(`${what}: no token price rows`)
-  const out = [...byKey.values()].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1))
-  return { ...VendorMdPricingOutput.parse({ rows: out }), passed: [...new Set(passed)].sort() }
-}
+const finish = (rows: PriceRow[], what: string, passed: string[]) => ({
+  ...finishPriceRows(rows, what),
+  passed: [...new Set(passed)].sort(),
+})
 
 const usd = (cell: string) => usdPerMillion(cell.replace(/,/g, ''), 1_000_000)
 

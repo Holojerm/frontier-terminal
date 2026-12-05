@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
-import type { FetchOutcome, SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
+import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
 import { campusDebtBySite } from '../server/campus-debt'
 import { CAMPUS_DEALS } from '../server/campuses'
 import { runCreditReads } from '../server/ingest'

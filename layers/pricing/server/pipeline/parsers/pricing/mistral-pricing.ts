@@ -12,6 +12,7 @@ import {
   listedModels,
   type MistralModel,
 } from './mistral-catalog'
+import { priceRow } from './price-row'
 
 // mistral-pricing-md — https://docs.mistral.ai/inference/pricing (the id predates the move off
 // pricing.md). Reads the listed models' price lines from the page's model records
@@ -62,20 +63,15 @@ export function parseMistralPricingMd(
     }
     const prices = tokenPrices(m)
     if (!prices) continue
-    rows.push({
-      provider: 'mistral',
-      model_slug: slug,
-      tier: null,
-      context_window: null, // catalog field: mistral-models-md
-      input_per_mtok: prices.get('Input')!,
-      cached_input_per_mtok: prices.get('Cached input') ?? null,
-      output_per_mtok: prices.get('Output') ?? null, // embeddings print no output price
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: `${m.name}; ${family}`,
-      ...prov,
-    })
+    rows.push(
+      priceRow('mistral', slug, prov, {
+        context_window: null, // catalog field: mistral-models-md
+        input_per_mtok: prices.get('Input')!,
+        cached_input_per_mtok: prices.get('Cached input') ?? null,
+        output_per_mtok: prices.get('Output') ?? null, // embeddings print no output price
+        notes: `${m.name}; ${family}`,
+      }),
+    )
   }
   if (rows.length === 0) throw new Error('no token-priced model found')
 

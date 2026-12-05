@@ -1,10 +1,6 @@
-import {
-  VendorMdPricingOutput,
-  modelKey,
-  type PriceRow,
-  type Provenance,
-} from '../../../../../core/server/utils/contracts'
+import { type PriceRow, type Provenance } from '../../../../../core/server/utils/contracts'
 import { htmlSections, type HtmlSection } from './html-table'
+import { finishPriceRows, priceRow } from './price-row'
 
 // Mistral's own pricing pages as the Internet Archive captured them
 // (archive/eras.ts names each era's URL and window):
@@ -24,43 +20,6 @@ import { htmlSections, type HtmlSection } from './html-table'
 // being guessed onto a dated id. Fine-tuning prices are not read, as live.
 
 const SLUG = /^[a-z0-9][a-z0-9.-]*$/
-
-function base(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'mistral',
-    model_slug: slug,
-    tier: null,
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
-}
-
-const keyOf = (r: PriceRow) => modelKey(r.provider, r.model_slug, r.tier)
-
-function finish(rows: PriceRow[], what: string) {
-  const byKey = new Map<string, PriceRow>()
-  for (const r of rows) {
-    const held = byKey.get(keyOf(r))
-    if (
-      held &&
-      (held.input_per_mtok !== r.input_per_mtok || held.output_per_mtok !== r.output_per_mtok)
-    ) {
-      throw new Error(`${what}: ${r.model_slug} printed twice at different prices`)
-    }
-    byKey.set(keyOf(r), held ?? r)
-  }
-  if (byKey.size === 0) throw new Error(`${what}: no USD token price rows`)
-  return VendorMdPricingOutput.parse({
-    rows: [...byKey.values()].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1)),
-  })
-}
 
 /** "0.25$ / 1M tokens" | "$0.25 /1M tokens" | "$2" -> 0.25 | 2; "" -> null. Anything else throws. */
 function usd(cell: string): number | null {
@@ -103,7 +62,7 @@ export function parseMistralDocsPricingHtml(html: string, prov: Provenance) {
         const slug = cells[at('Endpoint')]!
         if (!SLUG.test(slug)) throw new Error(`unrecognised endpoint: ${slug}`)
         rows.push({
-          ...base(slug, prov),
+          ...priceRow('mistral', slug, prov),
           input_per_mtok: usd(cells[at('Input (USD)')]!),
           output_per_mtok: at('Output (USD)') === -1 ? null : usd(cells[at('Output (USD)')]!),
           notes: `${cells[0]}; ${s.heading}`,
@@ -111,7 +70,7 @@ export function parseMistralDocsPricingHtml(html: string, prov: Provenance) {
       }
     }
   }
-  return finish(rows, 'docs.mistral.ai/platform/pricing')
+  return finishPriceRows(rows, 'docs.mistral.ai/platform/pricing')
 }
 
 // ---- mistral.ai/technology, 2024-05 to 2025-02 ----------------------------------
@@ -162,7 +121,7 @@ export function parseMistralTechnologyHtml(html: string, prov: Provenance) {
         const slug = named ? cells[1]! : cells[0]!
         if (!SLUG.test(slug)) throw new Error(`unrecognised API name: ${slug}`)
         rows.push({
-          ...base(slug, prov),
+          ...priceRow('mistral', slug, prov),
           input_per_mtok: usd(cells[input]!),
           output_per_mtok: usd(cells[output]!),
           notes: named ? cells[0]! : null,
@@ -170,5 +129,5 @@ export function parseMistralTechnologyHtml(html: string, prov: Provenance) {
       }
     }
   }
-  return finish(rows, 'mistral.ai/technology')
+  return finishPriceRows(rows, 'mistral.ai/technology')
 }

@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading } from './md-table'
+import { priceRow } from './price-row'
 
 // meta-models-md — https://dev.meta.ai/docs/models.md, joined with each token-priced text
 // line's own page (meta-muse-wonder-md, meta-muse-spark-md, meta-muse-ember-md).
@@ -134,20 +135,13 @@ export function parseMetaModelsMd(
       if (api === NOT_AVAILABLE) continue
       if (!id) throw new Error(`${pageId}: API-available row names no id: ${cells[0]}`)
       const name = cells[0]!.replace(/\s*\(`[^`]+`\)\s*$/, '')
-      rows.push({
-        provider: 'meta',
-        model_slug: id,
-        tier: null,
-        context_window: `${context} tokens`, // as printed
-        input_per_mtok: null, // page prints no prices — stays null, never guessed
-        cached_input_per_mtok: null,
-        output_per_mtok: null,
-        currency: 'USD',
-        effective_from: null,
-        effective_until: null,
-        notes: [name, `Model API: ${api}`, ...(preview ? ['preview'] : [])].join('; '),
-        ...prov,
-      })
+      rows.push(
+        priceRow('meta', id, prov, {
+          context_window: `${context} tokens`, // as printed
+          input_per_mtok: null, // page prints no prices — stays null, never guessed
+          notes: [name, `Model API: ${api}`, ...(preview ? ['preview'] : [])].join('; '),
+        }),
+      )
     }
     const missing = listed.map((l) => l.id).filter((id) => !onPage.has(id))
     if (missing.length) {

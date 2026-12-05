@@ -7,6 +7,7 @@ import {
 } from '../../../../../core/server/utils/contracts'
 import { fixtureProvenance } from '../../../../../core/server/utils/fixture-provenance'
 import { tableAfterHeading, usdAmount } from './md-table'
+import { priceRow } from './price-row'
 
 // xai-models-md — https://docs.x.ai/developers/models.md
 // "### Text API Pricing" only: it is the $/MTok table. xAI prints DUAL rows per long-context
@@ -30,20 +31,15 @@ export function parseXaiModelsMd(
     if (cells.length < 5) throw new Error(`text pricing row has ${cells.length} cells`)
     const m = cells[0]!.match(DUAL_ROW)
     if (!m) throw new Error(`unrecognized xAI model cell: ${cells[0]}`)
-    rows.push({
-      provider: 'xai',
-      model_slug: m[1]!,
-      tier: m[2] === '<' ? 'standard' : 'long_context',
-      context_window: cells[1]!, // as printed ("500k", "1M", "256k")
-      input_per_mtok: usdAmount(cells[2]!),
-      cached_input_per_mtok: usdAmount(cells[3]!),
-      output_per_mtok: usdAmount(cells[4]!),
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: null,
-      ...prov,
-    })
+    rows.push(
+      priceRow('xai', m[1]!, prov, {
+        tier: m[2] === '<' ? 'standard' : 'long_context',
+        context_window: cells[1]!, // as printed ("500k", "1M", "256k")
+        input_per_mtok: usdAmount(cells[2]!),
+        cached_input_per_mtok: usdAmount(cells[3]!),
+        output_per_mtok: usdAmount(cells[4]!),
+      }),
+    )
   }
 
   rows.sort((a, b) => {

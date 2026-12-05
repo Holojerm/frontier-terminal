@@ -4,6 +4,7 @@ import {
   registerParser,
 } from '../../../../../core/server/utils/contracts'
 import { fixtureProvenance } from '../../../../../core/server/utils/fixture-provenance'
+import { priceRow } from './price-row'
 import { isoDate } from './md-table'
 
 // google-pricing — https://aistudio.google.com/docs/pricing.md
@@ -446,22 +447,24 @@ export function parseGooglePricingPage(page: string, prov: Provenance): GooglePr
     // A heading that prints several codes prices them identically.
     for (const slug of slugs) {
       for (const core of cores) {
-        rows.push({
-          provider: 'google',
-          model_slug: slug,
-          // A table outside any tier tab is the model's only paid tier. Keying it `standard`
-          // keeps the entity key stable when Google adds or drops the tab, and matches
-          // google-model-page and googlePricedSlugs.
-          tier: core.tier ?? 'standard',
-          context_window: null,
-          ...core.prices,
-          currency: 'USD',
-          effective_from: core.effective_from,
-          effective_until: core.effective_until,
-          notes: core.notes,
-          source_url: prov.source_url,
-          fetched_at: prov.fetched_at,
-        })
+        const { source_url, fetched_at } = prov
+        rows.push(
+          priceRow(
+            'google',
+            slug,
+            { source_url, fetched_at },
+            {
+              // A table outside any tier tab is the model's only paid tier. Keying it `standard`
+              // keeps the entity key stable when Google adds or drops the tab, and matches
+              // google-model-page and googlePricedSlugs.
+              tier: core.tier ?? 'standard',
+              ...core.prices,
+              effective_from: core.effective_from,
+              effective_until: core.effective_until,
+              notes: core.notes,
+            },
+          ),
+        )
       }
     }
   }
