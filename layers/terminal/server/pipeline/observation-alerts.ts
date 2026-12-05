@@ -1,4 +1,4 @@
-// The four recipe-observation alert rules and the deal-score and revenue-score rules, run on the
+// The five recipe-observation alert rules and the deal-score and revenue-score rules, run on the
 // survey tick after the recipes have stored their reads (the press rules read the stored press
 // figures and filings). A rule that throws is spooled as an ops event and never stops the others
 // or the tick: the rules only read what the recipes stored.
@@ -8,6 +8,7 @@ import { recordOpsEvent } from '#server/utils/ops'
 import { writeAdoptionAlerts } from '#layers/adoption/server/pipeline/adoption-alerts'
 import { writeDatacenterAlerts } from '#layers/compute/server/pipeline/datacenter-alerts'
 import { writeLimitsAlerts } from '#layers/pricing/server/pipeline/limits-alerts'
+import { writeCapabilityAlerts } from '#layers/models/server/pipeline/capability-alerts'
 import { writePayAlerts } from '#layers/talent/server/pipeline/pay-alerts'
 import { writeDealAlerts } from '#layers/press/server/pipeline/deal-alerts'
 import { writeRevenueScoreAlerts } from '#layers/press/server/pipeline/revenue-alerts'
@@ -19,6 +20,7 @@ export async function runObservationAlerts(db: PipelineDb, sourcesYaml: string, 
     adoption: writeAdoptionAlerts,
     datacenters: writeDatacenterAlerts,
     limits: writeLimitsAlerts,
+    capability: writeCapabilityAlerts,
     pay: writePayAlerts,
     deals: writeDealAlerts,
     // Which labs file their own revenue is a sources.yaml block (revenue_filers).
