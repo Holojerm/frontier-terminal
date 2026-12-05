@@ -395,6 +395,7 @@ export const AS_OF_ROUTES = [
   '/api/track-record',
   '/api/ground-truth',
   '/api/call-guidance',
+  '/api/token-claims',
 ] as const
 
 export function asOfRefusal(what: string, reason: string, also: string): string {

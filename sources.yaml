@@ -3771,6 +3771,27 @@ call_sources:
       backfill never spends the month's cap; AssemblyAI offers alerts but no
       hard limit of its own. Read 2026-11-21.
     rights: restricted
+  token-claims-pages:
+    publisher: Labs' and inference clouds' own blogs and newsrooms (Google, OpenAI, Inferact, Fireworks AI, Together AI, OpenRouter, DeepInfra)
+    url: https://inferact.ai/news/7-trillion-tokens-a-day
+    format: HTML, hand-read into layers/companies/server/curated/token-claims.json
+    verdict: include, quote-only
+    terms: >-
+      Each page is the company's own, read once by hand on 2026-12-05;
+      robots.txt allows every path read for `*` (blog.google disallows only
+      /search, openai.com only /microsoft-for-startups/, together.ai only
+      /compare-data and Google-Extended, deepinfra.com only /cloudfest2026).
+      We keep the figure, its period and qualifier, and a quote of at most
+      25 words with a link to the page. LinkedIn posts (its terms bar
+      automated access), interviews and press coverage are left out.
+    rights: upstream
+    caveats: >-
+      Each company picks its own counting (input and output, cached or not,
+      one product or all), so figures don't add up and aren't market share.
+      A figure for one product, one customer segment or internal use, a
+      forecast and a capacity pitch are left out. Anthropic, Mistral,
+      Moonshot, xAI, Alibaba and Baseten state no total on their own pages;
+      Meta's pages were not readable by script. docs/source-audit.md.
 
 
 # The listed companies' job boards behind /api/hiring/listed

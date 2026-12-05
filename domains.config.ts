@@ -29,6 +29,8 @@ export const DOMAIN_LAYERS = {
       // fixture fill call.
       'server/suppliers/store.ts',
       'server/suppliers/ingest.ts',
+      // The token-claims rule the shell's survey tick runs.
+      'server/tokens/alerts.ts',
       // The SEC forms the shell's severity gates read.
       'server/pipeline/parsers/sec/forms.ts',
       // The prospectus floor's rule name, which the press notes read.
@@ -123,7 +125,8 @@ export const DOMAIN_LAYERS = {
     ],
   },
   adoption: {
-    uses: ['core', 'reliability'],
+    // Its /rankings page lists the token volumes companies state (companies' token claims).
+    uses: ['core', 'reliability', 'companies'],
     public: [
       // Its queries (the demand share, the implied spend, the adoption view), which the lab
       // page, the tear sheet, the utilization query, the theses and the signals read.

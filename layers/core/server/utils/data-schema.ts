@@ -565,6 +565,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       report_deadlines: { note: 'New table.' },
     },
   },
+  {
+    version: '1.43.0',
+    date: '2026-12-05',
+    summary:
+      'Stated token volumes. token_claims holds each token figure a company stated in its own words: read from the earnings calls we hold (releases, transcripts and our transcripts of replays) and hand-read from labs’ and inference clouds’ own pages. Each row has the figure, the period it covers, per_day (the figure spread over its period), the company’s qualifier and a quote of at most 25 words. /api/token-claims and get_token_claims serve it. A rule joins: token-claim-floor, a newly stated figure set beside the company’s previous one over the same period, on the demand axis.',
+    tables: {
+      token_claims: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

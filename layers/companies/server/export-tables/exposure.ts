@@ -511,6 +511,70 @@ export const EXPOSURE_TABLES = {
     undefined,
     { ticker: tables.callDocuments.ticker },
   ),
+  token_claims: plainTable(
+    'token_claims',
+    'Token volumes companies stated in their own words: read from the earnings calls we hold and hand-read from labs’ and inference clouds’ own pages, one row per figure and period, with the qualifier and a quote of at most 25 words. Each company picks its own counting, so claims don’t add up and aren’t market share.',
+    tables.tokenClaims,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: 'SHA-256 (hex) of the origin, company or page, date, figure and period.',
+      },
+      stated_by: {
+        type: 'text',
+        meaning: 'Who stated it, by name: a listed company, a lab or an inference cloud.',
+      },
+      ticker: { type: 'text', nullable: true, meaning: 'Its ticker, for a listed company.' },
+      lab: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The tracked lab it is (google, meta, …), else null.',
+      },
+      stated_on: { type: 'date', meaning: 'The call’s date, or the page’s.' },
+      tokens: { type: 'number', meaning: 'The figure, in tokens.' },
+      per: {
+        type: 'text',
+        meaning: 'The period it covers: minute, day, week, month, quarter, year, or to_date.',
+      },
+      per_day: {
+        type: 'number',
+        nullable: true,
+        meaning: 'tokens spread evenly over its period, per day. Null for a running total.',
+      },
+      qualifier: {
+        type: 'text',
+        meaning: 'exact, about, more_than, nearly, or at_least, from the company’s words.',
+      },
+      scope: {
+        type: 'text',
+        nullable: true,
+        meaning: 'What a page says was counted, in its words. Null for a call.',
+      },
+      quote: { type: 'text', meaning: 'At most 25 words of the sentence.' },
+      origin: { type: 'text', meaning: 'call or page.' },
+      document_id: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The call_documents row a call figure was read from.',
+      },
+      first_seen_at: { type: 'timestamp', meaning: 'When we first held the claim, in UTC.' },
+      source_url: {
+        type: 'text',
+        provenance: true,
+        meaning: 'The company’s page for the call, the document, or the page the claim is on.',
+      },
+      fetched_at: {
+        type: 'timestamp',
+        provenance: true,
+        meaning: 'When the document was fetched or the page read, in UTC.',
+      },
+    },
+    [tables.tokenClaims.first_seen_at, tables.tokenClaims.id],
+    async (_db, at) => lte(tables.tokenClaims.first_seen_at, at),
+    undefined,
+    { ticker: tables.tokenClaims.ticker },
+  ),
   exposure_quarters: exposureView(
     'exposure_quarters',
     'The series on /exposure, one row per series and period: quarterly capex, backlog at each period end, and the OpenAI and Anthropic lines, from 2020. Each value is the newest filing’s. A derived quarter is a year-to-date figure less the one a quarter shorter, which the less_ columns name.',

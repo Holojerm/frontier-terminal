@@ -231,6 +231,12 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
     'first_seen_at',
     tables.callDocuments.call_date,
   ),
+  token_claims: windowed(
+    ['stated_on'],
+    'stated_on, the call’s or page’s date',
+    'first_seen_at',
+    tables.tokenClaims.stated_on,
+  ),
   exposure_quarters: windowed(['end'], 'end, the period end', 'fetched_at'),
   dependency_edges: whole(
     'it holds the graph as filed now: the newest figure of each series on a line.',

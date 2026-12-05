@@ -1304,4 +1304,4 @@ Checked because the owner asked what the terminal could borrow from `dashboard.i
 
 Interpretation, marked as such: none of these is market share. A stated volume is a company's own number, chosen and timed by it. The ECI gap measures benchmark capability, not use. Each surface says so.
 
-**Verdict: include `epoch-eci` and `token-claims` (calls held in R2, plus first-party inference-cloud pages), not yet built. Cut `opencode-data` and `vllm-telemetry`. `vercel-ai-gateway` and `artificial-analysis` stay cut.** Registry entries for the includes are added when they are built.
+**Verdict: include `epoch-eci` and `token-claims` (calls held in R2, plus first-party lab and inference-cloud pages), both built 2026-12-05 (`token-claims-pages` in sources.yaml). Cut `opencode-data` and `vllm-telemetry`. `vercel-ai-gateway` and `artificial-analysis` stay cut.**

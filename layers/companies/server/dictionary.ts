@@ -110,6 +110,17 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     joins: [byTicker],
     feeds: ['calls', 'filed_facts'],
   },
+  token_claims: {
+    grain: 'One row per token figure and period a company stated.',
+    cadence:
+      'Hourly, with the call reader: each call text it holds, newest first, and the hand-read pages.',
+    event: 'stated_on',
+    knowledge: 'first_seen_at',
+    cut: 'Rows with first_seen_at at or before as_of.',
+    start: 'Calls held from 2018; pages from the first claim each company made on its own site.',
+    joins: [byTicker],
+    feeds: ['calls'],
+  },
   exposure_quarters: {
     grain: 'One row per series and period.',
     cadence: 'Rebuilt from filed_facts on each request.',

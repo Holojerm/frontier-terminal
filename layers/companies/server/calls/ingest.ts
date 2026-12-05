@@ -12,6 +12,7 @@
 //      read like a transcript, and new replays are submitted while their basis has room
 //      (a call since BACKFILL_BEFORE under MONTHLY_SPEND_CAP_USD, an older one under
 //      BACKFILL_SPEND_CAP_USD);
+//   then the token volumes stated in each text read so far (../tokens/ingest.ts);
 //   5. for each ticker with guidance whose period has ended, the XBRL concepts it is
 //      scored on, at most once a day each; then each statement the facts now settle gets
 //      its guidance_resolutions row.
@@ -58,6 +59,7 @@ import {
   type Exhibit,
 } from './edgar'
 import { extractStatements, type Statement } from './extract'
+import { readCallTokens, syncTokenPages } from '../tokens/ingest'
 import { fiscalPeriod, periodLabel, reportedQuarter } from './periods'
 import {
   docxSentences,
@@ -138,6 +140,7 @@ interface CallReadReport {
   }
   concepts: number
   resolved: number
+  tokens: { pages: number; documents: number; claims: number }
 }
 
 const docId = (url: string) => contentHash({ call_document: url })
@@ -1165,6 +1168,7 @@ export async function runCallReads(db: PipelineDb, deps: CallDeps): Promise<Call
     audio: { collected: 0, submitted: 0, pending: 0, spent_usd: 0, backfill_spent_usd: 0 },
     concepts: 0,
     resolved: 0,
+    tokens: { pages: 0, documents: 0, claims: 0 },
   }
   const step = async (name: string, f: () => Promise<void>) => {
     try {
@@ -1189,6 +1193,10 @@ export async function runCallReads(db: PipelineDb, deps: CallDeps): Promise<Call
     const { statements, ...audio } = await runAudio(db, deps)
     report.audio = audio
     report.statements += statements
+  })
+  await step('tokens', async () => {
+    const pages = await syncTokenPages(db, deps.now)
+    report.tokens = { pages, ...(await readCallTokens(db, deps)) }
   })
   await step('resolve', async () => {
     const today = deps.now.toISOString().slice(0, 10)

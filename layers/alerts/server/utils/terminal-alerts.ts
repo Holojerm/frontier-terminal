@@ -295,6 +295,7 @@ function summarize(entityType: string, payload: Json | null): string {
       'rate_limit',
       'pay_band',
       'capability',
+      'token_claim',
       'deal_score',
       'revenue_score',
       'supplier_passage',

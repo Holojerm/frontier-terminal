@@ -147,70 +147,79 @@ const [adoption, pay, limits, datacenters] = await Promise.all([
 // The lab page's other panels (tear-sheet-panels.ts) and the listed companies' hiring and
 // call guidance (tear-sheet-listed.ts). Probes, disclosures, listed hiring and call
 // guidance take `?lab=`; releases and spend are narrowed here, as on the lab page.
-const [releases, spend, probes, disclosures, listedHiring, calls, capability] = await Promise.all([
-  useFetch('/api/releases', {
-    key: `sheet-releases:${lab}`,
-    transform: (d: ReleasesData) => releasesInput(d, lab),
-  }),
-  useFetch('/api/spend', {
-    key: `sheet-spend:${lab}`,
-    transform: (d: SpendData): NonNullable<PanelInputs['spend']> => ({
-      status: d.status,
-      window: d.window,
-      // Each model is kept for its price citation only.
-      providers: d.providers
-        .filter((p) => p.provider === lab)
-        .map((p) => ({ ...p, models: p.models.filter((m) => m.price_source_url !== null) })),
-      excluded: d.excluded.filter((e) => e.provider === lab),
-      rankings: { provenance: d.rankings.provenance },
-      caveat: d.caveat,
+const [releases, spend, probes, disclosures, listedHiring, calls, capability, tokens] =
+  await Promise.all([
+    useFetch('/api/releases', {
+      key: `sheet-releases:${lab}`,
+      transform: (d: ReleasesData) => releasesInput(d, lab),
     }),
-  }),
-  useFetch('/api/probes', {
-    key: `sheet-probes:${lab}`,
-    query: { lab },
-    // The newest complete day is the figure; the other placements are kept for the gap only.
-    transform: (d: ProbesData): NonNullable<PanelInputs['probes']> => ({
-      labs: d.labs.map((l) => ({
-        ...l,
-        days: l.days.filter((x) => x.complete).slice(0, 1),
-        other_series: l.other_series.map((s) => ({ ...s, days: [] })),
-      })),
-      placement: d.placement,
-      caveat: d.caveat,
+    useFetch('/api/spend', {
+      key: `sheet-spend:${lab}`,
+      transform: (d: SpendData): NonNullable<PanelInputs['spend']> => ({
+        status: d.status,
+        window: d.window,
+        // Each model is kept for its price citation only.
+        providers: d.providers
+          .filter((p) => p.provider === lab)
+          .map((p) => ({ ...p, models: p.models.filter((m) => m.price_source_url !== null) })),
+        excluded: d.excluded.filter((e) => e.provider === lab),
+        rankings: { provenance: d.rankings.provenance },
+        caveat: d.caveat,
+      }),
     }),
-  }),
-  useFetch('/api/disclosures', {
-    key: `sheet-disclosures:${lab}`,
-    query: { lab },
-    transform: (d: DisclosuresData): NonNullable<PanelInputs['disclosures']> => ({
-      providers: d.providers,
+    useFetch('/api/probes', {
+      key: `sheet-probes:${lab}`,
+      query: { lab },
+      // The newest complete day is the figure; the other placements are kept for the gap only.
+      transform: (d: ProbesData): NonNullable<PanelInputs['probes']> => ({
+        labs: d.labs.map((l) => ({
+          ...l,
+          days: l.days.filter((x) => x.complete).slice(0, 1),
+          other_series: l.other_series.map((s) => ({ ...s, days: [] })),
+        })),
+        placement: d.placement,
+        caveat: d.caveat,
+      }),
     }),
-  }),
-  useFetch('/api/hiring/listed', {
-    key: `sheet-listed-hiring:${lab}`,
-    query: { lab },
-    transform: (d: ListedHiringData): NonNullable<ListedPanelInputs['listedHiring']> => ({
-      boards: d.boards.map((b) => ({ ...b, weeks: b.weeks.slice(-1), datacenter_roles: [] })),
-      cut: d.cut,
-      rule: d.rule,
+    useFetch('/api/disclosures', {
+      key: `sheet-disclosures:${lab}`,
+      query: { lab },
+      transform: (d: DisclosuresData): NonNullable<PanelInputs['disclosures']> => ({
+        providers: d.providers,
+      }),
     }),
-  }),
-  useFetch('/api/call-guidance', {
-    key: `sheet-calls:${lab}`,
-    query: { lab },
-    transform: (d: CallGuidanceData) => callsInput(d),
-  }),
-  useFetch('/api/capability', {
-    key: `sheet-capability:${lab}`,
-    query: { lab },
-    transform: (d: CapabilityData): NonNullable<PanelInputs['capability']> => ({
-      labs: d.labs,
-      source: d.source,
-      caveat: d.caveat,
+    useFetch('/api/hiring/listed', {
+      key: `sheet-listed-hiring:${lab}`,
+      query: { lab },
+      transform: (d: ListedHiringData): NonNullable<ListedPanelInputs['listedHiring']> => ({
+        boards: d.boards.map((b) => ({ ...b, weeks: b.weeks.slice(-1), datacenter_roles: [] })),
+        cut: d.cut,
+        rule: d.rule,
+      }),
     }),
-  }),
-])
+    useFetch('/api/call-guidance', {
+      key: `sheet-calls:${lab}`,
+      query: { lab },
+      transform: (d: CallGuidanceData) => callsInput(d),
+    }),
+    useFetch('/api/capability', {
+      key: `sheet-capability:${lab}`,
+      query: { lab },
+      transform: (d: CapabilityData): NonNullable<PanelInputs['capability']> => ({
+        labs: d.labs,
+        source: d.source,
+        caveat: d.caveat,
+      }),
+    }),
+    useFetch('/api/token-claims', {
+      key: `sheet-tokens:${lab}`,
+      query: { lab },
+      transform: (d: TokenClaimsData): NonNullable<PanelInputs['tokens']> => ({
+        companies: d.companies,
+        caveat: d.caveat,
+      }),
+    }),
+  ])
 
 const config = useRuntimeConfig()
 const appUrl = config.public.appUrl.replace(/\/+$/, '')
@@ -241,6 +250,7 @@ const sheet = computed(() =>
       probes: probes.data.value,
       disclosures: disclosures.data.value,
       capability: capability.data.value,
+      tokens: tokens.data.value,
       listedHiring: listedHiring.data.value,
       calls: calls.data.value,
       siteUrl: appUrl,
@@ -286,6 +296,7 @@ const failed = computed(() =>
     listedHiring,
     calls,
     capability,
+    tokens,
   ].some((r) => r.error.value !== null && r.error.value !== undefined),
 )
 
@@ -454,7 +465,9 @@ const PRINT_INK = [
         <!-- Demand and adoption sit beside revenue with the economics. Hiring and
              incidents are how the lab runs, so they get a section of their own. -->
         <TearSheetSection id="demand" title="Demand">
-          <TearSheetFigures :figures="[sheet.demand, sheet.spend, ...sheet.adoption]" />
+          <TearSheetFigures
+            :figures="[sheet.demand, sheet.spend, ...sheet.adoption, sheet.tokens]"
+          />
         </TearSheetSection>
 
         <TearSheetSection

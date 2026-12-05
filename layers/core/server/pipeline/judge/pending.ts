@@ -62,6 +62,7 @@ export const JUDGE_EXCLUDED_ENTITY_TYPES = [
   'data_center',
   'rate_limit',
   'capability',
+  'token_claim',
   'pay_band',
   'deal_score',
   'revenue_score',
