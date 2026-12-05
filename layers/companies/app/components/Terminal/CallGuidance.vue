@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// What the listed companies guided on their earnings calls, against what
-// they filed later: one row per figure, with a short quote and a link to the
-// company's own page for the call. Below it, what each company posts and why
-// some of its calls can't be read.
-
 const ALL = 'All companies'
 const ticker = ref<string>(ALL)
 const query = computed(() => (ticker.value === ALL ? {} : { ticker: ticker.value }))

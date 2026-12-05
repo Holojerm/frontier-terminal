@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// One filer's chart on /exposure: the series sharing a chart id (a cash capex line and its
-// finance-lease line, a backlog and its cloud figure), a quarter per column, with the same
-// numbers as a table one click away. A flow is charted by quarter only; a longer period
-// tagged without a quarter (Amazon's nine-month marks) is in the table, labeled with its
-// length.
+// A flow is charted by quarter only. A longer period tagged without a quarter (Amazon's
+// nine-month marks) is in the table, labeled with its length.
 
 import type { ExposurePoint, ExposureSeries } from '../../../shared/utils/terminal-exposure'
 

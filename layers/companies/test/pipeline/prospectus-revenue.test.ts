@@ -250,7 +250,7 @@ describe('S-1 revenue end to end', () => {
   })
 
   it('stores the parts that read and alerts on them when one part does not, then reads it again', async () => {
-    // The 2026-11-10 failure: a share-count sentence reworded past the parser.
+    // A share-count sentence reworded past the parser.
     const reworded = prospectusHtml.replace(
       'outstanding after this offering is based on',
       'outstanding after this offering will be based on',

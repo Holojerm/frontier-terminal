@@ -42,7 +42,6 @@ export const obligationFilings = sqliteTable(
 export const offBalanceObligations = sqliteTable(
   'off_balance_obligations',
   {
-    // <accession number>|<concept, or text>|<dims>|<as_of>
     id: text('id').primaryKey(),
     cik: text('cik').notNull(),
     ticker: text('ticker').notNull(),
@@ -52,7 +51,6 @@ export const offBalanceObligations = sqliteTable(
     dims: text('dims').notNull(),
     as_of: text('as_of').notNull(),
     value: real('value').notNull(),
-    // xbrl | text
     basis: text('basis').notNull(),
     quote: text('quote').notNull(),
     accession_no: text('accession_no').notNull(),

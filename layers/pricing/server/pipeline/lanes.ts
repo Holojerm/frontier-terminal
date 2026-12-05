@@ -118,8 +118,8 @@ export const PRICE_LANES: Readonly<Record<string, Lane>> = {
   'deepseek-pricing-md': set((text, { prov, snapshotId }) => ({
     entities: normalizePrices(parseDeepseekPricingMd(text, prov).rows, snapshotId),
   })),
-  // Scope widened 2026-12-04 to the open-weight section (alibaba-pricing.ts), whose
-  // months-old SKUs are not launches.
+  // The open-weight section (alibaba-pricing.ts) is in scope, and its months-old SKUs
+  // are not launches.
   'alibaba-pricing-html': {
     ...set((html, { prov, snapshotId }) => ({
       entities: normalizePrices(parseAlibabaPricingHtml(html, prov).rows, snapshotId),

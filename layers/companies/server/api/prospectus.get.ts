@@ -1,7 +1,5 @@
-// GET /api/prospectus — what each lab's own registration filings print beyond
-// revenue: the statement of operations line by line, commitments, customer
-// concentration, share counts and risk-factor headings with what each
-// amendment changed. Empty `issuers` until a lab files. Cached for the poll tick.
+// GET /api/prospectus: what each lab's own registration filings print beyond revenue.
+// Empty `issuers` until a lab files.
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'prospectus', limit: 60, windowSeconds: 60 })

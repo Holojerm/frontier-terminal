@@ -191,7 +191,7 @@ describe('archived price history', () => {
     })
     expect(reach.find((r) => r.provider === 'openai')!.live_from).toMatch(/^2026-09-07T/)
     expect(reach.find((r) => r.provider === 'meta')!.not_covered).toContain('no API price list')
-    // Every tracked lab has a row, the labs added on 2026-11-04 included.
+    // Every tracked lab has a row.
     expect(reach.map((r) => r.provider)).toEqual(PROVIDER_ORDER)
   })
 
