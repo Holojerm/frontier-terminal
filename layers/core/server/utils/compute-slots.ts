@@ -2,10 +2,10 @@
 //
 // A cold lab page calls about 19 API routes in one render, and each cache miss
 // runs several D1 reads, some over whole tables. D1 runs one query at a time per
-// database, so firing them together only lengthens its queue: on 2026-11-24 and
-// 2026-11-28 one scraper's two or three cold lab renders drove it to "overloaded"
-// and failed every query in flight. Capped, the same work reaches D1 at a rate it
-// takes, at little cost in total time.
+// database, so firing them together only lengthens its queue: one scraper's two
+// or three cold lab renders drove it to "overloaded" and failed every query in
+// flight. Capped, the same work reaches D1 at a rate it takes, at little cost in
+// total time.
 //
 // Waiters poll on their own timer rather than being woken by the request that
 // frees a slot. A promise resolved from another request's context is dropped if

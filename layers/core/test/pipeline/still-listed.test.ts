@@ -8,9 +8,8 @@ import {
 import { submitJudgeRun } from '../../server/pipeline/judge/submit'
 
 // A model one page of a lab drops while another page still lists it is not
-// delisted. The scenario is 2026-11-09: Anthropic's models overview dropped
-// claude-fable-5-1 at the claude-fable-5-2 launch, the pricing page kept it,
-// and the judge wrote "Anthropic delists claude-fable-5-1".
+// delisted: Anthropic's models overview dropped claude-fable-5-1 at the
+// claude-fable-5-2 launch while the pricing page kept it.
 
 const AT = '2026-11-09T19:00:58.859Z'
 const OVERVIEW = 'https://platform.claude.com/docs/en/models/overview.md'

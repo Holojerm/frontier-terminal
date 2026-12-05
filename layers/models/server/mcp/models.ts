@@ -1,8 +1,5 @@
-// The models layer's tools: the release timeline (every SKU a vendor page
-// started listing after its baseline) and capability at release, registered
-// right after the pricing layer's price tools, and the misalignment
-// disclosures, registered right after the shell's get_rate_limits
-// (server/registries/mcp-tools.ts).
+// The models layer's MCP tools; their order in the tool list is set in
+// server/registries/mcp-tools.ts.
 
 import { z } from 'zod'
 

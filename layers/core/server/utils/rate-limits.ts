@@ -37,9 +37,9 @@ export const PERMALINK_LIMIT = 500
  *
  * The /api budgets above cannot carry this. They run `exact: false` on a native
  * binding that counts per machine, and a scraper on fresh connections is never
- * stopped by it: on 2026-11-22 one IP cold-rendered pages at about 4 a second
- * across two colos and drove D1 into "overloaded" for a minute, failing every
- * reader's page. So this one is the exact D1 count, one upsert per cold render.
+ * stopped by it: one IP cold-rendering pages at about 4 a second across two
+ * colos drove D1 into "overloaded" for a minute, failing every reader's page.
+ * So this one is the exact D1 count, one upsert per cold render.
  *
  * 120 clears a whole sitemap pass (89 URLs on 2026-11-23) in one window, with
  * room to grow, and holds one IP to two cold renders a second.

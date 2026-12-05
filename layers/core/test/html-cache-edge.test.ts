@@ -1,14 +1,8 @@
 // The Cache API half of the HTML cache, against the real thing.
 //
 // These run in workerd (@cloudflare/vitest-plugin), because `caches.default` is a
-// Workers API and simply does not exist under Node — which is also why
-// `nuxt dev` can never exercise this code: the renderer wrapper feature-detects, finds no
-// cache, and no-ops. Everything here is therefore untestable in the dev server
-// and testable only in this pool.
-//
-// What is proven: a stored document comes back byte-identical, the sidecar
-// round-trips the real headers, the storage Cache-Control never escapes, and a
-// new poll stamp makes the previous entry unreachable rather than merely stale.
+// Workers API that doesn't exist under Node, so `nuxt dev` never exercises this
+// code: the renderer wrapper feature-detects, finds no cache, and no-ops.
 
 import { describe, expect, it } from 'vitest'
 
@@ -40,10 +34,8 @@ describe('the edge cache round-trip', () => {
   })
 
   it('never lets the storage Cache-Control reach the replayed headers', async () => {
-    // This is the one that matters. `public, max-age=2400` on a document would
-    // reintroduce exactly the staleness this design exists to avoid — moved
-    // from the edge, where the key controls it, into the browser, where nothing
-    // does. The plugin replays the sidecar and drops everything else.
+    // `public, max-age=2400` on a document would move staleness from the edge,
+    // where the key controls it, into the browser, where nothing does.
     const key = htmlCacheKey(uniquePath(), 'stamp-a', YEAR)
     const original = { 'content-type': 'text/html;charset=utf-8' }
     await caches.default.put(new Request(key), storable(HTML, original))

@@ -19,9 +19,8 @@ const RELAYED_HOSTS: readonly string[] = ['status.mistral.ai', 'www.ercot.com', 
 
 /**
  * Hosts that answer the Worker but turn it away for hours at a time. OpenAI's
- * docs host 403'd every per-model page on the 00:00 and 06:00 UTC surveys of
- * 2026-11-22 after ten clean days, while its catalog and pricing pages kept
- * answering, and let the Worker back by 12:00 (#698).
+ * docs host has 403'd every per-model page for two surveys in a row, then let
+ * the Worker back, while its catalog and pricing pages kept answering.
  */
 const RELAY_ON_REFUSAL_HOSTS: readonly string[] = ['developers.openai.com']
 
