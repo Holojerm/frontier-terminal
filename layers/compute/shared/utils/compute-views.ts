@@ -132,6 +132,44 @@ export interface MlperfRoundsRow {
   change: number
 }
 
+/** A disclosed compute contract, hand-read from the parties' own filing or release. */
+export interface FrontierContractRow extends Prov {
+  id: string
+  buyer: string
+  seller: string
+  /** YYYY-MM-DD, the day the deal was made public. */
+  announced: string
+  value_usd: number
+  /** fixed: a stated total. up_to: a ceiling. at_least: a floor. per_month: a monthly fee. */
+  value_kind: 'fixed' | 'up_to' | 'at_least' | 'per_month'
+  capacity_mw: number | null
+  gpus: number | null
+  /** The chip, or chips separated by commas where the source names a mix. */
+  gpu_model: string | null
+  term_years: number | null
+  /** The longer end where the source gives the term as a range. */
+  term_years_max: number | null
+  /** The source's own words for the term. */
+  term_text: string | null
+  source_title: string
+  publisher: string
+  /** The source's sentences that hold each figure, verbatim. */
+  quotes: string[]
+  /** Pages a figure the main source lacks was read from. */
+  other_source_urls: string[]
+  note: string | null
+  /** H100-equivalents the contract covers: its GPUs at Epoch's rating, else its power at the site average. */
+  h100e: (Bounds & { basis: 'gpus' | 'mw' }) | null
+  /** The value spread evenly over the term, per H100-equivalent hour; null with no term or capacity. */
+  usd_per_h100e_hour: Bounds | null
+  /** Why there is no rate. */
+  missing: string | null
+  /** The on-demand price per H100e-hour in the week of the announcement, low and high across H100 and B200 (or the named chip's alone). */
+  on_demand_then: { date: string; basis: 'live' | 'archived'; usd_per_h100e_hour: Bounds } | null
+  /** The rate over that on-demand price: the low end against the dearer on-demand price. */
+  against_on_demand: Bounds | null
+}
+
 export interface UtilizationData {
   as_of: string | null
   spot: {
@@ -200,6 +238,26 @@ export interface UtilizationData {
       h100e_per_mw: number
       list_usd_per_h100e_hour: Bounds
     } | null
+    sources: RecipeCitation[]
+    method: string
+    caveat: string
+  } | null
+  /** Frontier-scale capacity against one GPU on demand, all in USD per H100-equivalent hour. */
+  frontier_scale: {
+    /** Today's on-demand median per GPU, put on Epoch's H100-equivalent scale. */
+    on_demand: {
+      gpu: string
+      usd_per_gpu_hour: number
+      providers: number
+      h100e: number
+      usd_per_h100e_hour: number
+    }[]
+    /** CoreWeave's filed revenue per average active MW, spread over the H100e a MW holds. Oldest first. */
+    coreweave: { quarter: string; period_end: string; usd_per_h100e_hour: number }[]
+    /** Newest announcement first. */
+    contracts: FrontierContractRow[]
+    /** Epoch AI's H100-equivalents per MW, summed over the sites it tracks. */
+    h100e_per_mw: number
     sources: RecipeCitation[]
     method: string
     caveat: string
