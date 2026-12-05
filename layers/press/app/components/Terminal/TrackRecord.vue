@@ -116,9 +116,7 @@ const columns: TableColumn[] = [
             rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-primary"
           >
-            <time :datetime="row.saw_at" :title="row.saw_at">{{
-              stamps.absolute(row.saw_at)
-            }}</time>
+            <TerminalStamp :at="row.saw_at" />
           </a>
         </template>
         <template #cell-headline="{ row }">

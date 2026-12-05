@@ -74,10 +74,7 @@ const [prices, revenue, rankings, hiring, incidents, alerts] = await Promise.all
   }),
   useFetch<RevenueData>('/api/revenue', {
     key: `compare-revenue:${key}`,
-    transform: (d: RevenueData): RevenueData => ({
-      ...d,
-      providers: d.providers.filter((p) => inPair(p.provider)),
-    }),
+    transform: (d: RevenueData): RevenueData => providersOf(d, inPair),
   }),
   useFetch<RankingsData>('/api/rankings', {
     key: `compare-rankings:${key}`,
@@ -90,20 +87,12 @@ const [prices, revenue, rankings, hiring, incidents, alerts] = await Promise.all
   }),
   useFetch<HiringHistoryData>('/api/hiring/history', {
     key: `compare-hiring:${key}`,
-    transform: (d: HiringHistoryData): HiringHistoryData => ({
-      ...withoutArchive(d),
-      providers: withoutArchive(d).providers.filter((p) => inPair(p.provider)),
-    }),
+    transform: (d: HiringHistoryData): HiringHistoryData => providersOf(withoutArchive(d), inPair),
   }),
   useFetch('/api/incidents', {
     key: `compare-incidents:${key}`,
-    transform: ({
-      incidents: _rows,
-      ...rest
-    }: IncidentsData): Omit<IncidentsData, 'incidents'> => ({
-      ...rest,
-      providers: rest.providers.filter((p) => inPair(p.provider)),
-    }),
+    transform: ({ incidents: _rows, ...rest }: IncidentsData): Omit<IncidentsData, 'incidents'> =>
+      providersOf(rest, inPair),
   }),
   // The readout shows each lab's newest alert and nothing else, which the
   // overview carries per lab: two rows at most.
@@ -126,7 +115,7 @@ useSeo({
 })
 
 const failed = computed(() =>
-  [
+  anyFailed([
     prices,
     revenue,
     rankings,
@@ -138,7 +127,7 @@ const failed = computed(() =>
     listedA,
     listedB,
     probes,
-  ].some((r) => r.error.value !== null && r.error.value !== undefined),
+  ]),
 )
 
 const both = computed(() =>

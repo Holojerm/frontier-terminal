@@ -259,18 +259,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             <span class="block text-xs text-muted">{{ row.filed.form }}</span>
           </template>
           <template #cell-first="{ row }">
-            <a
-              :href="row.reports[0]!.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              :title="row.reports[0]!.title"
-              class="underline underline-offset-2 hover:text-primary"
-            >
-              <time :datetime="row.reports[0]!.published_at">{{
-                stamps.absolute(row.reports[0]!.published_at)
-              }}</time>
-            </a>
-            <span class="block text-xs text-muted">{{ row.reports[0]!.outlet }}</span>
+            <TerminalPressReportCell :report="row.reports[0]!" stamp />
           </template>
           <template #cell-median="{ row }">
             {{ precise(row.median) }}
@@ -305,22 +294,11 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             nested
           >
             <template #cell-when="{ row }">
-              <time :datetime="row.published_at" :title="row.published_at">{{
-                stamps.absolute(row.published_at)
-              }}</time>
+              <TerminalStamp :at="row.published_at" />
             </template>
             <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
             <template #cell-title="{ row }">
-              <a
-                :href="row.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline underline-offset-2 hover:text-primary"
-                >{{ row.title }}</a
-              >
-              <span class="block text-xs text-muted"
-                >{{ row.outlet }}{{ row.outlets > 1 ? ` and ${row.outlets - 1} more` : '' }}</span
-              >
+              <TerminalPressReportCell :report="row" />
             </template>
             <template #cell-amount="{ row }">{{ row.amount_text }}</template>
             <template #cell-against="{ row }">
@@ -352,20 +330,11 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
         nested
       >
         <template #cell-when="{ row }">
-          <time :datetime="row.published_at" :title="row.published_at">{{
-            stamps.absolute(row.published_at)
-          }}</time>
+          <TerminalStamp :at="row.published_at" />
         </template>
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-title="{ row }">
-          <a
-            :href="row.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-primary"
-            >{{ row.title }}</a
-          >
-          <span class="block text-xs text-muted">{{ row.outlet }}</span>
+          <TerminalPressReportCell :report="row" first-outlet />
         </template>
         <template #cell-amount="{ row }">{{ row.amount_text }}</template>
         <template #cell-against="{ row }">
@@ -402,18 +371,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
         <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
         <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
         <template #cell-when="{ row }">
-          <a
-            :href="row.latest.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="row.latest.title"
-            class="underline underline-offset-2 hover:text-primary"
-          >
-            <time :datetime="row.latest.published_at">{{
-              stamps.absolute(row.latest.published_at)
-            }}</time>
-          </a>
-          <span class="block text-xs text-muted">{{ row.latest.outlet }}</span>
+          <TerminalPressReportCell :report="row.latest" stamp />
         </template>
       </TerminalTable>
       <p v-else class="text-sm text-default">No reported figure is waiting.</p>

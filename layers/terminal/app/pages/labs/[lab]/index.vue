@@ -48,6 +48,7 @@ const INCIDENTS_SHOWN = 10
 const RELEASES_SHOWN = ALERTS_SHOWN
 type LabPrices = PricesData & { lab_skus: number }
 type LabIncidents = IncidentsData & { incident_count: number }
+const isThisLab = (id: string) => id === lab
 
 // The lab's minor changes read as one line: how many, and the newest. Started before the
 // rest are awaited, so it runs beside them.
@@ -82,10 +83,7 @@ const [prices, revenue, rankings, spend, hiring, incidents, releases, alerts] = 
   }),
   useFetch<RevenueData>('/api/revenue', {
     key: `lab-revenue:${lab}`,
-    transform: (d: RevenueData): RevenueData => ({
-      ...d,
-      providers: d.providers.filter((p) => p.provider === lab),
-    }),
+    transform: (d: RevenueData): RevenueData => providersOf(d, isThisLab),
   }),
   useFetch<RankingsData>('/api/rankings', {
     key: `lab-rankings:${lab}`,
@@ -97,17 +95,15 @@ const [prices, revenue, rankings, spend, hiring, incidents, releases, alerts] = 
   useFetch<SpendData>('/api/spend', {
     key: `lab-spend:${lab}`,
     transform: (d: SpendData): SpendData => ({
-      ...d,
-      providers: d.providers.filter((p) => p.provider === lab),
+      ...providersOf(d, isThisLab),
       excluded: d.excluded.filter((e) => e.provider === lab),
     }),
   }),
   useFetch<HiringHistoryData>('/api/hiring/history', {
     key: `lab-hiring:${lab}`,
     transform: (d: HiringHistoryData): HiringHistoryData => ({
-      ...slimArchive(d),
+      ...providersOf(slimArchive(d), isThisLab),
       reach: [],
-      providers: slimArchive(d).providers.filter((p) => p.provider === lab),
     }),
   }),
   useFetch('/api/incidents', {
@@ -115,8 +111,7 @@ const [prices, revenue, rankings, spend, hiring, incidents, releases, alerts] = 
     transform: (d: IncidentsData): LabIncidents => {
       const rows = d.incidents.filter((i) => i.provider === lab)
       return {
-        ...d,
-        providers: d.providers.filter((p) => p.provider === lab),
+        ...providersOf(d, isThisLab),
         incidents: rows.slice(0, INCIDENTS_SHOWN),
         incident_count: rows.length,
       }
@@ -275,9 +270,7 @@ useSeo({
 })
 
 const failed = computed(() =>
-  [prices, revenue, rankings, spend, hiring, incidents, releases, alerts, minor].some(
-    (r) => r.error.value !== null && r.error.value !== undefined,
-  ),
+  anyFailed([prices, revenue, rankings, spend, hiring, incidents, releases, alerts, minor]),
 )
 
 // Already the newest ALERTS_SHOWN; the fetch cut them and kept the count.
@@ -328,12 +321,6 @@ const pairs = COMPARE_PAIRS.filter((pair) => pair.includes(lab))
 // The incidents behind the strain count, newest first: already this lab's
 // newest INCIDENTS_SHOWN, cut on the server above.
 const recentIncidents = computed(() => incidents.data.value?.incidents ?? [])
-const incidentColumns: TableColumn[] = [
-  { key: 'started', label: 'Started', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'title', label: 'Incident' },
-  { key: 'status', label: 'Status', class: 'whitespace-nowrap font-mono text-xs text-muted' },
-  { key: 'source', label: 'Read from' },
-]
 
 // The panels answer seven separate questions, so each question is a tab.
 // Every tab renders on the server; the panel ids are unchanged, so an old
@@ -758,43 +745,11 @@ const tabs = computed(() => [
             "
             flush
           >
-            <TerminalTable
+            <TerminalIncidentTable
               :caption="`${display} status-page incidents, newest first`"
-              :columns="incidentColumns"
-              :rows="recentIncidents"
-              :row-key="(i) => i.entity_key"
-              row-header="title"
-            >
-              <template #cell-started="{ row: i }">
-                <time :datetime="i.started_at" :title="i.started_at">
-                  {{ stamps.absolute(i.started_at) }}
-                </time>
-              </template>
-              <template #cell-title="{ row: i }">
-                <a
-                  :href="i.incident_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-highlighted underline underline-offset-2"
-                  >{{ i.title }}</a
-                >
-              </template>
-              <template #cell-status="{ row: i }">
-                <UBadge
-                  v-if="i.resolved_at === null"
-                  color="warning"
-                  variant="subtle"
-                  size="sm"
-                  icon="i-lucide-activity"
-                >
-                  open · {{ i.status }}
-                </UBadge>
-                <template v-else>{{ i.status }}</template>
-              </template>
-              <template #cell-source="{ row: i }">
-                <TerminalProvenanceTag :source-url="i.source_url" :fetched-at="i.fetched_at" />
-              </template>
-            </TerminalTable>
+              :incidents="recentIncidents"
+              lab
+            />
           </TerminalPanel>
         </div>
 

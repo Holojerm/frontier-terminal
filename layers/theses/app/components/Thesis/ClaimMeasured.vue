@@ -96,7 +96,7 @@ const columns = computed(() => [
             nested
           >
             <template #cell-date="{ row: p }">
-              <time :datetime="p.date" :title="p.date">{{ stamps.day(p.date) }}</time>
+              <TerminalStamp :at="p.date" format="day" />
             </template>
             <template #cell-value="{ row: p }">{{ format(p.value) }}</template>
             <template #cell-note="{ row: p }">{{ p.note ?? '' }}</template>

@@ -42,24 +42,6 @@ useSeo({
 })
 
 const stamps = useStamps()
-
-/** Minutes between start and resolution, as printed by the feed; null while open. */
-const durationLabel = (i: IncidentView): string | null => {
-  if (i.resolved_at === null) return null
-  const minutes = Math.round((Date.parse(i.resolved_at) - Date.parse(i.started_at)) / 60_000)
-  if (!Number.isFinite(minutes) || minutes < 0) return null
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-}
-
-const columns: TableColumn[] = [
-  { key: 'started', label: 'Started', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap' },
-  { key: 'title', label: 'Incident' },
-  { key: 'impact', label: 'Impact', class: 'font-mono text-xs' },
-  { key: 'status', label: 'Status' },
-  { key: 'duration', label: 'Duration', numeric: true, class: 'text-xs' },
-  { key: 'source', label: 'Read from' },
-]
 </script>
 
 <template>
@@ -83,10 +65,8 @@ const columns: TableColumn[] = [
           <TerminalStrainTable :incidents="incidents" />
           <template #foot>
             Counted by the vendor’s posted start time, going back from
-            <time :datetime="incidents.window_to" :title="incidents.window_to">{{
-              stamps.absolute(incidents.window_to)
-            }}</time
-            >. Impact and status are in each vendor’s own words.
+            <TerminalStamp :at="incidents.window_to" />. Impact and status are in each vendor’s own
+            words.
           </template>
         </TerminalPanel>
 
@@ -142,54 +122,10 @@ const columns: TableColumn[] = [
         :note="`${incidents.incidents.length} incidents, newest first, to ${stamps.absolute(incidents.window_to)}.`"
         flush
       >
-        <TerminalTable
+        <TerminalIncidentTable
           :caption="`Status-page incidents in the last ${incidents.history_days} days, newest first`"
-          :columns="columns"
-          :rows="incidents.incidents"
-          :row-key="(i) => i.entity_key"
-          row-header="title"
-          align="top"
-          flow
-        >
-          <template #cell-started="{ row: i }">
-            <time :datetime="i.started_at" :title="i.started_at">
-              {{ stamps.absolute(i.started_at) }}
-            </time>
-          </template>
-          <template #cell-provider="{ row: i }">{{ labName(i.provider) }}</template>
-          <template #cell-title="{ row: i }">
-            <a
-              :href="i.incident_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-highlighted underline underline-offset-2"
-              >{{ i.title }}</a
-            >
-            <span v-if="i.components.length" class="block text-xs text-muted">
-              {{ i.components.join(' · ') }}
-            </span>
-          </template>
-          <template #cell-impact="{ row: i }">
-            <span v-if="i.impact === null" class="font-sans text-muted">not published</span>
-            <template v-else>{{ i.impact }}</template>
-          </template>
-          <template #cell-status="{ row: i }">
-            <UBadge
-              v-if="i.resolved_at === null"
-              color="warning"
-              variant="subtle"
-              size="sm"
-              icon="i-lucide-activity"
-            >
-              open · {{ i.status }}
-            </UBadge>
-            <span v-else class="font-mono text-xs text-muted">{{ i.status }}</span>
-          </template>
-          <template #cell-duration="{ row: i }">{{ durationLabel(i) ?? '—' }}</template>
-          <template #cell-source="{ row: i }">
-            <TerminalProvenanceTag :source-url="i.source_url" :fetched-at="i.fetched_at" />
-          </template>
-        </TerminalTable>
+          :incidents="incidents.incidents"
+        />
         <template #foot>
           Duration is resolution minus start, as the feed states them. Anthropic’s feed states them
           to the minute and publishes no impact, so its impact reads “not published”.

@@ -4,8 +4,6 @@
 
 import type { ClaimView } from '../../../shared/utils/thesis-types'
 
-const stamps = useStamps()
-
 defineProps<{ claim: ClaimView }>()
 </script>
 
@@ -18,9 +16,7 @@ defineProps<{ claim: ClaimView }>()
       <ThesisStatusBadge :status="claim.status" />
       <span v-if="claim.status_since">
         since
-        <time :datetime="claim.status_since" :title="claim.status_since">{{
-          stamps.absolute(claim.status_since)
-        }}</time>
+        <TerminalStamp :at="claim.status_since" />
       </span>
     </template>
 

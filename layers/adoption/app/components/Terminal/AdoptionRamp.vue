@@ -13,12 +13,6 @@ const props = defineProps<{
 }>()
 
 const pct = (v: number) => `${grouped(v, 1)}%`
-const monthLabel = (m: string) =>
-  new Date(`${m}T00:00:00Z`).toLocaleString('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 const shown = computed(() =>
   props.ramp.series.filter(
@@ -68,12 +62,12 @@ const rows = computed(() =>
         :x="ramp.months"
         :series="chartSeries"
         :format="pct"
-        :x-label="monthLabel"
+        :x-label="monthYear"
         credit="Ramp AI Index (ramp.com/data/ai-index)"
-        :title="`Share of US businesses on Ramp paying ${chartSeries.map((s) => s.label).join(', ')}, monthly, ${monthLabel(ramp.months[0]!)} to ${monthLabel(ramp.months.at(-1)!)}`"
+        :title="`Share of US businesses on Ramp paying ${chartSeries.map((s) => s.label).join(', ')}, monthly, ${monthYear(ramp.months[0]!)} to ${monthYear(ramp.months.at(-1)!)}`"
       />
       <TerminalTable
-        :caption="`Share of US businesses on Ramp paying each vendor, ${monthLabel(ramp.months.at(-1)!)}`"
+        :caption="`Share of US businesses on Ramp paying each vendor, ${monthYear(ramp.months.at(-1)!)}`"
         :columns="columns"
         :rows="rows"
         :row-key="(r) => r.key"

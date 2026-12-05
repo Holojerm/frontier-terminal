@@ -14,8 +14,6 @@ const props = defineProps<{
   scoped?: boolean
 }>()
 
-const stamps = useStamps()
-
 const rows = computed(() =>
   props.alerts.map((a) => {
     const labs = alertLabs(a)
@@ -82,9 +80,7 @@ const columns = computed<TableColumn[]>(() => [
       </NuxtLink>
     </template>
     <template #cell-when="{ row }">
-      <time :datetime="row.alert.created_at" :title="row.alert.created_at">
-        {{ stamps.absolute(row.alert.created_at) }}
-      </time>
+      <TerminalStamp :at="row.alert.created_at" />
     </template>
     <template #cell-delta="{ row }">{{ row.delta ?? '' }}</template>
   </TerminalTable>
