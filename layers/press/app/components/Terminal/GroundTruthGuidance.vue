@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// Capex guidance from earnings releases against the capex filed for the year:
-// one row per figure a release printed, then what each filer's releases print
-// and what we compare it with. A filer whose guidance we can't score is named
-// with the reason.
-
 import type { GroundTruthGuidanceData } from '../../../../companies/shared/types/guidance'
 
 const props = defineProps<{ guidance: GroundTruthGuidanceData; tolerancePct: number }>()

@@ -171,12 +171,10 @@ export function joinFigures(
  * With `lab`, only that lab's figures and their headlines' copies are read, in
  * one join, so `keys` and `titles` cover that lab's headlines alone. A lab page
  * computes its own entry for every lab on every poll, and reading the whole of
- * both tables for each one (6.3K figures and 12.9K articles on 2026-11-28, most
- * of them another lab's) was part of what drove D1 into "overloaded" under cold
- * renders. The join reads each figure once; a separate figures query plus an
- * article read keyed on a figures subquery read them twice (openai: 16.4K rows
- * read against the join's 11.3K). A figure with no copy by `at` drops out of the
- * inner join, as joinFigures would drop it anyway.
+ * both tables for each one drove D1 into "overloaded" under cold renders. The
+ * join reads each figure once, where a separate figures query reads them twice.
+ * A figure with no copy by `at` drops out of the inner join, as joinFigures
+ * would drop it anyway.
  *
  * The all-lab read stays two scans: figures cover three quarters of the
  * articles, so narrowing it saves little.
