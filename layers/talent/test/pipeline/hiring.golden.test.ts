@@ -64,7 +64,7 @@ describe('hiring lane', () => {
     expect(out.rows[0]?.job_id).toBe('00207abc-49b7-465c-a219-f7c1140f8047')
   })
 
-  // #411: the live board served a posting whose title failed the row contract
+  // The live board once served a posting whose title failed the row contract
   // (`rows.79.title: Invalid input`), and the whole OpenAI board failed that poll.
   const ashbyWith = (edit: (jobs: Array<Record<string, unknown>>) => void) => {
     const payload = JSON.parse(ashbyText) as { jobs: Array<Record<string, unknown>> }

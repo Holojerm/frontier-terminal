@@ -49,13 +49,11 @@ export const signalResults = sqliteTable(
     sample: text('sample').notNull(), // in | out
     status: text('status').notNull(), // ok | thin
     n: integer('n').notNull(),
-    // lead_lag: Pearson correlation. event: mean cumulative abnormal return.
     estimate: real('estimate'),
     t_stat: real('t_stat'),
     p_value: real('p_value'),
     from_date: text('from_date'),
     to_date: text('to_date'),
-    // The scorecard row that names the series' source, and when the run computed it.
     source_url: text('source_url').notNull(),
     fetched_at: text('fetched_at').notNull(),
   },
@@ -100,15 +98,11 @@ export const forwardCalls = sqliteTable(
     period_start: text('period_start').notNull(),
     period_end: text('period_end').notNull(),
     label: text('label').notNull(),
-    // What settles it: the XBRL concepts read (comma-separated), or `lab-revenue`.
     resolves_from: text('resolves_from').notNull(),
-    // JSON: [{ method, value, low, high, control }], in USD.
     methods: text('methods').notNull(),
-    // JSON: [{ label, value, unit, as_of, source_url }]; value null for a held figure.
     inputs: text('inputs').notNull(),
     note: text('note').notNull(),
     recorded_at: text('recorded_at').notNull(),
-    // The call on /signals, and when it was recorded.
     ...provenance,
   },
   (t) => [
@@ -130,18 +124,14 @@ export const forwardCallScores = sqliteTable(
     low: real('low'),
     high: real('high'),
     actual: real('actual').notNull(),
-    // (estimate − actual) / actual × 100.
     error_pct: real('error_pct').notNull(),
-    // 1 when the actual is inside this method's own range; null when it gave one figure.
     in_method_range: integer('in_method_range'),
-    // 1 when the actual is inside the call's range: lowest to highest non-control method.
     in_call_range: integer('in_call_range').notNull(),
     concept: text('concept').notNull(),
     form: text('form').notNull(),
     filed: text('filed').notNull(),
     accession_no: text('accession_no').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
-    // The filing the actual comes from, and when we read it.
     ...provenance,
   },
   (t) => [index('forward_call_scores_call_idx').on(t.call_id)],

@@ -111,14 +111,14 @@ export type SignalSource =
   | { kind: 'quarterly_growth'; recipe: string; key: string; lag_days: number }
   /** A published rate limit or spend cap raised: archived copies of the page (archived_rate_limits), then the live limits recipe. */
   | { kind: 'limit_raises'; recipe: string }
+  /** A tracked company's term sheets (debt_offerings): each one's 5-year spread less its last deal's, dated its filing day. */
+  | { kind: 'credit_reprice'; ticker: string }
   /**
    * Filers' total line (filed_facts, no member), each quarter as first filed:
    * a flow's 3-month figure or a balance at the quarter's end, summed like for
    * like across filers, as log growth on a year or a quarter before. Public
    * on the filing date (./filed-growth.ts).
    */
-  /** A tracked company's term sheets (debt_offerings): each one's 5-year spread less its last deal's, dated its filing day. */
-  | { kind: 'credit_reprice'; ticker: string }
   | {
       kind: 'filed_growth'
       filers: readonly FiledGrowthFiler[]
@@ -609,14 +609,6 @@ const creditRepricePooled = (id: string, label: string, entry: EventEntry): Sign
   history_from: '2018-01-01',
 })
 
-/**
- * Retired, and their ids never reused: guidance-surprise-<ticker> (2026-12-01) and
- * guidance-capex-surprise-<ticker> (2026-12-03). Both dated a guidance miss at the 10-Q
- * or 10-K, after the earnings release had the number. The first also mixed revenue,
- * capex and margin errors. The pooled release series below replace the first. The
- * second, a hyperscaler's capex against its guidance on its suppliers' stocks, had one
- * to six events a company, years from a test.
- */
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
   'ramp-businesses': 'US businesses on Ramp',
@@ -624,7 +616,6 @@ export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
   'term-sheet-issuers': 'Companies that file term sheets',
 }
 
-/** A pooled series has one cell a horizon, over every company's events (harness.ts › pooledEventStudy). */
 /** A pooled source's measure, or null for a source tested ticker by ticker. */
 export function pooledMeasure(source: SignalSource): PooledMeasure | null {
   return source.kind === 'release_surprise' ||

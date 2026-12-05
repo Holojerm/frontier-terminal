@@ -24,11 +24,10 @@ export const listedJobs = sqliteTable(
     department: text('department'),
     location: text('location'),
     published_at: text('published_at'),
-    // datacenter | infrastructure | other (layers/talent/shared/utils/listed-hiring.ts › classifyRole),
-    // re-classed on every read the role is listed in.
+    // Re-classed on every read the role is listed in
+    // (layers/talent/shared/utils/listed-hiring.ts › classifyRole).
     role_class: text('role_class').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
-    // The first read that no longer listed it.
     closed_at: text('closed_at'),
     ...provenance,
   },
@@ -44,16 +43,12 @@ export const listedJobs = sqliteTable(
 export const listedHiringReads = sqliteTable(
   'listed_hiring_reads',
   {
-    // <board_id>:<read_at>
     id: text('id').primaryKey(),
     board_id: text('board_id').notNull(),
     ticker: text('ticker').notNull(),
     read_at: text('read_at').notNull(),
-    // read | failed
     status: text('status').notNull(),
     detail: text('detail'),
-    // Null on a failed read; total and infrastructure also on a board read
-    // for its data-center roles only.
     total: integer('total'),
     datacenter: integer('datacenter'),
     infrastructure: integer('infrastructure'),

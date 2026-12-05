@@ -211,7 +211,7 @@ describe('runRecipes', () => {
     expect(ops.map((o) => o.kind)).toContain('recipe_failed')
   })
 
-  // npm's downloads API sheds load for a tick now and then (2026-10-09, -11).
+  // npm's downloads API sheds load for a tick now and then.
   it('alerts on a 429 only once the streak has run three survey ticks', async () => {
     const limited: SourceFetcher = async () => ({
       ok: false,

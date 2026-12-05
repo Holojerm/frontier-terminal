@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// The waves at a glance, above their own panels: each prediction written down
-// before it ran, how many of its cells have a held-out result yet, and how
-// many hold at the wave's bar. A wave's name links to its panel.
-
 import type { SignalFamilyView } from '../../../shared/utils/signals'
 
 const props = defineProps<{ families: SignalFamilyView[] }>()

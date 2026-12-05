@@ -44,9 +44,8 @@ export function eventDeps(env: Record<string, unknown> | undefined): EventDeps {
     record: (kind, detail) => recordOpsEvent(db, { kind, detail }),
     // Not runTask: Nitro shares one in-flight promise per task name across the isolate,
     // so a message arriving while another invocation judges awaited that invocation's
-    // promise, which Workers refuses ("created by a request that has since ended";
-    // every judge.run failed from 2026-12-05 11:00 UTC). The task's KV lease already
-    // keeps two runs apart.
+    // promise, which Workers refuses ("created by a request that has since ended").
+    // The task's KV lease already keeps two runs apart.
     judge: async () =>
       judgeTask.run({ name: 'judge:run', payload: { trigger: 'event' }, context: {} }),
   }
