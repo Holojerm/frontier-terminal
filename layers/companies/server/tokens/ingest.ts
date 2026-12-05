@@ -1,12 +1,7 @@
-// The token-claims reader, a step of the hourly call run (../calls/ingest.ts › runCallReads):
-//
-//   1. the hand-read pages in curated/token-claims.json become token_claims rows, and a row
-//      whose entry left the file is deleted;
-//   2. call documents already read whose stored text this reader has not seen, newest call
-//      first, are read back from R2 and their stated volumes (extract.ts) stored. A document
-//      read in the same run is picked up here too, so a new call never waits on the backfill.
-//
-// Both sources are quote-only: a row keeps at most 25 words of the sentence.
+// The token-claims reader, a step of the hourly call run (../calls/ingest.ts › runCallReads),
+// over curated/token-claims.json and the call documents already read. A document read in
+// the same run is picked up too, so a new call never waits on the backfill. Both sources are
+// quote-only: a row keeps at most 25 words of the sentence.
 
 import { and, desc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm'
 

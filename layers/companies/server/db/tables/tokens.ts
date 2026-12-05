@@ -11,19 +11,18 @@ export const tokenClaims = sqliteTable(
   'token_claims',
   {
     id: text('id').primaryKey(),
-    // Who stated it, by name: a listed company, a lab or an inference cloud.
     stated_by: text('stated_by').notNull(),
     ticker: text('ticker'),
-    lab: text('lab'), // a tracked lab's id, else null
-    stated_on: text('stated_on').notNull(), // the call's date or the page's
+    lab: text('lab'),
+    stated_on: text('stated_on').notNull(),
     tokens: real('tokens').notNull(),
-    per: text('per').notNull(), // minute | day | week | month | quarter | year | to_date
+    per: text('per').notNull(),
     per_day: real('per_day'),
-    qualifier: text('qualifier').notNull(), // exact | about | more_than | nearly | at_least
-    scope: text('scope'), // what was counted, in the company's words (pages only)
+    qualifier: text('qualifier').notNull(),
+    scope: text('scope'),
     quote: text('quote').notNull(),
-    origin: text('origin').notNull(), // call | page
-    document_id: text('document_id'), // call_documents.id, for a call
+    origin: text('origin').notNull(),
+    document_id: text('document_id'),
     first_seen_at: text('first_seen_at').notNull(),
     ...provenance,
   },

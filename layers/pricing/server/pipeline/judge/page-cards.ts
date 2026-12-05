@@ -4,7 +4,7 @@
 // those. Google's and Alibaba's models pages are polled only for class-map sentences
 // (lanes.ts), and their catalog rows come from pricing pages whose notes are tier text: without
 // this, a re-mapping onto a Google or Alibaba card sentence could never pass, though the seed
-// rests on such sentences (#360).
+// rests on such sentences.
 //
 // A description belongs to a card only when the card says which model it is: Google's by its
 // `*Model code*` line or its `/docs/models/<slug>` link, Alibaba's by its `/detail/<slug>` link
@@ -16,7 +16,7 @@
 // compared to Gemini 4 Carbon…"), which the naming rule read as naming Carbon, so the gate
 // accepted it for Carbon's flagship cell (cardOwners). The drift check (recommendations.ts)
 // reads cards the same way: a sentence that moved to another model's card has left the mapped
-// model's (#405).
+// model's.
 
 /** Typographic single and double quotes → their ASCII forms. */
 export function foldQuotes(text: string): string {

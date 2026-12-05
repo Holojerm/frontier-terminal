@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// The tracked companies' off-balance-sheet obligations: one row per company with its
-// newest figure of each kind, the three largest lease books over time, then every newest
-// figure with the filing's own words. A figure is never a sum of others.
-
 const stamps = useStamps()
 
 const props = defineProps<{ data: ObligationsData }>()

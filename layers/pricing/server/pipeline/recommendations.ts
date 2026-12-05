@@ -17,11 +17,11 @@ import { cardDescriptions, cardOwners, foldQuotes } from './judge/page-cards'
 // Presence is a literal substring match after flattening markdown links to their text, the
 // rule the golden test applies to the fixture. A fuzzy match would report a changed sentence
 // as still present, the failure this exists to catch. The one exception is quote typography:
-// a curly apostrophe is a rendering choice, not a changed recommendation (#83: "you're"
+// a curly apostrophe is a rendering choice, not a changed recommendation ("you're"
 // became "you’re" and the flagship cell read as re-pointed).
 //
 // On a page of model cards (Google's, Alibaba's: page-cards.ts) the sentence can stay while
-// its card changes hands (#405: Alibaba moved "Complex reasoning and coding" from
+// its card changes hands (Alibaba moved "Complex reasoning and coding" from
 // qwen3.8-max's card to qwen4-max's, and the cell was never offered to the judge). A sentence
 // that is now only other models' card description is not present for the model it was mapped to.
 

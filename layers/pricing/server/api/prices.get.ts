@@ -1,7 +1,6 @@
-// GET /api/prices — the full catalog (one row per SKU key, newest revision,
-// delta vs. the previous one) and the like-for-like matrix built over it.
-// `as_of` rebuilds the catalog from the change log as it stood then; before
-// our first snapshot, from the Internet Archive backfill (terminal-price-archive.ts).
+// GET /api/prices: the catalog and the like-for-like matrix. `as_of` rebuilds the catalog
+// from the change log as it stood then; before our first snapshot, from the Internet Archive
+// backfill (terminal-price-archive.ts).
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'prices', limit: 60, windowSeconds: 60 })

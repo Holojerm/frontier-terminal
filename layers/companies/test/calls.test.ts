@@ -1060,7 +1060,7 @@ describe('the judge’s guidance review', () => {
   })
 
   it('grounds each figure of a quote that states two, in its own unit', () => {
-    // Microsoft's segment outlook: a growth range, then the dollar range it comes to (#695).
+    // Microsoft's segment outlook: a growth range, then the dollar range it comes to.
     const quote =
       'In Productivity and Business Processes, we expect revenue to grow between 11% and 12% in constant currency or $20.3 billion to $20.6 billion.'
     const text = `${quote} In Intelligent Cloud, we expect revenue to grow between 19% and 20%.`

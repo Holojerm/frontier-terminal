@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The dependency graph on /dependencies: companies as circles sized by a
-// figure from their own filing, and each figure one company's filing puts on
-// another as a line. The drawing is the overview. The tables under it carry
-// every figure with its period and filing, so nothing is only in the picture.
+// The tables under the graph carry every figure with its period and filing, so nothing is
+// only in the picture.
 
 import { type DependenciesData } from '../../../shared/utils/terminal-dependencies'
 

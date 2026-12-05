@@ -1,9 +1,4 @@
 <script setup lang="ts">
-// The hyperscalers the labs run on and are funded by, from their own XBRL:
-// capex and backlog for Microsoft, Alphabet, Amazon, Meta and Oracle, and
-// what Microsoft tags on OpenAI and Amazon on Anthropic. Quarterly from 2020,
-// every value linked to its filing. Every number is the filer's.
-
 definePageMeta({
   publicPage: {
     changefreq: 'daily',
