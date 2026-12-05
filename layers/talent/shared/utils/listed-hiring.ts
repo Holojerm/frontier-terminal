@@ -9,12 +9,6 @@
 
 export type RoleClass = 'datacenter' | 'infrastructure' | 'other'
 
-export const ROLE_CLASS_LABEL: Readonly<Record<RoleClass, string>> = {
-  datacenter: 'Data-center operations, site and construction',
-  infrastructure: 'GPU and infrastructure engineering',
-  other: 'Other',
-}
-
 /** Job-board APIs we have a reader for. */
 export type BoardPlatform = 'greenhouse' | 'ashby' | 'hibob' | 'google-feed'
 
@@ -132,8 +126,6 @@ export const LISTED_BOARDS: readonly ListedBoard[] = [
       'Data-center roles only, from the careers feed the DeepMind board is read from: Google-employer roles our rules class as data-center work.',
   },
 ]
-
-export const LISTED_BOARD_IDS = LISTED_BOARDS.map((b) => b.id)
 
 /**
  * Companies whose board we looked at and do not read, in the words the page

@@ -129,7 +129,6 @@ export function parseXaiStatus(text: string, prov: Provenance = fixtureProvenanc
 
 registerParser({
   name: 'xai-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/xai-status.xml',
   sideFixturePaths: [],
   schema: XaiStatusIncidentsOutput,

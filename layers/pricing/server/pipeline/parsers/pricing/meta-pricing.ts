@@ -193,7 +193,6 @@ export function parseMetaPricingMd(
 
 registerParser({
   name: 'meta-pricing-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/meta-pricing.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

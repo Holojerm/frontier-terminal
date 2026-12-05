@@ -105,7 +105,6 @@ export const COMPANYFACTS_SOURCES: Readonly<Record<string, string>> = {
 for (const [sourceId, fixturePath] of Object.entries(COMPANYFACTS_SOURCES)) {
   registerParser({
     name: sourceId as ParserId,
-    lane: 'sec',
     fixturePath,
     sideFixturePaths: ['sources.yaml'],
     schema: EdgarCompanyfactsOutput,

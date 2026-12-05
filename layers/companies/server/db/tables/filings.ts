@@ -217,10 +217,3 @@ export const guidanceResolutions = sqliteTable(
     index('guidance_resolutions_ticker_idx').on(t.ticker, t.filed),
   ],
 )
-
-export type CallDocument = typeof callDocuments.$inferSelect
-export type GuidanceResolution = typeof guidanceResolutions.$inferSelect
-
-export type FiledFact = typeof filedFacts.$inferSelect
-
-export type FiledFactRead = typeof filedFactReads.$inferSelect

@@ -76,7 +76,6 @@ export function parseOpenRouter(
 
 registerParser({
   name: SOURCE_ID,
-  lane: 'cross-check',
   fixturePath: 'fixtures/pricing/openrouter-models.json',
   sideFixturePaths: [],
   schema: OpenRouterOutput,

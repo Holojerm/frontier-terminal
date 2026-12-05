@@ -25,7 +25,6 @@ export function parseAnthropicGreenhouse(
 
 registerParser({
   name: 'anthropic-greenhouse',
-  lane: 'hiring',
   fixturePath: 'fixtures/hiring/anthropic-greenhouse.json',
   sideFixturePaths: [DEPARTMENTS_FIXTURE],
   schema: GreenhouseJobsOutput,

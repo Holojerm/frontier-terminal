@@ -20,7 +20,6 @@ export function parseOpenaiStatus(
 
 registerParser({
   name: 'openai-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/openai-status.json',
   sideFixturePaths: [],
   schema: StatuspageIncidentsOutput,

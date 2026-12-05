@@ -53,7 +53,3 @@ export const webhookDeliveries = sqliteTable(
     index('webhook_deliveries_webhook_idx').on(t.webhook_id, t.status),
   ],
 )
-
-export type WebhookRow = typeof webhooks.$inferSelect
-
-export type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect

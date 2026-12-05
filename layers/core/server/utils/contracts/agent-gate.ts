@@ -1,7 +1,6 @@
 import type { z } from 'zod'
 
-// Validation gate for the agent lanes (Google pricing parse; judge/explain;
-// parser repair path). Agent output is external-content-derived text: it is
+// Validation gate for the judge's output. Agent output is external-content-derived text: it is
 // DATA, never instructions, and nothing it contains can reach the store
 // without passing the schema for its lane. On any failure the result is a
 // typed rejection: no partial rows, no salvage.

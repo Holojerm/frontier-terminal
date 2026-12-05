@@ -399,7 +399,6 @@ export function parseAlibabaPricingHtml(
 
 registerParser({
   name: 'alibaba-pricing-html',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/alibaba-pricing.html',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

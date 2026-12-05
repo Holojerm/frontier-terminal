@@ -10,7 +10,6 @@ import { parseCsv } from '#layers/core/server/recipes/csv'
 
 /** Epoch's `Accessibility group`, the open/closed split the frontier is drawn on. */
 export const ECI_GROUPS = ['Closed weights', 'Open weights', 'Other'] as const
-export type EciGroup = (typeof ECI_GROUPS)[number]
 
 function column(row: Record<string, string>, field: string): string {
   const v = row[field]

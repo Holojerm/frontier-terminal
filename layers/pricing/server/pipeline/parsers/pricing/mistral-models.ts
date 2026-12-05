@@ -59,7 +59,6 @@ export function parseMistralModelsMd(
 
 registerParser({
   name: 'mistral-models-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/mistral-models.html',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

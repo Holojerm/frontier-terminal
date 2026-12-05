@@ -65,7 +65,6 @@ export const SUPPLIER_UNITS = [
   'shares',
   'gw',
 ] as const
-export type SupplierUnit = (typeof SUPPLIER_UNITS)[number]
 
 const figure = z.object({
   value: z.number().positive(),
@@ -109,7 +108,6 @@ const curatedRow = z.object({
 /** The rows read by hand, which seed the stored table (layers/companies/server/suppliers/ingest.ts). */
 export const curatedSuppliers = z.object({ rows: z.array(curatedRow) })
 
-export type CuratedSuppliers = z.infer<typeof curatedSuppliers>
 export type CuratedSupplierRow = z.infer<typeof curatedRow>
 
 /** hand: read by a person. judge: read by the judge from a stored filing and checked word for word. */

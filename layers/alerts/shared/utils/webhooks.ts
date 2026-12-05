@@ -31,9 +31,6 @@ export const WEBHOOK_HEADERS = {
   event: 'X-Frontier-Event',
 } as const
 
-/** How far a receiver should let X-Frontier-Timestamp drift from its clock. */
-export const WEBHOOK_REPLAY_WINDOW_SECONDS = 300
-
 /** How long a delivery is retried after it first fell due. */
 export const WEBHOOK_RETRY_HOURS = 24
 

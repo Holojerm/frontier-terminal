@@ -96,7 +96,6 @@ export function parseDeepseekPricingMd(
 
 registerParser({
   name: 'deepseek-pricing-md',
-  lane: 'vendor-md',
   fixturePath: 'fixtures/pricing/deepseek-pricing.md',
   sideFixturePaths: [],
   schema: VendorMdPricingOutput,

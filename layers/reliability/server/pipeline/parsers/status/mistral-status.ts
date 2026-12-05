@@ -20,7 +20,6 @@ export function parseMistralStatus(
 
 registerParser({
   name: 'mistral-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/mistral-status.json',
   sideFixturePaths: [],
   schema: StatuspageIncidentsOutput,

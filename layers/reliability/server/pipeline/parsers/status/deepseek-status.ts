@@ -138,7 +138,6 @@ export function parseDeepseekStatus(
 
 registerParser({
   name: 'deepseek-status',
-  lane: 'status',
   fixturePath: 'fixtures/status/deepseek-status.xml',
   sideFixturePaths: [ATOM_FIXTURE],
   schema: DeepseekStatusIncidentsOutput,
