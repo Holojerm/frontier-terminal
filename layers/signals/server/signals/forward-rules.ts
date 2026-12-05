@@ -6,8 +6,9 @@
 //                  read on or after RULES_FROM:
 //                  the guided midpoint, and the midpoint moved by the median
 //                  error of the company's own settled guidance and of every
-//                  company's, and the figure before held flat as a baseline. A year's guide with three quarters filed becomes
-//                  a call on the fourth: the year less the three.
+//                  company's, and the figure before held flat as a baseline.
+//                  A year's guide with three quarters filed becomes a call on
+//                  the fourth: the year less the three.
 //   prints-ratio   a quarter's revenue from a monthly print series (PRINT_RULES)
 //                  once its first two months and the third's 10-day, 20-day
 //                  or whole print are in, and no later than PRINT_WINDOW_DAYS

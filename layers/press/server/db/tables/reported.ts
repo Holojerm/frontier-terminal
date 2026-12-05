@@ -58,11 +58,8 @@ export const reportedFigures = sqliteTable(
     title_key: text('title_key').notNull(),
     article_id: text('article_id').notNull(),
     lab: text('lab').notNull(),
-    // revenue_run_rate | revenue | valuation | funding | funding_total, or a
-    // deal: commitment | commitment_total | investment | financing
     metric: text('metric').notNull(),
     basis: text('basis').notNull(), // reported | sought | projected
-    // The other company in a deal, as the headline names it. Null otherwise.
     counterparty: text('counterparty'),
     currency: text('currency').notNull(), // USD | EUR
     amount: real('amount').notNull(),
@@ -70,7 +67,6 @@ export const reportedFigures = sqliteTable(
     period: text('period'),
     published_at: text('published_at').notNull(),
     judged_at: text('judged_at').notNull(),
-    // When a later reading of the headline dropped this label. Null while it stands.
     withdrawn_at: text('withdrawn_at'),
     ...provenance,
   },

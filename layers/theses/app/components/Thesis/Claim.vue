@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// One claim of a thesis: its number and text, where it stands and since when,
-// the reason the status rule gave, the kill condition, and the evidence.
-
 import type { ClaimView } from '../../../shared/utils/thesis-types'
 
 const stamps = useStamps()

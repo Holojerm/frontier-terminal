@@ -278,7 +278,7 @@ describe('the submit gate', () => {
     change_ids: cited.map((c) => c.id),
   })
 
-  it('clamps a below-floor hiring alert to info, whatever the routine sent', async () => {
+  it('clamps a below-floor hiring alert to info, whatever the judge sent', async () => {
     await seedBoard('anthropic', { Sales: 90, Other: 470 })
     const churn = [job('anthropic', 'added', 'Sales', T), job('anthropic', 'added', 'Sales', T)]
     await storeJobs(churn)

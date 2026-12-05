@@ -144,7 +144,7 @@ describe('GPU price recipes', () => {
 
   // From 2026-11-03 Crusoe prints today's price beside a scheduled one
   // ("New on-demand starting Dec 1, 2026"); before, beside spot. Once the
-  // change took effect (seen from 2026-12-02) the page printed one column (#823).
+  // change took effect (seen from 2026-12-02) the page printed one column.
   it('Crusoe: reads the current on-demand column under each header, and no other', () => {
     const h100 = (html: string) =>
       crusoeRows(html)
