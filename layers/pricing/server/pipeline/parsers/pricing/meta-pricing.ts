@@ -7,6 +7,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading, usdAmount } from './md-table'
+import { priceRow } from './price-row'
 
 // meta-pricing-md — https://dev.meta.ai/docs/pricing-rate-limits.md
 // Meta prices a model LINE, not a version: "### Muse Spark" carries one table for every Muse
@@ -163,20 +164,16 @@ export function parseMetaPricingMd(
           )
         }
         for (const slug of ids) {
-          rows.push({
-            provider: 'meta',
-            model_slug: slug,
-            tier: column.tier,
-            context_window: null, // not printed here (catalog: meta-models-md)
-            input_per_mtok: usdAmount(input[col]!),
-            cached_input_per_mtok: usdAmount(cached[col]!),
-            output_per_mtok: usdAmount(output[col]!),
-            currency: 'USD',
-            effective_from: null,
-            effective_until: null,
-            notes: column.note,
-            ...prov,
-          })
+          rows.push(
+            priceRow('meta', slug, prov, {
+              tier: column.tier,
+              context_window: null, // not printed here (catalog: meta-models-md)
+              input_per_mtok: usdAmount(input[col]!),
+              cached_input_per_mtok: usdAmount(cached[col]!),
+              output_per_mtok: usdAmount(output[col]!),
+              notes: column.note,
+            }),
+          )
         }
       }
     }

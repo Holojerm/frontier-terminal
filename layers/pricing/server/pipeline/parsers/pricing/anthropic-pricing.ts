@@ -7,6 +7,7 @@ import {
 } from '../../../../../core/server/utils/contracts'
 import { fixtureProvenance } from '../../../../../core/server/utils/fixture-provenance'
 import { isoDate, tableAfterHeading, usdAmount } from './md-table'
+import { priceRow } from './price-row'
 
 // anthropic-pricing-md — https://platform.claude.com/docs/en/about-claude/pricing.md
 // Two per-model $/MTok tables are parsed:
@@ -129,20 +130,18 @@ export function parseAnthropicPricingMd(
       `5m cache writes ${cells[2]!}`,
       `1h cache writes ${cells[3]!}`,
     ].join('; ')
-    rows.push({
-      provider: 'anthropic',
-      model_slug: anthropicSlug(name),
-      tier: band?.long ? 'long_context' : null,
-      context_window: null, // not printed on the pricing page (catalog: anthropic-models-md)
-      input_per_mtok: usdAmount(cells[1]!),
-      cached_input_per_mtok: usdAmount(cells[4]!),
-      output_per_mtok: usdAmount(cells[5]!),
-      currency: 'USD',
-      effective_from: dated?.effective_from ?? null,
-      effective_until: dated?.effective_until ?? null,
-      notes,
-      ...prov,
-    })
+    rows.push(
+      priceRow('anthropic', anthropicSlug(name), prov, {
+        tier: band?.long ? 'long_context' : null,
+        context_window: null, // not printed on the pricing page (catalog: anthropic-models-md)
+        input_per_mtok: usdAmount(cells[1]!),
+        cached_input_per_mtok: usdAmount(cells[4]!),
+        output_per_mtok: usdAmount(cells[5]!),
+        effective_from: dated?.effective_from ?? null,
+        effective_until: dated?.effective_until ?? null,
+        notes,
+      }),
+    )
   }
 
   // Header: | Model | Batch input | Batch output |
@@ -150,20 +149,17 @@ export function parseAnthropicPricingMd(
   for (const cells of batch.slice(1)) {
     if (cells.length < 3) throw new Error(`batch pricing row has ${cells.length} cells`)
     const { name, annotation, band, dated } = splitModelCell(cells[0]!)
-    rows.push({
-      provider: 'anthropic',
-      model_slug: anthropicSlug(name),
-      tier: band?.long ? 'batch_long_context' : 'batch',
-      context_window: null,
-      input_per_mtok: usdAmount(cells[1]!),
-      cached_input_per_mtok: null, // batch table prints no cached-input price
-      output_per_mtok: usdAmount(cells[2]!),
-      currency: 'USD',
-      effective_from: dated?.effective_from ?? null,
-      effective_until: dated?.effective_until ?? null,
-      notes: band ? band.note : dated ? dated.note : annotation,
-      ...prov,
-    })
+    rows.push(
+      priceRow('anthropic', anthropicSlug(name), prov, {
+        tier: band?.long ? 'batch_long_context' : 'batch',
+        input_per_mtok: usdAmount(cells[1]!),
+        cached_input_per_mtok: null, // batch table prints no cached-input price
+        output_per_mtok: usdAmount(cells[2]!),
+        effective_from: dated?.effective_from ?? null,
+        effective_until: dated?.effective_until ?? null,
+        notes: band ? band.note : dated ? dated.note : annotation,
+      }),
+    )
   }
 
   rows.sort((a, b) => {

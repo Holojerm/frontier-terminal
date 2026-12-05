@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading, usdAmount } from './md-table'
+import { priceRow } from './price-row'
 
 // deepseek-pricing-md — https://api-docs.deepseek.com/quick_start/pricing.md
 // Catalog and price list in one transposed table: one column per model, one
@@ -65,20 +66,16 @@ export function parseDeepseekPricingMd(
   models.forEach((slug, i) => {
     const col = LABEL_COLUMNS + i
     for (const band of Object.keys(BANDS) as Band[]) {
-      rows.push({
-        provider: 'deepseek',
-        model_slug: slug,
-        tier: BANDS[band],
-        context_window: context[col] || null, // as printed ("1M")
-        input_per_mtok: usdAmount(priced(INPUT_MISS, band)[col] ?? ''),
-        cached_input_per_mtok: usdAmount(priced(INPUT_HIT, band)[col] ?? ''),
-        output_per_mtok: usdAmount(priced(OUTPUT, band)[col] ?? ''),
-        currency: 'USD',
-        effective_from: null,
-        effective_until: null,
-        notes: `${version[col] ?? ''}; ${band === 'PEAK' ? 'peak hours (the list price)' : 'off-peak hours'}`,
-        ...prov,
-      })
+      rows.push(
+        priceRow('deepseek', slug, prov, {
+          tier: BANDS[band],
+          context_window: context[col] || null, // as printed ("1M")
+          input_per_mtok: usdAmount(priced(INPUT_MISS, band)[col] ?? ''),
+          cached_input_per_mtok: usdAmount(priced(INPUT_HIT, band)[col] ?? ''),
+          output_per_mtok: usdAmount(priced(OUTPUT, band)[col] ?? ''),
+          notes: `${version[col] ?? ''}; ${band === 'PEAK' ? 'peak hours (the list price)' : 'off-peak hours'}`,
+        }),
+      )
     }
   })
 

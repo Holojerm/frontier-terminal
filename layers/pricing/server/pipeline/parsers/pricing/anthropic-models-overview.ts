@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading } from './md-table'
+import { priceRow } from './price-row'
 
 // anthropic-models-md — https://platform.claude.com/docs/en/models/overview.md
 // Catalog parser: the "Latest models" table is transposed (features as rows, one column per
@@ -76,20 +77,15 @@ export function parseAnthropicModelsOverviewMd(
     // (tier null, joining anthropic-pricing-md's short-prompt row) and the note
     // says it is a "From".
     const notes = m[1] ? (description ? `${description}. ${FROM_NOTE}` : FROM_NOTE) : description
-    rows.push({
-      provider: 'anthropic',
-      model_slug: slug,
-      tier: null,
-      context_window: (contexts[col] ?? '').trim(), // as printed ("1M tokens", "200K tokens")
-      input_per_mtok: Number(m[2]),
-      cached_input_per_mtok: null, // cache-read price is a footnote multiplier here, not a printed number
-      output_per_mtok: Number(m[4]),
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: notes || null,
-      ...prov,
-    })
+    rows.push(
+      priceRow('anthropic', slug, prov, {
+        context_window: (contexts[col] ?? '').trim(), // as printed ("1M tokens", "200K tokens")
+        input_per_mtok: Number(m[2]),
+        cached_input_per_mtok: null, // cache-read price is a footnote multiplier here, not a printed number
+        output_per_mtok: Number(m[4]),
+        notes: notes || null,
+      }),
+    )
   }
 
   rows.sort((a, b) => (a.model_slug < b.model_slug ? -1 : a.model_slug > b.model_slug ? 1 : 0))

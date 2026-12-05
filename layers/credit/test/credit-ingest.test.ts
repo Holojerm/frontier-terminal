@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
-import type { FetchOutcome, SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
+import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
 import { newIssueAlert } from '../server/alerts'
 import { runCreditReads } from '../server/ingest'
 import { dueMonth } from '../server/sweep'

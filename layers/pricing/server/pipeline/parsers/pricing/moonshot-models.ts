@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { tableAfterHeading } from './md-table'
+import { priceRow } from './price-row'
 
 // moonshot-models-md — https://platform.kimi.ai/docs/models.md
 // Catalog only. Moonshot's price tables (platform.kimi.ai/docs/pricing/chat) are drawn in the
@@ -34,20 +35,12 @@ export function parseMoonshotModelsMd(
   for (const [name = '', description = ''] of body) {
     const slug = name.match(/^`([a-z0-9][a-z0-9.-]*)`$/)?.[1]
     if (!slug) throw new Error(`unrecognized model name cell: ${name}`)
-    rows.push({
-      provider: 'moonshot',
-      model_slug: slug,
-      tier: null,
-      context_window: null,
-      input_per_mtok: null, // the served page prints no price — stays null, never guessed
-      cached_input_per_mtok: null,
-      output_per_mtok: null,
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: description || null,
-      ...prov,
-    })
+    rows.push(
+      priceRow('moonshot', slug, prov, {
+        input_per_mtok: null, // the served page prints no price — stays null, never guessed
+        notes: description || null,
+      }),
+    )
   }
   if (rows.length === 0) throw new Error('no current model found')
 

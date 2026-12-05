@@ -6,6 +6,7 @@ import {
 } from '#layers/core/server/utils/contracts'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 import { apiName, isThirdParty, listedModels } from './mistral-catalog'
+import { priceRow } from './price-row'
 
 // mistral-models-md — https://docs.mistral.ai/models (the id predates the move off models.md)
 // Catalog parser: prints no prices (they come from mistral-pricing-md), so every price field
@@ -36,20 +37,13 @@ export function parseMistralModelsMd(
     if (isThirdParty(m)) continue
     const slug = apiName(m)
     if (!slug) continue
-    rows.push({
-      provider: 'mistral',
-      model_slug: slug,
-      tier: null,
-      context_window: contextLabel(m.contextWindow),
-      input_per_mtok: null, // page prints no prices — stays null, never guessed
-      cached_input_per_mtok: null,
-      output_per_mtok: null,
-      currency: 'USD',
-      effective_from: null,
-      effective_until: null,
-      notes: `${m.name}; ${STATUS[m.status]}`,
-      ...prov,
-    })
+    rows.push(
+      priceRow('mistral', slug, prov, {
+        context_window: contextLabel(m.contextWindow),
+        input_per_mtok: null, // page prints no prices — stays null, never guessed
+        notes: `${m.name}; ${STATUS[m.status]}`,
+      }),
+    )
   }
   if (rows.length === 0) throw new Error('no current model with an API name found')
 

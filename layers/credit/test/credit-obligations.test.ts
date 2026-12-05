@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
-import type { FetchOutcome, SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
+import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
 import { offBalanceSeverity } from '../server/obligation-alerts'
 import { obligationSeries, type ObligationRow } from '../server/obligation-series'
 import { feedsDue, periodicFilings, runObligationReads } from '../server/obligations'

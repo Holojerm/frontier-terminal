@@ -1,9 +1,4 @@
-import {
-  VendorMdPricingOutput,
-  modelKey,
-  type PriceRow,
-  type Provenance,
-} from '../../../../../core/server/utils/contracts'
+import { type PriceRow, type Provenance } from '../../../../../core/server/utils/contracts'
 import {
   decodeEntities,
   htmlSections,
@@ -14,6 +9,7 @@ import {
   type HtmlSection,
 } from './html-table'
 import { tablesUnderHeading } from './md-table'
+import { finishPriceRows, priceRow } from './price-row'
 
 // OpenAI's own pricing pages as the Internet Archive captured them, before the docs origin
 // served markdown (archive/eras.ts names each era's URL and window). One PriceRow per model id
@@ -49,49 +45,6 @@ function perMillion(cell: string): number {
   return usdPerMillion(cell, unit[1] === 'K' ? 1_000 : 1_000_000)
 }
 
-function base(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'openai',
-    model_slug: slug,
-    tier: null,
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
-}
-
-const keyOf = (r: PriceRow) => modelKey(r.provider, r.model_slug, r.tier)
-
-/**
- * One row per key. The same key printed twice at the same prices (a model in
- * both "GPT-4o" and "Other models") is one row; at different prices it is a
- * page we cannot read without choosing, so it throws.
- */
-function finish(rows: PriceRow[], what: string) {
-  const byKey = new Map<string, PriceRow>()
-  for (const r of rows) {
-    const held = byKey.get(keyOf(r))
-    if (!held) {
-      byKey.set(keyOf(r), r)
-      continue
-    }
-    const same =
-      held.input_per_mtok === r.input_per_mtok &&
-      held.cached_input_per_mtok === r.cached_input_per_mtok &&
-      held.output_per_mtok === r.output_per_mtok
-    if (!same) throw new Error(`${what}: ${keyOf(r)} printed twice at different prices`)
-  }
-  if (byKey.size === 0) throw new Error(`${what}: no token price rows`)
-  const out = [...byKey.values()].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1))
-  return VendorMdPricingOutput.parse({ rows: out })
-}
-
 // ---- openai.com/pricing, 2023-01 to 2024-05 ---------------------------------
 
 const same = (a: readonly string[], b: readonly string[]) =>
@@ -125,7 +78,7 @@ export function parseOpenAiPricingHtml2023(html: string, prov: Provenance) {
         const mapped = CONTEXT_ROWS[s.heading]?.[name]
         const slug = mapped ?? (MODEL_ID.test(name) ? name : null)
         if (!slug) throw new Error(`${s.heading}: unrecognised model cell: ${name}`)
-        const row = base(slug, prov)
+        const row = priceRow('openai', slug, prov)
         if (mapped) row.notes = `printed as "${name}" under ${s.heading}`
         if (usage) {
           const price = perMillion(cells[1]!)
@@ -145,7 +98,7 @@ export function parseOpenAiPricingHtml2023(html: string, prov: Provenance) {
       }
     }
   }
-  return finish(rows, 'openai.com/pricing')
+  return finishPriceRows(rows, 'openai.com/pricing')
 }
 
 // ---- openai.com/api/pricing, 2024-05 to 2025-02 ------------------------------
@@ -259,7 +212,7 @@ export function parseOpenAiPricingHtml2024(html: string, prov: Provenance) {
   }
   // The passed-over rows go on the capture's record, not on every price row:
   // a row's content hash must change only when its own prices do.
-  return { ...finish(rows, 'openai.com/api/pricing'), passed: [...new Set(passed)].sort() }
+  return { ...finishPriceRows(rows, 'openai.com/api/pricing'), passed: [...new Set(passed)].sort() }
 }
 
 // ---- openai.com/api/pricing, 2025-01-28 to 2025-03-03 -------------------------
@@ -320,7 +273,7 @@ export function parseOpenAiPricingHtml2025(html: string, prov: Provenance) {
         if (!MODEL_ID.test(slug)) throw new Error(`unrecognised model id: ${slug}`)
         const usd = (a: string) => usdPerMillion(`$${a.replace(/,/g, '')}`, 1_000_000)
         rows.push({
-          ...base(slug, prov),
+          ...priceRow('openai', slug, prov),
           input_per_mtok: usd(other[2]!),
           output_per_mtok: usd(other[3]!),
           cached_input_per_mtok: other[4] ? usd(other[4]) : null,
@@ -358,7 +311,7 @@ export function parseOpenAiPricingHtml2025(html: string, prov: Provenance) {
       )
     }
   }
-  return { ...finish(rows, 'openai.com/api/pricing'), passed: [...new Set(passed)].sort() }
+  return { ...finishPriceRows(rows, 'openai.com/api/pricing'), passed: [...new Set(passed)].sort() }
 }
 
 function rowsFor(
@@ -373,7 +326,11 @@ function rowsFor(
       throw new Error(`${slug}: expected an input and an output price`)
     }
     return [
-      { ...base(slug, prov), input_per_mtok: prices[0]!.price, output_per_mtok: prices[1]!.price },
+      {
+        ...priceRow('openai', slug, prov),
+        input_per_mtok: prices[0]!.price,
+        output_per_mtok: prices[1]!.price,
+      },
     ]
   }
   const by = (label: Label) => prices.filter((p) => p.label === label).map((p) => p.price)
@@ -385,7 +342,7 @@ function rowsFor(
   }
   if (cached.length > 1) throw new Error(`${slug}: ${cached.length} cached-input prices`)
   const standard: PriceRow = {
-    ...base(slug, prov),
+    ...priceRow('openai', slug, prov),
     input_per_mtok: input[0]!,
     cached_input_per_mtok: cached[0] ?? null,
     output_per_mtok: output[0]!,
@@ -396,7 +353,12 @@ function rowsFor(
   }
   return [
     standard,
-    { ...base(slug, prov), tier: 'batch', input_per_mtok: input[1]!, output_per_mtok: output[1]! },
+    {
+      ...priceRow('openai', slug, prov),
+      tier: 'batch',
+      input_per_mtok: input[1]!,
+      output_per_mtok: output[1]!,
+    },
   ]
 }
 
@@ -446,7 +408,7 @@ export function parseOpenAiDocsPricingHtml(html: string, prov: Provenance) {
       const long = m[2]?.startsWith('>') ?? false
       const tier = TIER_TABS[label]!
       rows.push({
-        ...base(m[1]!, prov),
+        ...priceRow('openai', m[1]!, prov),
         notes: m[2] ? `${long ? 'long' : 'short'} context: ${m[2]}` : null,
         tier: long ? (tier ? `${tier}_long_context` : 'long_context') : tier,
         input_per_mtok: price(cells[1]!),
@@ -455,7 +417,7 @@ export function parseOpenAiDocsPricingHtml(html: string, prov: Provenance) {
       })
     }
   })
-  return finish(rows, 'developers.openai.com/api/docs/pricing')
+  return finishPriceRows(rows, 'developers.openai.com/api/docs/pricing')
 }
 
 /** The tab label printed just before each table in the Text tokens section. */
@@ -597,7 +559,7 @@ export function parseOpenAiDocsPricingIslands(html: string, prov: Provenance) {
       const priced = cells.slice(1).map((c) => islandPrice(c, where))
       printed.set(`${tierName}:${mm[1]}`, priced)
       rows.push({
-        ...base(mm[1]!, prov),
+        ...priceRow('openai', mm[1]!, prov),
         tier: ISLAND_TIERS[tierName]!,
         notes: mm[2] ? `short context: ${mm[2]}` : null,
         input_per_mtok: priced[at('Input')]!,
@@ -622,7 +584,7 @@ export function parseOpenAiDocsPricingIslands(html: string, prov: Provenance) {
       if (!match) throw new Error(`visible row ${r[0]} matches no price list in the page`)
     }
   }
-  return finish(rows, 'developers.openai.com/api/docs/pricing')
+  return finishPriceRows(rows, 'developers.openai.com/api/docs/pricing')
 }
 
 // ---- developers.openai.com/api/docs/pricing.md, 2026-07 to the live start ----
@@ -680,7 +642,7 @@ export function parseOpenAiPricingMd2026(text: string, prov: Provenance) {
       const m = cells[0]!.match(/^([a-z0-9][a-z0-9.-]*)(?: \((.+)\))?$/)
       if (!m) throw new Error(`unrecognised model id: ${cells[0]}`)
       rows.push({
-        ...base(m[1]!, prov),
+        ...priceRow('openai', m[1]!, prov),
         tier,
         input_per_mtok: at(cells, 'Short context input'),
         cached_input_per_mtok: at(cells, 'Short context cached input'),
@@ -691,7 +653,7 @@ export function parseOpenAiPricingMd2026(text: string, prov: Provenance) {
       const longOutput = at(cells, 'Long context output')
       if (longInput !== null || longOutput !== null) {
         rows.push({
-          ...base(m[1]!, prov),
+          ...priceRow('openai', m[1]!, prov),
           tier: long,
           input_per_mtok: longInput,
           cached_input_per_mtok: at(cells, 'Long context cached input'),
@@ -702,5 +664,5 @@ export function parseOpenAiPricingMd2026(text: string, prov: Provenance) {
     }
   }
   if (tiers === 0) throw new Error('heading not found: ### Standard pricing data')
-  return finish(rows, 'developers.openai.com/api/docs/pricing.md')
+  return finishPriceRows(rows, 'developers.openai.com/api/docs/pricing.md')
 }

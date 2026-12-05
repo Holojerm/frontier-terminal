@@ -7,6 +7,7 @@ import {
 import { priceTier } from '../../normalize'
 import { htmlText, stripInvisible, usdPerMillion } from './html-table'
 import { parseGooglePricingPage } from './google-pricing'
+import { priceRow } from './price-row'
 
 // Google's own Gemini API pricing pages as the Internet Archive captured them
 // (archive/eras.ts names each era's URL and window). Two shapes:
@@ -23,23 +24,6 @@ import { parseGooglePricingPage } from './google-pricing'
 // Every row lands on the key the live pages use (model:google:<id>:<tier>).
 // How an archived section gets its id and its tier, when the page did not
 // print them the way the live page does, is stated at each step below.
-
-function base(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'google',
-    model_slug: slug,
-    tier: null,
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
-}
 
 // A scheduled price ("$1.50 starting January 1, 2027") is its own row beside the current one.
 const keyOf = (r: PriceRow) => modelKey(r.provider, r.model_slug, priceTier(r))
@@ -308,7 +292,7 @@ export function parseGooglePricingCards(html: string, prov: Provenance) {
     if (pending) throw new Error(`${title}: pay-as-you-go not billed yet ("${pending[0]}")`)
     const p = cardPrices(paid)
     rows.push({
-      ...base(id, prov),
+      ...priceRow('google', id, prov),
       tier: 'standard',
       input_per_mtok: p.input,
       cached_input_per_mtok: p.cached,

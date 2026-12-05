@@ -6,6 +6,7 @@ import {
 } from '../../../../../core/server/utils/contracts'
 import { anthropicSlug, parseAnthropicPricingMd } from './anthropic-pricing'
 import { htmlSections, unrenderInlineMath, usdPerMillion, type HtmlSection } from './html-table'
+import { priceRow } from './price-row'
 
 // Anthropic's own docs as the Internet Archive captured them (archive/eras.ts
 // names each era's URL and window). Two shapes:
@@ -34,20 +35,7 @@ const COST_ROW = /^Cost \(Input \/ Output per MTok\W*\)$/
 const COST_CELL = /^(\$\d+(?:\.\d+)?) ?\/ ?(\$\d+(?:\.\d+)?)$/
 
 function row(slug: string, prov: Provenance): PriceRow {
-  return {
-    provider: 'anthropic',
-    model_slug: slug,
-    tier: null,
-    context_window: null,
-    input_per_mtok: null,
-    cached_input_per_mtok: null,
-    output_per_mtok: null,
-    currency: 'USD',
-    effective_from: null,
-    effective_until: null,
-    notes: null,
-    ...prov,
-  }
+  return priceRow('anthropic', slug, prov)
 }
 
 /**

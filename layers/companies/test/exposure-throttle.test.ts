@@ -9,7 +9,6 @@ import {
   AMZN_Q,
   FILED_FACTS_YAML as YAML,
   filedFactsWorld,
-  MSFT,
   MSFT_Q,
 } from './filed-facts-world'
 
