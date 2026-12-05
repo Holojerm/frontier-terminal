@@ -14,7 +14,7 @@ const chart = useChartRange()
       :variant="chart.range.value === r.value ? 'soft' : 'ghost'"
       :color="chart.range.value === r.value ? 'primary' : 'neutral'"
       :aria-pressed="chart.range.value === r.value"
-      :aria-label="r.name"
+      :title="r.name"
       class="font-mono"
       @click="chart.set(r.value)"
     >
