@@ -2,6 +2,8 @@
 // entities decoded, whitespace collapsed. No DOM library, the same choice
 // google-pricing.ts makes: these pages are regular enough to scan.
 
+import { monthIndex } from '../../../shared/utils/dates'
+
 const NAMED: Readonly<Record<string, string>> = {
   amp: '&',
   lt: '<',
@@ -38,8 +40,6 @@ export function textOf(fragment: string): string {
     .trim()
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-
 /**
  * An ISO date for a value that is exactly one printed date ("Sep 20, 2026",
  * "September 11, 2026"), else null. A value naming two dates ("May 8, 2026
@@ -48,7 +48,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 export function printedDate(value: string): string | null {
   const m = value.trim().match(/^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})$/)
   if (!m) return null
-  const month = MONTHS.indexOf(m[1]!.slice(0, 3).toLowerCase())
+  const month = monthIndex(m[1]!)
   if (month === -1) return null
   const day = Number(m[2])
   const iso = `${m[3]}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`

@@ -15,7 +15,7 @@ import {
   TRACK_RECORD_FROM,
   WINDOW_DAYS,
   leadHours,
-  median,
+  medianTenth,
   sawIt,
   searchState,
   trackWindow,
@@ -91,7 +91,7 @@ export function tally(rows: readonly TrackRecordSide[]): TrackRecordTally {
     led: matched.filter((h) => h >= 0.05).length,
     lagged: matched.filter((h) => h <= -0.05).length,
     tied: matched.filter((h) => Math.abs(h) < 0.05).length,
-    median_lead_hours: median(matched),
+    median_lead_hours: medianTenth(matched),
     not_yet_rated: rows.filter((r) => r.state === 'not-yet-rated').length,
     searched_in_part: rows.filter((r) => r.searched_from !== null && r.lead_hours !== null).length,
   }

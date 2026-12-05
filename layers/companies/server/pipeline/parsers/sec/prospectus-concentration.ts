@@ -1,6 +1,6 @@
 import { ConcentrationRow, type Provenance } from '#layers/core/server/utils/contracts'
 import { cellText, type RegistrationTarget } from './filing-index'
-import { MONTHS, findAll, iso, tableAfter, tableGrid, type DocText } from './prospectus-doc'
+import { findAll, iso, tableAfter, tableGrid, type DocText } from './prospectus-doc'
 import { periodColumns } from './prospectus-revenue'
 
 // Customer concentration from the notes' two "10% or more" tables (revenue per
@@ -43,7 +43,7 @@ function asOfColumns(tableHtml: string): ConcentrationRow['columns'] {
     .map((y) => {
       const g = groups.find((h) => y.col >= h.col && y.col < h.col + h.span)
       const m = g?.text.match(/^As of ([A-Z][a-z]+) (\d{1,2}),?$/)
-      const month = m ? MONTHS.indexOf(m[1] as (typeof MONTHS)[number]) + 1 : 0
+      const month = m ? MONTH_NAMES.indexOf(m[1]!) + 1 : 0
       if (!g || !m || month === 0)
         throw new Error(`receivables year ${y.text} sits under no as-of header`)
       return {

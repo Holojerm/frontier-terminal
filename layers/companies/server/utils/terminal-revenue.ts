@@ -24,6 +24,8 @@ import {
   PROVIDER_ORDER,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
+import { DAY_MS } from '../../../core/shared/utils/dates'
+import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 
 export const REVENUE_RULE =
   'Audited SEC disclosures only, from EDGAR’s XBRL data (the SEC’s tagged financial data). Consolidated figures come from company facts, and segment figures from the filing’s own XBRL. If a lab’s S-1 has no tagged financials, we read its printed statement of operations until its first tagged 10-Q. Interim periods from it are unaudited and marked. Each value links to the filing that reported it. ' +
@@ -33,12 +35,10 @@ export const REVENUE_RULE =
 export const REVENUE_CONFIG_METHOD =
   'Which filer and segment a lab’s revenue is read from comes from sources.yaml revenue_filers as it stood at as_of: an entry dated after it reads as no disclosure. The CIK whitelist is today’s; a ticker’s CIK doesn’t change.'
 
-const DAY_MS = 86_400_000
-
 /** EDGAR's filing index for an accession: the same composition the incident
  * lanes use for their vendor URLs, verified to resolve for SPCX's 10-Q. */
 export function filingIndexUrl(cik: string, accessionNo: string): string {
-  return `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accessionNo.replace(/-/g, '')}/`
+  return archiveUrl(cik, accessionNo)
 }
 
 export function companyfactsSourceId(ticker: string): string {

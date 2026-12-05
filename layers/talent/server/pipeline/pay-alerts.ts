@@ -28,7 +28,6 @@ export const PAY_RULE = 'pay-floor' as const
 export const PAY_PCT = 5
 export const WINDOW_DAYS = 7
 const MIN_ROLES = 30
-const DAY_MS = 86_400_000
 
 type Row = typeof tables.recipeObservations.$inferSelect
 
@@ -36,12 +35,6 @@ const LABELS: Readonly<Record<string, string>> = {
   all: 'all roles',
   research: 'research roles',
   swe: 'software engineering roles',
-}
-
-const median = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
 }
 
 export interface PayMove {
@@ -52,8 +45,6 @@ export interface PayMove {
   /** The last day of each window. */
   through: { before: string; after: string }
 }
-
-const dayStr = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
 /**
  * Pure: one cell's daily medians (any gaps carried forward) against the rule. `today` is the UTC
@@ -70,7 +61,7 @@ export function payMove(
   if (end - Date.parse(`${first.date}T00:00:00Z`) < (2 * WINDOW_DAYS - 1) * DAY_MS) return null
   const daily = (from: number) =>
     Array.from({ length: WINDOW_DAYS }, (_, i) => {
-      const date = dayStr(from + i * DAY_MS)
+      const date = utcDay(from + i * DAY_MS)
       const last = sorted.filter((d) => d.date <= date).at(-1)
       return last ?? null
     })
@@ -81,14 +72,14 @@ export function payMove(
   const b = before.map((d) => d!.value)
   const sustained = Math.min(...a) > Math.max(...b) || Math.max(...a) < Math.min(...b)
   const roles = after.at(-1)!.roles
-  const pct = ((median(a) - median(b)) / median(b)) * 100
+  const pct = ((middle(a) - middle(b)) / middle(b)) * 100
   if (!sustained || Math.abs(pct) < PAY_PCT || roles < MIN_ROLES) return null
   return {
-    before: median(b),
-    after: median(a),
+    before: middle(b),
+    after: middle(a),
     pct,
     roles,
-    through: { before: dayStr(end - WINDOW_DAYS * DAY_MS), after: today },
+    through: { before: utcDay(end - WINDOW_DAYS * DAY_MS), after: today },
   }
 }
 

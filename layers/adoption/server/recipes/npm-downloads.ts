@@ -9,11 +9,10 @@
 
 import type { CompanyId } from '#layers/core/shared/utils/companies'
 import type { Recipe } from '#layers/core/server/recipes/contract'
+import { DAY_MS, utcDay } from '../../../core/shared/utils/dates'
 
-const DAY_MS = 86_400_000
 /** How far back a range starts; npm clips a longer one at its start without an error. */
 const RANGE_DAYS = 540
-const day = (t: number) => new Date(t).toISOString().slice(0, 10)
 
 /**
  * A zero after the package's first non-zero day is an npm stats outage: every
@@ -44,7 +43,7 @@ export function npmRange(now: Date, newest: string | null) {
   const window = now.getTime() - RANGE_DAYS * DAY_MS
   const start = newest ? Math.min(Date.parse(newest) - 7 * DAY_MS, window) : window
   const end = Math.min(yesterday, start + RANGE_DAYS * DAY_MS)
-  return { start: day(start), end: day(end) }
+  return { start: utcDay(start), end: utcDay(end) }
 }
 
 /**
@@ -55,7 +54,7 @@ export function npmBackfill(oldest: string | null, floor: string) {
   if (!oldest || oldest <= floor) return null
   const end = Date.parse(oldest) - DAY_MS
   const start = Math.max(Date.parse(floor), end - (RANGE_DAYS - 1) * DAY_MS)
-  return { start: day(start), end: day(end) }
+  return { start: utcDay(start), end: utcDay(end) }
 }
 
 /**

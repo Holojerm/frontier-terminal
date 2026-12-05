@@ -2,9 +2,6 @@
 // (layers/adoption/shared/utils/adoption-views.ts). Every figure keeps its source URL and
 // fetch time; a recipe with no stored rows yields an empty entry, never a guess.
 
-import { inArray } from 'drizzle-orm'
-
-import * as tables from '#server/db/schema'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { GITHUB_AGENT_RECIPES } from '../recipes/github-agent-prs'
 import {
@@ -23,32 +20,8 @@ import { NPM_CONTROL_RECIPES, NPM_LAB_RECIPES } from '../recipes/npm-downloads'
 import { PYPI_LAB_RECIPES } from '../recipes/pypi-downloads'
 import { RAMP_AI_INDEX } from '../recipes/ramp-ai-index'
 
-type Row = typeof tables.recipeObservations.$inferSelect
-
-const DAY_MS = 86_400_000
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const isLab = (c: CompanyId): c is LabId => (PROVIDER_ORDER as readonly string[]).includes(c)
-
-async function rowsOf(db: PipelineDb, ids: readonly string[]): Promise<Row[]> {
-  if (ids.length === 0) return []
-  return db
-    .select()
-    .from(tables.recipeObservations)
-    .where(inArray(tables.recipeObservations.recipe_id, [...ids]))
-}
-
-const payloadOf = (r: Row): Record<string, unknown> =>
-  JSON.parse(r.payload) as Record<string, unknown>
-
-function newestRow(rows: readonly Row[]): Row | null {
-  return rows.reduce<Row | null>((a, b) => (!a || b.fetched_at > a.fetched_at ? b : a), null)
-}
-
-function cite(recipe_id: string, label: string, r: Row): RecipeCitation {
-  return { recipe_id, label, source_url: r.source_url, fetched_at: r.fetched_at }
-}
-
-const asOf = (rows: readonly Row[]) => newestRow(rows)?.fetched_at ?? null
 
 // ── Adoption: Ramp, package downloads, coding-agent PRs ─────────────────────
 
@@ -136,7 +109,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     ...NPM_CONTROL_RECIPES.map((r) => r.id),
     ...GITHUB_AGENT_RECIPES.map((r) => r.id),
   ]
-  const rows = await rowsOf(db, ids)
+  const rows = await recipeRows(db, ids)
   const of = (id: string) => rows.filter((r) => r.recipe_id === id)
   const days = new Map(
     [...pkgRecipes.map((p) => p.r), ...NPM_CONTROL_RECIPES].map((r) => [r.id, dayRows(of(r.id))]),
@@ -147,7 +120,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
   const rampRows = of(RAMP_AI_INDEX.id)
   const current = rampRows.filter((r) => !r.key.includes('@') && r.value !== null)
   let ramp: AdoptionData['ramp'] = null
-  const newestRamp = newestRow(current)
+  const newestRamp = newestRecipeRow(current)
   if (newestRamp) {
     const months = [...new Set(current.map((r) => r.date))].sort()
     const keys = [...new Set(current.map((r) => r.key))]
@@ -157,7 +130,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
       .sort((a, b) => (a === 'overall' ? -1 : b === 'overall' ? 1 : latest(b) - latest(a)))
       .map((key) => {
         const any = current.find((r) => r.key === key)!
-        const vendor = payloadOf(any).vendor
+        const vendor = recipePayload(any).vendor
         return {
           key,
           label: key === 'overall' ? 'Any AI vendor' : typeof vendor === 'string' ? vendor : key,
@@ -166,13 +139,13 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
         }
       })
     const releases = rampRows.map((r) => r.key.split('@')[1]).filter((d): d is string => Boolean(d))
-    const version = payloadOf(newestRamp).data_version
+    const version = recipePayload(newestRamp).data_version
     ramp = {
       months,
       series,
       release_seen: releases.sort().at(-1) ?? newestRamp.first_seen_at.slice(0, 10),
       data_version: typeof version === 'string' ? version : null,
-      source: cite(RAMP_AI_INDEX.id, 'Ramp AI Index', newestRamp),
+      source: recipeCite(RAMP_AI_INDEX.id, 'Ramp AI Index', newestRamp),
     }
   }
 
@@ -181,7 +154,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     const rs = of(r.id).filter((x) => x.value !== null)
     const pkg =
       rs[0]?.key ?? /\/([^/]+)\/?$/.exec(r.url({ now: new Date(), newest: null }))?.[1] ?? r.id
-    const newest = newestRow(rs)
+    const newest = newestRecipeRow(rs)
     const clean = days.get(r.id)!.filter((d) => !d.outage)
     const points = clean.map((x) => ({ date: x.date, value: x.value }))
     const windows = windowSums(points)
@@ -213,7 +186,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
           normalized: hasSeries.has(normalizedId(r.id)) ? normalizedId(r.id) : null,
           share: hasSeries.has(shareId(r.id)) ? shareId(r.id) : null,
         },
-        source: newest ? cite(r.id, `${registry} ${pkg}`, newest) : null,
+        source: newest ? recipeCite(r.id, `${registry} ${pkg}`, newest) : null,
       },
     ]
   })
@@ -221,7 +194,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
   const agent_prs = GITHUB_AGENT_RECIPES.flatMap((r) => {
     if (!isLab(r.company)) return []
     const rs = of(r.id).filter((x) => x.value !== null)
-    const newest = newestRow(rs)
+    const newest = newestRecipeRow(rs)
     const agent = rs[0]?.key ?? r.description.replace(/^.* from (.+?) \(search.*$/, '$1')
     return [
       {
@@ -236,10 +209,10 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
           rs.map((x) => ({
             date: x.date,
             value: x.value!,
-            retrospective: payloadOf(x).retrospective === true,
+            retrospective: recipePayload(x).retrospective === true,
           })),
         ),
-        source: newest ? cite(r.id, `GitHub search: ${agent}`, newest) : null,
+        source: newest ? recipeCite(r.id, `GitHub search: ${agent}`, newest) : null,
       },
     ]
   })
@@ -249,12 +222,12 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     base: { ...CONTROL_BASE },
     packages: NPM_CONTROL_RECIPES.map((r) => {
       const rs = of(r.id).filter((x) => x.value !== null)
-      const newest = newestRow(rs)
+      const newest = newestRecipeRow(rs)
       const pkg = rs[0]?.key ?? r.description.replace(/^Daily npm downloads of (\S+),.*$/, '$1')
       return {
         recipe_id: r.id,
         package: pkg,
-        source: newest ? cite(r.id, `npm ${pkg}`, newest) : null,
+        source: newest ? recipeCite(r.id, `npm ${pkg}`, newest) : null,
       }
     }),
     index: weeklyRatio(
@@ -265,7 +238,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
   }
 
   return {
-    as_of: asOf(rows),
+    as_of: recipeAsOf(rows),
     ramp,
     downloads,
     controls,

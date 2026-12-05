@@ -11,7 +11,7 @@ import { CREDIT_ISSUERS } from '../issuers'
 import {
   bucketOf,
   countedTranche,
-  median,
+  medianBp,
   MIN_DEALS,
   RATING_BUCKETS,
   SPREAD_TENORS,
@@ -246,7 +246,7 @@ export async function marketSeries(db: PipelineDb): Promise<CreditMarketSeries[]
       const points = [...byMonth.entries()]
         .filter(([, xs]) => xs.length >= MIN_DEALS)
         .sort(([a], [z]) => a.localeCompare(z))
-        .map(([month, xs]) => ({ month, median_bp: median(xs)!, deals: xs.length }))
+        .map(([month, xs]) => ({ month, median_bp: medianBp(xs)!, deals: xs.length }))
       out.push({ bucket: b.id, label: b.label, tenor, points })
     }
   }

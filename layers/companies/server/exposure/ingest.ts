@@ -74,6 +74,7 @@ import {
   isAlerting,
   type StoredFact,
 } from './series'
+import { submissionsUrl } from '#layers/core/server/pipeline/edgar'
 
 export const INSTANCES_PER_RUN = 24
 /** Two requests each: the filing's index page, then the release. */
@@ -140,8 +141,6 @@ interface Read {
   facts: number
   source_url: string
 }
-
-const submissionsUrl = (cik: string) => `https://data.sec.gov/submissions/CIK${cik}.json`
 
 async function lastRead(db: PipelineDb, ticker: string, kind: string) {
   const [row] = await db

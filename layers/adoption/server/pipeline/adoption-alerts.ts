@@ -42,7 +42,6 @@ const MIN_PRIOR_TOTAL = 1_000
 const FRESH_DAYS = 10
 /** A Ramp release first stored longer ago than this is not news. */
 const RAMP_FRESH_DAYS = 21
-const DAY_MS = 86_400_000
 
 interface Week {
   week: string

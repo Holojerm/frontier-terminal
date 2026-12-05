@@ -18,7 +18,6 @@ import { eq, inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 
-const DAY_MS = 86_400_000
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 type EntryBase = Omit<DisclosureView, 'timeline_status' | 'timeline'>
@@ -99,13 +98,6 @@ export function daysBetween(from: string | null, to: string | null): number | nu
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS,
   )
   return Number.isFinite(days) && days >= 0 ? days : null
-}
-
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
 }
 
 const sameTitle = (a: string, b: string) =>

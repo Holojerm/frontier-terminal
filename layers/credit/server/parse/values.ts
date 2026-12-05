@@ -1,25 +1,10 @@
 // The values inside a term sheet's fields: amounts, dates, percents and basis points.
 
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-]
-
 const DATE = /\b([A-Z][a-z]+)\.?\s+(\d{1,2}),\s+(\d{4})\b/g
 
 /** "February 4, 2031" → "2031-02-04". */
 export function isoDate(month: string, d: string, y: string): string | null {
-  const m = MONTHS.findIndex((name) => name.startsWith(month.toLowerCase().slice(0, 3)))
+  const m = monthIndex(month)
   const day = Number(d)
   if (m < 0 || day < 1 || day > 31) return null
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`

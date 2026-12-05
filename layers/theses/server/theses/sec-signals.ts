@@ -10,7 +10,6 @@ import { queryContext } from '#layers/core/server/utils/terminal-db'
 import { queryRevenue } from '../../../companies/server/utils/terminal-revenue'
 import type { SignalDeps, SignalReading } from './signals'
 
-const DAY_MS = 86_400_000
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const round = (n: number) => Math.round(n * 10_000) / 10_000
 

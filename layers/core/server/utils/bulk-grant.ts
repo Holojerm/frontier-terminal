@@ -6,6 +6,7 @@
 // (developers.cloudflare.com/r2/api/tokens › Get S3 API credentials).
 
 import { keyRefusal } from './api-key-token'
+import { sha256Hex, toHex } from '../../../../server/utils/hash'
 
 /**
  * "Workers R2 Storage Bucket Item Read", by id: the API keys policies on ids,
@@ -45,19 +46,13 @@ export function expiresOn(iso: string): string {
   return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z')
 }
 
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
 /** The S3 secret access key R2 derives from a token's value. */
 export async function s3SecretOf(tokenValue: string): Promise<string> {
-  return hex(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenValue))),
-  )
+  return sha256Hex(tokenValue)
 }
 
 export function generateGrantId(): string {
-  return `grant_${hex(crypto.getRandomValues(new Uint8Array(5)))}`
+  return `grant_${toHex(crypto.getRandomValues(new Uint8Array(5)))}`
 }
 
 export interface GrantWithKey {

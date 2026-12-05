@@ -19,6 +19,7 @@ import type {
   ExposureSuperseded,
   ExposureTicker,
 } from '../../shared/utils/terminal-exposure'
+import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 
 /** The subset of a filed_facts row the series read. */
 export interface StoredFact {
@@ -342,7 +343,7 @@ const slug = (s: string) =>
 
 /** EDGAR's filing index for an accession. */
 export function filingUrl(cik: string, accession: string): string {
-  return `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replace(/-/g, '')}/`
+  return archiveUrl(cik, accession)
 }
 
 const days = (start: string, end: string) =>

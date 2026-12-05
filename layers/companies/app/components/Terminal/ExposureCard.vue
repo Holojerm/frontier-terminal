@@ -26,9 +26,6 @@ const fmt = (v: number) =>
       ? `${Math.round(v * 1000) / 10}%`
       : `${count(v)}${unit.value === 'shares' ? ' shares' : ''}`
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const monthLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ’${d.slice(2, 4)}`
-
 const charted = (p: ExposurePoint) => p.months === null || p.months === 3
 
 const x = computed(() =>
@@ -131,8 +128,8 @@ const stamps = useStamps()
       :series="chartSeries"
       :format="fmt"
       :y-max="yMax"
-      :x-label="monthLabel"
-      :title="`${title}: ${chartSeries.map((s) => s.label).join(', ')}, ${series[0]?.kind === 'flow' ? 'per quarter' : 'at each period end'}, ${monthLabel(x[0]!)} to ${monthLabel(x.at(-1)!)}`"
+      :x-label="monthTick"
+      :title="`${title}: ${chartSeries.map((s) => s.label).join(', ')}, ${series[0]?.kind === 'flow' ? 'per quarter' : 'at each period end'}, ${monthTick(x[0]!)} to ${monthTick(x.at(-1)!)}`"
     />
 
     <TerminalExpand show="Every period, with its filing" hide="Hide the table">

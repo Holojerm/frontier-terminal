@@ -45,7 +45,7 @@ import {
 } from '../server/pipeline/track-record/terms'
 import {
   leadHours,
-  median,
+  medianTenth,
   sawIt,
   searchState,
   trackWindow,
@@ -286,9 +286,9 @@ describe('the window', () => {
   it('signs a lead positive when we saw it first, and takes a median', () => {
     expect(leadHours('2026-09-29T17:01:00Z', '2026-09-29T18:30:00Z')).toBe(1.5)
     expect(leadHours('2026-09-29T17:01:00Z', '2026-09-29T15:01:00Z')).toBe(-2)
-    expect(median([3, -1, 10])).toBe(3)
-    expect(median([1, 2])).toBe(1.5)
-    expect(median([])).toBeNull()
+    expect(medianTenth([3, -1, 10])).toBe(3)
+    expect(medianTenth([1, 2])).toBe(1.5)
+    expect(medianTenth([])).toBeNull()
   })
 })
 

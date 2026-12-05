@@ -52,12 +52,6 @@ const WORD: Record<ForwardMetric, string> = {
   backlog: 'remaining performance obligations',
 }
 
-const median = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b)
-  const m = s.length >> 1
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2
-}
-
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
 const method = (
@@ -207,7 +201,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     ]
     const own = bias.own(g.ticker, metric)
     if (own.length >= OWN_BIAS_MIN) {
-      const b = median(own)
+      const b = middle(own)
       methods.push(
         method(
           `Guidance adjusted by ${g.ticker}’s median guidance error (${pct(b)}, n = ${own.length})`,
@@ -217,7 +211,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     }
     const pooled = bias.pooled(metric)
     if (pooled.length >= POOLED_BIAS_MIN) {
-      const b = median(pooled)
+      const b = middle(pooled)
       methods.push(
         method(
           `Guidance adjusted by every company’s median ${WORD[metric]} guidance error (${pct(b)}, n = ${pooled.length})`,
@@ -249,14 +243,14 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
       { label: 'Guidance, high', value: g.high, unit: 'USD', as_of: g.filed, source_url: url },
       {
         label: `${g.ticker} median guidance error, ${own.length} settled`,
-        value: own.length ? median(own) : null,
+        value: own.length ? middle(own) : null,
         unit: 'share',
         as_of: today,
         source_url: null,
       },
       {
         label: `Every company’s median guidance error, ${pooled.length} settled`,
-        value: pooled.length ? median(pooled) : null,
+        value: pooled.length ? middle(pooled) : null,
         unit: 'share',
         as_of: today,
         source_url: null,
@@ -380,7 +374,7 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
             if (whole && early && early.value > 0) ratios.push(whole.value / early.value)
           }
           if (ratios.length < 6) continue
-          scale = median(ratios)
+          scale = middle(ratios)
         }
         const now3 = parts[0]!.value + parts[1]!.value + parts[2]!.value * scale
         // History: each earlier quarter with its revenue filed and its three months in.
@@ -416,7 +410,7 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
         const paired = history.filter((h) => Number.isFinite(h.prints))
         const methods: ForwardMethod[] = []
         if (paired.length >= RATIO_QUARTERS) {
-          const ratio = median(paired.slice(0, RATIO_QUARTERS).map((h) => h.revenue / h.prints))
+          const ratio = middle(paired.slice(0, RATIO_QUARTERS).map((h) => h.revenue / h.prints))
           methods.push(
             method(
               `${rule.name} times the median ratio of the last ${RATIO_QUARTERS} quarters`,

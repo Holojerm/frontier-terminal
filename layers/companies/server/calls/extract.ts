@@ -263,20 +263,7 @@ const ORDINAL: Readonly<Record<string, number>> = {
   fourth: 4,
   '4th': 4,
 }
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-]
+const MONTHS = MONTH_NAMES.map((name) => name.toLowerCase())
 
 const year4 = (y: string) => {
   const n = Number(y.replace(/^'/, ''))

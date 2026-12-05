@@ -114,7 +114,6 @@ export async function archivedHiringPoints(
   return out
 }
 
-const DAY_MS = 86_400_000
 const dayOf = (iso: string) => iso.slice(0, 10)
 
 /** [from, until] (YYYY-MM-DD) with every stated gap cut out of it. */
