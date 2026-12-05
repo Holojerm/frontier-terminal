@@ -159,6 +159,7 @@ describe('tools/list', () => {
       'get_alert',
       'get_alerts',
       'get_call_guidance',
+      'get_capability',
       'get_coverage',
       'get_credit',
       'get_datacenters',

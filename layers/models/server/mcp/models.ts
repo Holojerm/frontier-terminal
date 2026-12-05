@@ -1,7 +1,8 @@
 // The models layer's tools: the release timeline (every SKU a vendor page
-// started listing after its baseline), registered right after the pricing
-// layer's price tools, and the misalignment disclosures, registered right
-// after the shell's get_rate_limits (server/registries/mcp-tools.ts).
+// started listing after its baseline) and capability at release, registered
+// right after the pricing layer's price tools, and the misalignment
+// disclosures, registered right after the shell's get_rate_limits
+// (server/registries/mcp-tools.ts).
 
 import { z } from 'zod'
 
@@ -25,6 +26,31 @@ export function registerReleaseTools({ server, deps }: McpKit): void {
       const releases = await deps.serve('releases', (ctx) => queryReleases(deps.db, ctx))
       if (limit === undefined) return json(releases)
       return json({ ...releases, rows: releases.rows.slice(0, limit), total: releases.rows.length })
+    },
+  )
+}
+
+export function registerCapabilityTools({ server, deps }: McpKit): void {
+  server.registerTool(
+    'get_capability',
+    {
+      title: 'Capability at release',
+      description:
+        'Each tracked lab’s models on Epoch AI’s Capabilities Index (ECI, CC BY 4.0), newest release first: the score with its ' +
+        'credible interval (null for Epoch’s fixed anchor models), the weight access in Epoch’s words, and the gap to the closed ' +
+        'frontier on the release day. frontier is the best closed-weight model released before it, from any developer, unreleased ' +
+        'models left out; position is ahead (whole interval above it), at (interval spans it), behind (whole interval below) or ' +
+        'first (no earlier closed model). matched_by is the first closed model that scored at least as high and lag_days the days ' +
+        'from it; lag_is_floor means the earliest closed model in the file already had the score. series is the best closed and ' +
+        'open score to date on each release day. ECI measures benchmark capability, not use, and Epoch refits past scores, so ' +
+        'only the newest file is read. Optional lab cuts rows and labs; frontier and series stay whole. ' +
+        PROVENANCE,
+      inputSchema: z.object({ lab: ProviderSchema.optional() }),
+      annotations: READ_ONLY,
+    },
+    async ({ lab }) => {
+      const data = await deps.serve('capability', (ctx) => queryCapability(deps.db, ctx))
+      return json(lab ? capabilityForLab(data, lab) : data)
     },
   )
 }

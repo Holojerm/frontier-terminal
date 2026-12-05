@@ -2674,6 +2674,27 @@ recipe_sources:
       performance (16-bit where a chip has no 8-bit mode). It rates B200 and
       B300 alike at 2.53. A benchmark result on a chip Epoch does not rate is
       left out and counted.
+  epoch-eci:
+    company: frontier-labs
+    url: https://epoch.ai/data/eci_scores.csv
+    format: CSV, one row per model (264 at the audit) with its ECI, credible interval (eci_ci_low, eci_ci_high), release date, organization and weight access
+    verdict: include
+    terms: >-
+      "Epoch AI's data is free to use, distribute, and reproduce provided
+      the source and authors are credited under the Creative Commons
+      Attribution license" (CC BY 4.0, epoch.ai/eci). robots.txt allows
+      /data/. Read 2026-12-05.
+    rights: upstream
+    caveats: >-
+      ECI is fitted from benchmark scores, so it measures capability on
+      benchmarks, not use or quality in production. Epoch refits the index
+      when it adds benchmarks, and a model's score can move after release;
+      each run stores the file whole and the gap is read from the newest
+      file. The closed frontier is every closed-weight model Epoch lists as
+      released (API or hosted access), from any developer; unreleased models
+      are left out. A lab is matched from Epoch's organization field, and a
+      model Epoch credits to no organization or to several labs is left out
+      of the per-lab rows but still counts toward the frontier.
 
 # Sources the track record reads that are not recipes: read off the Worker
 # and matched per alert. Same fields as recipe_sources. /contact groups them

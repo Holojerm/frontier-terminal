@@ -1747,6 +1747,15 @@
       "trim": "none — committed whole"
     },
     {
+      "path": "fixtures/recipes/epoch-eci.csv",
+      "source_id": "epoch-eci",
+      "source_url": "https://epoch.ai/data/eci_scores.csv",
+      "fetched_at": "2026-12-05T15:19:42Z",
+      "http_status": 200,
+      "raw_bytes": 32490,
+      "trim": "none — committed whole"
+    },
+    {
       "path": "fixtures/guidance/meta-2024-10-30-ex99-1.htm",
       "source_id": "guidance-meta-2024-10-30",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680124000077/meta-09302024xexhibit991.htm",
