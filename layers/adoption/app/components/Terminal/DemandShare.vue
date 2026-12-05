@@ -87,9 +87,7 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
       >
       <span v-if="rankings.meta.as_of">
         dataset as of
-        <time :datetime="rankings.meta.as_of" :title="rankings.meta.as_of">{{
-          stamps.absolute(rankings.meta.as_of)
-        }}</time>
+        <TerminalStamp :at="rankings.meta.as_of" />
       </span>
       <a
         v-if="rankings.meta.citation"

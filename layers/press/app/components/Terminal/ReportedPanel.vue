@@ -102,18 +102,7 @@ const caveats = [
         <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
         <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
         <template #cell-when="{ row }">
-          <a
-            :href="row.latest.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="row.latest.title"
-            class="underline underline-offset-2 hover:text-primary"
-          >
-            <time :datetime="row.latest.published_at">{{
-              stamps.absolute(row.latest.published_at)
-            }}</time>
-          </a>
-          <span class="block text-xs text-muted">{{ row.latest.outlet }}</span>
+          <TerminalPressReportCell :report="row.latest" stamp />
         </template>
         <template #cell-median="{ row }">{{ quarterText(row) }}</template>
         <template #cell-reports="{ row }">{{ row.quarters[0]?.reports ?? 0 }}</template>
@@ -132,25 +121,14 @@ const caveats = [
       nested
     >
       <template #cell-when="{ row }">
-        <time :datetime="row.published_at" :title="row.published_at">{{
-          stamps.absolute(row.published_at)
-        }}</time>
+        <TerminalStamp :at="row.published_at" />
       </template>
       <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
       <template #cell-figure="{ row }">{{ figureLabel(row) }}</template>
       <template #cell-basis="{ row }">{{ BASIS_LABEL[row.basis] }}</template>
       <template #cell-amount="{ row }">{{ row.amount_text }}</template>
       <template #cell-title="{ row }">
-        <a
-          :href="row.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="underline underline-offset-2 hover:text-primary"
-          >{{ row.title }}</a
-        >
-        <span class="block text-xs text-muted"
-          >{{ row.outlet }}{{ row.outlets > 1 ? ` and ${row.outlets - 1} more` : '' }}</span
-        >
+        <TerminalPressReportCell :report="row" />
       </template>
     </TerminalTable>
 

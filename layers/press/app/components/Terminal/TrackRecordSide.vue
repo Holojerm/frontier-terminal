@@ -49,9 +49,7 @@ const reason = computed(() => {
     >
     <span class="block text-xs text-muted">
       {{ side.hit.outlet }} ·
-      <time :datetime="side.hit.published_at" :title="side.hit.published_at">{{
-        stamps.absolute(side.hit.published_at)
-      }}</time>
+      <TerminalStamp :at="side.hit.published_at" />
     </span>
     <span v-if="side.searched_from" class="block text-xs text-dimmed"
       >Searched only from {{ stamps.absolute(side.searched_from) }}, so not in the tally.</span
