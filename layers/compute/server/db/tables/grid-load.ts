@@ -11,11 +11,9 @@ export const gridLoadDays = sqliteTable(
   'grid_load_days',
   {
     ba: text('ba').notNull(),
-    // The authority's local date (EIA's "Data Date").
     date: text('date').notNull(),
     mwh: real('mwh').notNull(),
     hours: integer('hours').notNull(),
-    // The verbatim lines of the file for the tracked authorities, in R2.
     raw_key: text('raw_key').notNull(),
     first_seen_at: text('first_seen_at').notNull(),
     ...provenance,
@@ -64,16 +62,10 @@ export const ercotLargeLoadFacts = sqliteTable(
   {
     id: text('id').primaryKey(),
     report_url: text('report_url').notNull(),
-    // approved_to_energize_mw | observed_peak_mw | observed_energized_mw
-    // | approved_not_operational_mw | queue_mw
     metric: text('metric').notNull(),
-    // The month the figure is for (YYYY-MM): the month the sentence names, or
-    // the month before the report was posted where it names none.
     period: text('period').notNull(),
     value: real('value').notNull(),
-    // more than | roughly | null, as the sentence words it.
     qualifier: text('qualifier'),
-    // The year a queue figure runs to ("by 2033"), when the sentence says.
     horizon: text('horizon'),
     quote: text('quote').notNull(),
     posted: text('posted').notNull(),

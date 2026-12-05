@@ -1,7 +1,5 @@
-// EIA-930's six-month Grid Monitor files, read without the network: which
-// file holds a half-year, which halves a run reads, and the line reader that
-// keeps the tracked authorities' lines and sums their hours into days. The
-// fetch and the store are in grid-load.ts.
+// EIA-930's six-month Grid Monitor files, read without the network. The fetch and
+// the store are in grid-load.ts.
 
 export const EIA930_FIRST_PERIOD = '2018H1'
 export const BACKFILL_PER_RUN = 4

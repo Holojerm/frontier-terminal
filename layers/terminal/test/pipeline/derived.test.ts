@@ -20,8 +20,7 @@ import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The two things the store derives for itself: a lab's CIK from its own S-1
 // (and the feeds that follow from it), and the OpenAI per-model pages from
-// the pricing page. Pure halves first, then the refresh end-to-end against
-// the workerd D1 with a fetcher that serves the derived URLs.
+// the pricing page.
 
 const sourcesYaml = fixtureText('sources.yaml')
 const pending = parsePendingFilersBlock(sourcesYaml)
@@ -533,7 +532,7 @@ describe('OpenAI model pages end to end', () => {
 
     // OpenAI prices SKUs whose model page it never published. That is a fact
     // about the catalogue, not breakage here, so it is its own status, and
-    // not news: a new SKU's first run raised source_absent (#202).
+    // not news: a new SKU's first run raised source_absent.
     const first = await run([missing], fetcher({ [missing]: gone }), 'survey')
     expect(first.sources[0]).toMatchObject({ status: 'absent', detail: 'HTTP 404' })
     await run([missing], fetcher({ [missing]: gone }), 'survey')

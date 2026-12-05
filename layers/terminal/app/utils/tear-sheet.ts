@@ -1,9 +1,5 @@
-// One lab on one printed page: the lab page's readout, press reports against the filings,
-// the hyperscaler lines and listed companies that name the lab with their hiring and call
-// guidance (tear-sheet-listed.ts), the recipe-read sections (tear-sheet-recipes.ts), the
-// lab page's other panels (tear-sheet-panels.ts), the newest alerts and the thesis, each
-// figure numbered against a source list at the foot. Built from the lab page's payloads
-// through summarizeLab, so the sheet and the lab page cannot disagree.
+// One lab on one printed page. Built from the lab page's payloads through summarizeLab, so
+// the sheet and the lab page cannot disagree.
 //
 // A printed page has no tooltips or popovers, so every gap carries its reason as text and
 // every citation is a numbered footnote with the URL spelled out.

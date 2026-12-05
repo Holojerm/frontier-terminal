@@ -85,7 +85,7 @@ export function insideDurableObject(
  * Nitro 3's `$DurableObject` hands the object's env only to the request; unlike the
  * Worker's own handlers it never sets `globalThis.__env__`, which NuxtHub's D1 client and
  * emitEvent() read. An object in an isolate that has served no Worker request then fails
- * with "DB binding not found" (2026-12-04, the first run after Nitro 3). Copy it across.
+ * with "DB binding not found". Copy it across.
  */
 export function adoptDurableEnv(
   runtime: { cloudflare?: { context?: unknown; env?: unknown } } | undefined,

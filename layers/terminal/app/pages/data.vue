@@ -1,8 +1,4 @@
 <script setup lang="ts">
-// What the store holds and how to take it away: one row per exportable
-// table with its columns, its current row count, and CSV/JSON downloads,
-// then the data dictionary that documents every column of them.
-
 import { count } from '#layers/core/shared/utils/terminal-format'
 
 definePageMeta({

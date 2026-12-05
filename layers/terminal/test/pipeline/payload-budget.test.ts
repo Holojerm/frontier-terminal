@@ -14,11 +14,9 @@ import { RECIPES } from '#server/registries/recipes'
 // The payload-size gate. Every cron invocation is one Worker isolate with
 // 128 MB, and the poll loop holds each payload several times over (wire bytes,
 // decoded string, hash input, R2 body, parse tree) while slices of it can
-// outlive the source. On 2026-11-04 the 18:00 survey was killed for
-// exceededMemory on google-careers' (~20 MB) first tick. Its poll got past
-// google-careers and through every later source (/api/status › sources), and
-// the isolate died after the poll, so what one invocation had pushed through
-// mattered, not just one payload's peak. Both limits come from that tick.
+// outlive the source. What one invocation pushes through matters, not just one
+// payload's peak: a survey died of exceededMemory after its poll had finished,
+// on google-careers' (~20 MB) first tick. Both limits come from that tick.
 //
 // SOURCE_BUDGET, 16 MiB: the largest payloads that have shared the survey
 // without incident are ~14 MB (the Anthropic prospectuses, pay-openai); the one
@@ -279,7 +277,7 @@ describe('payload budget', () => {
     )
   })
 
-  // The configuration that died on 2026-11-04: google-careers inside the survey.
+  // The configuration that died: google-careers inside the survey.
   test('catches google-careers back in the survey', () => {
     const merged = productionLanes
       .filter((l) => l.name !== 'careers')

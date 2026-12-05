@@ -1,9 +1,6 @@
-// GET /api/reliability — the feed's own track record for due diligence
-// (/data#reliability): each source's good runs over 30 and 90 days and its
-// longest gap, the periods our data was older than we say, EDGAR acceptance
-// to alert for each filing a rule alerted on, each deploy's smoke test, and
-// the corrections log (layers/reliability/server/utils/terminal-reliability.ts).
-// Takes no input; `as_of` is refused, since the rollup is kept for the present.
+// GET /api/reliability: the feed's own track record for due diligence
+// (layers/reliability/server/utils/terminal-reliability.ts). Takes no input; `as_of`
+// is refused, since the rollup is kept for the present.
 
 import manifest from '~~/fleet.json'
 

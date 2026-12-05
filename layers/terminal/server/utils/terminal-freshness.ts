@@ -1,11 +1,8 @@
-// This app's freshness checks (the rule is in freshness.ts). ops:watch builds them with
-// freshnessChecks() each tick and runs them with checkFreshness().
+// This app's freshness checks (the rule is in freshness.ts). Every scheduled task gets its
+// heartbeat check, unless TASK_CHECK_OVERRIDES gives it one of its own with the reason.
+// Then one check per producer that runs off the Worker, read from the rows it writes:
 //
-// Every scheduled task gets its heartbeat check, unless TASK_CHECK_OVERRIDES gives it one
-// of its own with the reason. Then one check per producer that runs off the Worker, read
-// from the rows that producer writes:
-//
-//   judge          the judge (judge:run on the Claude API, or the claude.ai routine), judge_runs (critical)
+//   judge          judge:run on the Claude API, judge_runs (critical)
 //   gdelt-search   the GDELT job on the Mac mini (scripts/gdelt-search.ts), gdelt_files
 //   social-outbox  the social outbox, social_posts; its sender is in the vendored layer
 //                  and records no heartbeat

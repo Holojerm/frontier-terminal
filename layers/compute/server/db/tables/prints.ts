@@ -14,23 +14,16 @@ export const hardwarePrints = sqliteTable(
     id: text('id').primaryKey(),
     series: text('series').notNull(), // tw_revenue | kr_chip_exports
     entity: text('entity').notNull(), // PRINT_ENTITIES id
-    // The local listing (2330.TW), or null for a country series.
     ticker: text('ticker'),
     period: text('period').notNull(), // YYYY-MM
     window: text('window').notNull(), // month | d10 | d20
-    // In currency units (TWD, USD), as stated at the source's precision.
     value: real('value').notNull(),
     currency: text('currency').notNull(),
-    // Year-on-year change as the release states it, or null.
     yoy_pct: real('yoy_pct'),
     observed_as: text('observed_as').notNull(), // print | prior_month | year_ago
-    // 1 for the first figure this source gave for the month; 2 on for each different one after.
     vintage: integer('vintage').notNull(),
-    // When we first held this figure. For a backfilled row, the time of the read.
     first_seen_at: text('first_seen_at').notNull(),
-    // When the source says the release was made public (an EDGAR acceptance time), or null.
     published_at: text('published_at'),
-    // The statutory deadline for the release, YYYY-MM-DD, or null.
     due_on: text('due_on'),
     basis: text('basis').notNull(), // live | backfill
     source_id: text('source_id').notNull(),

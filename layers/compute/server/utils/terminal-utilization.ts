@@ -1,10 +1,6 @@
-// The Compute page's utilization reads, none of them a utilization figure: spot
-// against on-demand per provider; implied load (Alphabet's stated tokens per minute
-// against benchmark throughput, as a share of Epoch's Google fleet); and CoreWeave's
-// revenue per megawatt. GET /api/utilization serves them
-// (layers/terminal/server/utils/terminal-utilization-query.ts). Benchmarks span two
-// orders of magnitude by model size, so implied load is a pair of bounds, never one
-// number. Pure; layers/compute/test/terminal-utilization.test.ts drives it.
+// The Compute page's utilization reads, none of them a utilization figure. Benchmarks
+// span two orders of magnitude by model size, so implied load is a pair of bounds,
+// never one number.
 
 import { gpuProviderName } from '#layers/core/shared/utils/companies'
 import type {

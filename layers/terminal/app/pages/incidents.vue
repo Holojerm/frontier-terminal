@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// Every status-page incident in the last 90 days, newest first, each linked
-// to the vendor's own incident page and stamped with the fetch it was read
-// from, under the per-lab summary the overview leads with and our own hourly
-// latency probes: what each vendor posted beside what we measured. Below the
-// list, the monthly counts from before the live feeds, from archived copies.
+// Status-page incidents beside our own hourly latency probes: what each vendor
+// posted beside what we measured.
 
 definePageMeta({
   publicPage: {

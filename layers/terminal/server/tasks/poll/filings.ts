@@ -4,10 +4,8 @@
 // Its own invocation for its own memory: each S-1 and amendment runs to ~14 MB, and with a
 // third one the survey would carry ~124 MiB of the 128 MB limit (payload-budget.test.ts).
 //
-// After the poll, the suppliers reader fetches the suppliers' new 10-Qs, 10-Ks, 8-Ks,
-// 20-Fs and 6-Ks (layers/companies/server/suppliers/ingest.ts), one document at a time, for
-// the same reason. Then the power-sites reader searches EDGAR for new filings naming a
-// quarter of Epoch's lab sites and fetches the newest few (layers/compute/server/power/ingest.ts).
+// After the poll, the suppliers and power-sites readers fetch their new filings one
+// document at a time, for the same reason.
 
 import sourcesYaml from 'raw:~~/sources.yaml'
 

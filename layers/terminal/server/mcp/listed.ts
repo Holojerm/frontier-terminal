@@ -1,7 +1,5 @@
-// get_listed_companies: every ticker the site ties to a lab, joining the companies
-// layer's dependency graph and suppliers with the compute layer's power table. In
-// the shell because it reads both; registered between the companies layer's
-// exposure and identifier tools (server/registries/mcp-tools.ts).
+// get_listed_companies: every ticker the site ties to a lab. In the shell because it
+// reads both the companies layer and the compute layer.
 
 import { z } from 'zod'
 import { powerSitesStamp } from '#layers/compute/server/power/stamp'

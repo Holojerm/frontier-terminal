@@ -1,9 +1,6 @@
-// One run of the power-sites reader, after each filings-lane poll. Hand-read rows
-// are seeded once (store.ts); a quarter of the sites are searched each run
-// (sites.ts, EDGAR full-text search); the newest unread hits are fetched
-// (DOCS_PER_RUN) and stored in R2; repeated quotes are restamped (restampTies); a
-// document speaking of power near the site waits for the judge (review.ts), others
-// are settled now. On a SEC 429 the run stops and spools one ops event.
+// One run of the power-sites reader, after each filings-lane poll. A document speaking
+// of power near the site waits for the judge (review.ts); others are settled now. On a
+// SEC 429 the run stops and spools one ops event.
 
 import { and, eq, gt, isNull, max } from 'drizzle-orm'
 
