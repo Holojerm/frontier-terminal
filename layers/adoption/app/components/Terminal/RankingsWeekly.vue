@@ -13,7 +13,11 @@ const LABS = (Object.keys(LAB_DISPLAY) as ProviderId[]).filter((p) => p !== 'oth
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const weeks = computed(() => props.rankings.weekly)
-const x = computed(() => weeks.value.map((w) => w.week))
+// Every Monday from the first stored week to the last: a week with no rows breaks the line.
+const x = computed(() =>
+  weeks.value.length ? weekColumns(weeks.value[0]!.week, weeks.value.at(-1)!.week) : [],
+)
+const byWeek = computed(() => new Map(weeks.value.map((w) => [w.week, w])))
 const first = computed(() => weeks.value[0] ?? null)
 const last = computed(() => weeks.value.at(-1) ?? null)
 
@@ -31,7 +35,13 @@ const charts = computed(() =>
     id: p,
     label: LAB_DISPLAY[p],
     newest: last.value?.share[p] ?? null,
-    series: [{ id: p, label: LAB_DISPLAY[p], values: weeks.value.map((w) => w.share[p]) }],
+    series: [
+      {
+        id: p,
+        label: LAB_DISPLAY[p],
+        values: x.value.map((c) => byWeek.value.get(c)?.share[p] ?? null),
+      },
+    ],
   })),
 )
 
@@ -76,6 +86,8 @@ const rows = computed(() =>
             <span class="font-mono text-highlighted">{{ sharePct(c.newest) }}</span>
           </h3>
           <TerminalLineChart
+            :gap-note="false"
+            :tools="false"
             :x="x"
             :series="c.series"
             :format="sharePct"
@@ -87,6 +99,15 @@ const rows = computed(() =>
             :title="`${c.label}’s weekly share of OpenRouter tokens, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
           />
         </section>
+      </div>
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
+        <TerminalChartTools
+          class="ml-auto"
+          :title="'Weekly share of OpenRouter tokens per lab'"
+          :tables="[{ x, series: charts.flatMap((c) => c.series) }]"
+          :credits="[rankings.meta.citation]"
+        />
       </div>
     </template>
 

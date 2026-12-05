@@ -47,6 +47,7 @@ const sites = computed(() =>
 
 <template>
   <TerminalPage
+    range
     title="Power"
     lede="How much data-center power each lab is bringing online, who supplies it, and the load on the grids where the sites are."
     :as-of="power?.as_of"

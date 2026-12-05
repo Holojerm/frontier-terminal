@@ -57,6 +57,7 @@ const gpuSources = computed(() => {
 
 <template>
   <TerminalPage
+    range
     title="Compute"
     lede="What a GPU-hour rents for, and how full the capacity looks from public data."
     :as-of="gpu?.as_of"

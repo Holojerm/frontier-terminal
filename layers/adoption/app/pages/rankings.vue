@@ -59,6 +59,7 @@ const tabs = computed(() => [
 
 <template>
   <TerminalPage
+    range
     title="Demand"
     lede="OpenRouter tokens per lab, enterprise adoption, SDK downloads, and coding-agent activity. None of them is market share."
     :as-of="rankings?.as_of"
@@ -113,6 +114,15 @@ const tabs = computed(() => [
             note="Share of all OpenRouter tokens per week. The charts share one y-axis."
           >
             <TerminalRankingsWeekly :rankings="rankings" />
+          </TerminalPanel>
+
+          <TerminalPanel
+            v-if="rankings.status === 'ok'"
+            id="regions"
+            title="Share by region"
+            note="The same tokens by where each lab is based: the US, China or the EU. OpenRouter’s traffic only, not market share."
+          >
+            <TerminalRankingsRegions :rankings="rankings" />
           </TerminalPanel>
 
           <TerminalPanel

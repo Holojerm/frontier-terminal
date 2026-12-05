@@ -192,6 +192,7 @@ const readout = computed(() => ({
 
 <template>
   <TerminalPage
+    range
     :title="title"
     :lede="`${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]} side by side on everything we track.`"
     :as-of="alerts.data.value?.as_of"

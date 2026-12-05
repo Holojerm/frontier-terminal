@@ -113,4 +113,34 @@ export interface RankingsData extends Stamp {
   monthly: RankingMonth[]
   /** Every stored week, oldest first: the long-run share per lab. */
   weekly: RankingWeek[]
+  /** The share window's shares folded by where each lab is based (shared/utils/regions.ts). */
+  regions: RegionShare[]
+  /** `weekly` folded the same way. */
+  weekly_regions: RegionWeek[]
+}
+
+/** Where a lab is based: the US, China or the EU; `other` is the untracked labs' tokens. */
+export type LabRegion = 'us' | 'china' | 'eu'
+export type ShareRegion = LabRegion | 'other'
+
+/** One region's share of OpenRouter tokens over the share window, as ProviderShare. */
+export interface RegionShare {
+  region: ShareRegion
+  display: string
+  /** The tracked labs folded into it; empty for `other`. */
+  labs: LabId[]
+  tokens: number
+  share: number | null
+  prior_tokens: number
+  prior_share: number | null
+  delta_pp: number | null
+}
+
+/** One stored week folded by region, as RankingWeek. */
+export interface RegionWeek {
+  week: string
+  from: string
+  to: string
+  days: number
+  share: Record<ShareRegion, number | null>
 }

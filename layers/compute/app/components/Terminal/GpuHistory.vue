@@ -102,6 +102,8 @@ const rows = computed(() =>
         <div class="space-y-1">
           <h4 class="text-xs text-muted">Median on-demand price, $ per GPU-hour</h4>
           <TerminalLineChart
+            :gap-note="false"
+            :tools="false"
             :x="history.dates"
             :series="c.price"
             :format="gpuHour"
@@ -116,6 +118,8 @@ const rows = computed(() =>
         <div class="space-y-1">
           <h4 class="text-xs text-muted">Spot price as % of on-demand</h4>
           <TerminalLineChart
+            :gap-note="false"
+            :tools="false"
             v-if="c.spot.length"
             :x="history.dates"
             :series="c.spot"
@@ -140,6 +144,25 @@ const rows = computed(() =>
           />
         </div>
       </TerminalCard>
+    </div>
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+      <TerminalGapNote :series="charts.flatMap((c) => [...c.price, ...c.spot])" />
+      <TerminalChartTools
+        class="ml-auto"
+        :title="'On-demand price per GPU-hour and spot share'"
+        :tables="[
+          {
+            x: history.dates,
+            series: charts.flatMap((c) => [
+              ...c.price.map((s) => ({ label: `${c.gpu} median $/GPU-hour`, values: s.values })),
+              ...c.spot.map((s) => ({
+                label: `${c.gpu} spot share, ${s.label}`,
+                values: s.values,
+              })),
+            ]),
+          },
+        ]"
+      />
     </div>
 
     <TerminalExpand show="Every date, as a table" hide="Hide the table">

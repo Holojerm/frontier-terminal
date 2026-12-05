@@ -327,6 +327,14 @@ describe('queryRankings', () => {
     expect(r.monthly[0]!.projected_total).toBeNull()
     expect(r.monthly[1]!.projected_total).toBeCloseTo((r.monthly[1]!.total / 8) * 30, 0)
 
+    // Regions fold the same shares: the four add up to the whole, week by week.
+    expect(r.regions.map((x) => x.region)).toEqual(['us', 'china', 'eu', 'other'])
+    expect(r.regions.reduce((acc, x) => acc + (x.share ?? 0), 0)).toBeCloseTo(1, 9)
+    expect(r.weekly_regions.map((w) => w.week)).toEqual(r.weekly.map((w) => w.week))
+    for (const w of r.weekly_regions) {
+      expect(Object.values(w.share).reduce((acc: number, s) => acc + (s ?? 0), 0)).toBeCloseTo(1, 9)
+    }
+
     // The per-model rows are read here, never bulk-exported (OpenRouter's
     // "not … a competing free API"; docs/source-audit.md).
     expect(EXPORT_TABLES).not.toHaveProperty('rankings_daily')

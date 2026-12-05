@@ -400,6 +400,8 @@ export async function queryRankings(db: PipelineDb, ctx: QueryContext): Promise<
     series: summary.series,
     monthly,
     weekly,
+    regions: regionShares(summary.shares),
+    weekly_regions: regionWeeks(weekly),
   }
 }
 

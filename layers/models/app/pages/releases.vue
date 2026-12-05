@@ -44,6 +44,7 @@ const frontierSeries = computed(() =>
 
 <template>
   <TerminalPage
+    range
     title="Releases"
     lede="SKUs newly listed on a vendor’s pricing page, with the price shown beside them that day."
     :as-of="releases?.as_of"
@@ -97,6 +98,7 @@ const frontierSeries = computed(() =>
             :format="score"
             :x-label="stamps.date"
             title="Best Epoch Capabilities Index score to date, closed-weight and open-weight models, by release date"
+            credit="Epoch AI, Epoch Capabilities Index (epoch.ai/data), licensed under CC BY 4.0"
           />
         </div>
         <TerminalCapabilityTable
