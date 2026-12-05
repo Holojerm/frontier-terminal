@@ -10,7 +10,6 @@ const props = defineProps<{ rankings: RankingsData }>()
 const stamps = useStamps()
 
 const LABS = (Object.keys(LAB_DISPLAY) as ProviderId[]).filter((p) => p !== 'other')
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const weeks = computed(() => props.rankings.weekly)
 // Every Monday from the first stored week to the last: a week with no rows breaks the line.
@@ -21,7 +20,6 @@ const byWeek = computed(() => new Map(weeks.value.map((w) => [w.week, w])))
 const first = computed(() => weeks.value[0] ?? null)
 const last = computed(() => weeks.value.at(-1) ?? null)
 
-const monthLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ’${d.slice(2, 4)}`
 const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
 // Ticks fall on 12.5% steps when the top is 50%; one decimal, dropped when zero.
 const tickPct = (v: number) => percent(v * 100)
@@ -94,7 +92,7 @@ const rows = computed(() =>
             :tick-format="tickPct"
             :y-max="yMax"
             :height="140"
-            :x-label="monthLabel"
+            :x-label="monthTick"
             :point-label="weekLabel"
             :title="`${c.label}’s weekly share of OpenRouter tokens, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
           />

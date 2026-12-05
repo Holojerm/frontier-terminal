@@ -46,8 +46,6 @@ const DIGEST_ALERTS = 3
 /** A weekly thread is skipped when another went out within this many days. */
 const DIGEST_MIN_GAP_DAYS = 6
 
-const DAY_MS = 86_400_000
-
 const alertUrl = (origin: string, id: string) => absoluteUrl(origin, `/alerts/${id}`)
 
 /** Services whose lead post must not carry a link — see the header. */

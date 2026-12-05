@@ -8,7 +8,7 @@ import type { GpuArchiveView } from '../../../shared/types/gpu-prices'
 const props = defineProps<{ archived: GpuArchiveView }>()
 
 const stamps = useStamps()
-const monthLabel = (x: string) => x.slice(0, 7)
+const monthYear = (x: string) => x.slice(0, 7)
 const drawable = (values: (number | null)[]) => values.filter((v) => v !== null).length > 1
 const first = computed(() => props.archived.dates[0] ?? '')
 const last = computed(() => props.archived.dates.at(-1) ?? '')
@@ -71,7 +71,7 @@ const copies = computed(() =>
           :x="archived.dates"
           :series="c.series"
           :format="gpuHour"
-          :x-label="monthLabel"
+          :x-label="monthYear"
           step
           :title="`Weekly median on-demand ${c.gpu} price per GPU-hour, ${dayLabel(first)} to ${dayLabel(last)}`"
         />

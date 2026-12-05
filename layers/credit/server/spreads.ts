@@ -98,11 +98,10 @@ export async function dealPoints(
   return out
 }
 
-export const median = (xs: readonly number[]): number | null => {
-  if (xs.length === 0) return null
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = Math.floor(s.length / 2)
-  return s.length % 2 ? s[mid]! : Math.round((s[mid - 1]! + s[mid]!) / 2)
+/** `median`, with an even count's mean rounded to a whole basis point. */
+export function medianBp(xs: readonly number[]): number | null {
+  const m = median(xs)
+  return m === null || xs.length % 2 ? m : Math.round(m)
 }
 
 export interface MarketReading {
@@ -143,7 +142,7 @@ export async function marketAt(
     .map((p) => spreadAt(p, tenor))
     .filter((s): s is number => s !== null)
   if (spreads.length < MIN_DEALS) return null
-  return { bucket, tenor, date, median_bp: median(spreads)!, deals: spreads.length }
+  return { bucket, tenor, date, median_bp: medianBp(spreads)!, deals: spreads.length }
 }
 
 /** The tracked companies that file a pricing term sheet, which is what repriceEvents reads. */

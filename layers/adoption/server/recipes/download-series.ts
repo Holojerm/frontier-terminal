@@ -20,6 +20,7 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import type { Recipe } from '#layers/core/server/recipes/contract'
 import { NPM_CONTROL_RECIPES, NPM_LAB_RECIPES, NPM_WRANGLER } from './npm-downloads'
 import { PYPI_LAB_RECIPES } from './pypi-downloads'
+import { DAY_MS } from '../../../core/shared/utils/dates'
 
 /** Four Monday-to-Sunday weeks the control index is 1.0 over. */
 export const CONTROL_BASE = { from: '2025-06-02', to: '2025-06-29' } as const
@@ -108,19 +109,12 @@ export interface SeriesPoint {
   fetched_at: string
 }
 
-const DAY_MS = 86_400_000
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const dateOf = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10)
 const round = (n: number, places = 6) => Math.round(n * 10 ** places) / 10 ** places
 const byDate = <T extends { date: string }>(xs: readonly T[]) => new Map(xs.map((x) => [x.date, x]))
 const ascending = <T extends { date: string }>(xs: T[]) =>
   xs.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-
-function median(xs: readonly number[]): number {
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
-}
 
 const clean = (r: DayRow) => !r.outage && r.value > 0
 
@@ -148,7 +142,7 @@ export function controlIndex(
     const newest = hits.reduce((a, b) => (b.r!.fetched_at > a.r!.fetched_at ? b : a)).r!
     out.push({
       date,
-      value: round(median(hits.map((h) => h.r!.value / h.c.mean))),
+      value: round(middle(hits.map((h) => h.r!.value / h.c.mean))),
       source_url: newest.source_url,
       fetched_at: newest.fetched_at,
     })

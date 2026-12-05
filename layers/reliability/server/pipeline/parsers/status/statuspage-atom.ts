@@ -4,6 +4,7 @@ import {
   type Provenance,
 } from '../../../../../core/server/utils/contracts'
 import { decodeEntities, textOf } from '../../../../../core/server/pipeline/parsers/html-text'
+import { DAY_MS, monthIndex } from '../../../../../core/shared/utils/dates'
 
 // Statuspage's Atom incident history (/history.atom). Read where robots.txt
 // disallows the JSON API under /api/ (status.claude.com). Deterministic: no
@@ -36,8 +37,6 @@ import { decodeEntities, textOf } from '../../../../../core/server/pipeline/pars
 const INCIDENT_WORDS = ['investigating', 'identified', 'monitoring', 'resolved', 'postmortem']
 // Scheduled maintenances share the feed; they are not incidents.
 const MAINTENANCE_WORDS = ['scheduled', 'in progress', 'verifying', 'completed']
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-const DAY_MS = 86_400_000
 
 const byString = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -59,7 +58,7 @@ const UTC_ONLY: StampZones = { UTC: 0 }
 /** UTC instant for a "Mon D, HH:MM ZONE" stamp, in the year that keeps it at or before `anchorMs`. */
 export function updateStamp(stamp: string, anchorMs: number, zones: StampZones = UTC_ONLY): string {
   const m = stamp.match(/^([A-Za-z]{3}) (\d{1,2})(?:, (\d{4}))?,? (\d{2}):(\d{2}) ([A-Z]{2,5})$/)
-  const month = m ? MONTHS.indexOf(m[1]!.toLowerCase()) : -1
+  const month = m ? monthIndex(m[1]!) : -1
   const offset = m ? zones[m[6]!] : undefined
   if (!m || month === -1 || offset === undefined) {
     throw new Error(`unparseable update stamp: ${stamp}`)

@@ -20,7 +20,6 @@ export const REVENUE_RULE = 'revenue-score-floor' as const
 
 /** Reports named in the explanation before "and N more". */
 const LISTED = 3
-const DAY_MS = 86_400_000
 
 const dayOf = (iso: string) => iso.slice(0, 10)
 const pct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}%`

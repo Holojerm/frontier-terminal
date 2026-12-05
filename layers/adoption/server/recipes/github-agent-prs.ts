@@ -13,11 +13,9 @@
 import type { CompanyId } from '#layers/core/shared/utils/companies'
 import type { Observation, Recipe } from '#layers/core/server/recipes/contract'
 
-const DAY_MS = 86_400_000
 const dayMs = (date: string) => Date.parse(`${date}T00:00:00Z`)
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
-const dayBefore = (date: string) => isoDay(dayMs(date) - DAY_MS)
-const dayAfter = (date: string) => isoDay(dayMs(date) + DAY_MS)
+const dayBefore = (date: string) => utcDay(dayMs(date) - DAY_MS)
+const dayAfter = (date: string) => utcDay(dayMs(date) + DAY_MS)
 
 /**
  * Past days fetched per agent per survey tick. Three agents at 1 + 6 searches

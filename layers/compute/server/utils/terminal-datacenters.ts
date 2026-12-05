@@ -1,37 +1,11 @@
 // Epoch AI's data-center recipes turned into panel payloads (compute-views.ts and
 // power-sites.ts in this layer's shared/utils).
 
-import { inArray } from 'drizzle-orm'
-
-import * as tables from '#server/db/schema'
 import { campusDebtBySite, campusDebtStamp } from '#server/registries/campus-debt'
 import { pendingDocuments as pendingPowerDocuments } from '../power/ingest'
 import { attributedLabs } from '../power/sites'
 import { currentTies, type StoredTie } from '../power/store'
 import { EPOCH_DATA_CENTERS, EPOCH_DATA_CENTER_TIMELINES } from '../recipes/epoch-data-centers'
-
-type Row = typeof tables.recipeObservations.$inferSelect
-
-async function rowsOf(db: PipelineDb, ids: readonly string[]): Promise<Row[]> {
-  if (ids.length === 0) return []
-  return db
-    .select()
-    .from(tables.recipeObservations)
-    .where(inArray(tables.recipeObservations.recipe_id, [...ids]))
-}
-
-const payloadOf = (r: Row): Record<string, unknown> =>
-  JSON.parse(r.payload) as Record<string, unknown>
-
-function newestRow(rows: readonly Row[]): Row | null {
-  return rows.reduce<Row | null>((a, b) => (!a || b.fetched_at > a.fetched_at ? b : a), null)
-}
-
-function cite(recipe_id: string, label: string, r: Row): RecipeCitation {
-  return { recipe_id, label, source_url: r.source_url, fetched_at: r.fetched_at }
-}
-
-const asOf = (rows: readonly Row[]) => newestRow(rows)?.fetched_at ?? null
 
 // ── Data-center power (Epoch AI) ────────────────────────────────────────────
 
@@ -51,18 +25,21 @@ const DEBT_GAPS: DataCentersData['debt_gaps'] = [
 ]
 
 export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData> {
-  const [all, debt] = await Promise.all([rowsOf(db, [EPOCH_DATA_CENTERS.id]), campusDebtBySite(db)])
+  const [all, debt] = await Promise.all([
+    recipeRows(db, [EPOCH_DATA_CENTERS.id]),
+    campusDebtBySite(db),
+  ])
   const rows = all.filter((r) => r.value !== null)
   const snapshot = rows.reduce((m, r) => (r.date > m ? r.date : m), '')
   const now = rows.filter((r) => r.date === snapshot)
   const labs = new Map<LabId, DataCentersData['labs'][number]>()
   const speculative = new Set<LabId>()
   for (const r of now) {
-    for (const u of String(payloadOf(r).users ?? '').split(',')) {
+    for (const u of String(recipePayload(r).users ?? '').split(',')) {
       const lab = LAB_OF_NAME[u.replace(/#\w+/g, '').trim().toLowerCase().replace(/\s+/g, '-')]
       if (lab && /#speculative\b/.test(u)) speculative.add(lab)
     }
-    const p = payloadOf(r) as { users?: string; h100e?: number | null }
+    const p = recipePayload(r) as { users?: string; h100e?: number | null }
     const users = (p.users ?? '')
       .split(',')
       .map((u) => u.trim())
@@ -83,13 +60,13 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
     }
   }
   const mwOf = new Map(now.map((r) => [r.key, r.value!]))
-  const newest = newestRow(now)
+  const newest = newestRecipeRow(now)
   return {
-    as_of: asOf(rows),
+    as_of: recipeAsOf(rows),
     snapshot: snapshot || null,
     sites: now.length,
     total_mw: now.reduce((n, r) => n + r.value!, 0),
-    total_h100e: now.reduce((n, r) => n + ((payloadOf(r).h100e as number | null) ?? 0), 0),
+    total_h100e: now.reduce((n, r) => n + ((recipePayload(r).h100e as number | null) ?? 0), 0),
     labs: [...labs.values()]
       .map((e) => ({
         ...e,
@@ -99,7 +76,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
     speculative_only: [...speculative].filter((l) => !labs.has(l)).sort(),
     site_list: now
       .map((r) => {
-        const p = payloadOf(r) as {
+        const p = recipePayload(r) as {
           h100e?: number | null
           owner?: string
           users?: string
@@ -117,7 +94,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       })
       .sort((a, b) => b.mw - a.mw),
     debt_gaps: DEBT_GAPS,
-    source: newest ? cite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
+    source: newest ? recipeCite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
     caveat: DATACENTERS_CAVEAT,
   }
 }
@@ -182,7 +159,7 @@ function storedSites(rows: StoredTie[]) {
 
 export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
   const [rows, ties, waiting] = await Promise.all([
-    rowsOf(db, [EPOCH_DATA_CENTERS.id, EPOCH_DATA_CENTER_TIMELINES.id]),
+    recipeRows(db, [EPOCH_DATA_CENTERS.id, EPOCH_DATA_CENTER_TIMELINES.id]),
     currentTies(db),
     pendingPowerDocuments(db),
   ])
@@ -193,7 +170,7 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
   const current = observed.filter((r) => r.recipe_id === EPOCH_DATA_CENTERS.id)
   const snapshot = current.reduce((m, r) => (r.date > m ? r.date : m), '')
   // Epoch's furthest dated estimate per site. One dated after the snapshot is a projection.
-  const furthest = new Map<string, Row>()
+  const furthest = new Map<string, RecipeRow>()
   for (const r of observed) {
     if (r.recipe_id !== EPOCH_DATA_CENTER_TIMELINES.id) continue
     const f = furthest.get(r.key)
@@ -203,7 +180,7 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
   const sites: PowerSite[] = []
   const uncovered: PowerUncovered[] = []
   for (const r of current.filter((c) => c.date === snapshot)) {
-    const p = payloadOf(r) as { owner?: string; users?: string; country?: string }
+    const p = recipePayload(r) as { owner?: string; users?: string; country?: string }
     const labs = attributedLabs(p.users ?? '')
     if (labs.length === 0) continue
     const plan = furthest.get(r.key)
@@ -259,9 +236,9 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
     }
   }
 
-  const newest = newestRow(current)
+  const newest = newestRecipeRow(current)
   return {
-    as_of: asOf(observed),
+    as_of: recipeAsOf(observed),
     snapshot: snapshot || null,
     sites,
     tickers: [...tickers.values()].sort(
@@ -269,7 +246,7 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
     ),
     uncovered,
     gaps: [...uncovered.map(uncoveredGap), ...POWER_STANDING_GAPS],
-    source: newest ? cite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
+    source: newest ? recipeCite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
     caveat: POWER_SITES_CAVEAT,
   }
 }

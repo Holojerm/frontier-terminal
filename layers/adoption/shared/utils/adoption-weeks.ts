@@ -3,7 +3,7 @@
 // Monday between the first and the last: a week with no rows then breaks the
 // line instead of being bridged.
 
-const DAY_MS = 86_400_000
+import { DAY_MS } from '../../../core/shared/utils/dates'
 
 /** Every Monday from `first` to `last` (both Mondays, YYYY-MM-DD), ascending. */
 export function weekColumns(first: string, last: string): string[] {

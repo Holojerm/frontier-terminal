@@ -31,7 +31,6 @@ export const FRESH_DAYS = 14
 export const MAX_LEAD_DAYS = 365
 /** Reports named in the explanation before "and N more". */
 const LISTED = 3
-const DAY_MS = 86_400_000
 
 const dayOf = (iso: string) => iso.slice(0, 10)
 

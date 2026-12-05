@@ -1,4 +1,5 @@
 import { cellText, decodeEntities, tableRows } from './filing-index'
+import { MONTH_NAMES } from '../../../../../core/shared/utils/dates'
 
 // A registration document's prose as lines. EDGAR renders a Workiva prospectus as
 // one absolutely positioned `<div style="…line-height:…">` of `<font>` runs per
@@ -163,21 +164,6 @@ export function tableGrid(tableHtml: string): GridCell[][] {
   })
 }
 
-export const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const
-
 /** A date as a prospectus prints it: "September 30, 2026". */
 export const DATE_PATTERN = String.raw`[A-Z][a-z]+ \d{1,2}, \d{4}`
 
@@ -187,7 +173,7 @@ export const iso = (y: number, m: number, d: number) =>
 /** "September 30, 2026" -> 2026-09-30; throws on anything else. */
 export function isoDate(text: string): string {
   const m = text.trim().match(/^([A-Z][a-z]+) (\d{1,2}), (\d{4})$/)
-  const month = m ? MONTHS.indexOf(m[1] as (typeof MONTHS)[number]) + 1 : 0
+  const month = m ? MONTH_NAMES.indexOf(m[1]!) + 1 : 0
   if (!m || month === 0) throw new Error(`not a date: ${text}`)
   return iso(Number(m[3]), month, Number(m[2]))
 }

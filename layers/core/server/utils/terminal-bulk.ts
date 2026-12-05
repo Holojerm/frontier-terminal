@@ -230,8 +230,7 @@ export interface BuiltFile {
 }
 
 async function sha256Of(body: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', body)
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+  return toHex(await crypto.subtle.digest('SHA-256', body))
 }
 
 /** One file pair a pass writes: the rows of the pass that `keep` keeps, in `table`'s columns. */

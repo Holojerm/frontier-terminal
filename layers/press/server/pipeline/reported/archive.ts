@@ -40,7 +40,6 @@ const REVENUE_WORDS = /\b(revenues?|sales|run[- ]rate|annuali[sz]ed|ARR)\b/i
 type ArchivePass = 'scout' | 'fill'
 
 const HOUR_MS = 3_600_000
-const DAY_MS = 86_400_000
 
 /** A scout file is an hour's first quarter hour. */
 export const passOf = (stamp: string): ArchivePass =>

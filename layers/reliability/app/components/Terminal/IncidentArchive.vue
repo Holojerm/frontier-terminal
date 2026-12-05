@@ -11,7 +11,7 @@ const props = defineProps<{ archived: IncidentArchiveView }>()
 const stamps = useStamps()
 // Five full YYYY-MM labels collide in a card; the readout keeps the full month.
 const tickLabel = (m: string) => m.slice(2)
-const monthLabel = (m: string) => m
+const monthYear = (m: string) => m
 
 const charts = computed(() =>
   props.archived.labs
@@ -58,7 +58,7 @@ const rows = computed(() => [
           :series="[{ id: 'count', label: 'Incidents', values: c.values }]"
           :format="(v) => count(v)"
           :x-label="tickLabel"
-          :point-label="monthLabel"
+          :point-label="monthYear"
           :y-max="yMax"
           :height="140"
           :title="`Status-page incidents ${c.lab.display} posted per month, from archived copies of its feed`"

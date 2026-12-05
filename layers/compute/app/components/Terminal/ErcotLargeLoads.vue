@@ -25,7 +25,7 @@ const columns: TableColumn[] = [
 const rows = computed(() =>
   props.ercot.months.toReversed().map((m) => ({
     key: m.period,
-    month: monthLabel(m.period),
+    month: monthYear(m.period),
     approved: m.approved_mw === null ? '—' : mw(m.approved_mw),
     observed: m.observed_peak_mw === null ? '—' : mw(m.observed_peak_mw),
     quote: m.quote,
@@ -63,7 +63,7 @@ const stated = computed(() =>
         :x="x"
         :series="series"
         :format="mw"
-        :x-label="monthLabel"
+        :x-label="monthYear"
         title="Large load ERCOT has approved to energize, and the sum of each approved load’s own monthly peak, by month"
       />
       <TerminalTable

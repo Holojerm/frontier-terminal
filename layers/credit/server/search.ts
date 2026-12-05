@@ -6,6 +6,7 @@ import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
 import type { RawStore } from '#layers/core/server/utils/pipeline-raw'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { ISSUER_BY_CIK } from './issuers'
+import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 
 /** Where a first search starts. */
 export const HISTORY_FROM = '2018-01-01'
@@ -77,7 +78,7 @@ export function creditHits(
       form,
       file_type,
       filed: s.file_date!,
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession_no.replace(/-/g, '')}/${file}`,
+      url: archiveUrl(cik, accession_no, file),
     })
   }
   return { docs, total: doc.hits.total?.value ?? docs.length }
@@ -90,8 +91,6 @@ export const creditFilerName = (display: string): string =>
     .replace(/\s*\([A-Z][A-Z0-9.,\s-]{0,40}\)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim()
-
-export const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
 /**
  * The phrases a pricing-release search asks for. A parent's own notes are priced in

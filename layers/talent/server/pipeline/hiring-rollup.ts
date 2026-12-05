@@ -22,8 +22,6 @@ const HEADLINE_DEPARTMENTS = 3
 /** Departments named in the explanation. */
 const EXPLANATION_DEPARTMENTS = 6
 
-const DAY_MS = 86_400_000
-
 /** The Monday-to-Monday UTC week before the one `now` falls in. */
 export function lastCompleteWeek(now: Date): { start: string; end: string } {
   const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())

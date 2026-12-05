@@ -9,6 +9,7 @@ import {
   type PrintWindow,
 } from '../../shared/utils/prints'
 import { pageText } from '#layers/core/server/utils/quote-match'
+import { archiveUrl, byFiledDesc, feedRows } from '#layers/core/server/pipeline/edgar'
 
 /** One figure a release states. The store decides whether it is new. */
 export interface PrintObservation {
@@ -142,54 +143,23 @@ const NOT_REVENUE = /board|agm|monthend|fsx|dividend|sony|directors|treasur|stat
  * 6-K in that window is read once and set aside.
  */
 export function tsmcCandidates(body: string, from: string = TSMC_BACKFILL_FROM): TsmcCandidate[] {
-  const doc = JSON.parse(body) as {
-    cik?: string
-    filings?: {
-      recent?: {
-        form: string[]
-        accessionNumber: string[]
-        filingDate: string[]
-        acceptanceDateTime: string[]
-        primaryDocument: string[]
-      }
-    }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  if (Number(doc.cik) !== Number(TSMC_CIK))
-    throw new Error(`submissions feed is for CIK ${doc.cik}`)
-  const out: TsmcCandidate[] = []
-  for (let i = 0; i < r.form.length; i++) {
-    const filed = r.filingDate[i]!
-    const primary = r.primaryDocument[i]!
-    if (r.form[i] !== '6-K' || filed < from) continue
-    if (Number(filed.slice(8, 10)) > 12 || NOT_REVENUE.test(primary)) continue
-    if (!/^[\w.-]+\.html?$/i.test(primary)) continue
-    const accession_no = r.accessionNumber[i]!
-    out.push({
+  return feedRows(body, TSMC_CIK)
+    .filter(
+      ({ form, filed, primary }) =>
+        form === '6-K' &&
+        filed >= from &&
+        Number(filed.slice(8, 10)) <= 12 &&
+        !NOT_REVENUE.test(primary) &&
+        /^[\w.-]+\.html?$/i.test(primary),
+    )
+    .map(({ accession_no, filed, accepted, primary }) => ({
       accession_no,
       filed,
-      accepted_at: new Date(r.acceptanceDateTime[i]!).toISOString(),
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(TSMC_CIK)}/${accession_no.replace(/-/g, '')}/${primary}`,
-    })
-  }
-  return out.sort((a, b) => (a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : 0))
+      accepted_at: new Date(accepted!).toISOString(),
+      url: archiveUrl(TSMC_CIK, accession_no, primary),
+    }))
+    .sort(byFiledDesc)
 }
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 
 const millions = (s: string) => Number(s.replace(/,/g, '')) * 1e6
 /** "59.7" or "(23.1 )", the report's way of writing a decrease. */
@@ -212,9 +182,9 @@ export function parseTsmcRevenue6k(html: string, accepted_at: string): PrintObse
     .replace(/（/g, '(')
     .replace(/）/g, ')')
     .replace(/\s+/g, ' ')
-  const head = new RegExp(`TSMC (${MONTHS.join('|')}) (\\d{4}) Revenue Report`).exec(text)
+  const head = new RegExp(`TSMC (${MONTH_NAMES.join('|')}) (\\d{4}) Revenue Report`).exec(text)
   if (!head) return null
-  const period = `${head[2]}-${String(MONTHS.indexOf(head[1]!) + 1).padStart(2, '0')}`
+  const period = `${head[2]}-${monthNumber(head[1]!)}`
   const n = '([\\d,]+)'
   const p = '(\\(?\\s*-?[\\d.]+\\s*\\)?)'
   const table = new RegExp(

@@ -22,8 +22,6 @@ import { GKG_SLOT_MS, gkgStamp, stampIso } from './gkg'
 import { mentionVocabulary, normalizeText, termsInVocabulary, type SearchTerms } from './terms'
 import { WINDOW_DAYS, type TrackWindow } from './window'
 
-const DAY_MS = 86_400_000
-
 /**
  * Rows are kept this long by the Worker's clock: a whole window and a day, so a
  * window is still held when its search row is written (as soon as its last file
