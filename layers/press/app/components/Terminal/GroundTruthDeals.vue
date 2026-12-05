@@ -7,8 +7,6 @@ import type { GroundTruthDeals } from '../../../shared/types/ground-truth'
 
 const props = defineProps<{ deals: GroundTruthDeals; tolerancePct: number }>()
 
-const stamps = useStamps()
-
 const METRIC_LABEL: Record<DealMetric, string> = {
   commitment: 'Compute or cloud contract',
   investment: 'Investment in the lab',
@@ -89,22 +87,11 @@ const measureKey = (m: GroundTruthDealMeasure) => `${m.lab}|${m.filer}|${m.metri
         nested
       >
         <template #cell-when="{ row }">
-          <time :datetime="row.published_at" :title="row.published_at">{{
-            stamps.absolute(row.published_at)
-          }}</time>
+          <TerminalStamp :at="row.published_at" />
         </template>
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-title="{ row }">
-          <a
-            :href="row.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-primary"
-            >{{ row.title }}</a
-          >
-          <span class="block text-xs text-muted"
-            >{{ row.outlet }}{{ row.outlets > 1 ? ` and ${row.outlets - 1} more` : '' }}</span
-          >
+          <TerminalPressReportCell :report="row" />
         </template>
         <template #cell-amount="{ row }">{{ row.amount_text }}</template>
         <template #cell-with="{ row }">

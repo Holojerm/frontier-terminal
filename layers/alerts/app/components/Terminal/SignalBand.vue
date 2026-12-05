@@ -60,9 +60,7 @@ const quietReason = computed(() => {
       <span class="flex flex-wrap items-baseline gap-x-3">
         <span v-if="overview.latest_fetched_at">
           last checked
-          <time :datetime="overview.latest_fetched_at" :title="overview.latest_fetched_at">
-            {{ stamps.relative(overview.latest_fetched_at) }}
-          </time>
+          <TerminalStamp :at="overview.latest_fetched_at" format="relative" />
         </span>
         <NuxtLink
           to="/data#coverage"

@@ -26,7 +26,6 @@ const columns: TableColumn[] = [
 ]
 
 const priced = (r: ReleaseView) => r.input_per_mtok !== null || r.output_per_mtok !== null
-const stamps = useStamps()
 </script>
 
 <template>
@@ -40,9 +39,7 @@ const stamps = useStamps()
     stack
   >
     <template #cell-seen="{ row: r }">
-      <time :datetime="r.first_seen_at" :title="r.first_seen_at">{{
-        stamps.date(r.first_seen_at)
-      }}</time>
+      <TerminalStamp :at="r.first_seen_at" format="date" />
     </template>
     <template #cell-model="{ row: r }">
       <!-- The slug and its note mark never part: a mark that wraps under the

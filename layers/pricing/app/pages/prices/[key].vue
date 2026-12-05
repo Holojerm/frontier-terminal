@@ -193,7 +193,7 @@ const POINT_COLUMNS: TableColumn[] = [
           align="top"
         >
           <template #cell-at="{ row: p }">
-            <time :datetime="p.at" :title="p.at">{{ stamps.absolute(p.at) }}</time>
+            <TerminalStamp :at="p.at" />
           </template>
           <template #cell-kind="{ row: p }">
             <UBadge

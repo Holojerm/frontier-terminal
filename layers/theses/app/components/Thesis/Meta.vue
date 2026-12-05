@@ -6,8 +6,6 @@
 import type { ThesisCardView } from '../../../shared/utils/thesis-format'
 
 const props = defineProps<{ thesis: Omit<ThesisCardView, 'claims'> }>()
-const stamps = useStamps()
-
 const items = computed<Fact[]>(() => [
   {
     key: 'stance',
@@ -33,7 +31,7 @@ const items = computed<Fact[]>(() => [
       </span>
     </template>
     <template #opened>
-      <time :datetime="thesis.opened" :title="thesis.opened">{{ stamps.day(thesis.opened) }}</time>
+      <TerminalStamp :at="thesis.opened" format="day" />
     </template>
   </TerminalFacts>
 </template>

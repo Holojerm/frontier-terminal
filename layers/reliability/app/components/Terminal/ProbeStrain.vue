@@ -9,8 +9,6 @@ import type { ProbesData } from '../../../shared/types/probes'
 const props = defineProps<{ probes: ProbesData }>()
 
 const watchlist = useWatchlist()
-const stamps = useStamps()
-
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab', class: 'whitespace-nowrap' },
   { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono text-xs' },
@@ -114,9 +112,7 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
         <span v-else class="text-warning">{{ OUTCOME[l.latest.outcome] ?? l.latest.outcome }}</span>
         <span class="text-muted">
           ·
-          <time :datetime="l.latest.started_at" :title="l.latest.started_at">{{
-            stamps.relative(l.latest.started_at)
-          }}</time>
+          <TerminalStamp :at="l.latest.started_at" format="relative" />
         </span>
       </template>
     </template>

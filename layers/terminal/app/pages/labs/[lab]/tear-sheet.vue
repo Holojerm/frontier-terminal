@@ -25,6 +25,7 @@ if (!isLab(labParam)) {
   throw createError({ statusCode: 404, statusMessage: 'No such lab', fatal: true })
 }
 const lab = labParam
+const isThisLab = (id: string) => id === lab
 
 // Explicit per-lab keys for the reason the lab page gives: an automatic key
 // follows the call site, so every lab's sheet would share one entry.
@@ -40,10 +41,7 @@ const [prices, revenue, rankings, hiring, incidents, alerts, exposure, theses, t
     }),
     useFetch<RevenueData>('/api/revenue', {
       key: `sheet-revenue:${lab}`,
-      transform: (d: RevenueData): RevenueData => ({
-        ...d,
-        providers: d.providers.filter((p) => p.provider === lab),
-      }),
+      transform: (d: RevenueData): RevenueData => providersOf(d, isThisLab),
     }),
     useFetch<RankingsData>('/api/rankings', {
       key: `sheet-rankings:${lab}`,
@@ -56,16 +54,13 @@ const [prices, revenue, rankings, hiring, incidents, alerts, exposure, theses, t
     }),
     useFetch<HiringHistoryData>('/api/hiring/history', {
       key: `sheet-hiring:${lab}`,
-      transform: (d: HiringHistoryData): HiringHistoryData => ({
-        ...withoutArchive(d),
-        providers: withoutArchive(d).providers.filter((p) => p.provider === lab),
-      }),
+      transform: (d: HiringHistoryData): HiringHistoryData =>
+        providersOf(withoutArchive(d), isThisLab),
     }),
     useFetch<IncidentsData>('/api/incidents', {
       key: `sheet-incidents:${lab}`,
       transform: (d: IncidentsData): IncidentsData => ({
-        ...d,
-        providers: d.providers.filter((p) => p.provider === lab),
+        ...providersOf(d, isThisLab),
         incidents: [],
       }),
     }),
@@ -274,7 +269,7 @@ useSeo({
 })
 
 const failed = computed(() =>
-  [
+  anyFailed([
     prices,
     revenue,
     rankings,
@@ -297,7 +292,7 @@ const failed = computed(() =>
     calls,
     capability,
     tokens,
-  ].some((r) => r.error.value !== null && r.error.value !== undefined),
+  ]),
 )
 
 const printSheet = () => window.print()

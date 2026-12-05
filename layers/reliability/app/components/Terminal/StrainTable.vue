@@ -81,9 +81,7 @@ const columns = computed<TableColumn[]>(() => [
         >
         <span class="block whitespace-nowrap text-muted">
           {{ p.open[0].impact ?? 'impact not published' }} · since
-          <time :datetime="p.open[0].started_at" :title="p.open[0].started_at">{{
-            stamps.relative(p.open[0].started_at)
-          }}</time>
+          <TerminalStamp :at="p.open[0].started_at" format="relative" />
           <template v-if="p.open.length > 1"> +{{ p.open.length - 1 }}</template>
         </span>
       </span>
