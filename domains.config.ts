@@ -141,6 +141,8 @@ export const DOMAIN_LAYERS = {
       // The launch-coverage watch, which the shell's ops watch spools from and its fleet
       // counters report.
       'server/pipeline/launch-watch.ts',
+      // The capability rule the shell's survey tick runs.
+      'server/pipeline/capability-alerts.ts',
     ],
   },
   alerts: {

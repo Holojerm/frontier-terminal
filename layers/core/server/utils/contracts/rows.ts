@@ -84,6 +84,9 @@ export const entityTypeEnum = z.enum([
   'data_center',
   'rate_limit',
   'pay_band',
+  // The capability rule (layers/models/server/pipeline/capability-alerts.ts): a new model that
+  // tops its group on Epoch AI's Capabilities Index. Written only as the change its alert cites.
+  'capability',
   // The deal-score rule (layers/press/server/pipeline/deal-alerts.ts): a filed figure and the
   // press reports of a deal's size it scored. Written only as the change its alert cites.
   'deal_score',
@@ -124,6 +127,7 @@ export const alertRuleEnum = z.enum([
   'adoption-floor',
   'datacenter-floor',
   'limits-floor',
+  'capability-floor',
   'pay-floor',
   'deal-score-floor',
   'revenue-score-floor',
