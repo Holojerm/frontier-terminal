@@ -22,6 +22,7 @@ import silence from './canned/judge-explain.silence.synthetic.txt?raw'
 import smuggledFields from './canned/judge-explain.smuggled-fields.synthetic.txt?raw'
 import unknownChangeId from './canned/judge-explain.unknown-change-id.synthetic.txt?raw'
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
+import { memoryStore } from '#layers/core/test/pipeline/harness'
 
 // The judge lane against a real D1. Done-bar: the pending selection offers
 // only what has not been judged and is not a re-stamped job row; canned
@@ -174,16 +175,6 @@ const JOB = {
   published_at: '2026-08-01T00:00:00Z',
   updated_at: '2026-08-20T00:00:00Z',
   company_name: 'SpaceXAI',
-}
-
-function memoryMarker(): LockStore & { values: Map<string, string> } {
-  const values = new Map<string, string>()
-  return {
-    values,
-    get: async (key) => values.get(key) ?? null,
-    put: async (key, value) => void values.set(key, value),
-    delete: async (key) => void values.delete(key),
-  }
 }
 
 /** A judge run on record; a gate-rejected one has a NULL cursor. */
@@ -728,20 +719,20 @@ describe('the judge freshness check', () => {
 
   it('is quiet with no backlog older than the window', async () => {
     await insertRows(db, 'changes', [change(0, FRESH)])
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('not-owed')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('not-owed')
   })
 
   it('is quiet when a judge run landed within the window, whatever is pending', async () => {
     await insertRows(db, 'changes', [change(0, OLD)])
     await submitJudgeRun(db, body(silence, '2026-08-01T00:00:00Z'), { now: new Date(FRESH) })
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('fresh')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('fresh')
   })
 
   it('does not count a day-old timestamp-only row as a backlog', async () => {
     await insertRows(db, 'changes', [
       jobModified('1', JOB, { ...JOB, updated_at: '2026-08-25T00:00:00Z' }, OLD),
     ])
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('not-owed')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('not-owed')
   })
 
   it('does not count day-old tripwire hits on untracked filers as a backlog', async () => {
@@ -752,7 +743,7 @@ describe('the judge freshness check', () => {
       filingAdded('0001193125-26-396051', 'Oura Inc.', null, OLD),
       filingAdded('0001193125-26-396052', 'Some Micro-Cap Corp.', null, OLD),
     ])
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('not-owed')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('not-owed')
     expect(await db.select().from(schema.opsEvents)).toHaveLength(0)
   })
 
@@ -760,7 +751,7 @@ describe('the judge freshness check', () => {
     await insertRows(db, 'changes', [
       filingAdded('0001181412-26-000123', 'SPACE EXPLORATION TECHNOLOGIES CORP', '0001181412', OLD),
     ])
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('stale')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('stale')
   })
 
   it('fires after three hours, not a day: the routine runs hourly', async () => {
@@ -768,14 +759,14 @@ describe('the judge freshness check', () => {
     await submitJudgeRun(db, body(silence, '2026-08-01T00:00:00Z'), {
       now: new Date('2026-08-27T08:00:00Z'),
     })
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('stale')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('stale')
     const event = (await db.select().from(schema.opsEvents)).find((e) => e.kind === 'judge_silent')
     expect(event!.detail).toContain('for 4h (since 2026-08-27T08:00:00')
   })
 
   it('records judge_silent once per marker window for an old backlog with no run', async () => {
     await insertRows(db, 'changes', [change(0, OLD)])
-    const marker = memoryMarker()
+    const marker = memoryStore()
     expect(await checkJudgeSilence(db, marker, NOW)).toBe('stale')
     expect(marker.values.get(freshnessMarkerKey('judge'))).toBe(NOW.toISOString())
     expect(await checkJudgeSilence(db, marker, NOW)).toBe('already-notified')
@@ -787,6 +778,6 @@ describe('the judge freshness check', () => {
   it('ignores changes the cursor already passed', async () => {
     await insertRows(db, 'changes', [change(0, OLD)])
     await recordRun('run-old', '2026-08-25T13:00:00Z', OLD) // started before the window
-    expect(await checkJudgeSilence(db, memoryMarker(), NOW)).toBe('not-owed')
+    expect(await checkJudgeSilence(db, memoryStore(), NOW)).toBe('not-owed')
   })
 })

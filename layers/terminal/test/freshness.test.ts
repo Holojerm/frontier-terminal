@@ -11,6 +11,7 @@ import {
 } from '../../reliability/server/pipeline/deploy-watch'
 import { FRESHNESS_CHECK_FAILED_KIND } from '#layers/core/server/utils/freshness'
 import { TASK_FAILED_KIND } from '#layers/core/server/utils/task-heartbeat'
+import { memoryStore } from '#layers/core/test/pipeline/harness'
 
 // The freshness checks (server/utils/freshness.ts): the coverage gate that
 // keeps every scheduled task and every producer off the Worker under one rule,
@@ -30,16 +31,6 @@ function taskSource(name: string): { path: string; source: string } | null {
   const tail = `/server/tasks/${name.split(':').join('/')}.ts`
   const path = Object.keys(TASK_SOURCES).find((p) => p.endsWith(tail))
   return path ? { path, source: TASK_SOURCES[path]! } : null
-}
-
-function memoryMarker(): LockStore & { values: Map<string, string> } {
-  const values = new Map<string, string>()
-  return {
-    values,
-    get: async (key) => values.get(key) ?? null,
-    put: async (key, value) => void values.set(key, value),
-    delete: async (key) => void values.delete(key),
-  }
 }
 
 const deps = {
@@ -172,7 +163,7 @@ describe('checkFreshness', () => {
   })
 
   it('records a stale check once, then holds the repeat with the marker', async () => {
-    const marker = memoryMarker()
+    const marker = memoryStore()
     const owed = [check('2026-11-06T09:00:00.000Z')]
     expect(await checkFreshness(db, marker, owed, NOW)).toEqual({ demo: 'stale' })
     expect(await checkFreshness(db, marker, owed, NOW)).toEqual({ demo: 'already-notified' })
@@ -194,7 +185,7 @@ describe('checkFreshness', () => {
     })
     const verdicts = await checkFreshness(
       db,
-      memoryMarker(),
+      memoryStore(),
       [broken, check('2026-11-06T09:00:00.000Z')],
       NOW,
     )
@@ -326,7 +317,7 @@ describe('task heartbeats', () => {
       error: null,
     })
     const sweep = taskHeartbeatCheck('events:sweep', '41 * * * *')
-    const marker = memoryMarker()
+    const marker = memoryStore()
     const at = (iso: string) => new Date(iso)
     // Seen first at 17:30, before its first :41 run: not owed yet.
     expect(await checkFreshness(db, marker, [sweep], at('2026-11-07T17:30:00Z'))).toEqual({
@@ -346,7 +337,7 @@ describe('task heartbeats', () => {
   it('says nothing before monitoring starts, then flags a task that never ran or keeps throwing', async () => {
     const hourly = taskHeartbeatCheck('bulk:build', '41 * * * *')
     const NOW = new Date('2026-11-06T12:00:00Z')
-    expect(await checkFreshness(db, memoryMarker(), [hourly], NOW)).toEqual({
+    expect(await checkFreshness(db, memoryStore(), [hourly], NOW)).toEqual({
       'task:bulk:build': 'not-owed',
     })
 
@@ -358,7 +349,7 @@ describe('task heartbeats', () => {
       error: null,
     })
     // A task the checker first expected three hours ago and that still has no row.
-    const expectedEarlier = memoryMarker()
+    const expectedEarlier = memoryStore()
     expectedEarlier.values.set(expectedMarkerKey('bulk:build'), '2026-11-06T09:00:00.000Z')
     expect(await checkFreshness(db, expectedEarlier, [hourly], NOW)).toEqual({
       'task:bulk:build': 'stale',
@@ -379,7 +370,7 @@ describe('task heartbeats', () => {
       finished_at: '2026-11-06T11:41:05.000Z',
       error: 'Error: Unexpected end of file',
     })
-    expect(await checkFreshness(db, memoryMarker(), [hourly], NOW)).toEqual({
+    expect(await checkFreshness(db, memoryStore(), [hourly], NOW)).toEqual({
       'task:bulk:build': 'stale',
     })
     const [threw] = await db.select().from(schema.opsEvents)
@@ -393,7 +384,7 @@ describe('task heartbeats', () => {
       finished_at: '2026-11-06T11:51:00.000Z',
       error: null,
     })
-    expect(await checkFreshness(db, memoryMarker(), [hourly], NOW)).toEqual({
+    expect(await checkFreshness(db, memoryStore(), [hourly], NOW)).toEqual({
       'task:bulk:build': 'fresh',
     })
   })
@@ -412,7 +403,7 @@ describe('the producers off the Worker', () => {
 
   it('flags the GDELT job when files have been owed for two hours and none was read', async () => {
     await db.delete(schema.gdeltFiles)
-    const run = () => checkFreshness(db, memoryMarker(), [gdeltFreshnessCheck], NOW)
+    const run = () => checkFreshness(db, memoryStore(), [gdeltFreshnessCheck], NOW)
     // Nothing read: the queue has been owed since 2026-09-01.
     expect(await run()).toEqual({ 'gdelt-search': 'stale' })
 
@@ -440,13 +431,13 @@ describe('the producers off the Worker', () => {
   it('says nothing for GDELT before any file is due', async () => {
     await db.delete(schema.gdeltFiles)
     const early = new Date('2026-09-01T00:20:00Z')
-    expect(await checkFreshness(db, memoryMarker(), [gdeltFreshnessCheck], early)).toEqual({
+    expect(await checkFreshness(db, memoryStore(), [gdeltFreshnessCheck], early)).toEqual({
       'gdelt-search': 'not-owed',
     })
   })
 
   it('checks the social outbox by its rows: a due post still queued after an hour', async () => {
-    const run = () => checkFreshness(db, memoryMarker(), [socialOutboxFreshnessCheck], NOW)
+    const run = () => checkFreshness(db, memoryStore(), [socialOutboxFreshnessCheck], NOW)
     expect(await run()).toEqual({ 'social-outbox': 'not-owed' })
     await db.insert(schema.socialPosts).values({
       service: 'x',
@@ -482,7 +473,7 @@ describe('hand-checked listing status', () => {
 
   it('owes a review once a filer still listed as registered files its 424B4', async () => {
     const check = listingStatusCheckOf([{ entity_id: 'anthropic', listing_status: 'registered' }])
-    const run = () => checkFreshness(db, memoryMarker(), [check], NOW)
+    const run = () => checkFreshness(db, memoryStore(), [check], NOW)
     await db.insert(schema.entities).values(filing('S-1/A', '2026-11-10', '0001628280-26-070001'))
     expect(await run()).toEqual({ 'listing-status': 'not-owed' })
 
@@ -495,7 +486,7 @@ describe('hand-checked listing status', () => {
 
   it('owes nothing for Anthropic’s 424B4 of 2026-11-19, now its rows say listed', async () => {
     await db.insert(schema.entities).values(filing('424B4', '2026-11-19', '0001628280-26-074944'))
-    expect(await checkFreshness(db, memoryMarker(), [listingStatusCheck], NOW)).toEqual({
+    expect(await checkFreshness(db, memoryStore(), [listingStatusCheck], NOW)).toEqual({
       'listing-status': 'not-owed',
     })
   })
@@ -548,7 +539,7 @@ describe('the deploy of main', () => {
   })
 
   it('owes nothing when production runs main, or when either sha is unknown', async () => {
-    const marker = memoryMarker()
+    const marker = memoryStore()
     for (const check of [
       deployDriftCheck(HEAD, HEAD),
       deployDriftCheck('', HEAD),
@@ -563,7 +554,7 @@ describe('the deploy of main', () => {
   })
 
   it('treats one disagreeing tick as a deploy in flight, then spools on the next', async () => {
-    const marker = memoryMarker()
+    const marker = memoryStore()
     const check = deployDriftCheck(DEPLOYED, HEAD)
     const key = `deploy:${HEAD}`
     expect(await checkFreshness(db, marker, [check], at('17:00'))).toEqual({ [key]: 'not-owed' })
@@ -585,7 +576,7 @@ describe('the deploy of main', () => {
   })
 
   it('restarts the clock when main moves to a new head', async () => {
-    const marker = memoryMarker()
+    const marker = memoryStore()
     await checkFreshness(db, marker, [deployDriftCheck(DEPLOYED, HEAD)], at('17:00'))
     const next = 'b'.repeat(40)
     expect(

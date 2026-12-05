@@ -61,6 +61,56 @@ export function fixtureFetcher(
   }
 }
 
+/** The xAI job the change scenarios take down: Human Data Manager, a SpaceXSI role on SpaceX's board. */
+export const REMOVED_XAI_JOB = 8946164002
+
+export const SPCX_CIK = '0001181412'
+
+/** The committed EDGAR full-text-search answer with new filings ahead of its hits. */
+export function ftsWithNewHits(
+  hits: { adsh: string; cik: string; name: string; form: string }[],
+): string {
+  const doc = JSON.parse(fixtureText('fixtures/sec/edgar-fts.json')) as {
+    hits: { hits: unknown[] }
+  }
+  const extra = hits.map((h) => ({
+    _source: {
+      adsh: h.adsh,
+      form: h.form,
+      file_date: '2026-09-01',
+      ciks: [h.cik],
+      display_names: [h.name],
+    },
+  }))
+  return JSON.stringify({ ...doc, hits: { ...doc.hits, hits: [...extra, ...doc.hits.hits] } })
+}
+
+/** ftsWithNewHits with one SpaceX filing of `form`. */
+export const ftsWithSpcxFiling = (form: string) =>
+  ftsWithNewHits([
+    {
+      adsh: '0001628280-26-099999',
+      cik: SPCX_CIK,
+      name: 'SPACE EXPLORATION TECHNOLOGIES CORP  (SPCX)  (CIK 0001181412)',
+      form,
+    },
+  ])
+
+/** The committed xAI price list with `model`'s short-prompt input price moved from $2.00 to $2.50. */
+export function xaiRepriced(model: string): string {
+  const line = `| ${model} (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |`
+  const md = fixtureText('fixtures/pricing/xai-models.md')
+  if (!md.includes(line)) throw new Error(`xai-models.md no longer lists ${line}`)
+  return md.replace(line, line.replace('$2.00', '$2.50'))
+}
+
+/** xaiRepriced, with grok-build-0.1 taken off the list too. */
+export const xaiRepricedAndDelisted = (model: string) =>
+  xaiRepriced(model)
+    .split('\n')
+    .filter((line) => !line.startsWith('| grok-build-0.1 ('))
+    .join('\n')
+
 /** The committed xAI job board with one job taken down. */
 export function xaiJobsWithout(id: number): string {
   const board = JSON.parse(fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')) as {

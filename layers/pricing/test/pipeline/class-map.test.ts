@@ -14,6 +14,7 @@ import { submitJudgeRun } from '../../../core/server/pipeline/judge/submit'
 import { recommendationRows } from '../../server/pipeline/recommendations'
 import { runRefresh } from '../../../core/server/pipeline/refresh'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The judge re-mapping a price-matrix cell. Pure halves first, then the whole
 // path against the workerd D1 and R2: a real poll of the committed Anthropic
@@ -98,19 +99,7 @@ async function opsKinds(): Promise<string[]> {
 }
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.snapshots,
-    schema.entities,
-    schema.changes,
-    schema.alerts,
-    schema.opsEvents,
-    schema.judgeRuns,
-    schema.classMapDecisions,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.judgeRuns, schema.classMapDecisions)
   tick = Date.parse('2026-09-22T04:00:00Z')
 })
 

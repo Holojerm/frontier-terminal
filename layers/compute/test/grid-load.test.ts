@@ -29,6 +29,7 @@ import { runRecipes } from '#layers/core/server/recipes/run'
 import { SIGNALS } from '#layers/signals/server/signals/registry'
 import { createLoader } from '#layers/signals/server/signals/sources'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The grid-load reader: EIA-930's six-month files read line by line into
 // days, ERCOT's monthly PDFs read for their large-load sentences, and the
@@ -292,7 +293,6 @@ describe('ERCOT’s reports', () => {
 
 // ─── End to end, against D1 ───────────────────────────────────────────────────
 
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 // D1 binds at most 100 parameters a statement: 12 rows of 8 columns.
 const insertDays = async (rows: (typeof schema.gridLoadDays.$inferInsert)[]) => {
   for (let i = 0; i < rows.length; i += 12) {

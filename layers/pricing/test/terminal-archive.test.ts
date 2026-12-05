@@ -5,6 +5,7 @@ import { archiveRows } from '../server/pipeline/archive/rows'
 import { runRefresh } from '../../core/server/pipeline/refresh'
 import { exportTable } from '#server/registries/export-tables'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The archived price history on the read side: archived points before live
 // ones on a SKU's page, an archive-only SKU, /api/prices as of an instant
@@ -58,17 +59,7 @@ const LIVE_KEY = 'model:openai:gpt-4o'
 beforeEach(async () => {
   // The tables are wiped below, so each test starts its clock again too.
   tick = Date.parse('2026-09-07T10:00:00Z')
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.archiveCaptures,
-    schema.archivedPrices,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.archiveCaptures, schema.archivedPrices)
   await archive(
     '20230601000000',
     page([

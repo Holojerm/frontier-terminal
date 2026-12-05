@@ -10,6 +10,7 @@ import {
   type RefreshDeps,
 } from '../../../core/server/pipeline/refresh'
 import { fixtureText, manifest, provenanceOf, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The demand-share source end to end: the parser against the first keyed
 // fetch (30 UTC days, 1,530 rows — fixtures/manifest.json),
@@ -192,17 +193,7 @@ const fixtureFetcher =
 const opsKinds = async () => (await db.select().from(schema.opsEvents)).map((o) => o.kind)
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore()
 })
 
 describe('without the key', () => {

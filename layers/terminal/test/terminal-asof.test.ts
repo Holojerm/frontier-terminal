@@ -7,7 +7,11 @@ import {
   fixtureText,
   manifest,
   raw,
+  REMOVED_XAI_JOB,
+  xaiJobsWithout,
+  xaiRepricedAndDelisted,
 } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // Point-in-time reads. The golden property: a query asked `as_of` an instant
 // returns what the same query returned live at that instant, after the store
@@ -41,33 +45,12 @@ const asOf = async (at: string, clock = at): Promise<QueryContext> =>
   queryContext(sourcesYaml, await pollStampAt(db, at), () => new Date(clock), at)
 
 // The pipeline's own edits, as terminal-db.test.ts makes them.
-const XAI_PRICE_LINE = '| grok-4.7 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |'
-const repriced = () =>
-  fixtureText('fixtures/pricing/xai-models.md')
-    .replace(XAI_PRICE_LINE, XAI_PRICE_LINE.replace('$2.00', '$2.50'))
-    .split('\n')
-    .filter((line) => !line.startsWith('| grok-build-0.1 ('))
-    .join('\n')
-const REMOVED_JOB = 8946164002
-const boardWithout = (id: number) => {
-  const board = JSON.parse(fixtureText('fixtures/hiring/xai-spacex-greenhouse.json')) as {
-    jobs: { id: number }[]
-  }
-  return JSON.stringify({ ...board, jobs: board.jobs.filter((j) => j.id !== id) })
-}
+const repriced = () => xaiRepricedAndDelisted('grok-4.7')
+const REMOVED_JOB = REMOVED_XAI_JOB
+const boardWithout = xaiJobsWithout
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.judgeRuns,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.judgeRuns)
 })
 
 afterEach(() => {

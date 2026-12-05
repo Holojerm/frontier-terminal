@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { CIK, periodMaker, REGISTRATION, S1, S1A } from './anthropic-filings'
 
 // Press reports of a lab's revenue against the figures its filings printed
 // later. The filed rows are Anthropic's, as /api/revenue served them on
@@ -8,38 +9,11 @@ import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 // and the headlines are real GDELT rows from /export/reported_figures the same
 // day, except where a test says it made one up.
 
-const CIK = '0002130357'
-const S1 = '0001628280-26-067168'
-const S1A = '0001628280-26-068676'
 const B4 = '0001628280-26-074944'
-const FILED: Record<string, string> = {
-  [S1]: '2026-10-26',
-  [S1A]: '2026-11-02',
-  [B4]: '2026-11-19',
-}
-const FORM: Record<string, string> = { [S1]: 'S-1', [S1A]: 'S-1/A', [B4]: '424B4' }
-
-function period(start: string, end: string, val: number, accession_no: string): RevenuePeriod {
-  return {
-    entity_key: `revenue:${CIK}:Revenue:${accession_no}:${start}:${end}`,
-    start,
-    end,
-    days: Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1,
-    fy: null,
-    fp: null,
-    form: FORM[accession_no]!,
-    filed: FILED[accession_no]!,
-    accession_no,
-    filing_url: `https://www.sec.gov/Archives/edgar/data/2130357/${accession_no.replace(/-/g, '')}/`,
-    tag: 'Revenue',
-    val,
-    frame: null,
-    basis: 'prospectus',
-    unaudited: !(start.endsWith('-01-01') && end.endsWith('-12-31')),
-    source_url: `https://www.sec.gov/Archives/edgar/data/2130357/${accession_no.replace(/-/g, '')}/doc.htm`,
-    fetched_at: `${FILED[accession_no]}T12:00:00.000Z`,
-  }
-}
+const period = periodMaker(
+  { ...REGISTRATION, [B4]: { filed: '2026-11-19', form: '424B4' } },
+  '12:00',
+)
 
 /** Every filing's row for every period it printed: the S-1 has no nine-month column. */
 const ROWS: RevenuePeriod[] = [

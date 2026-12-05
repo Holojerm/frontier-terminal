@@ -19,6 +19,7 @@ import {
   EPOCH_DATA_CENTER_TIMELINES,
 } from '../server/recipes/epoch-data-centers'
 import { runRecipes } from '#layers/core/server/recipes/run'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
 // The power-sites reader end to end on a made-up filing: the hand-read rows
 // seed the table, EDGAR full-text search finds TeraWulf's next 10-Q naming
@@ -78,7 +79,6 @@ const rawStore = {
 }
 const readRaw = async (key: string) => raw.get(key) ?? null
 
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
 const EPOCH: Record<string, string> = {}
 
 const fetcher: SourceFetcher = async (source) => {
@@ -102,9 +102,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   raw.clear()
-  for (const table of [schema.powerSiteTies, schema.powerSiteDocuments, schema.opsEvents]) {
-    await db.delete(table)
-  }
+  await wipe(schema.powerSiteTies, schema.powerSiteDocuments, schema.opsEvents)
 })
 
 describe('the power-sites reader', () => {

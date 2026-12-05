@@ -6,6 +6,7 @@ import { contains } from '#layers/core/server/pipeline/document-text'
 import { periodOf, runSupplierReads, supplierDocuments } from '../server/suppliers/ingest'
 import { applySupplierReadings, checkPassage, supplierReview } from '../server/suppliers/review'
 import { currentPassages, seedHandPassages, suppliersStamp } from '../server/suppliers/store'
+import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
 // The suppliers reader end to end on a made-up filer history: the hand-read
 // rows seed the table, a new 10-Q is read and offered to the judge, and what
@@ -44,7 +45,6 @@ const rawStore = { put: async (key: string, body: string) => void raw.set(key, b
 const readRaw = async (key: string) => raw.get(key) ?? null
 
 const fetcher: SourceFetcher = async (source) => {
-  const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
   if (source.url === submissionsUrl) return ok(SUBMISSIONS)
   if (source.url === NEW_10Q_URL) return ok(NEW_10Q_HTML)
   return { ok: false, status: 404, detail: 'HTTP 404' }
@@ -54,9 +54,7 @@ const NOW = new Date('2026-11-20T12:00:00Z')
 
 beforeEach(async () => {
   raw.clear()
-  for (const table of [schema.supplierPassages, schema.supplierDocuments, schema.opsEvents]) {
-    await db.delete(table)
-  }
+  await wipe(schema.supplierPassages, schema.supplierDocuments, schema.opsEvents)
 })
 
 describe('the suppliers reader', () => {

@@ -11,46 +11,17 @@ import {
 } from '../server/pipeline/revenue-alerts'
 import { filedFigures, scoreReport } from '../server/utils/terminal-ground-truth'
 import type { JudgedHeadline } from '../server/utils/terminal-reported'
+import { CIK, filingUrl, periodMaker, REGISTRATION, S1, S1A } from './anthropic-filings'
 
 // Anthropic's registration filings as /api/revenue served them on 2026-11-19 (S-1 of
 // 2026-10-26, S-1/A of 2026-11-02), then a first 10-K, made up: 2026 at $45B, filed
 // 2027-02-25, which also gives Q4 2026 as the year less the nine months.
 
-const CIK = '0002130357'
-const S1 = '0001628280-26-067168'
-const S1A = '0001628280-26-068676'
 const K10 = '0002130357-27-000004'
-const FILED: Record<string, string> = {
-  [S1]: '2026-10-26',
-  [S1A]: '2026-11-02',
-  [K10]: '2027-02-25',
-}
-const FORM: Record<string, string> = { [S1]: 'S-1', [S1A]: 'S-1/A', [K10]: '10-K' }
-
-const filingUrl = (a: string) =>
-  `https://www.sec.gov/Archives/edgar/data/2130357/${a.replace(/-/g, '')}/`
-
-function period(start: string, end: string, val: number, accession_no: string): RevenuePeriod {
-  return {
-    entity_key: `revenue:${CIK}:Revenue:${accession_no}:${start}:${end}`,
-    start,
-    end,
-    days: Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1,
-    fy: null,
-    fp: null,
-    form: FORM[accession_no]!,
-    filed: FILED[accession_no]!,
-    accession_no,
-    filing_url: filingUrl(accession_no),
-    tag: 'Revenue',
-    val,
-    frame: null,
-    basis: accession_no === K10 ? 'xbrl' : 'prospectus',
-    unaudited: !(start.endsWith('-01-01') && end.endsWith('-12-31')),
-    source_url: `${filingUrl(accession_no)}doc.htm`,
-    fetched_at: `${FILED[accession_no]}T22:00:00.000Z`,
-  }
-}
+const period = periodMaker(
+  { ...REGISTRATION, [K10]: { filed: '2027-02-25', form: '10-K', basis: 'xbrl' } },
+  '22:00',
+)
 
 const BEFORE_10K: RevenuePeriod[] = [
   ...[S1, S1A].flatMap((a) => [

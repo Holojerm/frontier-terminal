@@ -5,6 +5,7 @@ import { hiringRows } from '../../talent/server/pipeline/archive/rows'
 import { runRefresh } from '../../core/server/pipeline/refresh'
 import { exportTable } from '#server/registries/export-tables'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // The archived hiring history on the read side: archived points before the
 // live series on /api/hiring/history, /api/hiring as of an instant before our
@@ -59,18 +60,7 @@ const asOf = async (at: string) =>
 beforeEach(async () => {
   // The tables are wiped below, so each test starts its clock again too.
   tick = Date.parse('2026-09-07T10:00:00Z')
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.archiveCaptures,
-    schema.archivedPrices,
-    schema.archivedHiring,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.archiveCaptures, schema.archivedPrices, schema.archivedHiring)
   await archive(
     '20250101000000',
     lever([

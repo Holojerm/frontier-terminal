@@ -7,6 +7,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { JUDGED_HOLD_MS } from '../server/pipeline/social'
 import { WEBHOOK_ALERT_LOOKBACK_MS } from '../server/utils/webhook-outbox'
+import { wipe } from '#layers/core/test/pipeline/harness'
+import {
+  alertSeeder,
+  KEY_ID,
+  seedKey as seedKeyAt,
+  seedWebhook as seedWebhookAt,
+  webhookRecorder,
+} from './seed'
 
 const KEY = 'k'.repeat(40)
 const ORIGIN = 'https://frontierterm.com'
@@ -212,80 +220,11 @@ describe('severity filter', () => {
 
 // ── The outbox ──────────────────────────────────────────────────────────────
 
-const KEY_ID = 'key_00000000aa'
-
-async function seedKey(overrides: Partial<schema.ApiKeyRow> = {}) {
-  await db.insert(schema.apiKeys).values({
-    id: KEY_ID,
-    key_hash: 'h'.repeat(64),
-    client: 'Acme Capital',
-    tier: 'research',
-    issued_at: T0.toISOString(),
-    expires_at: expiryAfter(T0, 12),
-    revoked: false,
-    revoked_at: null,
-    ...overrides,
-  })
-}
-
-async function seedWebhook(id: string, min_severity: string, created_at = at(-60)) {
-  await db.insert(schema.webhooks).values({
-    id,
-    api_key_id: KEY_ID,
-    url: `https://hooks.acme.example.org/${id}`,
-    min_severity,
-    secret_hash: 'x',
-    signing_key_id: await signingKeyId(KEY),
-    status: 'active',
-    created_at: created_at.toISOString(),
-  })
-}
-
-let alertN = 0
-async function seedAlert(
-  severity: string,
-  opts: { rule?: string; created_at?: Date; recorded_at?: Date } = {},
-) {
-  const id = (++alertN).toString(16).padStart(64, '0')
-  const created_at = (opts.created_at ?? at(-5)).toISOString()
-  const changeId = `c${id.slice(1)}`
-  await db.insert(schema.changes).values({
-    id: changeId,
-    entity_key: `price:openai:${id}`,
-    entity_type: 'price',
-    provider: 'openai',
-    change_type: 'modified',
-    before_json: '{"p":1}',
-    after_json: '{"p":2}',
-    detected_at: created_at,
-    source_url: 'https://openai.com/api/pricing',
-    fetched_at: created_at,
-  })
-  await db.insert(schema.alerts).values({
-    id,
-    severity,
-    headline: `Alert ${id.slice(-4)}`,
-    explanation: 'p went from 1 to 2',
-    change_ids: JSON.stringify([changeId]),
-    rule: opts.rule ?? 'rule-x',
-    created_at,
-    source_url: 'https://openai.com/api/pricing',
-    fetched_at: created_at,
-    recorded_at: opts.recorded_at?.toISOString() ?? created_at,
-  })
-  return id
-}
-
-function recorder(status = 200) {
-  const sent: WebhookRequest[] = []
-  const send = async (request: WebhookRequest) => {
-    sent.push(request)
-    return status >= 200 && status < 300
-      ? { ok: true as const, status }
-      : { ok: false as const, status, error: `HTTP ${status}` }
-  }
-  return { sent, send }
-}
+const seedKey = (overrides: Partial<schema.ApiKeyRow> = {}) => seedKeyAt(T0, overrides)
+const seedWebhook = (id: string, min_severity: string, created_at = at(-60)) =>
+  seedWebhookAt(id, min_severity, created_at)
+const seedAlert = alertSeeder(at(-5))
+const recorder = webhookRecorder
 
 function drainAt(
   now: Date,
@@ -305,7 +244,7 @@ function drainAt(
 const deliveries = () => db.select().from(schema.webhookDeliveries)
 
 beforeEach(async () => {
-  for (const table of [
+  await wipe(
     schema.webhookDeliveries,
     schema.webhooks,
     schema.apiKeys,
@@ -313,9 +252,7 @@ beforeEach(async () => {
     schema.changes,
     schema.socialPosts,
     schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  )
 })
 
 describe('enqueue', () => {

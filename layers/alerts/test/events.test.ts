@@ -7,6 +7,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { JUDGED_HOLD_MS } from '../server/pipeline/social'
+import { wipe } from '#layers/core/test/pipeline/harness'
+import { alertSeeder, seedKey, seedWebhook, webhookRecorder } from './seed'
 
 const NOW = new Date('2026-11-07T12:00:00.000Z')
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000)
@@ -49,17 +51,6 @@ function socialPublisher() {
   return { posts, publisher }
 }
 
-function webhookSender(status = 200) {
-  const sent: WebhookRequest[] = []
-  const send = async (request: WebhookRequest) => {
-    sent.push(request)
-    return status < 300
-      ? { ok: true as const, status }
-      : { ok: false as const, status, error: `HTTP ${status}` }
-  }
-  return { sent, send }
-}
-
 function deps(overrides: Partial<EventDeps> = {}, now = NOW): EventDeps {
   return {
     db,
@@ -74,59 +65,11 @@ function deps(overrides: Partial<EventDeps> = {}, now = NOW): EventDeps {
   }
 }
 
-let alertN = 0
-async function seedAlert(severity: string, opts: { rule?: string; created_at?: Date } = {}) {
-  const id = (++alertN).toString(16).padStart(64, '0')
-  const created_at = (opts.created_at ?? at(-30)).toISOString()
-  const changeId = `c${id.slice(1)}`
-  await db.insert(schema.changes).values({
-    id: changeId,
-    entity_key: `price:openai:${id}`,
-    entity_type: 'price',
-    provider: 'openai',
-    change_type: 'modified',
-    before_json: '{"p":1}',
-    after_json: '{"p":2}',
-    detected_at: created_at,
-    source_url: 'https://openai.com/api/pricing',
-    fetched_at: created_at,
-  })
-  await db.insert(schema.alerts).values({
-    id,
-    severity,
-    headline: `Alert ${id.slice(-4)}`,
-    explanation: 'p went from 1 to 2',
-    change_ids: JSON.stringify([changeId]),
-    rule: opts.rule ?? 'rule-x',
-    created_at,
-    source_url: 'https://openai.com/api/pricing',
-    fetched_at: created_at,
-    recorded_at: created_at,
-  })
-  return id
-}
+const seedAlert = alertSeeder(at(-30))
 
-async function seedWebhook() {
-  await db.insert(schema.apiKeys).values({
-    id: 'key_00000000aa',
-    key_hash: 'h'.repeat(64),
-    client: 'Acme Capital',
-    tier: 'research',
-    issued_at: at(-86_400).toISOString(),
-    expires_at: expiryAfter(at(-86_400), 12),
-    revoked: false,
-    revoked_at: null,
-  })
-  await db.insert(schema.webhooks).values({
-    id: 'whk_000000000a',
-    api_key_id: 'key_00000000aa',
-    url: 'https://hooks.acme.example.org/a',
-    min_severity: 'info',
-    secret_hash: 'x',
-    signing_key_id: await signingKeyId(KEY),
-    status: 'active',
-    created_at: at(-3600).toISOString(),
-  })
+async function seedOneWebhook() {
+  await seedKey(at(-86_400))
+  await seedWebhook('whk_000000000a', 'info', at(-3600))
 }
 
 const socialDeps = (publisher: SocialPublisher) => ({
@@ -135,7 +78,7 @@ const socialDeps = (publisher: SocialPublisher) => ({
   origin: ORIGIN,
 })
 
-const webhookDeps = (send: ReturnType<typeof webhookSender>['send'], stamp: Date) => ({
+const webhookDeps = (send: ReturnType<typeof webhookRecorder>['send'], stamp: Date) => ({
   signingKey: KEY,
   origin: ORIGIN,
   schemaVersion: '1.1.0',
@@ -145,7 +88,7 @@ const webhookDeps = (send: ReturnType<typeof webhookSender>['send'], stamp: Date
 
 beforeEach(async () => {
   setEventSender(null)
-  for (const table of [
+  await wipe(
     schema.webhookDeliveries,
     schema.webhooks,
     schema.apiKeys,
@@ -153,9 +96,7 @@ beforeEach(async () => {
     schema.changes,
     schema.socialPosts,
     schema.opsEvents,
-  ]) {
-    await db.delete(table)
-  }
+  )
 })
 
 describe('emitEvent', () => {
@@ -221,9 +162,9 @@ describe('fanOutAlerts', () => {
 
   it('queues webhook deliveries and schedules their drain; unconfigured outboxes are skipped', async () => {
     const sent = queueFake()
-    await seedWebhook()
+    await seedOneWebhook()
     await seedAlert('notable')
-    const { send } = webhookSender()
+    const { send } = webhookRecorder()
     const result = await fanOutAlerts(deps({ webhooks: webhookDeps(send, at(120)) }))
     expect(result).toEqual({ social: null, webhooks: 1, press: null })
     expect(sent).toEqual([{ type: 'webhooks.drain', delaySeconds: FANOUT_SETTLE_SECONDS }])
@@ -347,9 +288,9 @@ describe('drains', () => {
 
   it('delivers a webhook once the stamp passes, and renews for a backoff retry', async () => {
     const sent = queueFake()
-    await seedWebhook()
+    await seedOneWebhook()
     await seedAlert('notable')
-    const failing = webhookSender(500)
+    const failing = webhookRecorder(500)
     await fanOutAlerts(deps({ webhooks: webhookDeps(failing.send, at(120)) }))
     sent.length = 0
 
@@ -362,7 +303,7 @@ describe('drains', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]!.delaySeconds).toBeGreaterThanOrEqual(PENDING_RECHECK_SECONDS)
 
-    const ok = webhookSender(200)
+    const ok = webhookRecorder(200)
     const retryAt = at(120 + 86_400)
     const done = await runWebhookDrain(
       deps({ webhooks: webhookDeps(ok.send, retryAt), store: mapStore() }, retryAt),

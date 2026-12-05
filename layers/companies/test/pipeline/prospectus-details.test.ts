@@ -17,6 +17,7 @@ import { parseProspectusShares } from '../../server/pipeline/parsers/sec/prospec
 import { prospectusFloorAlerts } from '../../server/pipeline/prospectus-floor'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
+import { wipeStore } from '#layers/core/test/pipeline/harness'
 
 // What a lab's registration filings print beyond revenue, read off the real
 // S-1 and S-1/A: the statement of operations line by line, commitments,
@@ -378,17 +379,7 @@ async function store(out: ProspectusOutput, sourceId: string) {
 }
 
 beforeEach(async () => {
-  for (const table of [
-    schema.sourceRuns,
-    schema.sourceStats,
-    schema.alerts,
-    schema.changes,
-    schema.entities,
-    schema.snapshots,
-    schema.filingReadings,
-  ]) {
-    await db.delete(table)
-  }
+  await wipeStore(schema.filingReadings)
 })
 
 describe('the risk-factor alert', () => {

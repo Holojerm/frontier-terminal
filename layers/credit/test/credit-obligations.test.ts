@@ -7,6 +7,7 @@ import { offBalanceSeverity } from '../server/obligation-alerts'
 import { obligationSeries, type ObligationRow } from '../server/obligation-series'
 import { feedsDue, periodicFilings, runObligationReads } from '../server/obligations'
 import { classify, parseObligations } from '../server/parse/obligations'
+import { ok } from '#layers/core/test/pipeline/harness'
 
 // The obligations reader against the filings themselves (fixtures/credit/obligations/,
 // fetched 2026-11-29 and trimmed to the blocks that matter; the manifest says how). Every
@@ -244,7 +245,6 @@ describe('the obligations reader', () => {
       .filter((f) => f.path.startsWith('fixtures/credit/obligations/'))
       .map((f) => [f.source_url, f.path]),
   )
-  const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
   const fetcher: SourceFetcher = async (source) => {
     const path = BY_URL.get(source.url)
     return path ? ok(fixtureText(path)) : { ok: false, status: 404, detail: 'HTTP 404' }

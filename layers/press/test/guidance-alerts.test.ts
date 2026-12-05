@@ -17,6 +17,7 @@ import type { StoredFact } from '../../companies/server/exposure/series'
 import type { FetchSource } from '#layers/core/server/utils/pipeline-fetch'
 import { alertTerms } from '../server/pipeline/track-record/terms'
 import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
+import { missing, ok } from '#layers/core/test/pipeline/harness'
 
 // The capex-guidance rule (exposure/guidance-alerts.ts): a revision against
 // the filer's previous figure, held to its stored release; a 10-Q or 10-K
@@ -359,8 +360,6 @@ filed_fact_sources:
     rights: ours
 `
 
-const ok = (text: string): FetchOutcome => ({ ok: true, status: 200, text, bytes: text.length })
-const missing: FetchOutcome = { ok: false, status: 404, detail: 'HTTP 404' }
 const archive = (accession: string) =>
   `https://www.sec.gov/Archives/edgar/data/1326801/${accession.replace(/-/g, '')}/`
 const indexPage = (accession: string, name: string) =>

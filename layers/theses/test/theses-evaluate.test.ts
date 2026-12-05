@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { evaluateTheses } from '../server/theses/evaluate'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
+import { BOARD_URL, entityMaker, RANKINGS_URL } from './seed'
 
 // The evaluator against a real D1, seeded with the rows the pipeline would
 // have stored: 40 days of rankings, two priced SKUs, and an Anthropic job
@@ -13,28 +14,7 @@ import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 const sourcesYaml = fixtureText('sources.yaml')
 const NEWEST = '2026-10-07'
 const NOW = new Date('2026-10-08T12:00:00Z')
-const RANKINGS_URL = 'https://openrouter.ai/api/v1/datasets/rankings-daily'
-const BOARD_URL = 'https://boards-api.greenhouse.io/v1/boards/anthropic/jobs'
-
-const entity = (
-  source_id: string,
-  entity_key: string,
-  entity_type: string,
-  provider: string,
-  payload: Record<string, unknown>,
-  source_url: string,
-) => ({
-  source_id,
-  entity_key,
-  entity_type,
-  provider,
-  content_hash: entity_key,
-  payload: JSON.stringify(payload),
-  snapshot_id: `snap-${source_id}`,
-  first_seen_at: '2026-08-25T00:00:00Z',
-  source_url,
-  fetched_at: '2026-10-08T06:00:00Z',
-})
+const entity = entityMaker('2026-10-08T06:00:00Z')
 
 // Tokens per day: Anthropic 25% of the four labs; OpenAI 50%.
 const DAILY_TOKENS = {
