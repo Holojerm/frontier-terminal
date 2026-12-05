@@ -126,6 +126,8 @@ describe('readSourceRegistry', () => {
       'gpu-spot-history',
       'gpu-aws-spot',
       'vercel-ai-gateway',
+      'opencode-data',
+      'vllm-telemetry',
       'inferencex',
       'gpu-stock-status',
       'power-site-press',
