@@ -8,6 +8,11 @@
 // that state; the migrations themselves run once per worker, since applyD1Migrations skips
 // the ones d1_migrations already lists.
 //
+// The shared graph also means the first file to load a module fixes which `vi.mock` of its
+// dependencies it sees. A file that asserts on its own mock of a module another file also
+// mocks calls `vi.resetModules()` and then `await import()`s the module under test
+// (.claude/docs/gotchas.md › Two test files that `vi.mock` one module differently).
+//
 // NuxtHub's auto-imported `db`, `kv` and `blob` find their bindings on
 // globalThis.__env__, which Nitro's Cloudflare handler sets before every
 // invocation. Setting it here points them at the test bindings.
