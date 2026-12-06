@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Holojerm/frontier-terminal",
+  "title": "Frontier Terminal",
+  "description": "Read-only data on the frontier AI labs: API prices, hiring, SEC filings, revenue, outages, compute.",
+  "version": "1.0.0",
+  "websiteUrl": "https://frontierterm.com/?utm_source=mcp-registry&utm_medium=directory&utm_campaign=mcp-registry",
+  "repository": {
+    "url": "https://github.com/Holojerm/frontier-terminal",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://frontierterm.com/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://frontierterm.com/mcp"
+    }
+  ]
+}
