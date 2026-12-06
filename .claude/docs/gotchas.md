@@ -180,7 +180,9 @@ unimport scans each file it transforms for the names it uses and adds their impo
   `nuxt prepare` keeps failing after it. Clear it with `bunx vitest --clearCache`.
 - **The file runs outside Nitro and Vite.** bun scripts, drizzle-kit, NuxtHub's schema bundler,
   `nuxt.config` and the Playwright suites inject nothing. Those files, and every file they
-  import, keep explicit imports.
+  import, keep explicit imports. `autoimports:check` follows the imports from `scripts/*.ts`,
+  `test/server/`, the Playwright suites and their config, and fails on a bare read (#890's
+  `utcDay` failed the merge queue's fixture fill).
 - **unimport's scan missed the name.** It matches with regexes, and Nitro runs it on the
   TypeScript source, before esbuild. A name used only in a cast (`z.enum(LABS as [LabId])`),
   only after a division (`D1_MAX_BOUND_PARAMS / COLUMNS`, read as a regex literal) or only
@@ -252,6 +254,7 @@ How each gate stays scoped (match this when you add a gate):
 | `lint` | `.oxlintrc.json` › `ignorePatterns` lists `.claude/**` |
 | `design:check` / `seo:check` / `brand:check` | Walk `ROOT/app`, each layer's `app/`, and fixed root-relative asset paths |
 | `globals:check` | Walks `ROOT/server` and `ROOT/layers/*/server` |
+| `autoimports:check` | Starts from `scripts/`, `test/server/`, `test/a11y/`, `test/csp/` and `playwright.config.ts` under `ROOT`; resolves imports inside the checkout |
 | `test` | `vitest.config.ts` › `include` is `test/**`, `server/**` and `layers/*/test/**`, relative to the checkout |
 | `typecheck` | The root `tsconfig.json` has no files of its own, and Nuxt's generated `.nuxt/tsconfig.*` use scoped includes (`../app/**/*`, `../server/**/*`), not a root glob |
 | `test:a11y` | Per-checkout port (see below) |

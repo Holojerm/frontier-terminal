@@ -10,9 +10,11 @@
 // for supply contracts. So a generic concept counts as a lease only when its sentence,
 // or one of the two before it, says the leases have not commenced.
 //
-// pageText is core's (auto-imported). Pure, and throws on a document that isn't the
+// Pure, and throws on a document that isn't the
 // filing it was fetched as: a wrong document must fail the read, never store another
 // company's numbers.
+
+import { pageText } from '#layers/core/server/utils/quote-match'
 
 // The kinds (ObligationKind, shared/types/credit.ts):
 //   lease-not-commenced       leases the filer signed that start later (it is the lessee)

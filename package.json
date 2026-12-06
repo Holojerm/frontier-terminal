@@ -50,6 +50,7 @@
     "crons:check": "bun run scripts/check-crons.ts",
     "methods:check": "bun run scripts/check-method-bodies.ts",
     "globals:check": "bun run scripts/check-global-scope.ts",
+    "autoimports:check": "bun run scripts/check-auto-imports.ts",
     "smoke": "bun run scripts/smoke.ts",
     "probe": "bun run scripts/probe.ts",
     "probe:install": "bun run scripts/probe-install.ts",
