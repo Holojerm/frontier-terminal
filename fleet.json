@@ -201,6 +201,20 @@
     "posthog": { "projectId": 721429 },
     "opsEvents": true
   },
+  "search": {
+    "indexable": true,
+    "prompts": [
+      "How much revenue do OpenAI and Anthropic make?",
+      "Which frontier AI labs are hiring the most right now?",
+      "Where can I track the compute capacity of frontier AI labs?",
+      "Is there a dashboard comparing OpenAI, Anthropic and Google DeepMind?",
+      "What is the current Claude Opus API price per million tokens?",
+      "Where can I find a timeline of AI lab incidents and outages?",
+      "How can investors track the frontier AI labs?",
+      "Compare frontier AI model API prices",
+      "Where can I find data on AI lab headcount growth?"
+    ]
+  },
   "secrets": [
     "NUXT_SEC_CONTACT_EMAIL",
     "NUXT_ANTHROPIC_API_KEY",
