@@ -192,7 +192,7 @@ describe('tools/list', () => {
       'get_utilization',
     ])
     for (const t of tools) {
-      expect(t.annotations).toMatchObject({ readOnlyHint: true })
+      expect(t.annotations).toMatchObject({ readOnlyHint: true, title: t.title })
       expect(t.title, t.name).toMatch(/\S/)
       expect(t.description.length).toBeGreaterThan(80)
     }
@@ -204,7 +204,7 @@ describe('tools/list', () => {
     expect(tools.find((t) => t.name === 'get_rankings')!.description).toContain('NOT market share')
     // A disclosure count is never a safety ranking, and the tool says so.
     expect(tools.find((t) => t.name === 'get_disclosures')!.description).toContain(
-      'never rank labs on it',
+      'no ranking of labs',
     )
     expect(tools.find((t) => t.name === 'get_rankings')!.description).toContain('CC BY 4.0')
     expect(tools.find((t) => t.name === 'get_incidents')!.description).toContain(
@@ -218,7 +218,9 @@ describe('tools/list', () => {
     for (const t of tools.filter((x) => !['describe', 'get_status'].includes(x.name))) {
       expect(t.description, t.name).toContain('source_url')
     }
-    expect(tools.find((t) => t.name === 'get_datacenters')!.description).toContain('never sum')
+    expect(tools.find((t) => t.name === 'get_datacenters')!.description).toContain(
+      'don’t add up to the total',
+    )
     expect(tools.find((t) => t.name === 'get_grid_load')!.description).toContain(
       'never a utilization rate',
     )
