@@ -9,8 +9,10 @@
 // Entry points: scripts/*.ts, test/server/, the Playwright suites (test/a11y, test/csp)
 // and playwright.config.ts. From each, every runtime import (relative or #server,
 // #shared, #layers, ~~, ~) is followed; type-only imports erase and are not. Names come
-// from .nuxt/types/server-imports.d.ts, both ours and packages': a bare
-// `useRuntimeConfig()` throws the same way. Scoping rules are in lib/bare-auto-imports.ts.
+// from .nuxt/types/server-imports.d.ts, ours only: framework names (h3's request helpers,
+// `useRuntimeConfig`) sit in request and task code that a bun entry imports for a helper
+// beside it but never calls, and Nitro 3 serves some from compat shims with no stable path
+// to import. Scoping rules are in lib/bare-auto-imports.ts.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -52,7 +54,9 @@ function resolveSpecifier(from: string, specifier: string): string | null {
 
 const sources = new Map<string, string>()
 for (const i of generatedImports(ROOT, 'server')) {
-  sources.set(i.as, i.from.startsWith(ROOT) ? relative(ROOT, i.from) : i.from)
+  if (i.from.startsWith(ROOT) && !i.from.includes('/node_modules/')) {
+    sources.set(i.as, relative(ROOT, i.from))
+  }
 }
 const names = new Set(sources.keys())
 
