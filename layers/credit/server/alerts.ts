@@ -34,6 +34,7 @@ import {
   spreadAt,
   type SpreadTenor,
 } from './spreads'
+import { CREDIT_IG_FLOOR, creditNotchLabel } from '../shared/utils/credit-ratings'
 
 export const NEW_ISSUE_RULE = 'new-issue-floor' as const
 

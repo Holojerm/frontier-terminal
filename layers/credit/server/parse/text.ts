@@ -1,7 +1,9 @@
 // A filing's text for the credit parsers. Unlike documentText, every tag becomes a space:
 // term sheets put a label and its value in neighbouring table cells ("Issuer" | "The
 // Procter & Gamble Company" | "Aggregate Principal Amount"), and dropping the tags would
-// run them together. pageText is core's (auto-imported).
+// run them together.
+
+import { pageText } from '#layers/core/server/utils/quote-match'
 
 export function filingText(html: string): string {
   const spaced = html
