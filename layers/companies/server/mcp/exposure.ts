@@ -120,7 +120,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
         'counterparty (the name, or for concentration the filing’s own label such as Customer A), counterparty_ticker, counterparty_lab, figures (value, unit, meaning; ' +
         'units usd, pct_revenue, pct_receivables, pct_backlog, shares, gw), form, filed, period, source_url, quote, fetched_at (when the quote was last found in the document) and basis (hand: read by a person; judge: read by a model from the filing and checked word for word). ' +
         'companies is one row per ticker: the counterparties its filings name, the tracked labs among them, top_named_share and top_unnamed_share (the largest share of its revenue ' +
-        'a filing puts on one customer, named or not). A concentration row is tied to no lab or cloud: never infer who the customer is. Shares are for each company’s own fiscal period, ' +
+        'a filing puts on one customer, named or not). A concentration row is tied to no lab or cloud, and the customer is unnamed unless the filing names it. Shares are for each company’s own fiscal period, ' +
         'and figures measure different things, so do not sum them. Each company’s new filings are read as they are filed, and a passage its next filing of the same form drops is removed. It is not a complete list of suppliers; gaps says what is left out. ' +
         'Not investment advice. Optional ticker keeps one company; optional counterparty keeps rows naming a lab id or a counterparty ticker. ' +
         PROVENANCE,

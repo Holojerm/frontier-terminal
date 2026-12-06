@@ -17,7 +17,7 @@ export function registerListedTools({ server, deps }: McpKit): void {
         'A graph tie has sells_to, funds and figures (how many filed figures its edges carry). A suppliers tie has layer, named (the counterparties its filings name, by relation), ' +
         'unnamed (passages giving a share for a customer the filing does not name) and passages. A power tie has roles (utility, generation, equipment, host) and sites. ' +
         'This list adds no figure of its own: read the figures and quotes from the table each tie comes from. A company with empty labs and site_labs is tied to no tracked lab by name, ' +
-        'so never infer one. The rows are not ranked and are not a recommendation. Not investment advice. counts gives how many companies each table contributes. ' +
+        'so none is implied. The rows are not ranked and are not a recommendation. Not investment advice. counts gives how many companies each table contributes. ' +
         'Optional lab keeps the companies tied to one lab id by filing, by site or as its parent. ' +
         PROVENANCE,
       inputSchema: z.object({

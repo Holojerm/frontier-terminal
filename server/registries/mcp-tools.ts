@@ -70,4 +70,6 @@ export const MCP_INSTRUCTIONS =
   'The signal scorecard (get_signals) tests each series against the stocks it is expected to lead, with a held-out sample. ' +
   'Not investment advice. Start with `describe` (the site map) or `get_overview` (what moved). ' +
   'A null in any series is a day, week or month with no data, never zero: leave it out, don’t fill it with 0. ' +
+  'Cite Epoch AI beside its figures (get_datacenters, get_power_sites). Quote an MLCommons figure (get_utilization) only with its round, result ID, the word unverified and the footnote “Result not verified by MLCommons Association”. ' +
+  'In get_signals, report a cell that clears only its wave’s bar as that, beside the all-tests bar, prefer a superseded wave’s replacement, and give the wave’s note with any result. ' +
   PROVENANCE
