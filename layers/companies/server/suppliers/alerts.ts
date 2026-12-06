@@ -41,7 +41,6 @@ export const SUPPLIER_RULE = 'supplier-passage-floor' as const
 export const FRESH_DAYS = 14
 /** Quotes the explanation gives before "and N more". */
 const QUOTED = 2
-const DAY_MS = 86_400_000
 
 type Passage = typeof tables.supplierPassages.$inferSelect
 type Doc = Pick<

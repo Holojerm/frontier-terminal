@@ -14,7 +14,7 @@
 // (a filing period, a UTC-day chart bucket, a first-seen day) is a UTC date
 // and prints as stored, so a day never shifts under a reader near midnight.
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+import { MONTH_ABBRS } from './dates'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -99,7 +99,7 @@ export function isTimeZone(zone: string): boolean {
 function dateOf(w: Wall, nowYear: number, style: StampStyle): string {
   if (style.iso) return `${w.year}-${pad(w.month + 1)}-${pad(w.day)}`
   const year = w.year === nowYear ? '' : ` ${w.year}`
-  return `${MONTHS[w.month]} ${w.day}${year}`
+  return `${MONTH_ABBRS[w.month]} ${w.day}${year}`
 }
 
 function timeOf(w: Wall, style: StampStyle): string {
@@ -511,14 +511,19 @@ export function periodLabel(days: number): string {
 export function longDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
+  return `${MONTH_ABBRS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
+}
+
+/** "Jan ’26" from 2026-01-…: a chart's month tick. */
+export function monthTick(day: string): string {
+  return `${MONTH_ABBRS[Number(day.slice(5, 7)) - 1]} ’${day.slice(2, 4)}`
 }
 
 /** 'Oct 2026' from '2026-10-01': a monthly series' month, never moved by a zone. */
 export function monthYear(day: string): string {
   const [year, month] = day.split('-').map(Number)
   if (!year || !month || month > 12) return day
-  return `${MONTHS[month - 1]} ${year}`
+  return `${MONTH_ABBRS[month - 1]} ${year}`
 }
 
 /** '$4.00 per million input tokens and $20.00 per million output tokens'; null when neither is set. */

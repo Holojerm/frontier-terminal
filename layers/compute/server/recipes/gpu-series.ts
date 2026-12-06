@@ -7,6 +7,7 @@ import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { gpuPricePayload, type GpuModel } from './gpu-prices'
 import { GPU_RECIPES } from './gpu-recipes'
+import { median } from '#layers/core/shared/utils/median'
 
 const round = (n: number, places = 4) => Math.round(n * 10 ** places) / 10 ** places
 
@@ -19,13 +20,6 @@ const newest = <T extends Prov>(xs: readonly T[]): T =>
   xs.reduce((a, b) => (b.fetched_at > a.fetched_at ? b : a))
 
 const pick = (p: Prov): Prov => ({ source_url: p.source_url, fetched_at: p.fetched_at })
-
-export function median(xs: readonly number[]): number | null {
-  if (xs.length === 0) return null
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
-}
 
 export interface GpuObservation extends Prov {
   provider: string

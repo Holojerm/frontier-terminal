@@ -76,8 +76,6 @@ export function parquetSchema(table: ExportTable): SchemaElement[] {
   ]
 }
 
-const DAY_MS = 86_400_000
-
 function fail(column: string, type: DictionaryType, value: unknown): never {
   throw new Error(`${column}: ${JSON.stringify(value)} is not a ${type}`)
 }

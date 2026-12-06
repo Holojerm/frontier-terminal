@@ -11,8 +11,6 @@ const props = defineProps<{ agents: AdoptionData['agent_prs']; caveat: string }>
 
 const stamps = useStamps()
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const monthLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ’${d.slice(2, 4)}`
 const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
 
 const shown = computed(() => props.agents.filter((a) => a.weekly.length > 0))
@@ -109,7 +107,7 @@ const rows = computed(() => {
             :format="count"
             :tick-format="compactCount"
             :height="140"
-            :x-label="monthLabel"
+            :x-label="monthTick"
             :point-label="weekLabel"
             :title="`Public GitHub pull requests from ${c.agent} per week, week of ${stamps.date(c.x[0]!)} to week of ${stamps.date(c.x.at(-1)!)}`"
           />

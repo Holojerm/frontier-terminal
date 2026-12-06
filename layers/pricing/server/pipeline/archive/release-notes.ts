@@ -10,6 +10,7 @@
 // Terms: sources.yaml › archive_recipes › release-notes.
 
 import type { ArchiveProvider } from './eras'
+import { monthIndex } from '../../../../core/shared/utils/dates'
 
 export interface ReleaseNote {
   provider: ArchiveProvider
@@ -149,26 +150,11 @@ function note(
 
 // ── dates ───────────────────────────────────────────────────────────────────
 
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-]
-
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** "June 20, 2024", "Jun 20 2024" → 2024-06-20; null for anything else. */
 export function dateOf(month: string, day: string, year: string): string | null {
-  const m = MONTHS.findIndex((name) => name.startsWith(month.toLowerCase().slice(0, 3)))
+  const m = monthIndex(month)
   const d = Number(day)
   if (m === -1 || !Number.isInteger(d) || d < 1 || d > 31 || !/^\d{4}$/.test(year)) return null
   const iso = `${year}-${pad(m + 1)}-${pad(d)}`

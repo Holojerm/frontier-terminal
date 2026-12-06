@@ -8,8 +8,6 @@ import type { RankingsData } from '../../../shared/types/rankings'
 const props = defineProps<{ rankings: RankingsData }>()
 
 const stamps = useStamps()
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const monthLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ’${d.slice(2, 4)}`
 const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
 const tickPct = (v: number) => percent(v * 100)
 
@@ -73,7 +71,7 @@ const rows = computed(() =>
         :series="series"
         :format="sharePct"
         :tick-format="tickPct"
-        :x-label="monthLabel"
+        :x-label="monthTick"
         :point-label="weekLabel"
         :title="`Weekly share of OpenRouter tokens for US, Chinese and EU labs, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
         :credit="rankings.meta.citation"

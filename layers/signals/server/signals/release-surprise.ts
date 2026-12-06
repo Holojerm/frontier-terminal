@@ -72,12 +72,6 @@ const MAX_REVISION = 0.5
 /** The US close, in Eastern hours. */
 const CLOSE_HOUR = 16
 
-function median(values: readonly number[]): number {
-  const s = [...values].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
-}
-
 const days = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 
@@ -167,7 +161,7 @@ export function releaseSurprises(
     for (const g of list.sort((a, b) => (a.release.date < b.release.date ? -1 : 1))) {
       const date = eventDate(g.release, timed)
       if (prior.length >= MIN_PRIOR && date) {
-        events.push({ date, ticker, value: g.error_share - median(prior) })
+        events.push({ date, ticker, value: g.error_share - middle(prior) })
       }
       // An untimed release still counts toward the company's usual error.
       prior.push(g.error_share)

@@ -14,7 +14,8 @@ import {
   tableRows,
   type RegistrationTarget,
 } from './filing-index'
-import { MONTHS, figure, iso } from './prospectus-doc'
+import { figure, iso } from './prospectus-doc'
+import { MONTH_NAMES } from '../../../../../core/shared/utils/dates'
 
 // prospectus-revenue-<provider>-<form>-<filed>-<accession>: the primary document of
 // a lab's own registration filing (located via filing-index.ts). A registration
@@ -46,7 +47,7 @@ function periodGroup(text: string): Group | null {
     /^(?:(Three|Six|Nine|Twelve) Months|Years?) Ended ([A-Z][a-z]+) (\d{1,2}),?$/,
   )
   if (!m) return null
-  const month = MONTHS.indexOf(m[2]! as (typeof MONTHS)[number]) + 1
+  const month = MONTH_NAMES.indexOf(m[2]!) + 1
   if (month === 0) return null
   return { months: m[1] ? SPANS[m[1]]! : 12, month, day: Number(m[3]) }
 }

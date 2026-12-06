@@ -85,7 +85,6 @@ function niceCeil(max: number): number {
 
 // Every UTC day from the first to the last: a day the feed has no rows for keeps its slot,
 // drawn as an empty outline, so the axis never closes up over it.
-const DAY_MS = 86_400_000
 const days = computed(() => {
   const first = props.series[0]?.date
   const last = props.series.at(-1)?.date

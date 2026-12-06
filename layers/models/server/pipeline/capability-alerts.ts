@@ -23,7 +23,6 @@ export const CAPABILITY_RULE = 'capability-floor' as const
 
 const FRESH_DAYS = 7
 export const BACKFILL_DAYS = 60
-const DAY_MS = 86_400_000
 
 type Row = typeof tables.recipeObservations.$inferSelect
 

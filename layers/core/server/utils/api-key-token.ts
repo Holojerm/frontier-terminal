@@ -7,6 +7,8 @@
 // hash. The prefix makes a pasted key recognisable to a secret scanner and lets
 // a malformed bearer be refused without a read.
 
+import { base64url, sha256Hex, toHex } from '../../../../server/utils/hash'
+
 export const API_KEY_TIERS = ['research', 'systematic'] as const
 export type ApiKeyTier = (typeof API_KEY_TIERS)[number]
 
@@ -20,23 +22,13 @@ export function isApiKeyTier(value: unknown): value is ApiKeyTier {
   return typeof value === 'string' && (API_KEY_TIERS as readonly string[]).includes(value)
 }
 
-function base64url(bytes: Uint8Array): string {
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
 export function generateApiKey(): string {
   return API_KEY_PREFIX + base64url(crypto.getRandomValues(new Uint8Array(KEY_BYTES)))
 }
 
 /** The id a key is listed, revoked and counted under. Not secret. */
 export function generateApiKeyId(): string {
-  return `key_${hex(crypto.getRandomValues(new Uint8Array(5)))}`
+  return `key_${toHex(crypto.getRandomValues(new Uint8Array(5)))}`
 }
 
 export function isApiKeyShape(token: string): boolean {
@@ -44,7 +36,7 @@ export function isApiKeyShape(token: string): boolean {
 }
 
 export async function hashApiKey(token: string): Promise<string> {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))))
+  return sha256Hex(token)
 }
 
 /** `issued` plus `months` calendar months, as an ISO instant. */

@@ -19,6 +19,7 @@ import {
   tsmcCandidates,
   type PrintObservation,
 } from './parse'
+import { sha256Hex } from '#server/utils/hash'
 import {
   kcsAttachments,
   kcsBoardUrl,
@@ -41,6 +42,7 @@ import {
   parseComtradePreview,
 } from './comtrade'
 import { storeObservations } from './store'
+import { submissionsUrl } from '#layers/core/server/pipeline/edgar'
 
 const KIND_PRINT_READ_FAILED = 'print_read_failed'
 
@@ -56,7 +58,7 @@ export const ACCTON_REVENUE = {
 
 export const TSMC_6K = {
   source_id: 'tsmc-revenue-6k',
-  submissions: `https://data.sec.gov/submissions/CIK${TSMC_CIK}.json`,
+  submissions: submissionsUrl(TSMC_CIK),
 } as const
 
 /**
@@ -146,11 +148,6 @@ export interface PrintReadReport {
   comtrade: ComtradeReport
 }
 
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
 async function fail(db: PipelineDb, detail: string): Promise<void> {
   await recordOpsEvent(db, { kind: KIND_PRINT_READ_FAILED, detail })
 }
@@ -189,7 +186,7 @@ async function readFeed(db: PipelineDb, deps: PrintDeps, feed: PrintFeed): Promi
   }
   // Keyed on the figures, not the bytes: the exchange restamps its table date
   // every day, and a page's markup moves without its numbers moving.
-  const hash = await sha256(JSON.stringify(observations))
+  const hash = await sha256Hex(JSON.stringify(observations))
   const doc_id = `${feed.source_id}:${hash}`
   const raw_key = `prints/${feed.source_id}/${hash.slice(0, 16)}.${feed.ext}`
   const [seen] = await db

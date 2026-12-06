@@ -22,8 +22,6 @@ export function parseRange(q: unknown): ChartRange {
 export const rangeDays = (r: ChartRange): number | null =>
   CHART_RANGES.find((c) => c.value === r)?.days ?? null
 
-const DAY_MS = 86_400_000
-
 /** The first column inside the range, keeping at least two so a line can still be drawn. */
 export function rangeStart(x: readonly string[], days: number | null): number {
   if (days === null || x.length < 3) return 0

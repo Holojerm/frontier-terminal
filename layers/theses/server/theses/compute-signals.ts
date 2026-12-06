@@ -18,8 +18,9 @@ import { queryHiringHistory } from '../../../talent/server/utils/terminal-hiring
 import { queryPrices } from '#layers/pricing/server/utils/terminal-prices'
 import { rankingObservations } from '#layers/adoption/server/utils/terminal-rankings'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
-import { gpuMedian, gpuState, median } from '#layers/compute/server/recipes/gpu-series'
+import { gpuMedian, gpuState } from '#layers/compute/server/recipes/gpu-series'
 import type { SignalDeps, SignalReading } from './signals'
+import { median } from '#layers/core/shared/utils/median'
 
 type Spec<S extends string> = Extract<SignalSpec, { signal: S }>
 

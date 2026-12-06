@@ -13,6 +13,8 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { powerExcerpts } from './excerpts'
 import { epochLabSites, searchFor, searchQuery, type LabSite, type SiteSearch } from './sites'
 import { restampTies, seedHandTies, settleDocument, type PowerDocumentRef } from './store'
+import { archiveUrl, byFiledDesc } from '#layers/core/server/pipeline/edgar'
+import { utcDay } from '#layers/core/shared/utils/dates'
 
 export const DOCS_PER_RUN = 4
 /** Runs a day of the filings lane: each site is searched in one of them. */
@@ -77,10 +79,10 @@ export function searchHits(body: string): PowerDoc[] {
       form,
       file_type,
       filed: s.file_date!,
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession_no.replace(/-/g, '')}/${file}`,
+      url: archiveUrl(cik, accession_no, file),
     })
   }
-  return [...out.values()].sort((a, b) => (a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : 0))
+  return [...out.values()].sort(byFiledDesc)
 }
 
 /** "TERAWULF INC.  (WULF)  (CIK 0001083301)" → name "TERAWULF INC.", ticker "WULF". */
@@ -92,8 +94,6 @@ export function filerOf(display: string): { name: string; ticker: string | null 
     ticker: t ? t[1]! : null,
   }
 }
-
-const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
 export function searchUrl(s: SiteSearch, startdt: string, enddt: string): string {
   const q = encodeURIComponent(searchQuery(s))
@@ -209,16 +209,16 @@ export async function runPowerSiteReads(db: PipelineDb, deps: PowerDeps): Promis
     return s.status === 'failed' && deps.now.getTime() - Date.parse(s.fetched_at) > FAILED_RETRY_MS
   }
 
-  const today = day(deps.now.getTime())
+  const today = utcDay(deps.now.getTime())
   const queue: { site: LabSite; search: SiteSearch; doc: PowerDoc }[] = []
   for (const site of sitesDue(await epochLabSites(db), deps.now, deps.slots)) {
     const search = searchFor(site)
     if (!search) continue
     const floor = handSites.has(site.name)
       ? HAND_READ_THROUGH
-      : day(deps.now.getTime() - LOOKBACK_MS)
+      : utcDay(deps.now.getTime() - LOOKBACK_MS)
     const newest = newestStored.get(site.name)
-    const since = newest ? day(Date.parse(`${newest}T00:00:00Z`) - OVERLAP_MS) : ''
+    const since = newest ? utcDay(Date.parse(`${newest}T00:00:00Z`) - OVERLAP_MS) : ''
     const startdt = [floor, since].sort().at(-1)!
     const res = await deps.fetcher({
       source_id: `power-site-search-${slug(site.name)}`,
