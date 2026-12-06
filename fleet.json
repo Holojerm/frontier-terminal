@@ -46,7 +46,7 @@
   "deploy": "workers-builds",
   "template": {
     "repo": "Holojerm/nuxt-cf-template",
-    "syncedSha": "d986a06c027fe3e234b167ee0a493a560abc8825",
+    "syncedSha": "1e32139d9e5dac0073a1aa2ad9e5e998a98bfc2e",
     "customized": [
       ".github/workflows/browser-suites.yml",
       "app/components/Account/",
@@ -192,7 +192,10 @@
       "shared/utils/schema.ts",
       "shared/utils/site.ts",
       "test/a11y/accessibility.spec.ts",
-      "test/warmup/global-setup.ts"
+      "test/warmup/global-setup.ts",
+      "scripts/check-migrations.ts",
+      "scripts/lib/check-references.ts",
+      "vitest.config.ts"
     ]
   },
   "features": {
