@@ -93,7 +93,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         'cut lists the companies whose boards are not read and why (their terms, robots.txt, or no public API). Not investment advice. ' +
         PROVENANCE,
       inputSchema: z.object({
-        ticker: z.string().max(8).optional().describe('Keep one company, by US ticker (CRWV).'),
+        ticker: z.string().max(8).optional().describe('One company only, by US ticker (CRWV).'),
       }),
       annotations: READ_ONLY,
     },
@@ -117,7 +117,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         'The US annual salary bands OpenAI and Anthropic post on their job boards, reduced to each band’s midpoint. boards is one per lab, at its newest reading (date), with roles_on_board ' +
         'and cells, one per role family: median, p25 and p75 of the band midpoints in USD a year, n (the roles counted), departments (the board’s departments we mapped to the family by hand) ' +
         'and previous (the median at the reading before, when there is one). Bands are posted ranges, not offers, and leave out equity, the larger part of pay at these labs. ' +
-        'Sales is left out, since Anthropic posts on-target earnings and OpenAI base pay. Compare a cell with itself over time, not one lab with another. xAI and Mistral post no usable pay. ' +
+        'Sales is left out, since Anthropic posts on-target earnings and OpenAI base pay. A cell compares with itself over time, not one lab with another. xAI and Mistral post no usable pay. ' +
         'Optional provider keeps one lab’s board. ' +
         PROVENANCE,
       inputSchema: z.object({ provider: ProviderSchema.optional() }),

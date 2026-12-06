@@ -52,7 +52,7 @@ export const AsOfSchema = z
   .describe(
     'Optional point in time, an ISO-8601 timestamp with a zone (e.g. 2026-10-01T12:00:00Z): the payload as the terminal ' +
       'knew it then, rebuilt from stored history, with point_in_time saying how (method) and which keys the change log ' +
-      'cannot confirm (unverified). Omit for now.',
+      'cannot confirm (unverified). Omitted, the payload is the current one.',
   )
 
 /** A 400 from a point-in-time read (a bad or too-early as_of) is the caller's to fix: say it as a tool error. */
