@@ -6,14 +6,14 @@
 // Amazon's marks follow observable prices (docs/source-audit.md).
 
 import type { Observation, Recipe } from '#layers/core/server/recipes/contract'
+import { archiveUrl, feedRows, submissionsUrl } from '#layers/core/server/pipeline/edgar'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 interface Context {
   dims: [string, string][]
   start: string | null
   end: string
 }
-
-const DAY_MS = 86_400_000
 
 function contexts(xml: string): Map<string, Context> {
   const out = new Map<string, Context>()
@@ -77,17 +77,11 @@ export function extractInvesteeFacts(xml: string, member: string): Observation[]
 
 /** The newest 10-Q or 10-K's instance file, named after its primary document. */
 export function newestInstanceUrl(submissions: string, cik: number): string {
-  const doc = JSON.parse(submissions) as {
-    filings?: { recent?: { form: string[]; accessionNumber: string[]; primaryDocument: string[] } }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  const i = r.form.findIndex((f) => f === '10-Q' || f === '10-K')
-  if (i === -1) throw new Error('no 10-Q or 10-K in the feed')
-  const primary = r.primaryDocument[i]!
-  if (!/\.htm$/.test(primary)) throw new Error(`primary document is not inline XBRL: ${primary}`)
-  const accession = r.accessionNumber[i]!.replace(/-/g, '')
-  return `https://www.sec.gov/Archives/edgar/data/${cik}/${accession}/${primary.replace(/\.htm$/, '_htm.xml')}`
+  const f = feedRows(submissions, null).find((r) => r.form === '10-Q' || r.form === '10-K')
+  if (!f) throw new Error('no 10-Q or 10-K in the feed')
+  if (!/\.htm$/.test(f.primary))
+    throw new Error(`primary document is not inline XBRL: ${f.primary}`)
+  return archiveUrl(cik, f.accession_no, f.primary.replace(/\.htm$/, '_htm.xml'))
 }
 
 function investeeRecipe(
@@ -101,7 +95,7 @@ function investeeRecipe(
     id,
     company,
     description: `${parent}'s XBRL facts on ${member}, from its newest 10-Q or 10-K`,
-    url: () => `https://data.sec.gov/submissions/CIK${String(cik).padStart(10, '0')}.json`,
+    url: () => submissionsUrl(cik),
     follow: (body) => newestInstanceUrl(body, cik),
     ext: 'xml',
     extract: (xml) => extractInvesteeFacts(xml, member),

@@ -5,12 +5,7 @@
 import { inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
-import {
-  gpuMedian,
-  gpuState,
-  median,
-  type GpuObservation,
-} from '#layers/compute/server/recipes/gpu-series'
+import { gpuMedian, gpuState, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'
 import {
   SEC_CRWV_ACTIVE_POWER,
   SEC_GOOGL_API_TOKENS,

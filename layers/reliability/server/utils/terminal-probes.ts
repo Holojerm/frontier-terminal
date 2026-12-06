@@ -43,9 +43,6 @@ export const PROBES_CAVEAT =
   `Every probe leaves from one place, a Cloudflare data center in ${placementLabel(PRIMARY_PLACEMENT)}, and the row says which. ` +
   'Probes from before that left from whichever data center ran them, so their times include the distance to the router. They are kept apart, never mixed into the reading.'
 
-const DAY_MS = 86_400_000
-const dayOf = (at: Date) => at.toISOString().slice(0, 10)
-
 function dayView(row: ProbeDayRow, today: string): ProbeDayView {
   return {
     day: row.day,
@@ -133,9 +130,9 @@ function waitingModel(target: ProbeTargetSpec): string {
 
 export async function queryProbes(db: PipelineDb, ctx: QueryContext): Promise<ProbesData> {
   const now = ctx.now()
-  const today = dayOf(now)
-  const historyFrom = dayOf(new Date(now.getTime() - PROBE_HISTORY_DAYS * DAY_MS))
-  const windowFrom = dayOf(new Date(now.getTime() - PROBE_WINDOW_DAYS * DAY_MS))
+  const today = utcDay(now)
+  const historyFrom = utcDay(new Date(now.getTime() - PROBE_HISTORY_DAYS * DAY_MS))
+  const windowFrom = utcDay(new Date(now.getTime() - PROBE_WINDOW_DAYS * DAY_MS))
   const p = tables.latencyProbes
   const d = tables.probeDays
   const [dayRows, [first], [firstPinned], latest] = await Promise.all([

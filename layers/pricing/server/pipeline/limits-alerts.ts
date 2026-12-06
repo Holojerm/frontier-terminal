@@ -25,7 +25,6 @@ export const MOVE_PCT = 10
 const FRESH_DAYS = 7
 /** Moves listed in the explanation before "and N more". */
 const LISTED = 6
-const DAY_MS = 86_400_000
 
 type Row = typeof tables.recipeObservations.$inferSelect
 

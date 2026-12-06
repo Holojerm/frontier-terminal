@@ -17,7 +17,6 @@ import { FILER_NAMES, filingUrl, type StoredFact } from '../../../companies/serv
 /** Deal reports listed. The tally counts all of them. */
 export const DEAL_LIMIT = 100
 
-const DAY_MS = 86_400_000
 const dayOf = (iso: string) => iso.slice(0, 10)
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`)
 const daysBetween = (from: string, to: string) => Math.round((utc(to) - utc(from)) / DAY_MS)

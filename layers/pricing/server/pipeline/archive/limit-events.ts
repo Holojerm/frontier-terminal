@@ -6,6 +6,7 @@
 // before with the window as its uncertainty.
 
 import type { ReleaseNote } from './release-notes'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 interface LimitCapture {
   id: string
@@ -44,7 +45,6 @@ export interface LimitChange {
   source_url: string
 }
 
-const DAY_MS = 86_400_000
 const day = (iso: string) => iso.slice(0, 10)
 
 /** Every change, oldest first. A limit printed as none (null) on either side is no change we can size. */

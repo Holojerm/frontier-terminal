@@ -84,7 +84,6 @@ export function periodLabel(
   return p.quarter === null ? year : `Q${p.quarter} ${year}`
 }
 
-const DAY_MS = 86_400_000
 /** Days from `a` to `b`. */
 export const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS)

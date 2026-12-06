@@ -60,26 +60,6 @@ export const GRID_NAME_TO_BA: Readonly<Record<string, string>> = {
   TVA: 'TVA',
 }
 
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-]
-
-/** 'Sep 2026' for 2026-09 or 2026-09-01. */
-export function monthLabel(month: string): string {
-  return `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`
-}
-
 // ─── Derived series ──────────────────────────────────────────────────────────
 
 export interface GridDayRow {

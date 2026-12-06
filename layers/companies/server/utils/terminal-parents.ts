@@ -2,39 +2,13 @@
 // recipes (recipes/investee-facts.ts) into /api/parents. A recipe with no stored
 // rows yields no entry, never a guess.
 
-import { inArray } from 'drizzle-orm'
-
-import * as tables from '#server/db/schema'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { INVESTEE_RECIPES } from '../recipes/investee-facts'
 
 /** The recipes the parents' view reads, for the cache key. */
 export const PARENT_RECIPE_IDS: readonly string[] = INVESTEE_RECIPES.map((r) => r.id)
 
-type Row = typeof tables.recipeObservations.$inferSelect
-
 const isLab = (c: CompanyId): c is LabId => (PROVIDER_ORDER as readonly string[]).includes(c)
-
-async function rowsOf(db: PipelineDb, ids: readonly string[]): Promise<Row[]> {
-  if (ids.length === 0) return []
-  return db
-    .select()
-    .from(tables.recipeObservations)
-    .where(inArray(tables.recipeObservations.recipe_id, [...ids]))
-}
-
-const payloadOf = (r: Row): Record<string, unknown> =>
-  JSON.parse(r.payload) as Record<string, unknown>
-
-function newestRow(rows: readonly Row[]): Row | null {
-  return rows.reduce<Row | null>((a, b) => (!a || b.fetched_at > a.fetched_at ? b : a), null)
-}
-
-function cite(recipe_id: string, label: string, r: Row): RecipeCitation {
-  return { recipe_id, label, source_url: r.source_url, fetched_at: r.fetched_at }
-}
-
-const asOf = (rows: readonly Row[]) => newestRow(rows)?.fetched_at ?? null
 
 export const PARENTS_CAVEAT =
   'The parent’s own figures from its newest 10-Q or 10-K. None of them are the lab’s. Microsoft accounts for OpenAI at hypothetical liquidation value and books dilution gains in the same line, so dividing by the stake doesn’t give OpenAI’s result. Amazon’s marks follow observable prices, and 12% is a cap instead of a stake, so none of this is Anthropic’s valuation.'
@@ -72,20 +46,20 @@ function unitOf(p: { unit?: string | null; text?: string }, concept: string): Pa
 }
 
 export async function queryParents(db: PipelineDb): Promise<ParentsData> {
-  const rows = await rowsOf(
+  const rows = await recipeRows(
     db,
     INVESTEE_RECIPES.map((r) => r.id),
   )
   const parents = INVESTEE_RECIPES.flatMap((recipe) => {
     if (!isLab(recipe.company)) return []
     const rs = rows.filter((r) => r.recipe_id === recipe.id)
-    const newest = newestRow(rs)
+    const newest = newestRecipeRow(rs)
     if (!newest) return []
     // The newest filing's facts only: its own comparatives ride along.
     const filing = rs.filter((r) => r.source_url === newest.source_url)
     const facts: ParentFact[] = filing
       .map((r) => {
-        const p = payloadOf(r) as {
+        const p = recipePayload(r) as {
           concept?: string
           unit?: string | null
           text?: string
@@ -115,9 +89,9 @@ export async function queryParents(db: PipelineDb): Promise<ParentsData> {
         ...PARENT_OF[recipe.id]!,
         period: facts.reduce((m, f) => (f.date > m ? f.date : m), ''),
         facts,
-        source: cite(recipe.id, `${PARENT_OF[recipe.id]!.parent} XBRL instance`, newest),
+        source: recipeCite(recipe.id, `${PARENT_OF[recipe.id]!.parent} XBRL instance`, newest),
       },
     ]
   })
-  return { as_of: asOf(rows), parents, caveat: PARENTS_CAVEAT }
+  return { as_of: recipeAsOf(rows), parents, caveat: PARENTS_CAVEAT }
 }

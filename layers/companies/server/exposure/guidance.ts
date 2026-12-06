@@ -10,6 +10,8 @@
 //
 // Pure, and dependency-free like facts.ts.
 
+import { archiveUrl, byFiledDesc, feedRows } from '#layers/core/server/pipeline/edgar'
+
 /** Releases filed before this aren't read. */
 export const GUIDANCE_SINCE = '2024-01-01'
 
@@ -21,38 +23,16 @@ export interface ReleaseDocument {
   index_url: string
 }
 
-const archive = (cik: string, accession: string) =>
-  `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replace(/-/g, '')}/`
-
 /** Every 8-K with item 2.02 in a submissions feed filed on or after `since`, newest first. */
 export function releaseDocuments(body: string, cik: string, since: string): ReleaseDocument[] {
-  const doc = JSON.parse(body) as {
-    cik?: string
-    filings?: {
-      recent?: {
-        form: string[]
-        accessionNumber: string[]
-        filingDate: string[]
-        items?: string[]
-      }
-    }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  if (Number(doc.cik) !== Number(cik)) throw new Error(`submissions feed is for CIK ${doc.cik}`)
-  const out: ReleaseDocument[] = []
-  for (let i = 0; i < r.form.length; i++) {
-    const filed = r.filingDate[i]!
-    if (r.form[i] !== '8-K' || filed < since) continue
-    if (!(r.items?.[i] ?? '').split(',').includes('2.02')) continue
-    const accession_no = r.accessionNumber[i]!
-    out.push({
+  return feedRows(body, cik)
+    .filter((f) => f.form === '8-K' && f.filed >= since && f.items.split(',').includes('2.02'))
+    .map(({ accession_no, filed }) => ({
       accession_no,
       filed,
-      index_url: `${archive(cik, accession_no)}${accession_no}-index.html`,
-    })
-  }
-  return out.sort((a, b) => (a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : 0))
+      index_url: archiveUrl(cik, accession_no, `${accession_no}-index.html`),
+    }))
+    .sort(byFiledDesc)
 }
 
 /**
@@ -64,7 +44,7 @@ export function exhibitUrl(indexHtml: string, cik: string, accession: string): s
   if (!indexHtml.includes(accession)) {
     throw new Error(`index page does not name accession ${accession}`)
   }
-  const base = archive(cik, accession)
+  const base = archiveUrl(cik, accession)
   for (const row of indexHtml.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)) {
     const cells = [...row[1]!.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((c) =>
       c[1]!.replace(/<[^>]+>/g, '').trim(),

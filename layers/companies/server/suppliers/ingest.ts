@@ -24,6 +24,13 @@ import {
   settleDocument,
   type DocumentRef,
 } from './store'
+import { MONTH_NAMES } from '#layers/core/shared/utils/dates'
+import {
+  archiveUrl,
+  byFiledDesc,
+  feedRows,
+  submissionsUrl,
+} from '#layers/core/server/pipeline/edgar'
 
 export const DOCS_PER_RUN = 6
 const LOOKBACK_MS = 365 * 86_400_000
@@ -43,61 +50,26 @@ export function supplierDocuments(
   filer: Pick<SupplierFiler, 'cik' | 'forms'>,
   after: string,
 ): SupplierDoc[] {
-  const doc = JSON.parse(body) as {
-    cik?: string
-    filings?: {
-      recent?: {
-        form: string[]
-        accessionNumber: string[]
-        filingDate: string[]
-        reportDate: string[]
-        primaryDocument: string[]
-      }
-    }
-  }
-  const r = doc.filings?.recent
-  if (!r) throw new Error('not an EDGAR submissions feed')
-  if (Number(doc.cik) !== Number(filer.cik))
-    throw new Error(`submissions feed is for CIK ${doc.cik}`)
-  const out: SupplierDoc[] = []
-  for (let i = 0; i < r.form.length; i++) {
-    const form = r.form[i]!
-    const filed = r.filingDate[i]!
-    const primary = r.primaryDocument[i]!
-    if (!filer.forms.includes(form) || filed <= after) continue
-    if (!/^[\w.-]+\.html?$/i.test(primary)) continue
-    const accession_no = r.accessionNumber[i]!
-    out.push({
+  return feedRows(body, filer.cik)
+    .filter(
+      ({ form, filed, primary }) =>
+        filer.forms.includes(form) && filed > after && /^[\w.-]+\.html?$/i.test(primary),
+    )
+    .map(({ accession_no, form, filed, report_date, primary }) => ({
       accession_no,
       form,
       filed,
-      report_date: r.reportDate[i] || null,
-      url: `https://www.sec.gov/Archives/edgar/data/${Number(filer.cik)}/${accession_no.replace(/-/g, '')}/${primary}`,
-    })
-  }
-  return out.sort((a, b) => (a.filed < b.filed ? 1 : a.filed > b.filed ? -1 : 0))
+      report_date,
+      url: archiveUrl(filer.cik, accession_no, primary),
+    }))
+    .sort(byFiledDesc)
 }
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 
 /** "quarter ended September 28, 2026" for a 10-Q, "fiscal year ended …" for an annual report. */
 export function periodOf(form: string, reportDate: string | null): string | null {
   if (!reportDate || !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) return null
   const [y, m, d] = reportDate.split('-').map(Number)
-  const date = `${MONTHS[m! - 1]} ${d}, ${y}`
+  const date = `${MONTH_NAMES[m! - 1]} ${d}, ${y}`
   if (form === '10-Q') return `quarter ended ${date}`
   if (form === '10-K' || form === '20-F') return `fiscal year ended ${date}`
   return null
@@ -133,8 +105,6 @@ export interface SupplierReadReport {
   ended: number
   rate_limited: boolean
 }
-
-const submissionsUrl = (cik: string) => `https://data.sec.gov/submissions/CIK${cik}.json`
 
 export async function runSupplierReads(
   db: PipelineDb,

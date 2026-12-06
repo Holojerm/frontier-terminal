@@ -2,6 +2,8 @@
 // due-diligence reviewer reads on /data#reliability. Shared so the page states
 // the same thresholds the server applies.
 
+import { median } from '../../../core/shared/utils/median'
+
 /** The two look-back windows, in UTC days counting today. */
 export const RELIABILITY_DAYS = { short: 30, long: 90 } as const
 
@@ -206,13 +208,10 @@ export function minutesBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 6000) / 10
 }
 
+/** `median`, with an even count's mean rounded to one decimal. */
 export function medianOf(values: readonly number[]): number | null {
-  if (values.length === 0) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2
-    ? sorted[mid]!
-    : Math.round(((sorted[mid - 1]! + sorted[mid]!) / 2) * 10) / 10
+  const m = median(values)
+  return m === null || values.length % 2 ? m : Math.round(m * 10) / 10
 }
 
 /** "31 min", "10.5 h", "3.2 days": a duration a reader can take in at a glance. */

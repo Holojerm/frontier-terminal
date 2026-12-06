@@ -15,7 +15,6 @@ const watchlist = useWatchlist()
 const props = defineProps<{ incidents: Omit<IncidentsData, 'incidents'> }>()
 
 const stamps = useStamps()
-const DAY_MS = 86_400_000
 
 /** Start of a lab's prior window: two window lengths back from its own anchor. */
 const priorFrom = (p: IncidentProviderView) =>

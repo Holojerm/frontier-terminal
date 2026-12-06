@@ -9,8 +9,9 @@ import type {
   SpotProviderRow,
   UtilizationData,
 } from '../../shared/utils/compute-views'
+import { median } from '#layers/core/shared/utils/median'
 
-import { median, type GpuObservation } from '../recipes/gpu-series'
+import { type GpuObservation } from '../recipes/gpu-series'
 import { GPU_MODELS } from '../recipes/gpu-prices'
 
 /** Providers that must print a spot price for one GPU before a combined figure is shown. */
