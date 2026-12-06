@@ -1,0 +1,101 @@
+# Publishes server.json to the official MCP Registry, the feed the MCP
+# directories and client marketplaces pull from.
+#
+# The MCP server is this app's own /mcp route (layers/core/server/routes/mcp.ts),
+# not the template's separate mcp/ worker, so the template's listing scripts do
+# not apply; server.json at the root is the whole entry.
+#
+# Runs on pushes to main that touch server.json, and does nothing when that
+# version is already published unchanged. A published version cannot be
+# edited, so an edit without a new "version" fails here instead of reaching
+# nobody.
+#
+# An io.github.Holojerm/* name needs no secret: GitHub Actions mints the OIDC
+# token that proves the repository owner to the registry.
+
+name: Publish MCP listing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server.json'
+      - '.github/workflows/mcp-publish.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mcp-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.repository == 'Holojerm/frontier-terminal' }}
+    runs-on: [self-hosted, linux, ARM64, mini-light]
+    timeout-minutes: 10
+    permissions:
+      id-token: write # the OIDC token `mcp-publisher login github-oidc` exchanges
+      contents: read
+    env:
+      # Pinned on purpose. An "invalid audience" error from the login step means
+      # the registry now needs a newer release.
+      MCP_PUBLISHER_VERSION: v1.8.1
+      REGISTRY: https://registry.modelcontextprotocol.io
+
+    steps:
+      # Pinned to commits for the reason browser-suites.yml gives.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Is there a new version to publish?
+        id: plan
+        run: bun run scripts/mcp-registry-plan.ts
+
+      # Not sigstore/cosign-installer: it needs envsubst, which the mini's runner
+      # image lacks. These are the checksums that installer pins for v3.0.6.
+      - name: Install cosign
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          case "$arch" in
+            amd64) sha=c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74 ;;
+            arm64) sha=bedac92e8c3729864e13d4a17048007cfafa79d5deca993a43a90ffe018ef2b8 ;;
+            *) echo "::error::no pinned cosign for $arch"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/cosign"
+          mkdir -p "$dir"
+          curl --fail --location --silent --show-error --output "$dir/cosign" \
+            "https://github.com/sigstore/cosign/releases/download/v3.0.6/cosign-linux-$arch"
+          echo "$sha  $dir/cosign" | sha256sum --check --strict
+          chmod +x "$dir/cosign"
+          echo "$dir" >> "$GITHUB_PATH"
+
+      # The registry's own install steps: fetch the pinned release and verify it
+      # was built by the registry's release workflow at that tag.
+      - name: Download and verify mcp-publisher
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
