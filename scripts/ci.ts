@@ -42,6 +42,7 @@ const cheap = [
   'crons:check',
   'methods:check',
   'globals:check',
+  'autoimports:check',
   'layers:check',
   'patches:check',
   'surfaces:check',

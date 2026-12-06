@@ -42,6 +42,12 @@ import {
   PROVIDER_ORDER,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
+import {
+  daysInMonthOf,
+  monthStart,
+  projectable,
+  projectMonth,
+} from '../../shared/utils/month-to-date'
 
 export const SPEND_CAVEAT =
   'Implied, not observed: tokens OpenRouter routed in the window × each vendor’s published list price for the matched SKU. ' +

@@ -25,6 +25,7 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { FRESH_DAYS } from './alerts'
 import { ISSUER_BY_CIK } from './issuers'
 import { obligationSeries, type ObligationRow } from './obligation-series'
+import { OBLIGATION_KIND_PHRASES } from '../shared/utils/obligation-kinds'
 
 export const OFF_BALANCE_RULE = 'off-balance-floor' as const
 

@@ -7,6 +7,8 @@
 // stays unassigned (Intel prints "Baa2 (stable) / BBB (stable), BBB (negative)"): it still
 // counts in the composite, which doesn't depend on who gave it.
 
+import { creditComposite } from '../../shared/utils/credit-ratings'
+
 export interface ParsedRatings {
   moodys: string | null
   moodys_outlook: string | null
