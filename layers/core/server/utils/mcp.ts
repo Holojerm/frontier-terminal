@@ -63,6 +63,21 @@ export function createTerminalMcpServer(deps: McpDeps): McpServer {
     { instructions: MCP_INSTRUCTIONS },
   )
 
+  // Claude's connector directory reads a tool's title from annotations.title and
+  // flags a tool that has only the top-level one, so every tool repeats it here
+  // rather than in each of the domain files.
+  const registerTool = server.registerTool.bind(server) as (...args: unknown[]) => unknown
+  server.registerTool = ((
+    name: string,
+    config: { title?: string; annotations?: Record<string, unknown> },
+    callback: unknown,
+  ) =>
+    registerTool(
+      name,
+      { ...config, annotations: { ...config.annotations, title: config.title } },
+      callback,
+    )) as typeof server.registerTool
+
   const llmsUri = `${deps.appUrl}/llms.txt`
   server.registerResource(
     'llms.txt',
@@ -80,8 +95,7 @@ export function createTerminalMcpServer(deps: McpDeps): McpServer {
     {
       title: 'Describe the terminal',
       description:
-        'Orientation: the site’s llms.txt — what it tracks, the provenance rule every number obeys, the data license, and the pages behind each tool. ' +
-        'Call this first if you have not used this server before.',
+        'Orientation: the site’s llms.txt — what it tracks, the provenance rule every number obeys, the data license, and the pages behind each tool.',
       annotations: READ_ONLY,
     },
     () => ({ content: [{ type: 'text', text: deps.llmsTxt }] }),

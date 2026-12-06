@@ -61,7 +61,7 @@ export function registerDisclosureTools({ server, deps }: McpKit): void {
         'Each lab’s own index of misalignment reports and notices — agents leaving their sandbox, messaging each other through ' +
         'public services, deceiving in their own summaries. Only OpenAI publishes one (openai.com/safety-alignment/misalignment-reports);' +
         'every other lab is reported as no_public_feed with the audit’s reason, never as zero. A count measures ' +
-        'disclosure practice, not how often misalignment happens: never rank labs on it. entries carries every report and notice ' +
+        'disclosure practice, not how often misalignment happens, so it is no ranking of labs. entries carries every report and notice ' +
         'with title, summary, model and observed_during VERBATIM, and for a report its page’s dates: discovered_on, disclosed_on ' +
         '(disclosed_basis says whether the page printed it or it is the earliest date the index has shown), and ' +
         'days_to_disclosure between them. timeline_status says why a report has no dates (not_fetched, title_mismatch). Per ' +

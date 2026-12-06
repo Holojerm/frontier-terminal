@@ -50,7 +50,7 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
         'in which case filer.tagged_by is resolved and filer.resolved_from names the filing) or no_rows (tagged, nothing parsed yet). periods are the filer’s own USD values per ' +
         '(start, end) from the newest filing that reported them, each with the tag, form, accession and a link to the filing index; ' +
         'days distinguishes a quarter (~91) from a half (~182) or a year (~365) — nothing is derived across periods. superseded lists ' +
-        'values a later filing restated. Never call a parent’s number the lab’s. Optional provider filter. ' +
+        'values a later filing restated. A parent’s number is the parent’s, not the lab’s. Optional provider filter. ' +
         PROVENANCE,
       inputSchema: z.object({ provider: ProviderSchema.optional(), as_of: AsOfSchema }),
       annotations: READ_ONLY,

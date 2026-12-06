@@ -14,10 +14,10 @@ export function registerComputeTools({ server, deps }: McpKit): void {
       description:
         'Epoch AI’s estimate of current data-center power (CC BY 4.0), from its newest snapshot. total_mw and total_h100e are every site Epoch tracks. ' +
         'labs gives, per lab, the megawatts and H100-equivalents of the sites Epoch names it as a user of at #confident or #likely, with the site names. ' +
-        'A shared site counts in full for every lab that uses it (shared counts them), so the labs don’t add up to the total: never sum them. ' +
+        'A shared site counts in full for every lab that uses it (shared counts them), so the labs don’t add up to the total. ' +
         'speculative_only lists labs Epoch names only at #speculative, a stated gap and never counted. site_list is every site, largest first, with Epoch’s owner and users verbatim. ' +
         'Each site’s debt lists the notes a listed campus builder filed with the SEC whose release names the site’s campus, newest first: issuer_entity (the subsidiary that issued them), campus and quote (the release’s words on what the proceeds fund), principal_usd, notes (coupon, maturity, price_to_public, spread_bp with spread_basis derived: the coupon less the Treasury par yield, assuming par), and parties, the tenant and backstop the issuer’s lease 8-K names, each with its quote and filing. debt_gaps says what it can’t show: most hyperscaler campus debt is private and filed nowhere. ' +
-        'These are estimates (80% of power estimates fall within a factor of 1.4) and coverage starts with sites operational in 2024 or later. Cite Epoch AI beside any figure. ' +
+        'These are estimates (80% of power estimates fall within a factor of 1.4) and coverage starts with sites operational in 2024 or later. ' +
         PROVENANCE,
       annotations: READ_ONLY,
     },
@@ -41,7 +41,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         'grid is the grid operator where a page names it. links is one company each: role (utility, generation, equipment, host), company, parent (the listed parent of a subsidiary), ticker, ' +
         'unlisted (why there is no ticker: municipal, federal, private, or not matched to a listing), mw with mw_meaning (only a figure the page itself ties to this site), quote, the sentence read from source_url, ' +
         'a filing, a regulator’s page or the company’s own, never press coverage, and basis (hand: read by a person; judge: read by a model from a new SEC filing naming the site and checked word for word). tickers rolls the links up per listed company with its roles, sites and labs, and carries no megawatts: ' +
-        'a link ties a company to a site and does not say how much of the site’s power it supplies, so never sum a site’s power per company. ' +
+        'a link ties a company to a site and does not say how much of the site’s power it supplies, so a site’s power does not split per company. ' +
         'uncovered lists lab sites with no power source read yet, with pending (SEC filings naming it that wait to be read); gaps names each of them and what the table never reads. The sites and their power are Epoch’s estimates (CC BY 4.0); the companies are ours. Not investment advice. ' +
         'Optional provider keeps the sites, tickers and uncovered sites tied to one lab. ' +
         PROVENANCE,
@@ -79,7 +79,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         'tickers (the listed companies tied to those sites in get_power_sites, with their roles), monthly (average MW over each whole month and yoy, the change on the same month a year before), weekly (the newest two years of whole Monday-to-Sunday weeks, yoy against 52 weeks before) and latest. ' +
         'This is a load reading, never a utilization rate: an authority’s demand moves with weather, the economy and every other customer, and nothing here separates the sites’ share, so never call it data-center utilization. ' +
         'ercot: ERCOT’s own large-load figures from its monthly PDFs, one vintage per report. months has, per month, approved_mw (approved to energize) and observed_peak_mw (the sum of each approved load’s own monthly peak, not their combined draw) from the newest report stating it, and vintages (how many reports state it). ' +
-        'queue is the large-load interconnection queue where a report states its size, with qualifier (more than, roughly) and horizon; energized the all-time observed energized total. Quote each figure with its sentence. ' +
+        'queue is the large-load interconnection queue where a report states its size, with qualifier (more than, roughly) and horizon; energized the all-time observed energized total. Each figure comes with its sentence. ' +
         'unplaced lists lab sites no page places in an authority; gaps says what is not read. Not investment advice. ' +
         PROVENANCE,
       annotations: READ_ONLY,
