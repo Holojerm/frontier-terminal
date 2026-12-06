@@ -12,8 +12,6 @@ import { and, eq, gte, lt, max, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 
-const DAY_MS = 86_400_000
-
 /** How far back the first run reaches, and how long rolled rows are kept. */
 const ROLLUP_RETAIN_DAYS = 120
 /** Days of runs read and folded at a time. */

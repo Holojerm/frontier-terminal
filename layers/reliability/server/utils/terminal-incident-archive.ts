@@ -24,8 +24,6 @@ export const INCIDENT_ARCHIVE_METHOD =
   'A feed lists only its newest incidents, so a copy speaks for the stretch from the oldest start it lists to the moment the Archive took it. A month counts the incidents that started in it, and covered says how much of the month some copy reaches: a month under 100% can hold incidents no copy listed. ' +
   'Counts are what each vendor chose to post, filtered as the live feed is (Google to Gemini and Vertex AI products; xAI without incidents filed only under Cursor’s third-party model component). We don’t compute uptime or durations from copies. Archived incidents never reach the live windows, alerts or the judge.'
 
-const DAY_MS = 86_400_000
-
 /** One incident as the read side holds it. */
 export interface ArchivedIncidentStart {
   provider: string

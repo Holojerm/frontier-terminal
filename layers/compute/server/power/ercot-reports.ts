@@ -78,20 +78,7 @@ interface ErcotFact {
   quote: string
 }
 
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-]
+const MONTHS = MONTH_NAMES.map((name) => name.toLowerCase())
 const MONTH = `(${MONTHS.join('|')})`
 
 const num = (s: string) => Number(s.replace(/,/g, ''))

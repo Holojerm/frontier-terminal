@@ -8,6 +8,7 @@ import { and, eq, gte, inArray, like, max, or } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { textOf } from '#layers/core/server/pipeline/parsers/html-text'
+import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 
 const ACCESSION = /^\d{10}-\d{2}-\d{6}$/
 const HOUR_MS = 3_600_000
@@ -141,7 +142,7 @@ export function releasedAt(acceptedAt: string, filingDate: string | null): strin
 
 /** The filing's index page on EDGAR. */
 export function filingIndexUrl(cik: string, accession: string): string {
-  return `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replace(/-/g, '')}/${accession}-index.htm`
+  return archiveUrl(cik, accession, `${accession}-index.htm`)
 }
 
 /** Stored bytes by R2 key; null when the object is gone. */

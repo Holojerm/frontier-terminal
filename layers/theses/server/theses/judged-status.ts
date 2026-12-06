@@ -7,6 +7,7 @@ import type { CompanyId } from '#layers/core/shared/utils/companies'
 import type { ClaimDef, Confirmation, JudgedSpec } from '../../shared/utils/thesis-types'
 
 import type { ClaimEvaluation } from './status'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 export interface StoredVerdict {
   subject: string
@@ -15,8 +16,6 @@ export interface StoredVerdict {
   facts: Record<string, unknown>
   detected_at: string
 }
-
-const DAY_MS = 86_400_000
 
 export function confirmationOf(spec: JudgedSpec, subject: string): Confirmation | null {
   if (spec.review !== 'incidents-and-disclosures') return null

@@ -4,6 +4,7 @@ import {
   type IncidentRow,
   type Provenance,
 } from '#layers/core/server/utils/contracts'
+import { MONTH_ABBRS } from '#layers/core/shared/utils/dates'
 import { decodeEntities, textOf } from '#layers/core/server/pipeline/parsers/html-text'
 import { fixtureProvenance } from '#layers/core/server/utils/fixture-provenance'
 
@@ -30,7 +31,6 @@ const ATOM_FIXTURE = 'fixtures/status/deepseek-status-atom.xml'
 const ITEM = /<item>([\s\S]*?)<\/item>/g
 const ENTRY = /<entry>([\s\S]*?)<\/entry>/g
 const GUID = /^urn:flashduty:change:(\d+)$/
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const isoZ = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
 
@@ -41,7 +41,7 @@ function rfc822OffsetToIso(stamp: string): string {
     .match(
       /^[A-Z][a-z]{2}, (\d{2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})$/,
     )
-  const month = m ? MONTHS.indexOf(m[2]!) : -1
+  const month = m ? MONTH_ABBRS.indexOf(m[2]!) : -1
   if (!m || month === -1) throw new Error(`deepseek-status: unparseable date: ${stamp}`)
   const sign = m[7] === '-' ? -1 : 1
   return isoZ(

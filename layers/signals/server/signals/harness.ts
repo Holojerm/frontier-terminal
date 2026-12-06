@@ -309,18 +309,11 @@ export function twoSidedP(t: number, df: number): number | null {
 }
 
 /** The sample left once returns over h sessions overlap: n × spacing / h, never above n. */
-function median(values: readonly number[]): number {
-  if (!values.length) return 0
-  const s = [...values].sort((a, b) => a - b)
-  const mid = s.length >> 1
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2
-}
-
 /** Median sessions between consecutive entries. */
 function spacingOf(entries: readonly number[]): number {
   const gaps: number[] = []
   for (let i = 1; i < entries.length; i++) gaps.push(entries[i]! - entries[i - 1]!)
-  return median(gaps)
+  return gaps.length ? middle(gaps) : 0
 }
 
 /**

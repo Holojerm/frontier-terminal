@@ -3,6 +3,7 @@ import {
   type Provenance,
   type ReportDeadlineRow as Deadline,
 } from '#layers/core/server/utils/contracts'
+import { DAY_MS, utcDay } from '#layers/core/shared/utils/dates'
 import { isLateFilingForm, lateReportForm } from './forms'
 import { whitelistCikFor, type CikWhitelist } from './whitelist'
 
@@ -42,10 +43,8 @@ interface SubmissionsDoc {
 
 type PeriodicForm = Deadline['form']
 
-const DAY_MS = 86_400_000
 const toDate = (s: string) => new Date(`${s}T00:00:00Z`)
-const iso = (d: Date) => d.toISOString().slice(0, 10)
-export const addDays = (s: string, n: number) => iso(new Date(toDate(s).getTime() + n * DAY_MS))
+export const addDays = (s: string, n: number) => utcDay(new Date(toDate(s).getTime() + n * DAY_MS))
 const monthEnd = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0))
 const isMonthEnd = (s: string) => addDays(s, 1).endsWith('-01')
 
@@ -64,28 +63,28 @@ function nearestWeekdayTo(year: number, month: number, weekday: number): Date {
 export function nextPeriodEnd(last: string, months: number): string | null {
   const d = toDate(last)
   const [year, month, weekday] = [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDay()]
-  if (isMonthEnd(last)) return iso(monthEnd(year, month + months))
+  if (isMonthEnd(last)) return utcDay(monthEnd(year, month + months))
   const candidates: Date[] = []
   if (toDate(addDays(last, 7)).getUTCMonth() !== month) {
     candidates.push(lastWeekdayOf(year, month + months, weekday))
   }
   // "Nearest the month end" can land in the first days of the next month.
   const fiscalMonth = d.getUTCDate() <= 3 ? month - 1 : month
-  if (iso(nearestWeekdayTo(year, fiscalMonth, weekday)) === last) {
+  if (utcDay(nearestWeekdayTo(year, fiscalMonth, weekday)) === last) {
     candidates.push(nearestWeekdayTo(year, fiscalMonth + months, weekday))
   }
   // Where both rules fit the last period they can part on the next: the later
   // end gives the later deadline, so an on-time filer is never called late.
   if (!candidates.length) return null
-  return iso(new Date(Math.max(...candidates.map((c) => c.getTime()))))
+  return utcDay(new Date(Math.max(...candidates.map((c) => c.getTime()))))
 }
 
 /** Same day `n` months on, clamped to the month's end; a month-end stays a month-end. */
 function addMonths(s: string, n: number): string {
   const d = toDate(s)
-  if (isMonthEnd(s)) return iso(monthEnd(d.getUTCFullYear(), d.getUTCMonth() + n))
+  if (isMonthEnd(s)) return utcDay(monthEnd(d.getUTCFullYear(), d.getUTCMonth() + n))
   const end = monthEnd(d.getUTCFullYear(), d.getUTCMonth() + n)
-  return iso(
+  return utcDay(
     new Date(
       Math.min(end.getTime(), Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), d.getUTCDate())),
     ),
@@ -94,7 +93,7 @@ function addMonths(s: string, n: number): string {
 
 function nthWeekday(year: number, month: number, weekday: number, n: number): string {
   const first = new Date(Date.UTC(year, month, 1))
-  return iso(
+  return utcDay(
     new Date(Date.UTC(year, month, 1 + ((weekday - first.getUTCDay() + 7) % 7) + 7 * (n - 1))),
   )
 }
@@ -103,7 +102,7 @@ function nthWeekday(year: number, month: number, weekday: number, n: number): st
 function observed(year: number, month: number, day: number): string {
   const d = new Date(Date.UTC(year, month, day))
   const shift = d.getUTCDay() === 6 ? -1 : d.getUTCDay() === 0 ? 1 : 0
-  return iso(new Date(d.getTime() + shift * DAY_MS))
+  return utcDay(new Date(d.getTime() + shift * DAY_MS))
 }
 
 /** The federal holidays EDGAR is closed on (5 U.S.C. 6103), as observed. */
@@ -112,7 +111,7 @@ export function federalHolidays(year: number): Set<string> {
     observed(year, 0, 1),
     nthWeekday(year, 0, 1, 3),
     nthWeekday(year, 1, 1, 3),
-    iso(lastWeekdayOf(year, 4, 1)),
+    utcDay(lastWeekdayOf(year, 4, 1)),
     observed(year, 5, 19),
     observed(year, 6, 4),
     nthWeekday(year, 8, 1, 1),

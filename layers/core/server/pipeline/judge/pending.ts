@@ -3,6 +3,7 @@ import { and, count, eq, gte, isNotNull, notInArray, sql } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { ChangeRow } from '../../utils/contracts'
 import type { PipelineDb } from '../../utils/pipeline-store'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 // What readJudgePending hands the judge: change rows detected since
 // the last judged run, minus the ones that only say "the board re-stamped
@@ -176,8 +177,6 @@ export async function judgedThrough(db: PipelineDb): Promise<string | null> {
     .limit(1)
   return row?.at ?? null
 }
-
-const DAY_MS = 86_400_000
 
 /**
  * The WHERE fragment for "detected after the cursor", compared as instants.

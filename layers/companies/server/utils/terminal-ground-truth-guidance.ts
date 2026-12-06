@@ -21,7 +21,8 @@ import { GUIDANCE_SINCE } from '../exposure/guidance'
 import { FILER_NAMES, filingUrl, type StoredFact } from '../exposure/series'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { filedBefore } from './terminal-exposure'
-import { middle } from '../../../core/server/utils/terminal-median'
+import { middle } from '../../../core/shared/utils/median'
+import { DAY_MS, MONTH_NAMES } from '../../../core/shared/utils/dates'
 
 const PPE = 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment'
 
@@ -79,22 +80,7 @@ const FISCAL_END_MONTH: Readonly<Record<ExposureTicker, number>> = {
   ORCL: 5,
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 const pad = (n: number) => String(n).padStart(2, '0')
-const DAY_MS = 86_400_000
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
 
@@ -111,7 +97,7 @@ export function fiscalYear(
   return {
     start: `${year - 1}-${pad(month + 1)}-01`,
     end: `${year}-${pad(month)}-${pad(last)}`,
-    period: `Fiscal ${year} (${MONTHS[month]} ${year - 1} to ${MONTHS[month - 1]} ${year})`,
+    period: `Fiscal ${year} (${MONTH_NAMES[month]} ${year - 1} to ${MONTH_NAMES[month - 1]} ${year})`,
   }
 }
 

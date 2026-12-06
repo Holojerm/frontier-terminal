@@ -18,7 +18,6 @@ export const TOKEN_CLAIM_RULE = 'token-claim-floor' as const
 export const FRESH_DAYS = 3
 /** A claim stated more than this long before it was first held is a backfill. */
 export const STATED_DAYS = 21
-const DAY_MS = 86_400_000
 
 const ORIGIN_TEXT: Record<TokenClaimRow['origin'], string> = {
   call: 'on its earnings call',

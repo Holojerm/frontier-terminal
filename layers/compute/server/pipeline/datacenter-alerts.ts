@@ -28,7 +28,6 @@ export const MOVE_MW = 50
 /** An added site this close in power to a removed one is a rename. */
 const RENAME_TOLERANCE = 0.1
 const FRESH_DAYS = 7
-const DAY_MS = 86_400_000
 
 type Row = typeof tables.recipeObservations.$inferSelect
 

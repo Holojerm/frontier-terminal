@@ -28,7 +28,7 @@ const rows = computed(() =>
     area: a.short,
     sites: a.sites.map((s) => s.site).join(', '),
     tickers: a.tickers.map((t) => t.ticker).join(', ') || '—',
-    month: a.latest ? monthLabel(a.latest.month) : '—',
+    month: a.latest ? monthYear(a.latest.month) : '—',
     load: a.latest ? mw(a.latest.avg_mw) : '—',
     yoy: change(a.latest?.yoy ?? null),
     source: a.source,
@@ -116,7 +116,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
             :x="c.x"
             :series="c.series"
             :format="change"
-            :x-label="monthLabel"
+            :x-label="monthYear"
             :y-max="span"
             :height="140"
             :title="`${c.title} average monthly load against the same month a year before`"

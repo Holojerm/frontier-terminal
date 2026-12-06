@@ -7,8 +7,6 @@ export const TRACK_RECORD_FROM = '2026-09-08'
 /** Days searched either side of the saw-it time. */
 export const WINDOW_DAYS = 7
 
-const DAY_MS = 86_400_000
-
 interface SawIt {
   at: string
   source_url: string
@@ -69,11 +67,8 @@ export function leadHours(saw: string, at: string): number {
   return Math.round((Date.parse(at) - Date.parse(saw)) / 360_000) / 10 || 0
 }
 
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2
-    ? sorted[mid]!
-    : Math.round(((sorted[mid - 1]! + sorted[mid]!) / 2) * 10) / 10
+/** `median`, with an even count's mean rounded to one decimal. */
+export function medianTenth(values: readonly number[]): number | null {
+  const m = median(values)
+  return m === null || values.length % 2 ? m : Math.round(m * 10) / 10
 }

@@ -6,6 +6,7 @@ import {
 } from '../../../../../core/server/utils/contracts'
 import { decodeEntities } from '../../../../../core/server/pipeline/parsers/html-text'
 import { fixtureProvenance } from '../../../../../core/server/utils/fixture-provenance'
+import { MONTH_ABBRS } from '../../../../../core/shared/utils/dates'
 
 // xai-status — status.x.ai/feed.xml, the RSS history the status page
 // publishes ("Incident history for xAI services."). Its JSON API and HTML
@@ -23,14 +24,12 @@ import { fixtureProvenance } from '../../../../../core/server/utils/fixture-prov
 const ITEM = /<item>([\s\S]*?)<\/item>/g
 const COMPONENT_TITLE = /^\[([^\]]+)\] ([\s\S]+)$/
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 /** RFC 822 "Tue, 03 Nov 2026 21:40:43 GMT" as "2026-11-03T21:40:43Z". Anything else throws. */
 export function rfc822ToIso(stamp: string): string {
   const m = stamp
     .trim()
     .match(/^[A-Z][a-z]{2}, (\d{2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}:\d{2}:\d{2}) GMT$/)
-  const month = m ? MONTHS.indexOf(m[2]!) : -1
+  const month = m ? MONTH_ABBRS.indexOf(m[2]!) : -1
   if (!m || month === -1) throw new Error(`xai-status: unparseable date: ${stamp}`)
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1]}T${m[4]}Z`
 }

@@ -9,6 +9,7 @@
 // Anthropic (its private-company marks, its gains on converted notes), the row says so.
 
 import { decodeEntities } from '#layers/core/server/pipeline/parsers/html-text'
+import { monthNumber } from '../../../core/shared/utils/dates'
 
 /** The kinds of figure read, as filed_text_facts.metric. */
 export type TextMetric =
@@ -48,23 +49,8 @@ const quarter = (q: string, year: string) => {
   return { start: `${year}-${QUARTER_START[n]}`, end: `${year}-${QUARTER_END[n]}` }
 }
 
-const MONTHS: Record<string, string> = {
-  January: '01',
-  February: '02',
-  March: '03',
-  April: '04',
-  May: '05',
-  June: '06',
-  July: '07',
-  August: '08',
-  September: '09',
-  October: '10',
-  November: '11',
-  December: '12',
-}
-
 const dateOf = (month: string, day: string, year: string) =>
-  `${year}-${MONTHS[month]}-${day.padStart(2, '0')}`
+  `${year}-${monthNumber(month)}-${day.padStart(2, '0')}`
 
 const usd = (n: string, scale: string) =>
   Math.round(Number(n.replace(/,/g, '')) * (scale === 'billion' ? 1e9 : 1e6))
