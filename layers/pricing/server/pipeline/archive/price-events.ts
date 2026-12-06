@@ -15,6 +15,7 @@
 // since a new page layout can list models the old parser never read.
 
 import { canonicalModel, type ReleaseNote } from './release-notes'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 export interface EventCapture {
   id: string

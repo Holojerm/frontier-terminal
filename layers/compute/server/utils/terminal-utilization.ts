@@ -13,6 +13,7 @@ import type {
   SpotProviderRow,
   UtilizationData,
 } from '../../shared/utils/compute-views'
+import { median } from '#layers/core/shared/utils/median'
 
 import { type GpuObservation } from '../recipes/gpu-series'
 import { GPU_MODELS } from '../recipes/gpu-prices'

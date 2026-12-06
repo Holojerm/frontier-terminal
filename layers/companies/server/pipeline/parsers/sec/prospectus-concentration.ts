@@ -2,6 +2,7 @@ import { ConcentrationRow, type Provenance } from '#layers/core/server/utils/con
 import { cellText, type RegistrationTarget } from './filing-index'
 import { findAll, iso, tableAfter, tableGrid, type DocText } from './prospectus-doc'
 import { periodColumns } from './prospectus-revenue'
+import { MONTH_NAMES } from '#layers/core/shared/utils/dates'
 
 // Customer concentration from the notes' two "10% or more" tables (revenue per
 // period, receivables per balance-sheet date). "*" ("Less than 10% of total") is

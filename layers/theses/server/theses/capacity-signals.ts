@@ -21,6 +21,7 @@ import {
   GUIDANCE_MEASURES,
   type StoredGuidance,
 } from '../../../companies/server/utils/terminal-ground-truth-guidance'
+import { median } from '#layers/core/shared/utils/median'
 import { daysBefore } from '#layers/adoption/server/utils/terminal-rankings'
 import { spotRead } from '#layers/compute/server/utils/terminal-utilization'
 import { gpuState, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'

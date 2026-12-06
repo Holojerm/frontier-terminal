@@ -9,6 +9,7 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { queryContext } from '#layers/core/server/utils/terminal-db'
 import { queryRevenue } from '../../../companies/server/utils/terminal-revenue'
 import type { SignalDeps, SignalReading } from './signals'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const round = (n: number) => Math.round(n * 10_000) / 10_000

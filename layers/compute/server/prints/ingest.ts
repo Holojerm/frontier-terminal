@@ -22,6 +22,7 @@ import {
   tsmcCandidates,
   type PrintObservation,
 } from './parse'
+import { sha256Hex } from '#server/utils/hash'
 import {
   kcsAttachments,
   kcsBoardUrl,

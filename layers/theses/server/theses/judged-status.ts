@@ -7,6 +7,7 @@ import type { CompanyId } from '#layers/core/shared/utils/companies'
 import type { ClaimDef, Confirmation, JudgedSpec } from '../../shared/utils/thesis-types'
 
 import type { ClaimEvaluation } from './status'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 export interface StoredVerdict {
   subject: string

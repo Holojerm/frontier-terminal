@@ -36,6 +36,7 @@ import {
   type DocKind,
   type Scope,
 } from './search'
+import { utcDay } from '#layers/core/shared/utils/dates'
 import { sweepMonth } from './sweep'
 
 export const KIND_READ_FAILED = 'credit_read_failed'

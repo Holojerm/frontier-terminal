@@ -20,6 +20,7 @@ import { rankingObservations } from '#layers/adoption/server/utils/terminal-rank
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { gpuMedian, gpuState } from '#layers/compute/server/recipes/gpu-series'
 import type { SignalDeps, SignalReading } from './signals'
+import { median } from '#layers/core/shared/utils/median'
 
 type Spec<S extends string> = Extract<SignalSpec, { signal: S }>
 

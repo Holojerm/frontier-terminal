@@ -18,6 +18,7 @@ import {
   HIRING_GAP_DAYS,
   type HiringArchiveProvider,
 } from '../pipeline/archive/hiring-eras'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { ARCHIVE_FROM, archiveSourceId } from '#layers/core/server/utils/archive-floor'
 import { inCluster, type DepartmentCluster } from './terminal-clusters'

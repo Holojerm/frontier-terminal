@@ -21,6 +21,7 @@ import type { Recipe } from '#layers/core/server/recipes/contract'
 import { NPM_CONTROL_RECIPES, NPM_LAB_RECIPES, NPM_WRANGLER } from './npm-downloads'
 import { PYPI_LAB_RECIPES } from './pypi-downloads'
 import { DAY_MS } from '../../../core/shared/utils/dates'
+import { middle } from '#layers/core/shared/utils/median'
 
 /** Four Monday-to-Sunday weeks the control index is 1.0 over. */
 export const CONTROL_BASE = { from: '2025-06-02', to: '2025-06-29' } as const

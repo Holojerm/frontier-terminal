@@ -17,6 +17,7 @@ import { powerExcerpts } from './excerpts'
 import { epochLabSites, searchFor, searchQuery, type LabSite, type SiteSearch } from './sites'
 import { restampTies, seedHandTies, settleDocument, type PowerDocumentRef } from './store'
 import { archiveUrl, byFiledDesc } from '#layers/core/server/pipeline/edgar'
+import { utcDay } from '#layers/core/shared/utils/dates'
 
 export const DOCS_PER_RUN = 4
 /** Runs a day of the filings lane: each site is searched in one of them. */

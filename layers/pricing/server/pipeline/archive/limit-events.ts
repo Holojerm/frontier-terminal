@@ -6,6 +6,7 @@
 // before with the window as its uncertainty.
 
 import type { ReleaseNote } from './release-notes'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 interface LimitCapture {
   id: string

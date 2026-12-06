@@ -1,5 +1,7 @@
 // The values inside a term sheet's fields: amounts, dates, percents and basis points.
 
+import { monthIndex } from '#layers/core/shared/utils/dates'
+
 const DATE = /\b([A-Z][a-z]+)\.?\s+(\d{1,2}),\s+(\d{4})\b/g
 
 /** "February 4, 2031" → "2031-02-04". */

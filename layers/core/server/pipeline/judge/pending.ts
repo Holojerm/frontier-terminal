@@ -3,6 +3,7 @@ import { and, count, eq, gte, isNotNull, notInArray, sql } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { ChangeRow } from '../../utils/contracts'
 import type { PipelineDb } from '../../utils/pipeline-store'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
 
 // What readJudgePending hands the judge: change rows detected since
 // the last judged run, minus the ones that only say "the board re-stamped

@@ -13,6 +13,7 @@ import { and, eq, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { CREDIT_ISSUERS } from './issuers'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { median } from '#layers/core/shared/utils/median'
 
 export const SPREAD_TENORS = [5, 10] as const
 export type SpreadTenor = (typeof SPREAD_TENORS)[number]

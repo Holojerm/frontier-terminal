@@ -7,6 +7,7 @@ import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { gpuPricePayload, type GpuModel } from './gpu-prices'
 import { GPU_RECIPES } from './gpu-recipes'
+import { median } from '#layers/core/shared/utils/median'
 
 const round = (n: number, places = 4) => Math.round(n * 10 ** places) / 10 ** places
 
