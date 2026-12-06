@@ -34,6 +34,8 @@ import {
   PROVIDER_ORDER,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
+import { daysInMonthOf, projectable, projectMonth } from '../../shared/utils/month-to-date'
+import { regionShares, regionWeeks } from '../../shared/utils/regions'
 
 export const RANKINGS_SOURCE_ID = 'openrouter-rankings-daily'
 export const SHARE_WINDOW_DAYS = 7
