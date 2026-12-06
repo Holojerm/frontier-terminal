@@ -12,6 +12,14 @@ pieces:
   matching `wrangler.toml`, so edit both in the same commit. `template.syncedSha` is the
   template commit this app was last brought level with; `template.customized` lists the seam
   files it changes on purpose, which the dashboard's seam-drift check skips.
+- **The `search` block** in `fleet.json` (optional) says what search and answer engines should
+  make of production: `indexable` (false for a private front door or an unreleased site; check-fleet
+  holds it equal to `NUXT_PUBLIC_INDEXABLE` in the production `[vars]`), `origin` when the public
+  site is not `urls.prod`, and up to 15 buyer `prompts`. The fleet dashboard reads robots.txt, the
+  sitemap, `/llms.txt` and the home page against it weekly, and asks Claude (with web search)
+  each prompt weekly to see whether the app is cited and who is instead; both land on the
+  product's scoreboard (`hygiene`, `aeo`) for the `seo-content` routine. Write prompts the way a
+  buyer would ask an assistant, not the way the site describes itself.
 - **`GET /api/status`** is public and carries no secrets. The template puts it behind
   `NUXT_FLEET_TOKEN`; here it is open because this is an open-source data site with an
   external heartbeat and an MCP `get_status` tool, and the sha, migration tags and cron map
