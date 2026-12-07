@@ -84,6 +84,10 @@ export async function serveExport(event: H3Event, options: { sample?: boolean } 
   // A sample is cut from what the same URL without /sample serves.
   const table = options.sample ? sampleOf(window.table) : window.table
 
+  // Here, so a refused path or bad parameter never spends it, and before any
+  // export header, which a 429 must not carry.
+  if (!key && event.method !== 'HEAD') await spendSiteExport(event)
+
   setResponseHeader(event, 'Content-Type', CONTENT_TYPES[parsed.format])
   const suffix =
     (options.sample ? '-sample' : '') +
@@ -132,4 +136,27 @@ async function badRequestOn<T>(
     if (!(error instanceof PointInTimeError)) throw error
     throw createError({ statusCode: 400, message: say(error.message) })
   }
+}
+
+/**
+ * Spends one of SITE_EXPORT_LIMITER's reads, or throws the 429. Fails open like
+ * rateLimit(). Not rateLimit() itself, whose X-RateLimit headers would then
+ * report the site's count as the caller's.
+ */
+async function spendSiteExport(event: H3Event): Promise<void> {
+  const { name } = SITE_EXPORT_LIMITER
+  const verdict = await siteExportVerdict(d1RateLimitStore(db))
+  if (verdict.backend === 'unavailable') {
+    logEvent('warn', 'rate_limit_unavailable', { name, error: verdict.error })
+    return
+  }
+  if (verdict.allowed) return
+  logEvent('warn', 'rate_limited', { name, path: pathForLog(event.path), backend: verdict.backend })
+  setResponseHeader(event, 'Retry-After', String(verdict.resetSeconds))
+  throw createError({
+    statusCode: 429,
+    message:
+      'Too many exports across the site right now. Retry after Retry-After seconds, or use the bulk feed at /export/bulk/manifest.json.',
+    data: { code: 'rate_limited', retryAfter: verdict.resetSeconds },
+  })
 }

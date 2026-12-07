@@ -7,6 +7,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import WRANGLER_TOML from '../../../wrangler.toml?raw'
+import { siteExportVerdict } from '../server/utils/rate-limits'
 
 const fake = (): NativeRateLimiter => ({ limit: async () => ({ success: true }) })
 
@@ -68,6 +69,29 @@ describe('READ_PATH_LIMITER', () => {
     }
     const over = await checkRateLimit({ store }, opts, now)
     expect(over).toMatchObject({ allowed: false, backend: 'd1', remaining: 0 })
+  })
+
+  it('counts every anonymous export against one site-wide budget, on the count alone', async () => {
+    // A crawler spread over many addresses passes every per-IP budget (2026-12-07).
+    registerNativeLimiter(READ_PATH_LIMITER)
+    for (const spec of Object.values(KEYED_READ_LIMITERS)) registerNativeLimiter(spec)
+    const natives = Object.fromEntries(getNativeLimiters().map((s) => [s.binding, fake()]))
+    expect(nativeFor(natives, SITE_EXPORT_LIMITER)).toBeUndefined()
+
+    const buckets = new Set<string>()
+    let count = 0
+    const store: RateLimitStore = {
+      hit: async (bucket, _expires, cost) => {
+        buckets.add(bucket)
+        return (count += cost)
+      },
+    }
+    const now = Date.UTC(2026, 11, 7, 16, 10, 0)
+    for (let i = 0; i < SITE_EXPORT_LIMITER.limit; i++) {
+      expect((await siteExportVerdict(store, now)).allowed).toBe(true)
+    }
+    expect(await siteExportVerdict(store, now)).toMatchObject({ allowed: false, backend: 'd1' })
+    expect(buckets.size).toBe(1)
   })
 
   it('gives the permalink budget no native first check, whatever is registered', () => {
