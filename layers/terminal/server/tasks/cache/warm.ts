@@ -1,5 +1,6 @@
-// Cron task: re-render the enumerable pages after a deploy or a poll moves the
-// payload cache key (layers/core/server/utils/cache-warm.ts says why).
+// Cron task: re-render the pages readers opened in the last hour, plus the
+// front page, after a deploy or a poll moves the payload cache key
+// (layers/core/server/utils/cache-warm.ts says why, and why not every page).
 //
 // Scheduled every five minutes from nuxt.config.ts (SCHEDULED_TASKS); a tick
 // whose (build, stamp) is already warm costs one D1 read and one KV read.
@@ -23,7 +24,7 @@ const task = defineTask({
   meta: {
     name: 'cache:warm',
     description:
-      'Render the public pages once per (build, poll stamp) so readers hit a warm KV cache',
+      'Render the pages readers opened in the last hour once per (build, poll stamp) so they hit a warm KV cache',
   },
   async run({ context }) {
     const config = useRuntimeConfig()
@@ -55,7 +56,11 @@ const task = defineTask({
           return response.status
         },
       },
-      warmPaths([...config.publicPages, ...LAB_PAGES, ...thesisPages(THESES)]),
+      async () =>
+        demandedPaths(
+          warmPaths([...config.publicPages, ...LAB_PAGES, ...thesisPages(THESES)]),
+          demandFromKeys(await kv.keys(WARM_DEMAND_PREFIX)),
+        ),
     )
 
     if (result.status === 'warmed' && result.failed.length > 0) {

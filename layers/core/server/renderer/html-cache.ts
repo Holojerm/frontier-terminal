@@ -143,10 +143,35 @@ async function storeRender(
   return response
 }
 
+/** This isolate's memory of the pages it last put on the warm list (utils/cache-warm.ts). */
+const demandSeen = new Map<string, number>()
+
+/**
+ * Puts a page a reader opened on the cache warm's list, hit or miss. The
+ * warm's own renders carry no client IP, so they never count and the list
+ * cannot keep itself alive.
+ */
+function recordDemand(event: H3Event, status: number): void {
+  if (status !== 200) return
+  if (!isCacheableDocument({ method: event.method, path: event.path })) return
+  if (isLocalClient(clientIp(event))) return
+  if (!shouldRecordDemand(demandSeen, event.path, Date.now())) return
+  event.waitUntil(
+    kv
+      .setItem(warmDemandKey(event.path), 1, { ttl: WARM_DEMAND_TTL_SECONDS })
+      .catch((error: unknown) => {
+        console.warn(JSON.stringify({ kind: 'warm_demand_write_failed', error: String(error) }))
+      }),
+  )
+}
+
 export default defineHandler(async (event) => {
   const cache = edgeCache()
   const lookup = cache ? await readCache(event, cache) : undefined
-  if (lookup?.hit) return withServerTiming(lookup.hit, event)
+  if (lookup?.hit) {
+    recordDemand(event, lookup.hit.status)
+    return withServerTiming(lookup.hit, event)
+  }
 
   const refused = await refuseColdRender(event).catch((error: unknown) => {
     console.warn(JSON.stringify({ kind: 'cold_render_check_failed', error: String(error) }))
@@ -155,5 +180,6 @@ export default defineHandler(async (event) => {
   if (refused) return refused
 
   const rendered = await nuxtRenderer.fetch(event.req)
+  recordDemand(event, rendered.status)
   return cache && lookup ? storeRender(event, cache, lookup.key, rendered) : rendered
 })
