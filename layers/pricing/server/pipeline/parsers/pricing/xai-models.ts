@@ -9,7 +9,7 @@ import { fixtureProvenance } from '../../../../../core/server/utils/fixture-prov
 import { tableAfterHeading, usdAmount } from './md-table'
 import { priceRow } from './price-row'
 
-// xai-models-md — https://docs.x.ai/developers/models.md
+// xai-models-md — https://docs.grok.com/developers/models.md
 // "### Text API Pricing" only: it is the $/MTok table. xAI prints DUAL rows per long-context
 // model, "(< 200k prompt tokens)" and "(≥ 200k prompt tokens)", kept as two rows under the
 // same model_slug with tier "standard" / "long_context"; modelKey(provider, slug, tier) keeps

@@ -141,19 +141,21 @@ sources:
   xai-models-md:
     axis: pricing-catalog
     provider: xai
-    url: https://docs.x.ai/developers/models.md
+    url: https://docs.grok.com/developers/models.md
     format: Markdown tables
     diff_mechanism: body hash (1h cache TTL)
     verdict: include
     terms: >-
       xAI's Acceptable Use Policy bars "Accessing the Services through
       unauthorized automated or non-human means" (read in a browser; x.ai
-      answers 403 headless). docs.x.ai/robots.txt allows everything and
-      signals ai-input=yes, which is read as authorizing the free site. Taken:
-      model ids, prices and context windows, every 5 minutes. Restricted: our
-      license covers our compilation of these rows with this terms
-      reading disclosed, never the saved pages. Verdict set 2026-11-11. Read
-      2026-11-04.
+      answers 403 headless). The docs moved from docs.x.ai to docs.grok.com
+      (a 301 from every docs.x.ai path, seen 2026-12-07). docs.grok.com's
+      robots.txt allows everything and signals ai-input=yes (ai-train=no),
+      which is read as authorizing the free site. Taken: model ids, prices
+      and context windows, every 5 minutes. Restricted: our license covers
+      our compilation of these rows with this terms reading disclosed, never
+      the saved pages. Verdict set 2026-11-11. Read 2026-11-04; host
+      re-checked 2026-12-07.
     rights: restricted
     fixture: fixtures/pricing/xai-models.md
     caveats: >-
@@ -2419,12 +2421,13 @@ recipe_sources:
       consolidated). Each change is a dated snapshot of the whole table.
   limits-xai:
     company: xai
-    url: https://docs.x.ai/developers/rate-limits.md
+    url: https://docs.grok.com/developers/rate-limits.md
     format: Markdown, Model | RPS | TPM with every tier packed per cell ("T0: 150, …"), and the spend threshold per tier
     verdict: include
     terms: >-
-      Same host as the lab's catalog and pricing docs (docs.x.ai);
-      robots.txt allows the path. Read 2026-11-04.
+      Same host as the lab's catalog and pricing docs (docs.grok.com, which
+      docs.x.ai has redirected to since 2026-12); robots.txt allows the
+      path. Read 2026-11-04; host re-checked 2026-12-07.
     rights: restricted
     caveats: >-
       The page says limits scale exponentially with tier: a designed curve,
@@ -4437,11 +4440,16 @@ cut:
   xai-newsroom:
     verdict: cut (no feed)
     reason: >-
-      x.ai publishes no RSS or Atom feed. /news/rss.xml answers 404, and the
-      /news page links none. xAI's Acceptable Use Policy bars "Accessing the
-      Services through unauthorized automated or non-human means", so we
-      don't read the HTML page instead. The track record shows no newsroom
-      time for xAI. Checked 2026-11-04.
+      xAI's newsroom moved from x.ai/news to spacexsi.com/news (x.ai
+      redirects there), and neither publishes an RSS or Atom feed:
+      /news/rss.xml answers 404 on the new host, and the /news page links
+      none. spacexsi.com/sitemap.xml lists each post's URL with a date-only
+      lastmod, but no title and no time of day, so it can't place an
+      announcement against a price change the way a feed does. xAI's
+      Acceptable Use Policy bars "Accessing the Services through
+      unauthorized automated or non-human means", so we don't read the HTML
+      page instead. The track record shows no newsroom time for xAI.
+      Checked 2026-12-07.
   ornn-compute-index:
     verdict: cut (link only, nothing stored)
     reason: >-
