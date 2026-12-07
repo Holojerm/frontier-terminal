@@ -80,5 +80,23 @@ export const KEYED_READ_LIMITERS = {
  */
 export const KEYED_EXPORT_LIMIT = REQUEST_BUDGETS.research.export
 
+/**
+ * Anonymous /export table reads from every caller together, on top of each IP's
+ * 30/60s. Each read walks a whole table in D1, and a crawler spreads one pass
+ * over many addresses, so no per-IP budget sees it: on 2026-12-07 Googlebot
+ * took 160 exports in four minutes, 105 of them in one, and D1 answered
+ * "overloaded" to the reads in that minute. Past 40 a caller gets a 429 with
+ * Retry-After, which crawlers read as "slow down". Keys spend their own budgets
+ * and never count here. No native binding has these numbers, so this is always
+ * the exact count.
+ */
+export const SITE_EXPORT_LIMITER = { name: 'export-site', limit: 40, windowSeconds: 60 } as const
+
+/** One read against SITE_EXPORT_LIMITER: a single count every anonymous caller shares. */
+export function siteExportVerdict(store: RateLimitStore, now?: number) {
+  const { name, limit, windowSeconds } = SITE_EXPORT_LIMITER
+  return checkRateLimit({ store }, { key: name, limit, windowSeconds }, now)
+}
+
 /** /export/payloads/<snapshot>, systematic keys only: one R2 read each, on the 600/60s binding. */
 export const PAYLOAD_LIMIT = REQUEST_BUDGETS.systematic.payload
