@@ -394,7 +394,7 @@ describe('vendor-md + sec lane', () => {
     )
 
     for (const r of out.rows) {
-      expect(r.source_url).toBe('https://docs.x.ai/developers/models.md')
+      expect(r.source_url).toBe('https://docs.grok.com/developers/models.md')
       expect(r.fetched_at).toBe(provenanceOf('xai-models-md').fetched_at)
     }
   })

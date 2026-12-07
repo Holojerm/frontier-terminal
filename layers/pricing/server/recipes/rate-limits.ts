@@ -241,7 +241,7 @@ export const RATE_LIMIT_RECIPES: readonly Recipe[] = [
     'limits-xai',
     'xai',
     'xAI, per model and tier (T0–T4), with spend thresholds',
-    'https://docs.x.ai/developers/rate-limits.md',
+    'https://docs.grok.com/developers/rate-limits.md',
     extractXaiLimits,
   ),
   limitsRecipe(
