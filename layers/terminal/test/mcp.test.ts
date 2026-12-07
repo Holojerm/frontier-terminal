@@ -409,7 +409,7 @@ describe('tools/call', () => {
     })
     // One poll so far, nothing changed: the current row is the whole series.
     expect(history.points.map((p) => [p.kind, p.input_per_mtok])).toEqual([['current', 2]])
-    expect(history.points[0]!.source_url).toBe('https://docs.x.ai/developers/models.md')
+    expect(history.points[0]!.source_url).toBe('https://docs.grok.com/developers/models.md')
     expect(history.points[0]!.fetched_at).toMatch(/^2026-09-07T10:/)
 
     const missing = await tool('get_price_history', { key: 'model:xai:nope' })

@@ -52,7 +52,7 @@
     {
       "path": "fixtures/pricing/xai-models.md",
       "source_id": "xai-models-md",
-      "source_url": "https://docs.x.ai/developers/models.md",
+      "source_url": "https://docs.grok.com/developers/models.md",
       "fetched_at": "2026-09-22T04:10:11Z",
       "http_status": 200,
       "raw_bytes": 4708,
@@ -744,7 +744,7 @@
     {
       "path": "fixtures/recipes/limits-xai.md",
       "source_id": "limits-xai",
-      "source_url": "https://docs.x.ai/developers/rate-limits.md",
+      "source_url": "https://docs.grok.com/developers/rate-limits.md",
       "fetched_at": "2026-11-04T05:13:51Z",
       "http_status": 200,
       "raw_bytes": 6075,
