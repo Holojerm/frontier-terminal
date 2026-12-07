@@ -122,3 +122,50 @@ describe('warmPaths', () => {
     ).toEqual(['/'])
   })
 })
+
+// Nearly every poll moves the stamp, so the warm renders only what readers open.
+describe('warm demand', () => {
+  it('warms the front page and the enumerable pages readers opened, never a path off the list', () => {
+    const all = ['/', '/prices', '/hiring', '/labs/openai']
+    expect(demandedPaths(all, [])).toEqual(['/'])
+    expect(demandedPaths(all, ['/labs/openai', '/hiring', '/alerts/abc', '/made-up'])).toEqual([
+      '/',
+      '/hiring',
+      '/labs/openai',
+    ])
+  })
+
+  it('round-trips a path through its KV key, whatever prefix the listing carries', () => {
+    const key = warmDemandKey('/labs/openai/tear-sheet')
+    expect(key).not.toMatch(/\/|:.*:/)
+    expect(demandFromKeys([key, `base:${key}`, 'other:key'])).toEqual([
+      '/labs/openai/tear-sheet',
+      '/labs/openai/tear-sheet',
+    ])
+  })
+
+  it('records a page once per interval per isolate, and keeps its memory bounded', () => {
+    const seen = new Map<string, number>()
+    expect(shouldRecordDemand(seen, '/prices', 0)).toBe(true)
+    expect(shouldRecordDemand(seen, '/prices', WARM_DEMAND_RECORD_EVERY_MS - 1)).toBe(false)
+    expect(shouldRecordDemand(seen, '/prices', WARM_DEMAND_RECORD_EVERY_MS)).toBe(true)
+
+    for (let i = 0; i < WARM_DEMAND_SEEN_MAX + 10; i++) shouldRecordDemand(seen, `/alerts/${i}`, 0)
+    expect(seen.size).toBeLessThanOrEqual(WARM_DEMAND_SEEN_MAX)
+  })
+
+  it('lists the demand only once a pass has claimed the stamp', async () => {
+    const { d, rendered } = deps()
+    let listed = 0
+    const list = async () => {
+      listed++
+      return ['/', '/prices']
+    }
+    expect(await warmCaches(d, list)).toMatchObject({ status: 'warmed', pages: 2 })
+    expect(listed).toBe(1)
+    expect([...rendered].sort()).toEqual(['/', '/prices'])
+
+    expect(await warmCaches(d, list)).toEqual({ status: 'already-warm', stamp: 's1' })
+    expect(listed).toBe(1)
+  })
+})
