@@ -27,9 +27,15 @@ const summary = computed(() =>
   })),
 )
 
-/** "2026-09-30" → "2026 Q3": fiscal quarters end on different days, so the chart reads calendar quarters. */
-const quarterOf = (iso: string) => `${iso.slice(0, 4)}-Q${Math.ceil(Number(iso.slice(5, 7)) / 3)}`
-const quarterLabel = (q: string) => q.replace('-', ' ')
+/**
+ * "2026-08-31" → "2026-09-30": fiscal quarters end on different days, so the chart reads
+ * calendar quarters, keyed by their last day so the x axis stays a date.
+ */
+const QUARTER_END = ['03-31', '06-30', '09-30', '12-31'] as const
+const quarterOf = (iso: string) =>
+  `${iso.slice(0, 4)}-${QUARTER_END[Math.ceil(Number(iso.slice(5, 7)) / 3) - 1]}`
+/** "2026-09-30" → "2026 Q3". */
+const quarterLabel = (q: string) => `${q.slice(0, 4)} Q${Math.ceil(Number(q.slice(5, 7)) / 3)}`
 
 const leases = computed(() => {
   const books = stated.value
@@ -107,6 +113,7 @@ const details = computed(() =>
         :series="leases.series"
         :format="usd"
         :x-label="quarterLabel"
+        heading="Leases signed, not yet started"
         title="Leases signed but not yet started, by calendar quarter, the three largest"
       />
       <p class="text-xs text-muted">Each company’s figure at its own quarter end.</p>

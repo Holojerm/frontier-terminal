@@ -22,12 +22,19 @@ export function parseRange(q: unknown): ChartRange {
 export const rangeDays = (r: ChartRange): number | null =>
   CHART_RANGES.find((c) => c.value === r)?.days ?? null
 
-/** The first column inside the range, keeping at least two so a line can still be drawn. */
+const dayOf = (v: string) => Date.parse(`${v.slice(0, 10)}T00:00:00Z`)
+
+/**
+ * The first column inside the range, keeping at least two so a line can still be drawn.
+ * Columns that aren't dates are never cut on: a chart that has no dated column shows
+ * everything, since a range must never throw while a page renders.
+ */
 export function rangeStart(x: readonly string[], days: number | null): number {
   if (days === null || x.length < 3) return 0
-  const newest = Date.parse(`${x.at(-1)!.slice(0, 10)}T00:00:00Z`)
-  const cutoff = new Date(newest - days * DAY_MS).toISOString().slice(0, 10)
-  const i = x.findIndex((v) => v.slice(0, 10) >= cutoff)
+  const newest = x.findLast((v) => Number.isFinite(dayOf(v)))
+  if (newest === undefined) return 0
+  const cutoff = new Date(dayOf(newest) - days * DAY_MS).toISOString().slice(0, 10)
+  const i = x.findIndex((v) => Number.isFinite(dayOf(v)) && v.slice(0, 10) >= cutoff)
   return Math.min(Math.max(0, i), x.length - 2)
 }
 
