@@ -6,6 +6,9 @@ import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'dr
 import { count as countLabel } from '#layers/core/shared/utils/terminal-format'
 
 import * as tables from '#server/db/schema'
+import { repeatAlertIds } from '../../shared/utils/alert-repeats'
+import { storedRepeatCandidates, utcDay } from '../pipeline/stored-repeats'
+import { attributionMaps, changeAttribution, type AttributionMaps } from './alert-attribution'
 
 // ---- movement (the signal band) ---------------------------------------------
 
@@ -309,9 +312,10 @@ function summarize(entityType: string, payload: Json | null): string {
   return entityType
 }
 
-function toChangeView(row: typeof tables.changes.$inferSelect): ChangeView {
+function toChangeView(row: typeof tables.changes.$inferSelect, maps: AttributionMaps): ChangeView {
   const before = parseJson(row.before_json)
   const after = parseJson(row.after_json)
+  const who = changeAttribution(row.entity_type, row.provider, after ?? before, maps)
   return {
     id: row.id,
     entity_key: row.entity_key,
@@ -321,15 +325,21 @@ function toChangeView(row: typeof tables.changes.$inferSelect): ChangeView {
     detected_at: row.detected_at,
     summary: summarize(row.entity_type, after ?? before),
     diff: row.change_type === 'modified' ? fieldDiff(before, after) : [],
+    // Only where they say something the provider doesn't: a hiring alert cites 150 rows.
+    ...(row.provider === 'other' && who.labs.length ? { labs: who.labs } : {}),
+    ...(who.company ? { company: who.company } : {}),
     source_url: row.source_url,
     fetched_at: row.fetched_at,
   }
 }
 
 /** The permalink's reading of a change: the whole record, both sides. */
-function toChangeDetail(row: typeof tables.changes.$inferSelect): ChangeDetailView {
+function toChangeDetail(
+  row: typeof tables.changes.$inferSelect,
+  maps: AttributionMaps,
+): ChangeDetailView {
   return {
-    ...toChangeView(row),
+    ...toChangeView(row, maps),
     fields: fieldTable(parseJson(row.before_json), parseJson(row.after_json)),
   }
 }
@@ -389,10 +399,12 @@ const tierWhere = (tier: AlertTierFilter) =>
   tier === 'all' ? undefined : inArray(tables.alerts.severity, severitiesOf(tier))
 
 export interface AlertFilter {
-  /** Alerts citing at least one row from this lab. */
+  /** Alerts citing at least one row from this lab, or attributed to it (alert-attribution.ts). */
   lab?: ProviderId
   /** Alerts citing at least one row on this axis. */
   topic?: AlertAxis
+  /** Alerts citing at least one row of this listed company, by ticker (NVDA, SPCX, MRVL). */
+  company?: string
   /** A `next_cursor` from the previous page: only alerts older than it. */
   cursor?: AlertCursor
 }
@@ -418,14 +430,101 @@ export function parseAlertCursor(text: string): AlertCursor | null {
  * the filter is a seek there instead of a walk through every alert's
  * change_ids. "Any cited row matches", like alertLabs: an alert citing two
  * labs is found under both, and lab with topic means one cited row has both.
+ * A row's lab by attribution and its company are not in alert_cites: those
+ * alerts come in as `attributed`, the ids attributedAlerts matched.
  */
-function citesWhere(filter: AlertFilter) {
-  if (!filter.lab && !filter.topic) return undefined
+function citesWhere(filter: AlertFilter, attributed: readonly string[] | null) {
+  const parts = []
+  if (!filter.company && (filter.lab || filter.topic)) {
+    const cites = tables.alertCites
+    const conds = []
+    if (filter.lab) conds.push(eq(cites.provider, filter.lab))
+    if (filter.topic) conds.push(inArray(cites.entity_type, [...entityTypesOf(filter.topic)]))
+    parts.push(
+      sql`${tables.alerts.id} in (select ${cites.alert_id} from ${cites} where ${and(...conds)})`,
+    )
+  }
+  // One bound parameter however many ids: D1 binds at most 100.
+  if (attributed !== null) {
+    parts.push(
+      sql`${tables.alerts.id} in (select value from json_each(${JSON.stringify(attributed)}))`,
+    )
+  }
+  return parts.length > 1 ? or(...parts) : parts[0]
+}
+
+// The rows a company or an attributed lab can sit on: what a company files, and every
+// provider-'other' row (a data center, a GPU median).
+const ATTRIBUTED_TYPES = [
+  ...new Set([...entityTypesOf('sec'), ...entityTypesOf('revenue'), 'supplier_passage']),
+]
+
+/** Every alert citing a row attribution can place, with its cited rows resolved. */
+async function attributionCandidates(
+  db: PipelineDb,
+  maps: AttributionMaps,
+  since?: string,
+): Promise<{ id: string; rows: ChangeView[] }[]> {
   const cites = tables.alertCites
-  const conds = []
-  if (filter.lab) conds.push(eq(cites.provider, filter.lab))
-  if (filter.topic) conds.push(inArray(cites.entity_type, [...entityTypesOf(filter.topic)]))
-  return sql`${tables.alerts.id} in (select ${cites.alert_id} from ${cites} where ${and(...conds)})`
+  const alerts = await db
+    .select({ id: tables.alerts.id, change_ids: tables.alerts.change_ids })
+    .from(tables.alerts)
+    .where(
+      and(
+        sql`${tables.alerts.id} in (select ${cites.alert_id} from ${cites} where ${or(
+          eq(cites.provider, 'other'),
+          inArray(cites.entity_type, ATTRIBUTED_TYPES),
+        )})`,
+        since ? gte(tables.alerts.created_at, since) : undefined,
+      ),
+    )
+  const ids = alerts.map((a) => ({ id: a.id, changes: parseChangeIds(a.change_ids) }))
+  const rows = await changesById(db, [...new Set(ids.flatMap((a) => a.changes))], (row) =>
+    toChangeView(row, maps),
+  )
+  return ids.map((a) => ({
+    id: a.id,
+    rows: a.changes.flatMap((id) => rows.get(id) ?? []),
+  }))
+}
+
+/** One cited row meets the whole filter: lab by provider or attribution, topic, company. */
+function rowMatches(c: ChangeView, filter: AlertFilter): boolean {
+  if (filter.lab && c.provider !== filter.lab && !c.labs?.includes(filter.lab as LabId)) {
+    return false
+  }
+  if (filter.topic && ENTITY_AXIS[c.entity_type] !== filter.topic) return false
+  return !filter.company || c.company === filter.company
+}
+
+/** The candidates' ids with a cited row meeting the filter; null when it names no lab or company. */
+function attributedAlerts(
+  candidates: readonly { id: string; rows: ChangeView[] }[],
+  filter: AlertFilter,
+): string[] | null {
+  if (!filter.lab && !filter.company) return null
+  return candidates.filter((a) => a.rows.some((c) => rowMatches(c, filter))).map((a) => a.id)
+}
+
+/**
+ * The shown alerts that repeat another alert of their day (alert-repeats.ts),
+ * judged against every alert stored on those days, whatever the filters, so an
+ * alert reads the same way on every page and filter.
+ */
+async function repeatsAmong(
+  db: PipelineDb,
+  ctx: QueryContext,
+  shown: readonly AlertView[],
+): Promise<Set<string>> {
+  if (shown.length === 0) return new Set()
+  const known = ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
+  const others = await storedRepeatCandidates(
+    db,
+    [...new Set(shown.map((a) => utcDay(a.created_at)))],
+    new Set(shown.map((a) => a.id)),
+    known,
+  )
+  return repeatAlertIds([...shown.map((a) => ({ ...a, cites: a.changes })), ...others])
 }
 
 const olderThan = (c: AlertCursor) =>
@@ -441,7 +540,12 @@ export async function queryAlerts(
   tier: AlertTierFilter = 'all',
   filter: AlertFilter = {},
 ): Promise<AlertsData> {
-  let where = and(tierWhere(tier), citesWhere(filter))
+  const maps = attributionMaps(ctx.whitelist)
+  const attributed =
+    filter.lab || filter.company
+      ? attributedAlerts(await attributionCandidates(db, maps), filter)
+      : null
+  let where = and(tierWhere(tier), citesWhere(filter, attributed))
   if (ctx.at !== null) {
     where = and(where, alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at)))
     ctx.notes.method.add(ALERTS_METHOD)
@@ -457,8 +561,16 @@ export async function queryAlerts(
   const last = rows.at(-1)
   const next_cursor = fetched.length > limit && last ? formatAlertCursor(last) : null
   const [totalRow] = await db.select({ total: count() }).from(tables.alerts).where(where)
-  const views = await resolveAlerts(db, rows, toChangeView)
-  return { ...stampOf(ctx), tier, rows: views, total: totalRow?.total ?? 0, next_cursor }
+  const views = await resolveAlerts(db, rows, (row) => toChangeView(row, maps))
+  // The cursor stays the stored page's last row, so hiding a repeat never skips an alert.
+  const repeats = await repeatsAmong(db, ctx, views)
+  return {
+    ...stampOf(ctx),
+    tier,
+    rows: views.filter((v) => !repeats.has(v.id)),
+    total: totalRow?.total ?? 0,
+    next_cursor,
+  }
 }
 
 /** One alert by id, its cited rows in full; null when no such alert. */
@@ -468,7 +580,8 @@ export async function queryAlert(
   id: string,
 ): Promise<AlertDetailData | null> {
   const rows = await db.select().from(tables.alerts).where(eq(tables.alerts.id, id)).limit(1)
-  const [alert] = await resolveAlerts(db, rows, toChangeDetail)
+  const maps = attributionMaps(ctx.whitelist)
+  const [alert] = await resolveAlerts(db, rows, (row) => toChangeDetail(row, maps))
   return alert ? { ...stampOf(ctx), alert } : null
 }
 
@@ -482,14 +595,30 @@ export const OVERVIEW_INFO = 8
  * far outside the newest OVERVIEW_ALERTS, and the readout would otherwise say it
  * has none. An alert citing two labs is listed once.
  */
+const OVERVIEW_ATTRIBUTION_DAYS = 90
+
 async function newestAlertPerLab(db: PipelineDb, ctx: QueryContext): Promise<AlertView[]> {
   const known = ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
+  const maps = attributionMaps(ctx.whitelist)
+  // The strip wants each lab's newest alert, so attribution only has to place recent ones:
+  // this runs on every home and lab page, and the full scan resolves every cited filing row.
+  const since = new Date(
+    (ctx.at === null ? ctx.now().getTime() : Date.parse(ctx.at)) -
+      OVERVIEW_ATTRIBUTION_DAYS * 86_400_000,
+  ).toISOString()
+  const candidates = await attributionCandidates(db, maps, since)
   const perLab = await Promise.all(
     LABS.map((lab) =>
       db
         .select()
         .from(tables.alerts)
-        .where(and(tierWhere('alert'), citesWhere({ lab }), known))
+        .where(
+          and(
+            tierWhere('alert'),
+            citesWhere({ lab }, attributedAlerts(candidates, { lab })),
+            known,
+          ),
+        )
         .orderBy(desc(tables.alerts.created_at), asc(tables.alerts.id))
         .limit(1),
     ),
@@ -497,7 +626,7 @@ async function newestAlertPerLab(db: PipelineDb, ctx: QueryContext): Promise<Ale
   const rows = [...new Map(perLab.flat().map((row) => [row.id, row])).values()].sort(
     (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
   )
-  return resolveAlerts(db, rows, toChangeView)
+  return resolveAlerts(db, rows, (row) => toChangeView(row, maps))
 }
 
 export async function queryOverview(db: PipelineDb, ctx: QueryContext): Promise<OverviewData> {

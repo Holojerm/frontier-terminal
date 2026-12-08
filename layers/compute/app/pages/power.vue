@@ -59,7 +59,7 @@ const sites = computed(() =>
       v-if="power?.snapshot"
       id="power"
       title="Data-center power per lab"
-      note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user."
+      note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user, or the owner when the user is speculative."
     >
       <TerminalDataCenterPower :data="power" />
     </TerminalPanel>

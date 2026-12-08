@@ -34,7 +34,10 @@ filing day. One from the filing day or later repeats the filing, so we leave it 
 Most headlines name no year. For those we take the nearest filed figure that wasn't public yet,
 for a period that had already ended, and count it when it's within the tolerance
 (`tolerance_pct` in `/api/ground-truth`). When a headline names the year or quarter, we use
-that period, and a gap over the tolerance is a miss.
+that period, and a gap over the tolerance is a miss. A headline that names a quarter, half or
+nine months is compared only with a filed figure for that kind of period. When that period hasn't
+been filed, the report is marked a period mismatch and isn't scored. A headline that names no
+period is scored only when it falls within the tolerance of a filed figure.
 
 Filings print year-to-date columns. A quarter is the nine-month figure minus the six-month one,
 public from the later of the two filings. Interim figures in a registration statement are

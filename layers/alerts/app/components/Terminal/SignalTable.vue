@@ -16,11 +16,10 @@ const props = defineProps<{
 
 const rows = computed(() =>
   props.alerts.map((a) => {
-    const labs = alertLabs(a)
     const axis = alertAxis(a)
     return {
       alert: a,
-      labs: labs.length ? labs.map((id) => LAB_DISPLAY[id]).join(', ') : null,
+      labs: alertLabLabel(a),
       axis: axis ? AXIS_DISPLAY[axis] : null,
       delta: alertDelta(a),
     }

@@ -9,7 +9,9 @@
 // once more, and only that reading's deals are kept. One read before the
 // revenue rules of 2026-12-04 that holds a revenue label is offered
 // once more too: that reading's revenue labels replace the first's, and a
-// first label it drops is withdrawn (withdrawn_at), never deleted.
+// first label it drops is withdrawn (withdrawn_at), never deleted. An amount the
+// headline gives only for comparison ("up from $1.1 billion a year ago") is not
+// stored as the lab's figure (periods.ts); the reading's other labels are.
 
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
@@ -24,6 +26,7 @@ import {
   type Amount,
   type ReportedLab,
 } from './figures'
+import { comparisonAmount } from './periods'
 import { judgeReview } from '#layers/core/server/pipeline/judge/review'
 
 /** Headlines offered per run. */
@@ -226,6 +229,8 @@ interface FigureReport {
   inserted: number
   /** First-reading revenue labels a second reading dropped. */
   withdrawn: number
+  /** Labels left out because the headline gives the amount only for comparison. */
+  compared: number
   rejected: { reason: string; detail: string; article_id: string }[]
 }
 
@@ -264,7 +269,13 @@ export async function applyFigureReadings(
   readings: readonly JudgeFigureReading[],
   now: Date,
 ): Promise<FigureReport> {
-  const report: FigureReport = { accepted: 0, inserted: 0, withdrawn: 0, rejected: [] }
+  const report: FigureReport = {
+    accepted: 0,
+    inserted: 0,
+    withdrawn: 0,
+    compared: 0,
+    rejected: [],
+  }
   if (readings.length === 0) return report
   const articles = new Map<string, Article>()
   for (const group of chunk([...new Set(readings.map((r) => r.article_id))], D1_MAX_BOUND_PARAMS)) {
@@ -319,6 +330,11 @@ export async function applyFigureReadings(
         !(forRevenue && isRevenueMetric(f.metric))
       )
         continue
+      // Not refused: the reading's other labels stand, and the headline isn't offered again.
+      if (!isDealMetric(f.metric) && comparisonAmount(article.title, f.amount)) {
+        report.compared++
+        continue
+      }
       const amount = amounts.find((a) => a.text === f.amount)!
       const counterparty = namesCounterparty(f.metric) ? f.counterparty : null
       const id = contentHash({
@@ -426,7 +442,7 @@ export const FIGURE_REVIEW = judgeReview({
   key: 'figures',
   reading: JudgeFigureReading,
   max: 100,
-  empty: { accepted: 0, inserted: 0, withdrawn: 0, rejected: [] } as FigureReport,
+  empty: { accepted: 0, inserted: 0, withdrawn: 0, compared: 0, rejected: [] } as FigureReport,
   apply: ({ db, now }, readings) => applyFigureReadings(db, readings, now),
   rejected: { noun: 'figure reading(s)', subject: 'article_id' },
   offer: { key: 'figure_review', read: ({ db }) => figureReview(db) },
