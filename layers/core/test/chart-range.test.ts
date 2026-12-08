@@ -26,6 +26,18 @@ describe('rangeStart and clipChart', () => {
     expect(rangeStart(x, 1)).toBe(3)
   })
 
+  it('never throws on columns that are not dates', () => {
+    // A "2026-Q3" key once made the newest column NaN, and toISOString threw during SSR.
+    const quarters = ['2025-Q4', '2026-Q1', '2026-Q2', '2026-Q3']
+    expect(rangeStart(quarters, 92)).toBe(0)
+    expect(clipChart(quarters, [], 92).x).toEqual(quarters)
+  })
+
+  it('cuts on the dated columns and steps over the rest', () => {
+    expect(rangeStart([...x, 'n/a'], 92)).toBe(2)
+    expect(rangeStart(['bad', ...x], 92)).toBe(3)
+  })
+
   it('cuts every series with the columns', () => {
     const c = clipChart(x, [{ id: 'a', label: 'A', values: [1, 2, null, 4, 5] }], 92)
     expect(c.x).toEqual(['2026-09-07', '2026-10-05', '2026-11-30'])

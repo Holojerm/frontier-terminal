@@ -334,10 +334,11 @@ describe('figures every panel shares', () => {
 
 // A figure formatted in a component is one more form on the page. The shared
 // modules own toLocaleString and toFixed; a component that needs a new form
-// adds it there. The three files below call them for something else.
+// adds it there. The files below call them for something else.
 const NOT_FIGURES: Record<string, string> = {
   'components/Terminal/Sparkline.vue': 'SVG path coordinates',
   'components/Terminal/LineChart.vue': 'SVG path coordinates and a CSS offset',
+  'utils/line-chart.ts': 'SVG path coordinates',
   'components/Terminal/AdoptionRamp.vue': 'a month label, from a Date',
 }
 
