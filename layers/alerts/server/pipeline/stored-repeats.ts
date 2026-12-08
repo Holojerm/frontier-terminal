@@ -106,6 +106,7 @@ export async function withoutJudgeRepeats<
   })
   const days = [...new Set(fresh.filter((f) => f.cites.length).map((f) => utcDay(f.created_at)))]
   if (days.length === 0) return [...alerts]
-  const repeats = freshRepeats(fresh, await storedRepeatCandidates(db, days))
-  return alerts.filter((_, i) => !repeats.has(`fresh:${i}`))
+  const stored = await storedRepeatCandidates(db, days)
+  // Each against what is stored only: two in one batch both store, and the feed shows one.
+  return alerts.filter((_, i) => !freshRepeats([fresh[i]!], stored).has(`fresh:${i}`))
 }
