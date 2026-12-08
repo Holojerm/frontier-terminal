@@ -1,6 +1,9 @@
 <script setup lang="ts">
-// Two labs side by side. Same components, queries and cache as the axis pages and lab
-// pages, so a number here is the number there.
+// Two labs in one table: a row per measure, a column per lab
+// (layers/terminal/app/utils/compare-table.ts builds the rows). Same queries and
+// cache as the axis pages and lab pages, so a number here is the number there.
+
+import type { CompareRow } from '../../utils/compare-table'
 
 // Inert for a dynamic route: sitemap.xml and llms.txt append the compare pages from
 // layers/terminal/shared/utils/terminal-compare.ts. Declared anyway: the seo gate's
@@ -11,7 +14,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Compare',
     summary:
-      'Two frontier labs side by side: flagship API price, disclosed SEC revenue and press reports scored against it, the listed companies tied to both, OpenRouter demand share, open roles and the infrastructure buildout, status-page incidents, and measured latency.',
+      'Two frontier labs in one table: listed companies tied to each, disclosed SEC revenue and press reports scored against it, OpenRouter demand share, Ramp adoption, flagship API price, Epoch capability score, open and infrastructure roles, status-page incidents, data-center power and measured latency.',
   },
 })
 
@@ -25,47 +28,71 @@ if (!parsed.canonical) {
 }
 const pair = parsed.pair
 const [a, b] = pair
-const inPair = (provider: string) => (pair as readonly string[]).includes(provider)
+const inPair = (lab: string | null) => lab !== null && (pair as readonly string[]).includes(lab)
 const title = pairTitle(pair)
 const key = `${a}-${b}`
 
-/** What the press-against-filings table reads: the tally, and the newest filing it scored against. */
-const truthRow = (lab: LabId) => (d: GroundTruthData) => ({
-  lab,
+const truthOf = (d: GroundTruthData): CompareTruth => ({
   tally: d.tally,
   filed: d.resolutions[0]?.filed ?? null,
 })
 
-// The fundamentals routes take `?lab=`, so each lab is its own small read.
-// Probes are one row per lab, so the pair is kept in a transform. Started
-// before the axis reads below are awaited, so all eleven run at once.
-const fundamentalsFetch = Promise.all([
+// Started before the axis reads below are awaited, so every read runs at once. Each
+// is narrowed in `transform`, on the server, so the other labs' rows never reach the
+// hydration payload. The explicit per-pair key is needed for the reason
+// labs/[lab]/index.vue gives: an automatic key is per call site, so two compare
+// pages would share one cache entry.
+const perLab = Promise.all([
   useFetch('/api/ground-truth', {
     key: `compare-truth:${a}`,
     query: { lab: a },
-    transform: truthRow(a),
+    transform: truthOf,
   }),
   useFetch('/api/ground-truth', {
     key: `compare-truth:${b}`,
     query: { lab: b },
-    transform: truthRow(b),
+    transform: truthOf,
   }),
   useFetch<ListedData>('/api/listed', { key: `compare-listed:${a}`, query: { lab: a } }),
   useFetch<ListedData>('/api/listed', { key: `compare-listed:${b}`, query: { lab: b } }),
-  useFetch<ProbesData>('/api/probes', {
+  useFetch('/api/probes', {
     key: `compare-probes:${key}`,
-    transform: (d: ProbesData): ProbesData => ({
-      ...d,
+    transform: (d: ProbesData) => ({
+      window_days: d.window_days,
       labs: d.labs.filter((l) => inPair(l.lab)),
     }),
   }),
+  useFetch('/api/capability', {
+    key: `compare-capability:${key}`,
+    transform: (d: CapabilityData) => ({
+      source: d.source,
+      labs: d.labs.filter((l) => inPair(l.lab)),
+    }),
+  }),
+  useFetch('/api/datacenters', {
+    key: `compare-power:${key}`,
+    transform: (d: DataCentersData) => ({
+      source: d.source,
+      labs: d.labs.filter((l) => inPair(l.lab)),
+      speculative_only: d.speculative_only.filter(inPair),
+    }),
+  }),
+  useFetch('/api/adoption', {
+    key: `compare-ramp:${key}`,
+    transform: (d: AdoptionData) =>
+      d.ramp
+        ? {
+            months: d.ramp.months,
+            series: d.ramp.series
+              .filter((s) => inPair(s.lab))
+              .map((s) => ({ lab: s.lab, values: s.values })),
+            source: d.ramp.source,
+          }
+        : null,
+  }),
 ])
 
-// Narrowed in `transform`, on the server, so the other labs' rows never reach the
-// hydration payload; the shapes are unchanged. The explicit per-pair key is needed for the
-// reason labs/[lab]/index.vue gives: an automatic key is per call site, so two compare
-// pages would share one cache entry.
-const [prices, revenue, rankings, hiring, incidents, alerts] = await Promise.all([
+const [prices, revenue, rankings, hiring, incidents] = await Promise.all([
   useFetch('/api/prices', {
     key: `compare-prices:${key}`,
     transform: ({ as_of, computed_at, matrix }: PricesData) => ({ as_of, computed_at, matrix }),
@@ -79,7 +106,7 @@ const [prices, revenue, rankings, hiring, incidents, alerts] = await Promise.all
     transform: (d: RankingsData): RankingsData => ({
       ...d,
       shares: d.shares.filter((s) => inPair(s.provider)),
-      top_models: d.top_models.filter((m) => inPair(m.provider)),
+      top_models: [],
       series: [],
     }),
   }),
@@ -92,24 +119,15 @@ const [prices, revenue, rankings, hiring, incidents, alerts] = await Promise.all
     transform: ({ incidents: _rows, ...rest }: IncidentsData): Omit<IncidentsData, 'incidents'> =>
       providersOf(rest, inPair),
   }),
-  // The readout shows each lab's newest alert and nothing else, which the
-  // overview carries per lab: two rows at most.
-  useFetch('/api/overview', {
-    key: `compare-alerts:${key}`,
-    transform: (d: OverviewData): Pick<AlertsData, 'as_of' | 'rows'> => ({
-      as_of: d.as_of,
-      rows: slimAlerts(d.lab_alerts.filter((a) => alertLabs(a).some(inPair))),
-    }),
-  }),
 ])
-const [truthA, truthB, listedA, listedB, probes] = await fundamentalsFetch
+const [truthA, truthB, listedA, listedB, probes, capability, power, ramp] = await perLab
 
 useSeo({
   image: ogCardPath(comparePath(pair)),
   title: `${title}: API pricing, revenue, hiring`,
-  description: `${title}: API price, SEC revenue against the press, listed companies tied to both, demand, hiring, incidents and latency, each sourced.`,
+  description: `${title} in one table: listed companies, SEC revenue, demand, API price, capability, hiring, incidents and data-center power, each with its source.`,
   breadcrumb: [{ name: title, path: comparePath(pair) }],
-  dateModified: alerts.data.value?.as_of,
+  dateModified: prices.data.value?.as_of,
 })
 
 const failed = computed(() =>
@@ -119,216 +137,171 @@ const failed = computed(() =>
     rankings,
     hiring,
     incidents,
-    alerts,
     truthA,
     truthB,
     listedA,
     listedB,
     probes,
+    capability,
+    power,
+    ramp,
   ]),
+)
+
+const stamps = useStamps()
+const figures = useFigures()
+
+const table = computed(() =>
+  splitUncovered(
+    compareRows(
+      pair,
+      {
+        prices: prices.data.value,
+        revenue: revenue.data.value,
+        rankings: rankings.data.value,
+        hiring: hiring.data.value,
+        incidents: incidents.data.value,
+        listed: [listedA.data.value ?? null, listedB.data.value ?? null],
+        truth: [truthA.data.value ?? null, truthB.data.value ?? null],
+        capability: capability.data.value ?? null,
+        power: power.data.value ?? null,
+        ramp: ramp.data.value ?? null,
+        probes: probes.data.value ?? null,
+      },
+      { usd: figures.usd, day: stamps.day },
+    ),
+  ),
 )
 
 const both = computed(() =>
   listedA.data.value && listedB.data.value
-    ? listedBoth(listedA.data.value, listedB.data.value)
+    ? listedBoth(listedA.data.value, listedB.data.value).companies.map((c) => c.ticker)
     : null,
 )
 
-const truthRows = computed(() =>
-  [truthA.data.value, truthB.data.value]
-    .filter((t) => t !== undefined && t !== null)
-    .map((t) => ({
-      lab: t.lab,
-      display: LAB_DISPLAY[t.lab],
-      scored: t.tally.reports,
-      periods: t.tally.periods,
-      error: t.tally.median_abs_error_pct === null ? '' : percent(t.tally.median_abs_error_pct),
-      lead: t.tally.median_lead_days === null ? '' : `${t.tally.median_lead_days}`,
-      filed: t.filed,
-    })),
-)
-const truthColumns: TableColumn[] = [
-  { key: 'display', label: 'Lab' },
-  { key: 'scored', label: 'Reports scored', numeric: true },
-  { key: 'periods', label: 'Filed figures', numeric: true },
-  { key: 'error', label: 'Median report off by', numeric: true },
-  { key: 'lead', label: 'First report before filing', hint: 'median days', numeric: true },
-  { key: 'source', label: 'Newest filing', keep: true },
+/** The one row that spans both labs: the companies a source ties to each. */
+interface BothRow {
+  id: 'both'
+  group: 'companies'
+  label: string
+  tickers: string[] | null
+}
+type Row = CompareRow | BothRow
+const isCompare = (r: Row): r is CompareRow => r.id !== 'both'
+
+const rows = computed<Row[]>(() => {
+  const shown: Row[] = [...table.value.shown]
+  const at = shown.findIndex((r) => r.id === 'listed')
+  shown.splice(at + 1, 0, {
+    id: 'both',
+    group: 'companies',
+    label: 'Tied to both',
+    tickers: both.value,
+  })
+  return shown
+})
+
+const GROUP_LABEL = Object.fromEntries(COMPARE_GROUPS.map((g) => [g.id, g.label])) as Record<
+  CompareGroup,
+  string
+>
+
+const columns: TableColumn[] = [
+  { key: 'label', label: 'Measure', class: 'sm:w-48' },
+  { key: 'a', label: LAB_DISPLAY[a] },
+  { key: 'b', label: LAB_DISPLAY[b] },
 ]
 
-// The lab page's tabs, in its order, so the two read the same way. The
-// readout above them stays visible on every tab.
-const tabs = computed(() => [
-  { value: 'prices', label: 'Prices' },
-  { value: 'revenue', label: 'Revenue' },
-  { value: 'companies', label: 'Companies', badge: both.value?.counts.companies || undefined },
-  { value: 'demand', label: 'Demand' },
-  { value: 'hiring', label: 'Hiring' },
-  { value: 'operations', label: 'Operations' },
-])
+const leadOf = (r: CompareRow, i: 0 | 1) => (r.lead?.index === i ? r.lead.word : null)
 
-const readout = computed(() => ({
-  prices: prices.data.value,
-  revenue: revenue.data.value,
-  rankings: rankings.data.value,
-  hiring: hiring.data.value,
-  incidents: incidents.data.value,
-  alerts: alerts.data.value?.rows ?? [],
-}))
+const DATASETS = [
+  { label: 'Companies', to: '/dependencies' },
+  { label: 'Revenue', to: '/revenue' },
+  { label: 'Ground truth', to: '/ground-truth' },
+  { label: 'Demand', to: '/rankings' },
+  { label: 'Prices', to: '/prices' },
+  { label: 'Releases', to: '/releases' },
+  { label: 'Hiring', to: '/hiring' },
+  { label: 'Incidents', to: '/incidents' },
+  { label: 'Power', to: '/power' },
+]
+
+const link = 'text-default underline underline-offset-2 hover:text-highlighted'
 </script>
 
 <template>
   <TerminalPage
-    range
     :title="title"
-    :lede="`${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]} side by side on everything we track.`"
-    :as-of="alerts.data.value?.as_of"
+    lede="Each figure with its source and the day it was read."
+    :as-of="prices.data.value?.as_of"
+    method="compare"
     :error="failed"
   >
-    <TerminalPanel id="readout" title="Readout" note="Both labs at a glance." flush>
-      <TerminalReadoutStrip :labs="pair" :data="readout" />
+    <TerminalPanel id="side-by-side" title="Side by side" flush>
+      <TerminalTable
+        :caption="`${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]}, one row per measure`"
+        :columns="columns"
+        :rows="rows"
+        :row-key="(r) => r.id"
+        :row-id="(r) => `row-${r.id}`"
+        :group="(r) => GROUP_LABEL[r.group]"
+        :gap="(r) => !isCompare(r)"
+        align="top"
+        stack
+        flow
+      >
+        <template #cell-a="{ row }">
+          <TerminalCompareCell v-if="isCompare(row)" :cell="row.cells[0]" :lead="leadOf(row, 0)" />
+        </template>
+        <template #cell-b="{ row }">
+          <TerminalCompareCell v-if="isCompare(row)" :cell="row.cells[1]" :lead="leadOf(row, 1)" />
+        </template>
+        <template #gap="{ row }">
+          <span v-if="!isCompare(row)" class="block text-sm">
+            <template v-if="row.tickers === null">
+              <TerminalGap inline :title="EMPTY.notRead" />
+            </template>
+            <template v-else>
+              <span class="font-mono text-highlighted">{{ count(row.tickers.length) }}</span>
+              <template v-if="row.tickers.length">
+                <span class="ml-2 font-mono text-xs text-muted">{{ row.tickers.join(' ') }}</span>
+              </template>
+              <NuxtLink to="/dependencies" :class="['ml-2 font-sans text-xs', link]"
+                >The graph</NuxtLink
+              >
+            </template>
+          </span>
+        </template>
+      </TerminalTable>
     </TerminalPanel>
 
-    <TerminalTabs :tabs="tabs">
-      <template #prices>
-        <TerminalPanel
-          id="prices"
-          title="API prices"
-          note="$ per million tokens, like for like on each vendor’s own recommendation."
-          :more="{ label: 'Every SKU, both labs', to: '/prices' }"
-          flush
-        >
-          <TerminalPriceMatrix
-            v-if="prices.data.value"
-            :matrix="prices.data.value.matrix"
-            :providers="[a, b]"
-          />
-        </TerminalPanel>
-      </template>
+    <TerminalNotCovered
+      :entity="`${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]}`"
+      :items="table.uncovered"
+    />
 
-      <template #revenue>
-        <TerminalPanel
-          id="revenue"
-          title="Disclosed revenue"
-          note="What each lab, or its public parent, has reported to the SEC."
-          :more="{ label: 'Every lab’s revenue', to: '/revenue' }"
-        >
-          <TerminalRevenuePanel v-if="revenue.data.value" :revenue="revenue.data.value" />
-        </TerminalPanel>
-
-        <TerminalPanel
-          id="truth"
-          title="Press against filings"
-          note="Press reports of each lab’s revenue published before a filing printed the figure, scored against it."
-          :more="{ label: 'Every report and filing', to: '/ground-truth' }"
-          flush
-        >
-          <TerminalTable
-            caption="Press reports of each lab’s revenue against the filed figure"
-            :columns="truthColumns"
-            :rows="truthRows"
-            :row-key="(r) => r.lab"
-            :gap="(r) => r.scored === 0"
-          >
-            <template #cell-source="{ row }">
-              <TerminalProvenanceTag
-                v-if="row.filed"
-                :label="row.filed.form"
-                :source-url="row.filed.source_url"
-                :fetched-at="row.filed.fetched_at"
-              />
-            </template>
-            <template #gap>
-              <TerminalGap
-                inline
-                title="No report scored yet"
-                reason="No filing has printed a revenue figure the press reported first."
-              />
-            </template>
-          </TerminalTable>
-        </TerminalPanel>
-      </template>
-
-      <template #companies>
-        <TerminalListed v-if="both?.counts.companies" :data="both" :lab="pair" />
-        <TerminalGap
-          v-else
-          :title="`No listed company is tied to both ${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]} by name yet.`"
-          :action="{ label: 'See the graph', to: '/dependencies' }"
-        />
-      </template>
-
-      <template #demand>
-        <TerminalPanel
-          id="demand"
-          title="Demand share"
-          note="Share of OpenRouter tokens, last 7 days."
-          :more="{ label: 'Every lab, and the 30-day series', to: '/rankings' }"
-        >
-          <TerminalDemandShare v-if="rankings.data.value" :rankings="rankings.data.value" />
-        </TerminalPanel>
-      </template>
-
-      <template #hiring>
-        <TerminalPanel
-          id="hiring"
-          title="Hiring"
-          note="Open roles now, the change over the window, and the department that moved most."
-          :more="{ label: 'Department mix and roles per day', to: '/hiring' }"
-          flush
-        >
-          <TerminalHiringSummary v-if="hiring.data.value" :history="hiring.data.value" />
-        </TerminalPanel>
-
-        <TerminalPanel
-          id="buildout"
-          title="Infrastructure buildout"
-          note="Open roles in physical-infrastructure departments."
-        >
-          <TerminalBuildoutPanel v-if="hiring.data.value" :history="hiring.data.value" />
-        </TerminalPanel>
-      </template>
-
-      <template #operations>
-        <TerminalPanel
-          id="incidents"
-          title="Capacity strain"
-          :note="
-            incidents.data.value
-              ? `Status-page incidents in the last ${incidents.data.value.window_days} days, against the ${incidents.data.value.window_days} before.`
-              : 'Status-page incidents.'
-          "
-          :more="{ label: 'Every incident', to: '/incidents' }"
-          flush
-        >
-          <TerminalStrainTable v-if="incidents.data.value" :incidents="incidents.data.value" />
-        </TerminalPanel>
-
-        <TerminalPanel
-          v-if="probes.data.value?.labs.length"
-          id="probes"
-          title="Measured strain"
-          :note="`Hourly timed requests to each lab’s flagship model, working hours against night, last ${probes.data.value.window_days} days.`"
-          :more="{ label: 'Every lab, and how we probe', to: '/incidents#probes' }"
-          flush
-        >
-          <TerminalProbeStrain :probes="probes.data.value" />
-        </TerminalPanel>
-      </template>
-    </TerminalTabs>
-
-    <p class="text-sm text-muted">
-      Each lab in full:
-      <NuxtLink
-        :to="labPath(a)"
-        class="text-default underline underline-offset-2 hover:text-highlighted"
-        >{{ LAB_DISPLAY[a] }}</NuxtLink
-      >,
-      <NuxtLink
-        :to="labPath(b)"
-        class="text-default underline underline-offset-2 hover:text-highlighted"
-        >{{ LAB_DISPLAY[b] }}</NuxtLink
-      >.
-    </p>
+    <div class="space-y-1 text-sm text-muted">
+      <p>
+        Each lab in full:
+        <NuxtLink :to="labPath(a)" :class="link">{{ LAB_DISPLAY[a] }}</NuxtLink> (<NuxtLink
+          :to="tearSheetPath(a)"
+          :aria-label="`${LAB_DISPLAY[a]} tear sheet`"
+          :class="link"
+          >tear sheet</NuxtLink
+        >), <NuxtLink :to="labPath(b)" :class="link">{{ LAB_DISPLAY[b] }}</NuxtLink> (<NuxtLink
+          :to="tearSheetPath(b)"
+          :aria-label="`${LAB_DISPLAY[b]} tear sheet`"
+          :class="link"
+          >tear sheet</NuxtLink
+        >).
+      </p>
+      <p>
+        Every lab, by dataset:
+        <template v-for="(d, i) in DATASETS" :key="d.to"
+          ><template v-if="i > 0">, </template
+          ><NuxtLink :to="d.to" :class="link">{{ d.label }}</NuxtLink></template
+        >.
+      </p>
+    </div>
   </TerminalPage>
 </template>

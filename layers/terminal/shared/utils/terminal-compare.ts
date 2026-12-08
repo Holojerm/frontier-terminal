@@ -43,5 +43,5 @@ export const COMPARE_PAGES = COMPARE_PAIRS.map((pair) => ({
   changefreq: 'daily' as const,
   priority: '0.7',
   title: pairTitle(pair),
-  summary: `${pairTitle(pair)} side by side: flagship API price, disclosed SEC revenue, OpenRouter demand share, open roles and the infrastructure buildout, and status-page incidents.`,
+  summary: `${pairTitle(pair)} in one table: listed companies, disclosed SEC revenue, OpenRouter demand share, flagship API price, Epoch capability score, open and infrastructure roles, status-page incidents and data-center power.`,
 }))

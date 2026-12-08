@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+
+import { COMPARE_GROUPS, compareRows, splitUncovered } from '../app/utils/compare-table'
+import type { CompareInputs } from '../app/utils/compare-table'
+
+const fetched_at = '2026-12-07T12:00:00.000Z'
+const src = (host: string) => ({ source_url: `https://${host}/`, fetched_at })
+
+const flagship = (provider: string, input: number, output: number) => ({
+  provider,
+  class: 'flagship',
+  priced: true,
+  gap: null,
+  row: {
+    model_slug: `${provider}-flagship`,
+    input_per_mtok: input,
+    output_per_mtok: output,
+    ...src(`${provider}.com`),
+    checked_at: null,
+  },
+})
+
+const hiringProvider = (provider: string, now: number, departments: number) => ({
+  provider,
+  display: provider,
+  feed: 'ok',
+  reason: null,
+  caveat: null,
+  dates: ['2026-12-06', '2026-12-07'],
+  total: [now, now],
+  departments: [],
+  clusters: [
+    {
+      id: 'infra',
+      label: 'Physical infrastructure',
+      departments: Array.from({ length: departments }, () => ({})),
+      series: [3, 3],
+      now: departments ? 3 : 0,
+      then: null,
+      then_at: null,
+    },
+  ],
+  compare: null,
+  sources: [src(`jobs.${provider}.com`)],
+})
+
+function inputs(over: Partial<CompareInputs> = {}): CompareInputs {
+  return {
+    prices: { matrix: { cells: [flagship('openai', 5, 20), flagship('anthropic', 5, 25)] } },
+    hiring: {
+      window_days: 30,
+      providers: [hiringProvider('openai', 400, 0), hiringProvider('anthropic', 300, 2)],
+    },
+    listed: [null, null],
+    truth: [null, null],
+    capability: null,
+    power: null,
+    ramp: null,
+    probes: {
+      window_days: 7,
+      labs: [
+        { lab: 'openai', status: 'not_probed', gap: 'No endpoint.' },
+        { lab: 'anthropic', status: 'not_probed', gap: 'No endpoint.' },
+      ],
+    },
+    ...over,
+  } as never
+}
+
+const fmt = { usd: (n: number) => `$${n}`, day: (d: string) => d.slice(0, 10) }
+const rowsOf = (i = inputs()) => compareRows(['openai', 'anthropic'], i, fmt)
+const byId = (id: string, i?: CompareInputs) => rowsOf(i).find((r) => r.id === id)!
+
+describe('compareRows', () => {
+  it('runs in the lab hub’s group order', () => {
+    const order = COMPARE_GROUPS.map((g) => g.id)
+    const groups = rowsOf().map((r) => order.indexOf(r.group))
+    expect(groups).toEqual([...groups].sort((x, y) => x - y))
+  })
+
+  it('marks the cheaper flagship only when it is no dearer on either side', () => {
+    expect(byId('prices').lead).toEqual({ index: 0, word: 'cheaper' })
+    const mixed = inputs({
+      prices: {
+        matrix: { cells: [flagship('openai', 3, 30), flagship('anthropic', 5, 25)] },
+      },
+    } as never)
+    expect(byId('prices', mixed).lead).toBeNull()
+  })
+
+  it('reads an unlabeled infrastructure board as not labeled, never zero, and ranks nothing', () => {
+    const row = byId('infrastructure')
+    expect(row.cells[0].gap?.title).toBe('Not labeled')
+    expect(row.cells[1].value).toBe('3')
+    expect(row.lead).toBeNull()
+  })
+
+  it('states a gap, not a zero, before a lab files', () => {
+    const row = byId('truth')
+    expect(row.cells.every((c) => c.gap !== null && c.value === null)).toBe(true)
+  })
+
+  it('carries each cell’s source and the day it was read', () => {
+    const cell = byId('prices').cells[0]
+    expect(cell.source?.source_url).toBe('https://openai.com/')
+    expect(cell.asOf).toBe(fetched_at)
+  })
+})
+
+describe('splitUncovered', () => {
+  it('hides a row neither lab is covered on and names it once', () => {
+    const { shown, uncovered } = splitUncovered(rowsOf())
+    expect(shown.some((r) => r.id === 'probes')).toBe(false)
+    expect(uncovered.map((u) => u.label)).toContain('latency probes')
+  })
+
+  it('keeps a row one lab is covered on', () => {
+    const one = inputs({
+      probes: {
+        window_days: 7,
+        labs: [
+          { lab: 'openai', status: 'not_probed', gap: 'No endpoint.' },
+          {
+            lab: 'anthropic',
+            status: 'probed',
+            gap: null,
+            model: 'claude',
+            window: { peak_to_offpeak: 0.9 },
+            latest: src('openrouter.ai'),
+          },
+        ],
+      },
+    } as never)
+    const { shown } = splitUncovered(rowsOf(one))
+    const probes = shown.find((r) => r.id === 'probes')!
+    expect(probes.cells[1].value).toBe('0.90×')
+    expect(probes.lead).toBeNull()
+  })
+})
