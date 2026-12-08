@@ -1,29 +1,44 @@
-// The front page's row of fundamentals around the labs. Each function is a `useFetch`
-// transform, so the page's hydration payload holds five small figures instead of five payloads.
+// The front page's figures: one per dataset under the nav's groups (layers/terminal/app/utils/
+// site-nav.ts). Each function is a `useFetch` transform, so the page's hydration payload holds
+// one small figure per dataset instead of its payload.
+
+import type { IncidentsData } from '#layers/reliability/shared/types/incidents'
+import type { ReleasesData } from '#layers/models/shared/types/releases'
 
 export interface FundamentalFigure {
   label: string
   value: string | null
+  /** The change beside the value, its window named. */
+  delta: string | null
   sub: string | null
   /** The page section that shows this figure in full. */
   to: string
   source: (Prov & { label?: string }) | null
   gap: GapRef | null
+  /** A short trend beside the value, oldest first; empty for none. */
+  spark: (number | null)[]
 }
 
 const figure = (f: Pick<FundamentalFigure, 'label' | 'to'> & Partial<FundamentalFigure>) => ({
   value: null,
+  delta: null,
   sub: null,
   source: null,
   gap: null,
+  spark: [],
   ...f,
 })
 
 const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`
 
-const sharePct = (n: number) => percent(n * 100)
+const share = (n: number) => percent(n * 100)
 const range = (b: Bounds) =>
-  sharePct(b.low) === sharePct(b.high) ? sharePct(b.low) : `${sharePct(b.low)}–${sharePct(b.high)}`
+  share(b.low) === share(b.high) ? share(b.low) : `${share(b.low)}–${share(b.high)}`
+
+/** Points a sparkline draws (Sparkline.vue holds 12 or fewer). */
+const SPARK = 12
+
+const DAY_MS = 86_400_000
 
 const newest = <T extends Prov>(rows: readonly T[]): T | null =>
   rows.reduce<T | null>((a, r) => (!a || r.fetched_at > a.fetched_at ? r : a), null)
@@ -79,6 +94,7 @@ export function gpuFigure(d: GpuPricesData): FundamentalFigure {
     value: money(h100.median),
     sub: `Median on-demand $ per GPU-hour, ${plural(h100.providers.length, 'provider')}`,
     source: prov(newest(h100.providers)),
+    spark: d.history.gpus.find((g) => g.gpu === 'H100')?.median.slice(-SPARK) ?? [],
   })
 }
 
@@ -114,7 +130,7 @@ export function utilizationFigure(d: UtilizationData): FundamentalFigure {
     return figure({
       label,
       to: '/compute#implied-load',
-      value: sharePct(shape.ratio),
+      value: share(shape.ratio),
       sub: `OpenRouter’s average day against its busiest, last ${plural(shape.days, 'day')}`,
       source: prov(shape.source),
     })
@@ -147,4 +163,300 @@ export function thesisFigure(d: ThesesData): FundamentalFigure {
     sub: `${t.title} thesis, claim ${c.n}, since ${dayStamp(c.status_since!)}`,
     source: prov(c.verdicts[0] ?? c.latest),
   })
+}
+
+/** Counts per week for the SPARK weeks up to `to`, oldest first. */
+function weekly(instants: readonly string[], to: string): number[] {
+  const end = Date.parse(to)
+  const weeks = Array.from({ length: SPARK }, () => 0)
+  for (const at of instants) {
+    const back = Math.floor((end - Date.parse(at)) / (7 * DAY_MS))
+    if (back >= 0 && back < SPARK) weeks[SPARK - 1 - back]! += 1
+  }
+  return weeks
+}
+
+// ── The labs ────────────────────────────────────────────────────────────────
+
+/** How many SKUs carry a list price, cited to the newest price page read. */
+export function pricesFigure(d: PricesData): FundamentalFigure {
+  const base = { label: 'Priced SKUs', to: '/prices' }
+  if (d.counts.priced === 0) return figure({ ...base, gap: { title: 'No price read yet' } })
+  return figure({
+    ...base,
+    value: count(d.counts.priced),
+    sub: `On the labs’ own price pages, ${count(d.counts.removed)} more since delisted`,
+    source: prov(newest(d.rows)),
+  })
+}
+
+/** The lab with the largest share of OpenRouter tokens, with its daily share as the trend. */
+export function demandFigure(d: RankingsData): FundamentalFigure {
+  const base = { label: 'Largest lab share of OpenRouter tokens, 7 days', to: '/rankings' }
+  // OpenRouter's vendorless `other` row is not a lab.
+  const top = d.shares.reduce<ProviderShare | null>(
+    (a, s) => (isLab(s.provider) && s.share !== null && (!a || s.share > a.share!) ? s : a),
+    null,
+  )
+  if (!top || top.share === null) {
+    return figure({ ...base, gap: { title: 'No token share yet' } })
+  }
+  return figure({
+    ...base,
+    value: share(top.share),
+    delta: top.delta_pp === null ? null : `${ppLabel(top.delta_pp)} on the week before`,
+    sub: top.display,
+    source: prov(d.provenance),
+    spark: d.series
+      .slice(-SPARK)
+      .map((day) => (day.total > 0 ? (day.tokens[top.provider] ?? 0) / day.total : null)),
+  })
+}
+
+/** SKUs first listed in the last 30 days, the newest named, with a weekly count as the trend. */
+export function releasesFigure(d: ReleasesData): FundamentalFigure {
+  const base = { label: 'New SKUs, last 30 days', to: '/releases' }
+  const latest = d.rows[0]
+  if (!latest || !d.as_of)
+    return figure({ ...base, gap: { title: 'No new SKU since tracking began' } })
+  const since = Date.parse(d.as_of) - 30 * DAY_MS
+  return figure({
+    ...base,
+    value: count(d.rows.filter((r) => Date.parse(r.first_seen_at) >= since).length),
+    sub: `Newest: ${labName(latest.provider)} ${latest.model_slug}, ${dayStamp(latest.first_seen_at.slice(0, 10))}`,
+    source: prov(latest),
+    spark: weekly(
+      d.rows.map((r) => r.first_seen_at),
+      d.as_of,
+    ),
+  })
+}
+
+/**
+ * The newest revenue a lab filed for itself. A parent's figure is the parent's (all of
+ * SpaceX, Google Cloud), so it never stands in for a lab's here; /revenue shows it labelled.
+ */
+export function revenueFigure(d: RevenueData): FundamentalFigure {
+  const base = { label: 'Newest revenue a lab filed itself', to: '/revenue' }
+  const filed = d.providers
+    .filter((p) => p.disclosure === 'issuer' && p.periods[0])
+    .map((p) => ({ p, period: p.periods[0]! }))
+    .sort((a, b) => b.period.filed.localeCompare(a.period.filed))[0]
+  if (!filed) {
+    const parents = d.providers.filter((p) => p.disclosure === 'parent').length
+    return figure({
+      ...base,
+      gap: {
+        title: 'No lab files for itself yet',
+        reason: `${plural(parents, 'lab')} report inside a public parent.`,
+      },
+    })
+  }
+  const { p, period } = filed
+  return figure({
+    ...base,
+    value: compactUsd(period.val),
+    sub: `${p.display}, the ${periodLabel(period.days)} to ${dayStamp(period.end)}`,
+    source: prov(period, `${p.display} ${period.form}`),
+  })
+}
+
+/** Open roles across the labs' boards, the last SPARK days that every board covers as the trend. */
+export function hiringFigure(d: HiringHistoryData): FundamentalFigure {
+  const base = { label: 'Open roles at the labs', to: '/hiring' }
+  const boards = d.providers.filter((p) => p.feed === 'ok' && p.total.length > 0)
+  if (boards.length === 0) return figure({ ...base, gap: { title: 'No job board read yet' } })
+  const byDay = new Map<string, { sum: number; n: number }>()
+  for (const p of boards) {
+    p.dates.forEach((date, i) => {
+      const day = byDay.get(date) ?? { sum: 0, n: 0 }
+      byDay.set(date, { sum: day.sum + p.total[i]!, n: day.n + 1 })
+    })
+  }
+  const covered = [...byDay.entries()]
+    .filter(([, v]) => v.n === boards.length)
+    .sort(([a], [b]) => a.localeCompare(b))
+  const now = boards.reduce((n, p) => n + p.total.at(-1)!, 0)
+  const compared = boards.flatMap((p) => (p.compare ? [p.compare] : []))
+  const change = compared.reduce((n, c) => n + c.total_now - c.total_then, 0)
+  const days = Math.max(0, ...compared.map((c) => c.days))
+  return figure({
+    ...base,
+    value: count(now),
+    delta: compared.length ? `${signed(change)} in ${days}d` : null,
+    sub: `On ${plural(boards.length, 'lab’s board', 'labs’ boards')}`,
+    source: prov(newest(boards.flatMap((p) => p.sources))),
+    spark: covered.slice(-SPARK).map(([, v]) => v.sum),
+  })
+}
+
+/** Status-page incidents in the window against the window before, with a weekly count as the trend. */
+export function incidentsFigure(d: IncidentsData): FundamentalFigure {
+  const base = { label: `Status-page incidents, last ${d.window_days} days`, to: '/incidents' }
+  const feeds = d.providers.filter((p) => p.feed === 'ok')
+  if (feeds.length === 0) return figure({ ...base, gap: { title: 'No status page read yet' } })
+  const last = feeds.reduce((n, p) => n + p.last_window, 0)
+  const prior = feeds.reduce((n, p) => n + p.prior_window, 0)
+  const open = feeds.reduce((n, p) => n + p.open.length, 0)
+  return figure({
+    ...base,
+    value: count(last),
+    delta: `${count(prior)} the ${d.window_days} days before`,
+    sub: `${count(open)} open now, across ${plural(feeds.length, 'status page')}`,
+    source: prov(newest(d.incidents)),
+    spark: weekly(
+      d.incidents.map((i) => i.started_at),
+      d.window_to,
+    ),
+  })
+}
+
+/** Misalignment reports the labs publish about their own models. */
+export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
+  const base = { label: 'Misalignment reports', to: '/disclosures' }
+  const feeds = d.providers.filter((p) => p.feed === 'ok')
+  const reports = feeds.reduce((n, p) => n + p.reports, 0)
+  if (reports === 0) return figure({ ...base, gap: { title: 'No report listed yet' } })
+  const latest = d.entries.reduce<DisclosureView | null>(
+    (a, e) => (!a || e.listed_on > a.listed_on ? e : a),
+    null,
+  )
+  return figure({
+    ...base,
+    value: count(reports),
+    sub: `On ${plural(feeds.length, 'lab’s index', 'labs’ indexes')}${latest ? `. Newest: ${labName(latest.provider)}, ${dayStamp(latest.listed_on)}` : ''}`,
+    source: prov(latest),
+  })
+}
+
+// ── Companies ───────────────────────────────────────────────────────────────
+
+/**
+ * Capex across the hyperscalers whose quarters end on the same day, summed for the newest
+ * such quarter. A filer on another fiscal calendar (Oracle) never lines up, so it drops out.
+ */
+export function exposureFigure(d: ExposureData): FundamentalFigure {
+  const base = { label: 'Hyperscaler capex, newest quarter', to: '/exposure' }
+  const capex = d.series.filter(
+    (s) => s.group === 'capex' && s.id === `${s.ticker.toLowerCase()}-capex`,
+  )
+  const byEnd = new Map<string, { filers: string[]; sum: number; points: ExposurePoint[] }>()
+  for (const s of capex) {
+    for (const pt of s.points) {
+      if (pt.months !== 3) continue
+      const q = byEnd.get(pt.end) ?? { filers: [], sum: 0, points: [] }
+      byEnd.set(pt.end, {
+        filers: [...q.filers, s.filer],
+        sum: q.sum + pt.value,
+        points: [...q.points, pt],
+      })
+    }
+  }
+  const most = Math.max(0, ...[...byEnd.values()].map((q) => q.filers.length))
+  const quarters = [...byEnd.entries()]
+    .filter(([, q]) => most > 1 && q.filers.length === most)
+    .sort(([a], [b]) => a.localeCompare(b))
+  const latest = quarters.at(-1)
+  if (!latest) return figure({ ...base, gap: { title: 'No capex filed yet' } })
+  const [end, q] = latest
+  const yearAgo = quarters.find(
+    ([e]) => e.slice(5) === end.slice(5) && Number(e.slice(0, 4)) === Number(end.slice(0, 4)) - 1,
+  )
+  return figure({
+    ...base,
+    value: compactUsd(q.sum),
+    delta: yearAgo ? `${signedPercent(pctChange(yearAgo[1].sum, q.sum)!)} on a year before` : null,
+    sub: `${andList(q.filers)}, the quarter to ${dayStamp(end)}`,
+    source: prov(newest(q.points)),
+    spark: quarters.slice(-SPARK).map(([, x]) => x.sum),
+  })
+}
+
+/** The newest new-issue spread any tracked company priced, cited to its term sheet. */
+export function creditFigure(d: CreditData): FundamentalFigure {
+  const base = { label: 'Newest new-issue spread', to: '/credit' }
+  const priced = d.issuers
+    .flatMap((i) => {
+      const deal = i.deals.find((x) => x.offering_id === i.latest_priced)
+      return deal ? [{ i, deal }] : []
+    })
+    .sort((a, b) => b.deal.trade_date.localeCompare(a.deal.trade_date))[0]
+  if (!priced) return figure({ ...base, gap: { title: 'No deal priced against Treasuries yet' } })
+  const { i, deal } = priced
+  const tenor = deal.spread_5y !== null ? 5 : 10
+  const spread = deal.spread_5y ?? deal.spread_10y!
+  const change = tenor === 5 ? i.change_5y : i.change_10y
+  return figure({
+    ...base,
+    value: `${count(spread)} bp`,
+    delta: change === null ? null : `${signed(change)} bp on its deal before`,
+    sub: `${i.name}, ${tenor}-year over Treasuries, priced ${dayStamp(deal.trade_date)}`,
+    source: prov(deal, `${i.name} ${deal.form}`),
+  })
+}
+
+// ── Infrastructure ──────────────────────────────────────────────────────────
+
+/** TSMC's newest monthly revenue against a year before, with the last SPARK months as the trend. */
+export function printsFigure(d: PrintsData): FundamentalFigure {
+  const base = { label: 'TSMC monthly revenue', to: '/hardware' }
+  const tsmc = d.series.find((s) => s.entity.id === 'tsmc' && s.series === s.entity.series)
+  const latest = tsmc?.points[0]
+  if (!tsmc || !latest) return figure({ ...base, gap: { title: 'No month printed yet' } })
+  return figure({
+    ...base,
+    value: `NT$${trimmed(latest.value / 1e9)}B`,
+    delta: latest.yoy_pct === null ? null : `${signedPercent(latest.yoy_pct)} on a year before`,
+    sub: monthYear(`${latest.period}-01`),
+    source: { source_url: latest.source_url, fetched_at: latest.first_seen_at },
+    spark: tsmc.points
+      .slice(0, SPARK)
+      .map((p) => p.value)
+      .reverse(),
+  })
+}
+
+/** The data-center power Epoch AI estimates for the sites it tracks. */
+export function powerFigure(d: DataCentersData): FundamentalFigure {
+  const base = { label: 'Data-center power tracked', to: '/power' }
+  if (d.sites === 0) return figure({ ...base, gap: { title: 'No site read yet' } })
+  return figure({
+    ...base,
+    value: `${trimmed(d.total_mw / 1000)} GW`,
+    sub: `${count(d.sites)} sites, Epoch AI’s estimates`,
+    source: prov(d.source),
+  })
+}
+
+// ── Headline ────────────────────────────────────────────────────────────────
+
+/** How much the terminal has read: the store's own table counts. */
+export function depthFigures(d: OverviewData): FundamentalFigure[] {
+  const t = d.totals
+  return [
+    figure({
+      label: 'Sources read',
+      to: '/data?tab=sources#coverage',
+      value: count(d.movement.sources_total),
+      sub: 'Price pages, job boards, status pages, filings, feeds',
+    }),
+    figure({
+      label: 'Snapshots kept',
+      to: '/data?tab=sources#coverage',
+      value: count(t.snapshots),
+      sub: 'Each fetch, with its raw bytes',
+    }),
+    figure({
+      label: 'Changes recorded',
+      to: '/alerts',
+      value: count(t.changes),
+      sub: 'Every difference between two snapshots',
+    }),
+    figure({
+      label: 'Alerts judged',
+      to: '/alerts',
+      value: count(t.alerts),
+      sub: 'Changes rated for what they mean',
+    }),
+  ]
 }

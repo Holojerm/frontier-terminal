@@ -19,80 +19,8 @@ interface NavLink {
   to: string
 }
 
-interface NavGroup {
-  label: string
-  links: (NavLink & { description: string })[]
-}
-
-// The axes group under the two questions they answer: what the labs' business costs and
-// earns (Economics) and what the labs are doing (Operations). Entry points stay one click.
-const OVERVIEW: NavLink = { label: 'Overview', to: '/' }
-const ALERTS: NavLink = { label: 'Alerts', to: '/alerts' }
-const THESES: NavLink = { label: 'Theses', to: '/theses' }
-
-const GROUPS: NavGroup[] = [
-  {
-    label: 'Economics',
-    links: [
-      { label: 'Prices', to: '/prices', description: 'List price per SKU, like for like.' },
-      {
-        label: 'Revenue',
-        to: '/revenue',
-        description: 'SEC filings, and what investors disclose.',
-      },
-      {
-        label: 'Ground truth',
-        to: '/ground-truth',
-        description: 'Press reports scored against later filings.',
-      },
-      {
-        label: 'Signals',
-        to: '/signals',
-        description: 'Each series tested against the stocks it should lead.',
-      },
-      {
-        label: 'Exposure',
-        to: '/exposure',
-        description: 'Hyperscaler capex, backlog and lab stakes.',
-      },
-      {
-        label: 'Credit',
-        to: '/credit',
-        description: 'What new debt cost, deal by deal, from filings.',
-      },
-      {
-        label: 'Dependencies',
-        to: '/dependencies',
-        description: 'Who buys from and funds whom, as a graph.',
-      },
-      { label: 'Demand', to: '/rankings', description: 'OpenRouter, Ramp, downloads, agents.' },
-      { label: 'Compute', to: '/compute', description: 'GPU rental prices and utilization.' },
-      {
-        label: 'Hardware',
-        to: '/hardware',
-        description: 'Taiwan monthly revenue, Korea chip exports, suppliers.',
-      },
-      { label: 'Power', to: '/power', description: 'Data-center power, site ties, grid load.' },
-    ],
-  },
-  {
-    label: 'Operations',
-    links: [
-      { label: 'Hiring', to: '/hiring', description: 'Open roles, buildout and posted pay.' },
-      { label: 'Releases', to: '/releases', description: 'Every SKU first listed.' },
-      {
-        label: 'Incidents',
-        to: '/incidents',
-        description: 'Status pages and published rate limits.',
-      },
-      {
-        label: 'Disclosures',
-        to: '/disclosures',
-        description: 'Misalignment reports the labs publish.',
-      },
-    ],
-  },
-]
+const HOME: NavLink = { label: 'Home', to: '/' }
+const siteGroups = SITE_GROUPS
 
 const LAB_LINKS: NavLink[] = LABS.map((lab) => ({ label: LAB_DISPLAY[lab], to: labPath(lab) }))
 
@@ -111,14 +39,12 @@ const isActive = (to: string) =>
   to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
 
 const axisItems = computed<NavigationMenuItem[]>(() => [
-  { ...OVERVIEW, active: isActive(OVERVIEW.to) },
-  ...GROUPS.map((g) => ({
+  ...SITE_GROUPS.map((g) => ({
     label: g.label,
     active: g.links.some((l) => isActive(l.to)),
     children: g.links.map((l) => ({ ...l, active: isActive(l.to) })),
   })),
-  { ...ALERTS, active: isActive(ALERTS.to) },
-  { ...THESES, active: isActive(THESES.to) },
+  ...SITE_ENTRY_POINTS.map((l) => ({ ...l, active: isActive(l.to) })),
 ])
 
 const currentLab = computed(() => {
@@ -138,10 +64,10 @@ const labItems = computed<DropdownMenuItem[][]>(() => [
 ])
 
 const drawerSections = computed<{ label: string; links: NavLink[] }[]>(() => [
-  { label: 'Terminal', links: [OVERVIEW, ALERTS, THESES] },
-  ...GROUPS,
+  { label: 'Terminal', links: [HOME, ...SITE_ENTRY_POINTS] },
+  ...SITE_GROUPS,
   { label: 'Labs', links: labLinks.value },
-  { label: 'Reference', links: REFERENCE },
+  { label: 'Reference', links: REFERENCE.filter((l) => l.to !== '/data') },
 ])
 
 const drawer = ref(false)
@@ -250,6 +176,22 @@ watch(
 
     <footer class="mt-12 border-t border-default print:hidden">
       <UContainer>
+        <!-- The header's groups again, open: below lg the drawer is the only other map. -->
+        <nav
+          aria-label="Site map"
+          class="grid grid-cols-2 gap-6 border-b border-default py-6 text-sm sm:grid-cols-4"
+        >
+          <div v-for="group in siteGroups" :key="group.id">
+            <p class="mb-1 text-xs uppercase tracking-wide text-toned">{{ group.label }}</p>
+            <ul class="[&_a]:inline-block [&_a]:py-1">
+              <li v-for="link in group.links" :key="link.to">
+                <NuxtLink :to="link.to" class="text-muted hover:text-highlighted">
+                  {{ link.label }}
+                </NuxtLink>
+              </li>
+            </ul>
+          </div>
+        </nav>
         <div
           class="flex flex-col gap-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
         >
