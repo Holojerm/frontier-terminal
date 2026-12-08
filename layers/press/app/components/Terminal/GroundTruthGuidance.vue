@@ -146,7 +146,6 @@ const stamps = useStamps()
           <template #cell-how="{ row }">{{ row.gap ?? row.compared_with }}</template>
         </TerminalTable>
       </TerminalExpand>
-
     </div>
   </TerminalPanel>
 </template>

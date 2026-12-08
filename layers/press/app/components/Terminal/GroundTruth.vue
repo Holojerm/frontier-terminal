@@ -299,9 +299,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-primary"
             >
-              <time :datetime="row.filed.first_filed">{{
-                stamps.day(row.filed.first_filed)
-              }}</time>
+              <time :datetime="row.filed.first_filed">{{ stamps.day(row.filed.first_filed) }}</time>
             </a>
             <span class="block text-xs text-muted">{{ row.filed.form }}</span>
           </template>
