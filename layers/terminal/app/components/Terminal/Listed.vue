@@ -132,6 +132,7 @@ const csv = computed(() => {
         align="top"
         nested
         :flow="!lab"
+        stack
       >
         <template #cell-ticker="{ row }">
           <span class="font-mono text-highlighted">{{ row.ticker }}</span>
