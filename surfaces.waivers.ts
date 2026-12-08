@@ -17,19 +17,15 @@ export const SURFACE_WAIVERS = {
   page: {
     '/api/hiring':
       'covered: /hiring and the lab page read /api/hiring/history; this is the current-count API and get_hiring',
+    '/api/parents':
+      'derived: the same investee-member facts are /api/exposure’s series, on /exposure and as the lab page’s and tear sheet’s Hyperscaler filings; this is the API and get_parents',
     '/api/identifiers':
       'not yet: the security master is linked from /data and served by get_identifiers; no page renders it',
   },
 
-  labPage: {
-    '/api/exposure':
-      'not yet: the hyperscaler lines naming the lab are on the tear sheet and /exposure only',
-  },
+  labPage: {},
 
-  tearSheet: {
-    '/api/parents':
-      'derived: the same investee-member facts are /api/exposure’s openai and anthropic series, which the sheet prints as hyperscaler filings',
-  },
+  tearSheet: {},
 
   mcp: {
     '/api/page-data': 'internal: a page’s hydration payload for client navigation, not a dataset',

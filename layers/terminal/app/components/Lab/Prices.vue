@@ -1,0 +1,246 @@
+<script setup lang="ts">
+// The lab's API prices by class with each row's last change, its new SKUs, and where its
+// newest model sits on Epoch's Capabilities Index.
+
+const props = defineProps<{ data: LabData; compact?: boolean }>()
+
+/** Releases the page lists before the rest fold away. */
+const RELEASES_SHOWN = 10
+
+const sheet = computed(() => props.data.sheet.value)
+const display = props.data.display
+const lab = props.data.lab
+const prices = computed(() => props.data.prices.data.value)
+const labSkus = computed(() => prices.value?.lab_skus ?? 0)
+// One row per model and day, as the sheet prints them.
+const labReleases = computed(() => sheet.value.releases.all)
+const earlierReleases = computed(() => labReleases.value.length - RELEASES_SHOWN)
+const releaseColumns: TableColumn[] = [
+  { key: 'date', label: 'First seen', class: 'whitespace-nowrap' },
+  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
+  { key: 'tier', label: 'Tiers' },
+  { key: 'input', label: 'In $/Mtok', numeric: true },
+  { key: 'output', label: 'Out $/Mtok', numeric: true },
+]
+const releaseSources = computed(() =>
+  [...new Map(labReleases.value.map((r) => [r.source.source_url, r.source])).values()].slice(0, 3),
+)
+const capability = computed(() => props.data.capability.data.value)
+const labCapability = computed(() => capability.value?.rows ?? [])
+const newestCapability = computed(() => capability.value?.labs[0]?.newest ?? null)
+
+const fmt = useFigures()
+const stamps = useStamps()
+// The readout's cell, so the section's headline is the header's figure.
+const flagship = computed(
+  () =>
+    readoutCells(
+      props.data.summary.value,
+      props.data.rankings.data.value?.provenance,
+      fmt.usd,
+      stamps.day,
+    ).prices,
+)
+</script>
+
+<template>
+  <template v-if="compact">
+    <LabBlock id="prices" title="API prices" :note="sheet.tierNote" compact wide>
+      <TerminalTable
+        v-if="sheet.prices.length"
+        :caption="`${display} list prices by class, with the newest change`"
+        :columns="[
+          { key: 'label', label: 'Class' },
+          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
+          { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
+          { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
+          { key: 'change', label: 'Last change' },
+        ]"
+        :rows="sheet.prices"
+        :row-key="(r) => r.class"
+        :gap="(r) => r.gap !== null"
+        :gap-columns="['input', 'output', 'change']"
+        nested
+        flow
+        stack
+      >
+        <template #cell-model="{ row }">
+          <template v-if="row.model">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
+          <span v-else class="text-muted">none</span>
+        </template>
+        <template #gap="{ row }">
+          <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
+        </template>
+      </TerminalTable>
+      <p v-else class="text-xs text-muted">The price matrix didn’t load.</p>
+    </LabBlock>
+
+    <LabBlock
+      id="releases"
+      title="New SKUs"
+      :note="
+        sheet.releases.rows.length ? 'First listed on a tracked page, with the launch price' : null
+      "
+      compact
+      wide
+    >
+      <template v-if="sheet.releases.rows.length">
+        <TerminalTable
+          :caption="`${display} SKUs first listed on a tracked price page, newest first`"
+          :columns="[
+            { key: 'date', label: 'First seen', class: 'whitespace-nowrap font-mono' },
+            { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
+            { key: 'tier', label: 'Tier' },
+            { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
+            { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
+          ]"
+          :rows="sheet.releases.rows"
+          :row-key="(r) => r.key"
+          nested
+          flow
+          stack
+        >
+          <template #cell-model="{ row }">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
+          <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
+        </TerminalTable>
+        <p v-if="sheet.releases.more" class="text-xs text-muted">
+          {{ sheet.releases.more }} earlier on the {{ display }} page.
+        </p>
+      </template>
+      <p v-else-if="sheet.releases.gap">
+        <TearSheetGap :title="sheet.releases.gap.title" :reason="sheet.releases.gap.reason" />
+      </p>
+      <LabFigures :figures="[sheet.capability]" :sources="sheet.sources" compact />
+    </LabBlock>
+  </template>
+
+  <div v-else id="prices" class="grid gap-6">
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      <TerminalFigure
+        :label="flagship.label"
+        :value="flagship.value"
+        :sub="flagship.sub"
+        :source="flagship.source"
+        :gap="flagship.gap"
+      />
+      <TerminalFigure
+        label="SKUs listed"
+        :value="labSkus ? String(labSkus) : null"
+        :to="`/prices?provider=${lab}#catalog`"
+        :gap="labSkus ? null : { title: 'No SKUs for this lab yet' }"
+      />
+    </dl>
+
+    <TerminalPanel
+      id="price-list"
+      title="API prices"
+      note="$ per million tokens."
+      :more="
+        labSkus > (prices?.rows.length ?? 0)
+          ? { label: `All ${labSkus} ${display} SKUs`, to: `/prices?provider=${lab}#catalog` }
+          : undefined
+      "
+      flush
+    >
+      <template v-if="prices">
+        <TerminalPriceMatrix :matrix="prices.matrix" :providers="[lab]" />
+        <div v-if="labSkus" class="border-t border-default p-3">
+          <TerminalPriceTable :prices="prices" bare />
+        </div>
+      </template>
+    </TerminalPanel>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+      <TerminalPanel
+        id="releases"
+        title="Releases"
+        note="SKUs first listed on a tracked page, with the launch price."
+        :more="{ label: 'Every lab’s releases', to: '/releases' }"
+        :flush="labReleases.length > 0"
+      >
+        <template v-if="labReleases.length">
+          <TerminalTable
+            :caption="`${display} SKUs first listed on a tracked price page, one row per model and day, newest first`"
+            :columns="releaseColumns"
+            :rows="labReleases.slice(0, RELEASES_SHOWN)"
+            :row-key="(r) => r.key"
+            flow
+            stack
+          >
+            <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
+          </TerminalTable>
+          <div v-if="earlierReleases > 0" class="border-t border-default px-3">
+            <TerminalExpand
+              :show="`Show ${earlierReleases} earlier release${earlierReleases === 1 ? '' : 's'}`"
+              hide="Hide the earlier releases"
+            >
+              <TerminalTable
+                :caption="`Earlier ${display} SKUs, one row per model and day`"
+                :columns="releaseColumns"
+                :rows="labReleases.slice(RELEASES_SHOWN)"
+                :row-key="(r) => r.key"
+                flow
+                stack
+              >
+                <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
+              </TerminalTable>
+            </TerminalExpand>
+          </div>
+        </template>
+        <TerminalGap
+          v-else-if="sheet.releases.gap"
+          :title="sheet.releases.gap.title"
+          :reason="sheet.releases.gap.reason ?? undefined"
+        />
+        <template v-if="releaseSources.length" #foot>
+          <TerminalSources :sources="releaseSources" />
+        </template>
+      </TerminalPanel>
+
+      <TerminalPanel
+        id="capability"
+        title="Capability at release"
+        :note="
+          newestCapability?.frontier
+            ? `Epoch Capabilities Index. ${newestCapability.model} scored ${grouped(newestCapability.eci, 1)} against ${grouped(newestCapability.frontier.eci, 1)} for the best closed model before it.`
+            : 'Epoch Capabilities Index, against the best closed model before each release.'
+        "
+        :flush="labCapability.length > 0"
+      >
+        <template v-if="labCapability.length">
+          <TerminalCapabilityTable
+            :rows="labCapability.slice(0, RELEASES_SHOWN)"
+            :caption="`${display} models on the Epoch Capabilities Index against the closed frontier at release, newest first`"
+            flow
+            scoped
+          />
+          <div v-if="labCapability.length > RELEASES_SHOWN" class="border-t border-default px-3">
+            <TerminalExpand
+              :show="`Show ${labCapability.length - RELEASES_SHOWN} earlier models`"
+              hide="Hide the earlier models"
+            >
+              <TerminalCapabilityTable
+                :rows="labCapability.slice(RELEASES_SHOWN)"
+                :caption="`Earlier ${display} models on the Epoch Capabilities Index`"
+                flow
+                scoped
+              />
+            </TerminalExpand>
+          </div>
+        </template>
+        <TerminalGap
+          v-else-if="capability"
+          title="Epoch’s index scores no model of this lab yet."
+        />
+        <TerminalGap v-else title="Didn’t load." />
+        <template v-if="capability?.source" #foot>
+          <TerminalSources :sources="[capability.source]">
+            <NuxtLink to="/releases#capability" class="underline underline-offset-2"
+              >Every lab</NuxtLink
+            >
+          </TerminalSources>
+        </template>
+      </TerminalPanel>
+    </div>
+  </div>
+</template>
