@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One run of scorecard rows: a series, what it measures, the tickers it is
-// tested against, its history, and its held-out result at the ticker and
+// One run of scorecard rows: a series by name (its recipe id stays in the CSV),
+// what it measures, the tickers it is tested against, its history, and its held-out result at the ticker and
 // horizon the scorecard picked, with the full grid of every ticker and horizon
 // behind a toggle. A waiting run states what each series still needs in place
 // of a result, never a number.
@@ -16,6 +16,9 @@ const props = defineProps<{
 }>()
 
 const stamps = useStamps()
+
+// A long basket folds to its count, so one series isn't a screen of tickers.
+const TICKERS_SHOWN = 8
 
 const fmtEstimate = (s: SignalSeriesView, stat: SignalStat) => {
   if (stat.estimate === null) return ''
@@ -109,7 +112,6 @@ const gridRows = (s: SignalSeriesView) =>
   >
     <template #cell-label="{ row }">
       <span class="block text-highlighted">{{ row.label }}</span>
-      <span class="block font-mono text-xs text-muted">{{ row.source }}</span>
       <TerminalExpand v-if="row.observations > 0" show="All tests" hide="Hide tests">
         <TerminalTable
           :caption="`${row.label}: every ticker and horizon`"
@@ -130,7 +132,15 @@ const gridRows = (s: SignalSeriesView) =>
     </template>
     <template #cell-entity="{ row }">{{ row.entity.label }}</template>
     <template #cell-tickers="{ row }">
-      <span class="font-mono">{{ row.tickers.join(' ') }}</span>
+      <span v-if="row.tickers.length <= TICKERS_SHOWN" class="font-mono">{{
+        row.tickers.join(' ')
+      }}</span>
+      <details v-else class="text-xs">
+        <summary class="cursor-pointer text-muted">
+          {{ grouped(row.tickers.length) }} companies
+        </summary>
+        <span class="font-mono">{{ row.tickers.join(' ') }}</span>
+      </details>
     </template>
     <template #cell-history="{ row }">
       <template v-if="row.error">

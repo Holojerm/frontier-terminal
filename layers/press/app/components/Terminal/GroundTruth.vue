@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// The ground-truth page's panels: press reports of a lab's revenue against the
-// figure its filing printed later, the reports nothing filed can score yet,
-// deal sizes and capex guidance against filings (each its own component), and
-// the alert track record's totals. A report read back from GDELT's archive
-// is counted as the press's, never as ours: `held` says which we had stored.
-// With `lab` (a lab page) the payload is that lab's alone (/api/ground-truth?lab=),
-// and the panels about every lab (capex guidance, alerts, the method) are left
-// to /ground-truth.
+// The ground-truth page's panels. On /ground-truth: a scorecard of every check
+// first, then earnings-call guidance, lab revenue, capex guidance and deal sizes
+// against the filings, and the reports nothing filed can score, closed. A report
+// read back from GDELT's archive is counted as the press's, never as ours: `held`
+// says which we had stored. With `lab` (a lab page) the payload is that lab's
+// alone (/api/ground-truth?lab=), the scorecard is its prose summary, and the
+// panels about every company (capex and call guidance) are left to /ground-truth.
 
 import type { GroundTruthData } from '../../../shared/types/ground-truth'
 import type { LabId } from '../../../../core/shared/types/common'
@@ -16,6 +15,9 @@ const props = defineProps<{ truth: GroundTruthData; lab?: LabId }>()
 const figures = useFigures()
 const stamps = useStamps()
 
+// The scorecard reads the call tally, and the call panel lists the rows.
+const calls = await useFetch<CallGuidanceData>('/api/call-guidance', { immediate: !props.lab })
+
 const METRIC_LABEL: Record<ReportedMetric, string> = {
   revenue_run_rate: 'Run-rate revenue',
   revenue: 'Revenue',
@@ -24,7 +26,7 @@ const METRIC_LABEL: Record<ReportedMetric, string> = {
   funding_total: 'Total raised',
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many = `${one}s`) => `${grouped(n)} ${n === 1 ? one : many}`
 
 const money = (amount: number, currency: 'USD' | 'EUR') =>
   currency === 'EUR' ? figures.usd(amount).replace('$', '€') : figures.usd(amount)
@@ -46,85 +48,107 @@ const rangeText = (r: GroundTruthResolution) =>
 
 const tally = computed(() => props.truth.tally)
 
-const summary = computed(() => {
+const of = (n: number, total: number) => `${grouped(n)} / ${grouped(total)}`
+
+interface Tile {
+  label: string
+  value?: string
+  sub?: string
+  to: string
+  gap?: { title: string }
+}
+
+const tiles = computed((): Tile[] => {
+  const none = { title: 'Nothing scored yet.' }
+  const c = calls.data.value?.tally
   const t = tally.value
-  if (t.reports === 0) return ['No filing has printed a revenue figure the press reported first.']
-  const lines = [
-    `${plural(t.reports, 'press report')} stated a revenue figure before a filing printed it, across ${plural(t.periods, 'filed figure')}.`,
-    `The median report was ${percent(t.median_abs_error_pct!)} from the filed number.`,
-    `The first report of each figure came a median of ${plural(t.median_lead_days!, 'day')} before the filing.`,
+  const g = props.truth.guidance.tally
+  const d = props.truth.deals.tally
+  const a = props.truth.alerts.press
+  const outside = (above: number, below: number) =>
+    [above ? `${grouped(above)} above` : '', below ? `${grouped(below)} below` : '']
+      .filter(Boolean)
+      .join(', ')
+  return [
+    c?.scored
+      ? {
+          label: 'Earnings-call guidance met',
+          value: of(c.met, c.scored),
+          sub: [
+            outside(c.above, c.below),
+            c.median_abs_error === null ? '' : `Median miss ${percent(c.median_abs_error * 100)}`,
+          ]
+            .filter(Boolean)
+            .join('. '),
+          to: '#call-guidance',
+        }
+      : { label: 'Earnings-call guidance met', gap: none, to: '#call-guidance' },
+    t.reports && t.median_abs_error_pct !== null
+      ? {
+          label: 'Lab revenue, median report off by',
+          value: percent(t.median_abs_error_pct),
+          sub: `${plural(t.reports, 'report')}, the first a median ${plural(t.median_lead_days ?? 0, 'day')} early`,
+          to: '#filed',
+        }
+      : { label: 'Lab revenue, median report off by', gap: none, to: '#filed' },
+    g.scored
+      ? {
+          label: 'Capex guidance met',
+          value: of(g.met, g.scored),
+          sub: outside(g.above, g.below),
+          to: '#guidance',
+        }
+      : { label: 'Capex guidance met', gap: none, to: '#guidance' },
+    d.scored
+      ? {
+          label: `Deal sizes within ${props.truth.tolerance_pct}%`,
+          value: of(d.scored - d.missed, d.scored),
+          sub: `${percent(((d.scored - d.missed) / d.scored) * 100)} of the reports a filing settles`,
+          to: '#deals',
+        }
+      : { label: `Deal sizes within ${props.truth.tolerance_pct}%`, gap: none, to: '#deals' },
+    a.matched
+      ? {
+          label: 'Alerts out before the press',
+          value: of(a.led, a.matched),
+          sub:
+            a.median_lead_hours === null
+              ? undefined
+              : `Median lead ${trimmed(a.median_lead_hours)} hours`,
+          to: '/alerts?tab=track-record',
+        }
+      : { label: 'Alerts out before the press', gap: none, to: '/alerts?tab=track-record' },
   ]
-  if (t.missed) {
-    lines.push(
-      `${plural(t.missed, 'report')} named a period and ${t.missed === 1 ? 'was' : 'were'} more than ${props.truth.tolerance_pct}% off.`,
-    )
-  }
-  return lines
 })
 
+// Every press score so far is backfilled; say so beside the scores, not in a column of zeros.
 const heldText = computed(() => {
   const t = tally.value
   if (t.reports === 0 || !props.truth.first_stored_at) return ''
   const since = stamps.day(props.truth.first_stored_at)
-  return t.held === t.reports
-    ? 'We had stored every one of them before the filing day.'
-    : `We had stored ${t.held} of the ${t.reports} before the filing day. We began storing headlines on ${since}.`
+  if (t.held === t.reports) return 'We had stored every scored report before its filing day.'
+  if (t.held === 0) {
+    return `Press scores are backfilled. We read each report from GDELT’s archive after its filing day. Live capture began ${since}.`
+  }
+  return `We had stored ${t.held} of the ${t.reports} revenue reports before the filing day. The rest are backfilled from GDELT’s archive. Live capture began ${since}.`
 })
 
-const leftOut = computed(() => {
+// A lab page keeps a short prose summary in place of the scorecard.
+const labSummary = computed(() => {
   const t = tally.value
-  return [
-    t.restated
-      ? `${plural(t.restated, 'report')} came on or after the filing day, so ${t.restated === 1 ? 'it isn’t' : 'they aren’t'} scored.`
-      : '',
-    t.open
-      ? `${plural(t.open, 'report')} ${t.open === 1 ? 'isn’t' : 'aren’t'} within ${props.truth.tolerance_pct}% of any filed figure.`
-      : '',
-    t.mismatched
-      ? `${plural(t.mismatched, 'report')} ${t.mismatched === 1 ? 'covers' : 'cover'} a different period than the filings print (a quarter where they print a half-year), so ${t.mismatched === 1 ? 'it isn’t' : 'they aren’t'} scored.`
-      : '',
+  const d = props.truth.deals.tally
+  const lines = [
+    t.reports === 0
+      ? 'No filing has printed a revenue figure the press reported first.'
+      : `${plural(t.reports, 'press report')} stated a revenue figure before a filing printed it. The median report was ${percent(t.median_abs_error_pct!)} off, a median ${plural(t.median_lead_days!, 'day')} early.`,
   ]
-    .filter(Boolean)
-    .join(' ')
-})
-
-const dealsText = computed(() => dealTallyText(props.truth.deals.tally, props.truth.tolerance_pct))
-
-const guidanceText = computed(() => {
-  const t = props.truth.guidance.tally
-  if (t.figures === 0) return 'No capex guidance from an earnings release is stored yet.'
-  const parts = [
-    `${plural(t.figures, 'capex figure')} from earnings releases, ${t.scored} for a year that has since been filed.`,
-  ]
-  if (t.scored) {
-    const outside = [
-      t.above ? `above it for ${t.above}` : '',
-      t.below ? `below it for ${t.below}` : '',
-    ].filter(Boolean)
-    parts.push(
-      `The filed capex met the guidance for ${t.met}${outside.length ? ` and came in ${outside.join(' and ')}` : ''}.`,
+  if (d.scored) {
+    lines.push(
+      `${grouped(d.scored - d.missed)} of ${plural(d.scored, 'deal size')} a filing settles ${d.scored - d.missed === 1 ? 'was' : 'were'} within ${props.truth.tolerance_pct}%.`,
     )
   }
-  if (t.open) parts.push(`${t.open} ${t.open === 1 ? 'is' : 'are'} for a year not filed yet.`)
-  if (t.unsettled) {
-    parts.push(`${t.unsettled} ${t.unsettled === 1 ? 'isn’t' : 'aren’t'} scored.`)
-  }
-  return parts.join(' ')
+  return lines.join(' ')
 })
-
-const pressText = (t: TrackRecordTally) =>
-  t.matched === 0
-    ? 'No alert has a rated press report yet.'
-    : `Of ${plural(t.matched, 'alert')} with a rated press report, we saw ${t.led} first and the press saw ${t.lagged} first.${
-        t.median_lead_hours === null
-          ? ''
-          : ` The median lead is ${trimmed(t.median_lead_hours)} hours.`
-      }`
-
-const newsroomText = (t: TrackRecordTally) =>
-  t.matched === 0
-    ? 'No alert has a rated newsroom post yet.'
-    : `Of ${plural(t.matched, 'alert')} with a rated post on the lab’s own newsroom, we saw ${t.led} before the lab posted and the lab posted ${t.lagged} first.`
 
 const scored = computed(() => props.truth.resolutions.flatMap((r) => r.reports))
 
@@ -135,21 +159,20 @@ const reasonText = (w: GroundTruthWaiting) =>
     ? `${LAB_DISPLAY[w.lab]} hasn’t filed its own revenue with the SEC.`
     : 'We don’t read this figure from a filing.'
 
-// On a phone every table here stacks, so the error sits under its period or
-// headline instead of off the right edge.
 const resolutionColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab', stack: 'inline' },
   { key: 'period', label: 'Period' },
   { key: 'filed', label: 'Filed figure', numeric: true },
+  { key: 'error', label: 'Error', numeric: true, hint: 'median against filed' },
+  { key: 'lead', label: 'Days early', numeric: true, hint: 'first report' },
   { key: 'filing', label: 'First filed', class: 'whitespace-nowrap' },
   { key: 'first', label: 'First report', class: 'whitespace-nowrap' },
   { key: 'median', label: 'Median report', numeric: true },
-  { key: 'error', label: 'Error', numeric: true, hint: 'median against filed' },
-  { key: 'lead', label: 'Days early', numeric: true, hint: 'first report' },
   { key: 'reports', label: 'Reports', numeric: true },
-  { key: 'held', label: 'Stored before', numeric: true, hint: 'the filing day' },
 ]
 
+// On a phone every table here stacks, so the error sits under its period or
+// headline instead of off the right edge.
 const reportColumns: TableColumn[] = [
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
   { key: 'lab', label: 'Lab', stack: 'inline' },
@@ -185,35 +208,68 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
 <template>
   <div class="space-y-6">
     <TerminalPanel
+      v-if="lab"
       id="summary"
-      :title="lab ? 'Press against filings' : 'Summary'"
-      :note="
-        lab
-          ? `Press reports of ${LAB_DISPLAY[lab]}’s revenue and deals, scored against the filing that printed the figure later.`
-          : undefined
-      "
-      :more="lab ? { label: 'Every lab, and how we score it', to: '/ground-truth' } : undefined"
+      title="Press against filings"
+      :note="`Press reports of ${LAB_DISPLAY[lab]}’s revenue and deals, scored against the filing that printed the figure later.`"
+      :more="{ label: 'Every lab, and how we score it', to: '/ground-truth' }"
     >
       <div class="max-w-2xl space-y-2 text-sm text-default">
-        <p>{{ summary.join(' ') }}</p>
-        <p v-if="heldText">{{ heldText }}</p>
-        <p v-if="leftOut" class="text-muted">{{ leftOut }}</p>
-        <p>{{ dealsText }}</p>
-        <p v-if="!lab">{{ guidanceText }}</p>
+        <p>{{ labSummary }}</p>
+        <p v-if="heldText" class="text-muted">{{ heldText }}</p>
       </div>
     </TerminalPanel>
 
     <TerminalPanel
+      v-else
+      id="summary"
+      title="Scorecard"
+      :note="`A hit is within ${truth.tolerance_pct}% of the figure filed later.`"
+      :more="{ label: 'How we score it', to: '/data#method-ground-truth' }"
+    >
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+        <TerminalFigure
+          v-for="t in tiles"
+          :key="t.label"
+          :label="t.label"
+          :value="t.value"
+          :sub="t.sub"
+          :to="t.to"
+          :gap="t.gap"
+        />
+      </dl>
+      <template #foot>
+        <p v-if="heldText">{{ heldText }}</p>
+        <p>
+          Press data from the
+          <a
+            href="https://www.gdeltproject.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline underline-offset-2 hover:text-highlighted"
+            >GDELT Project</a
+          >.
+        </p>
+      </template>
+    </TerminalPanel>
+
+    <TerminalCallGuidance
+      v-if="!lab"
+      :all="calls.data.value ?? null"
+      :all-error="Boolean(calls.error.value)"
+    />
+
+    <TerminalPanel
       v-if="!lab || truth.resolutions.length"
       id="filed"
-      title="Press reports against filings"
+      title="Lab revenue against filings"
       note="Revenue a headline stated before the lab’s own filing printed it. A positive error means the press was high."
       :more="{ label: 'Every filed period', to: '/revenue' }"
     >
       <div class="space-y-3">
         <TerminalTable
           v-if="truth.resolutions.length"
-          caption="Each filed revenue figure the press reported first, with the first report, the median report, the error and the days between them"
+          caption="Each filed revenue figure the press reported first, with the error and the days between them, the first report and the median report"
           :columns="resolutionColumns"
           :rows="truth.resolutions"
           :row-key="resolutionKey"
@@ -234,6 +290,8 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             <span v-if="row.filed.unaudited" class="block text-xs text-muted">unaudited</span>
           </template>
           <template #cell-filed="{ row }">{{ precise(row.filed.val) }}</template>
+          <template #cell-error="{ row }">{{ signedPercent(row.error_pct) }}</template>
+          <template #cell-lead="{ row }">{{ row.lead_days }}</template>
           <template #cell-filing="{ row }">
             <a
               :href="row.filed.filing_url"
@@ -241,7 +299,9 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-primary"
             >
-              <time :datetime="row.filed.first_filed">{{ stamps.day(row.filed.first_filed) }}</time>
+              <time :datetime="row.filed.first_filed">{{
+                stamps.day(row.filed.first_filed)
+              }}</time>
             </a>
             <span class="block text-xs text-muted">{{ row.filed.form }}</span>
           </template>
@@ -254,10 +314,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
               rangeText(row)
             }}</span>
           </template>
-          <template #cell-error="{ row }">{{ signedPercent(row.error_pct) }}</template>
-          <template #cell-lead="{ row }">{{ row.lead_days }}</template>
           <template #cell-reports="{ row }">{{ row.reports.length }}</template>
-          <template #cell-held="{ row }">{{ row.held }}</template>
         </TerminalTable>
         <TerminalGap
           v-else
@@ -302,131 +359,89 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       </div>
     </TerminalPanel>
 
-    <TerminalPanel
-      v-if="truth.open.length"
-      id="open"
-      title="Reports no filed figure settles"
-      :note="`Revenue reports for a lab that has filed, more than ${truth.tolerance_pct}% from every filed figure, or for a period no filing prints. A later filing can still settle one.`"
-    >
-      <TerminalTable
-        caption="Revenue reports that match no filed figure, each with the filed figure for the same period and the gap"
-        :columns="openColumns"
-        :rows="truth.open"
-        :row-key="reportKey"
-        row-header="title"
-        align="top"
-        nested
-        stack
-      >
-        <template #cell-when="{ row }">
-          <TerminalStamp :at="row.published_at" />
-        </template>
-        <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-title="{ row }">
-          <TerminalPressReportCell :report="row" first-outlet />
-        </template>
-        <template #cell-amount="{ row }">{{ row.amount_text }}</template>
-        <template #cell-against="{ row }">
-          <template v-if="row.filed_label && row.filed_val !== null">
-            {{ row.filed_label }}, {{ precise(row.filed_val) }}
-          </template>
-          <span v-else class="text-muted">{{
-            row.period_kind ? EMPTY.notFiled : 'No period named'
-          }}</span>
-        </template>
-        <template #cell-error="{ row }">
-          <template v-if="row.error_pct !== null">{{ signedPercent(row.error_pct) }}</template>
-          <span v-else-if="row.state === 'mismatch'" class="text-muted">Different period</span>
-          <span v-else class="text-muted">—</span>
-        </template>
-      </TerminalTable>
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="!lab || truth.waiting.length"
-      id="waiting"
-      title="Waiting for a filing"
-      :note="waitingText(waitingReports(truth.waiting))"
-      :more="{ label: 'Every press report', to: '/revenue?tab=press' }"
-    >
-      <TerminalTable
-        v-if="truth.waiting.length"
-        caption="Reported figures with no filed figure to score them against, grouped by why"
-        :columns="waitingColumns"
-        :rows="inLabOrder(truth.waiting, (w) => w.lab)"
-        :row-key="waitingKey"
-        :group="reasonText"
-        align="top"
-        nested
-        stack
-      >
-        <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
-        <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
-        <template #cell-when="{ row }">
-          <TerminalPressReportCell :report="row.latest" stamp />
-        </template>
-      </TerminalTable>
-      <p v-else class="text-sm text-default">{{ waitingText(0) }}</p>
-    </TerminalPanel>
-
-    <TerminalGroundTruthDeals
-      v-if="!lab || truth.deals.reports.length"
-      :deals="truth.deals"
+    <TerminalGroundTruthGuidance
+      v-if="!lab"
+      :guidance="truth.guidance"
       :tolerance-pct="truth.tolerance_pct"
     />
 
-    <template v-if="!lab">
-      <TerminalGroundTruthGuidance
-        :guidance="truth.guidance"
-        :tolerance-pct="truth.tolerance_pct"
-      />
+    <TerminalGroundTruthDeals v-if="!lab || truth.deals.reports.length" :deals="truth.deals" />
 
-      <TerminalCallGuidance />
-
-      <TerminalPanel
-        id="alerts"
-        title="Alerts against the press"
-        :note="`Notable and critical alerts since ${stamps.day(truth.alerts.from)}, against the first article about each.`"
-        :more="{ label: 'Every alert with its first report', to: '/alerts?tab=track-record' }"
-      >
-        <div class="max-w-2xl space-y-2 text-sm text-default">
-          <p>{{ pressText(truth.alerts.press) }}</p>
-          <p>{{ newsroomText(truth.alerts.newsroom) }}</p>
-          <p class="text-muted">
-            {{ plural(truth.alerts.rated, 'alert') }} in all.
-            <template v-if="truth.alerts.window_open">
-              {{ truth.alerts.window_open }}
-              {{ truth.alerts.window_open === 1 ? 'is' : 'are' }} less than
-              {{ truth.alerts.window_days }} days old and not searched yet.
+    <TerminalPanel
+      v-if="truth.open.length || truth.waiting.length"
+      id="unscored"
+      title="Unscored reports"
+      note="Revenue figures the press reported that no filed figure settles, that cover a period no filing prints, or that no filing can check yet. A later filing can still settle one."
+      :more="{ label: 'Every press report', to: '/revenue?tab=press' }"
+    >
+      <div id="open" class="space-y-3">
+        <TerminalExpand
+          v-if="truth.open.length"
+          :show="`${plural(truth.open.length, 'report')} more than ${truth.tolerance_pct}% from every filed figure`"
+          hide="Hide these reports"
+        >
+          <TerminalTable
+            caption="Revenue reports that match no filed figure, each with the filed figure for the same period and the gap"
+            :columns="openColumns"
+            :rows="truth.open"
+            :row-key="reportKey"
+            row-header="title"
+            align="top"
+            nested
+            stack
+          >
+            <template #cell-when="{ row }">
+              <TerminalStamp :at="row.published_at" />
             </template>
-            A lead isn’t a trading signal.
-          </p>
-        </div>
-      </TerminalPanel>
+            <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
+            <template #cell-title="{ row }">
+              <TerminalPressReportCell :report="row" first-outlet />
+            </template>
+            <template #cell-amount="{ row }">{{ row.amount_text }}</template>
+            <template #cell-against="{ row }">
+              <template v-if="row.filed_label && row.filed_val !== null">
+                {{ row.filed_label }}, {{ precise(row.filed_val) }}
+              </template>
+              <span v-else class="text-muted">{{
+                row.period_kind ? EMPTY.notFiled : 'No period named'
+              }}</span>
+            </template>
+            <template #cell-error="{ row }">
+              <template v-if="row.error_pct !== null">{{ signedPercent(row.error_pct) }}</template>
+              <span v-else-if="row.state === 'mismatch'" class="text-muted">Different period</span>
+              <span v-else class="text-muted">—</span>
+            </template>
+          </TerminalTable>
+        </TerminalExpand>
 
-      <TerminalPanel id="method" title="How we score it">
-        <div class="max-w-2xl space-y-3 text-sm text-default">
-          <p>
-            A report counts when GDELT read it before the filing day and its headline states the
-            figure. It’s a hit within {{ truth.tolerance_pct }}% of the filed figure. Only a lab
-            that files for itself is scored on revenue.
-          </p>
-          <p class="text-muted">
-            Press data from the
-            <a
-              href="https://www.gdeltproject.org/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary underline underline-offset-2"
-              >GDELT Project</a
-            >. Every headline and filed figure is in the
-            <NuxtLink to="/data" class="text-primary underline underline-offset-2"
-              >bulk exports</NuxtLink
-            >. Not investment advice.
-          </p>
+        <div id="waiting">
+          <TerminalExpand
+            v-if="truth.waiting.length"
+            :show="waitingText(waitingReports(truth.waiting))"
+            hide="Hide these figures"
+          >
+            <TerminalTable
+              caption="Reported figures with no filed figure to score them against, grouped by why"
+              :columns="waitingColumns"
+              :rows="inLabOrder(truth.waiting, (w) => w.lab)"
+              :row-key="waitingKey"
+              :group="reasonText"
+              align="top"
+              nested
+              stack
+            >
+              <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
+              <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
+              <template #cell-latest="{ row }">{{
+                money(row.latest.amount, row.currency)
+              }}</template>
+              <template #cell-when="{ row }">
+                <TerminalPressReportCell :report="row.latest" stamp />
+              </template>
+            </TerminalTable>
+          </TerminalExpand>
         </div>
-      </TerminalPanel>
-    </template>
+      </div>
+    </TerminalPanel>
   </div>
 </template>

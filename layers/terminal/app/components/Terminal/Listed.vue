@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The listed-companies table on /dependencies. With `lab` (a lab page) the payload is the
-// companies tied to that lab (/api/listed?lab=); with two labs (a compare page), the
-// companies tied to both.
+// The listed-companies table on /dependencies, with type and lab filters and the
+// filtered rows as a CSV. With `lab` (a lab page) the payload is the companies tied to
+// that lab (/api/listed?lab=); with two labs (a compare page), the companies tied to both.
 
 import { type ListedData } from '../../../shared/utils/listed'
 import type { LabId } from '../../../../core/shared/types/common'
@@ -30,8 +30,33 @@ const columns: TableColumn[] = [
   { key: 'evidence', label: 'Where the figures are', stack: 'inline' },
 ]
 
+const ALL_TYPES = 'Every kind'
+const ALL_LABS = 'Every lab'
+const type = ref(ALL_TYPES)
+const labFilter = ref(ALL_LABS)
+
+const typeItems = computed(() => [
+  ALL_TYPES,
+  ...[...new Set(props.data.companies.flatMap(listedTypes))].sort(),
+])
+const labItems = computed(() => {
+  const tied = new Set(props.data.companies.flatMap(listedLabs))
+  return [
+    { label: ALL_LABS, value: ALL_LABS },
+    ...LABS.filter((l) => tied.has(l)).map((l) => ({ label: LAB_DISPLAY[l], value: l as string })),
+  ]
+})
+
+const shown = computed(() =>
+  props.data.companies.filter(
+    (c) =>
+      (type.value === ALL_TYPES || listedTypes(c).includes(type.value)) &&
+      (labFilter.value === ALL_LABS || listedLabs(c).includes(labFilter.value)),
+  ),
+)
+
 const rows = computed(() =>
-  props.data.companies.map((c) => ({
+  shown.value.map((c) => ({
     ticker: c.ticker,
     company: c.company,
     group: listedGroup(c),
@@ -51,7 +76,26 @@ const note = computed(() => {
     : typeof lab === 'string'
       ? ` tied to ${LAB_DISPLAY[lab]}`
       : ` tied to both ${LAB_DISPLAY[lab[0]]} and ${LAB_DISPLAY[lab[1]]}`
-  return `${n.companies} listed ${n.companies === 1 ? 'company' : 'companies'}${tied}: ${n.graph} on the graph, ${n.suppliers} in the suppliers table and ${n.power} in the power table on the Power page. Not investment advice.`
+  return `${n.companies} listed ${n.companies === 1 ? 'company' : 'companies'}${tied}, each with what a filing or cited page says ties it to a lab.`
+})
+
+const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v)
+const csv = computed(() => {
+  const lines = [
+    ['ticker', 'company', 'kind', 'labs', 'ties'].join(','),
+    ...shown.value.map((c) =>
+      [
+        c.ticker,
+        c.company,
+        listedGroup(c),
+        listedLabs(c).map(labName).join('; '),
+        c.ties.map((t) => listedTieText(t, c)).join(' '),
+      ]
+        .map(cell)
+        .join(','),
+    ),
+  ]
+  return `data:text/csv;charset=utf-8,${encodeURIComponent(lines.join('\n'))}`
 })
 </script>
 
@@ -62,7 +106,24 @@ const note = computed(() => {
     :note="note"
     :more="lab ? { label: 'Every listed company, and the graph', to: '/dependencies' } : undefined"
   >
-    <div class="space-y-4">
+    <div class="space-y-3">
+      <div v-if="!lab" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <UFormField label="Kind" class="flex items-center gap-2" :ui="{ label: 'text-sm' }">
+          <USelect v-model="type" :items="typeItems" size="sm" class="w-48" />
+        </UFormField>
+        <UFormField label="Lab" class="flex items-center gap-2" :ui="{ label: 'text-sm' }">
+          <USelect v-model="labFilter" :items="labItems" size="sm" class="w-40" />
+        </UFormField>
+        <span class="text-xs text-muted">{{ shown.length }} shown</span>
+        <a
+          :href="csv"
+          download="frontier-terminal-listed-companies.csv"
+          class="inline-flex min-h-6 items-center gap-1 text-sm text-primary underline underline-offset-2"
+        >
+          <UIcon name="i-lucide-download" class="size-3.5" aria-hidden="true" />
+          CSV
+        </a>
+      </div>
       <TerminalTable
         caption="Every listed company the graph, the suppliers table and the power table name, with what each source says ties it to a lab and where its figures are"
         :columns="columns"
@@ -70,7 +131,7 @@ const note = computed(() => {
         :row-key="(r) => r.ticker"
         align="top"
         nested
-        stack
+        :flow="!lab"
       >
         <template #cell-ticker="{ row }">
           <span class="font-mono text-highlighted">{{ row.ticker }}</span>
@@ -88,7 +149,6 @@ const note = computed(() => {
           >
         </template>
       </TerminalTable>
-      <p class="text-xs text-muted">{{ data.rule }}</p>
     </div>
   </TerminalPanel>
 </template>

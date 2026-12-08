@@ -1,37 +1,15 @@
 <script setup lang="ts">
-// /hardware passes `layers` to list the chip and hardware makers only.
+// The chip, hardware and compute-rental companies whose own filings name a lab
+// or a cloud: one row per company with its largest shares, then one quoted
+// passage per company, the rest behind a toggle on its row.
 
 import { type SuppliersData } from '../../../shared/utils/suppliers'
-import type { SupplierLayer } from '#layers/core/shared/utils/supplier-layers'
 
 const stamps = useStamps()
 
-const props = withDefaults(
-  defineProps<{
-    data: SuppliersData
-    id?: string
-    title?: string
-    layers?: readonly SupplierLayer[]
-  }>(),
-  { id: 'suppliers', title: 'Chip and compute suppliers', layers: undefined },
-)
+const props = defineProps<{ data: SuppliersData }>()
 
 const figures = useFigures()
-
-// The unnamed-customer count and the graph note describe the whole table, so a
-// filtered view drops them.
-const view = computed(() => {
-  const layers = props.layers
-  if (!layers) return props.data
-  const companies = props.data.companies.filter((c) => layers.includes(c.layer))
-  const tickers = new Set(companies.map((c) => c.ticker))
-  return {
-    ...props.data,
-    companies,
-    rows: props.data.rows.filter((r) => tickers.has(r.ticker)),
-    gaps: props.data.gaps.filter((g) => g.id !== 'unnamed-customers' && g.id !== 'not-on-graph'),
-  }
-})
 
 const share = (s: SupplierShare | null) => (s ? `${s.pct}%` : '')
 
@@ -51,7 +29,7 @@ const companyColumns: TableColumn[] = [
   },
 ]
 const companies = computed(() =>
-  view.value.companies.map((c) => ({
+  props.data.companies.map((c) => ({
     ticker: c.ticker,
     company: c.company,
     layer: SUPPLIER_LAYER_LABEL[c.layer],
@@ -68,15 +46,14 @@ const rowColumns: TableColumn[] = [
   {
     key: 'says',
     label: 'What the filing says',
-    class: 'w-1/2 min-w-80 max-sm:min-w-0',
+    class: 'w-1/2 min-w-72 max-sm:min-w-0',
     stack: 'inline',
   },
   { key: 'figures', label: 'Figures', numeric: true },
-  { key: 'filing', label: 'Filing' },
-  { key: 'source', label: 'Source', stack: 'inline' },
+  { key: 'filing', label: 'Filing', class: 'min-w-36' },
 ]
-const rows = computed(() =>
-  view.value.rows.map((r, i) => ({
+const passages = computed(() =>
+  props.data.rows.map((r, i) => ({
     key: `${r.ticker}|${i}`,
     ticker: r.ticker,
     company: r.company,
@@ -95,13 +72,25 @@ const rows = computed(() =>
     fetched_at: r.fetched_at,
   })),
 )
+type Passage = (typeof passages.value)[number]
+
+/** The first passage of each company is its row; the rest open under it. */
+const rows = computed(() => {
+  const byTicker = new Map<string, Passage[]>()
+  for (const p of passages.value) {
+    const list = byTicker.get(p.ticker)
+    if (list) list.push(p)
+    else byTicker.set(p.ticker, [p])
+  }
+  return [...byTicker.values()].map(([first, ...rest]) => ({ ...first!, rest }))
+})
 </script>
 
 <template>
   <TerminalPanel
-    :id="id"
-    :title="title"
-    note="Listed companies whose own SEC filings tie them to a lab or a cloud. A share is the filing’s figure for one customer. Not investment advice."
+    id="suppliers"
+    title="Chip and compute suppliers"
+    note="Listed companies whose own SEC filings tie them to a lab or a cloud. A share is the filing’s figure for one customer."
   >
     <div class="space-y-4">
       <TerminalTable
@@ -130,10 +119,10 @@ const rows = computed(() =>
       </TerminalTable>
 
       <TerminalTable
-        caption="Each filed passage that ties a supplier to a lab, a cloud or an unnamed large customer, with its figures and the document it is in"
+        caption="One filed passage per supplier that ties it to a lab, a cloud or an unnamed large customer, with its figures and the document it is in; the company’s other passages open under it"
         :columns="rowColumns"
         :rows="rows"
-        :row-key="(r) => r.key"
+        :row-key="(r) => r.ticker"
         align="top"
         nested
         stack
@@ -143,14 +132,24 @@ const rows = computed(() =>
           <span class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
         </template>
         <template #cell-says="{ row }">
-          <p class="text-default">
-            <template v-if="row.unnamed">Unnamed customer, “{{ row.counterparty }}”</template>
-            <template v-else>{{ row.relation }} {{ row.counterparty }}</template>
-          </p>
-          <p class="mt-1 text-muted">“{{ row.quote }}”</p>
-          <p v-if="row.alias" class="mt-1 text-muted">
-            The same document defines “{{ row.alias.term }}”: “{{ row.alias.quote }}”
-          </p>
+          <TerminalSupplierPassage :passage="row" />
+          <TerminalExpand
+            v-if="row.rest.length"
+            :show="`${row.rest.length} more ${row.rest.length === 1 ? 'passage' : 'passages'}`"
+            hide="Hide the other passages"
+          >
+            <div class="space-y-3">
+              <div v-for="p in row.rest" :key="p.key" class="space-y-1">
+                <TerminalSupplierPassage :passage="p" />
+                <p class="text-xs text-muted">
+                  <span v-for="f in p.figures" :key="f.text + f.meaning" class="mr-2"
+                    >{{ f.text }} ({{ f.meaning }})</span
+                  >{{ p.filing }}<template v-if="p.period">, {{ p.period }}</template>
+                  <TerminalProvenanceTag :source-url="p.source_url" :fetched-at="p.fetched_at" />
+                </p>
+              </div>
+            </div>
+          </TerminalExpand>
         </template>
         <template #cell-figures="{ row }">
           <span v-for="f in row.figures" :key="f.text + f.meaning" class="block">
@@ -161,13 +160,9 @@ const rows = computed(() =>
         <template #cell-filing="{ row }">
           {{ row.filing }}
           <span v-if="row.period" class="block text-xs text-muted">{{ row.period }}</span>
-        </template>
-        <template #cell-source="{ row }">
           <TerminalProvenanceTag :source-url="row.source_url" :fetched-at="row.fetched_at" />
         </template>
       </TerminalTable>
-
-      <TerminalGap v-for="g in view.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     </div>
   </TerminalPanel>
 </template>

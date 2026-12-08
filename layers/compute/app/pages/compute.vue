@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The compute layer: GPU rental costs and how full capacity looks from outside.
+// The compute layer: how busy capacity looks (the readings strip), then GPU rental costs.
 // MOVED forwards the old anchors of panels now on /hardware and /power.
 
 definePageMeta({
@@ -8,13 +8,14 @@ definePageMeta({
     priority: '0.8',
     title: 'Compute',
     summary:
-      'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, MLPerf Inference tokens per second per accelerator in each round we hold, CoreWeave’s revenue per megawatt of active power, and disclosed multi-year compute contracts set against one GPU on demand per H100-equivalent hour, each with its source page.',
+      'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, CoreWeave’s revenue per megawatt of active power, and disclosed multi-year compute contracts set against one GPU on demand per H100-equivalent hour, each with its source page.',
   },
 })
 
 // A fragment never reaches the server, so the forward runs in the browser.
 const MOVED: Record<string, string> = {
   prints: '/hardware',
+  'benchmark-rounds': '/hardware',
   power: '/power',
   suppliers: '/power',
   'grid-load': '/power',
@@ -27,15 +28,20 @@ onMounted(() => {
   if (to) navigateTo({ path: to, hash: route.hash }, { replace: true })
 })
 
-const [{ data: gpu, error }, { data: utilization }] = await Promise.all([
+const [{ data: gpu, error }, { data: utilization }, { data: ercot }] = await Promise.all([
   useFetch<GpuPricesData>('/api/gpu-prices'),
   useFetch<UtilizationData>('/api/utilization'),
+  // Only ERCOT's newest full month rides in the page payload, for the readings strip.
+  useFetch('/api/grid-load', {
+    transform: (d: GridLoadData) =>
+      d.ercot.months.findLast((m) => m.approved_mw !== null && m.observed_peak_mw !== null) ?? null,
+  }),
 ])
 
 useSeo({
   title: 'GPU rental prices, spot share, and utilization bounds',
   description:
-    'H100 and B200 rental prices and spot prices from provider pages, bounds on the load Google’s token volume implies, MLPerf speeds and CoreWeave revenue per MW.',
+    'H100 and B200 rental prices and spot prices from provider pages, bounds on the load Google’s token volume implies, and CoreWeave revenue per MW.',
   dateModified: gpu.value?.as_of,
 })
 
@@ -65,12 +71,13 @@ const gpuSources = computed(() => {
     error-title="GPU prices didn’t load"
     error-body="Try reloading in a minute."
   >
+    <TerminalCapacityReadings :utilization="utilization ?? null" :ercot="ercot ?? null" />
+
     <TerminalPanel
       v-if="gpu"
       id="gpu"
       title="GPU rental prices"
       note="On-demand list price per GPU-hour, from each provider’s own page."
-      :more="{ label: 'The Compute thesis', to: '/theses/compute' }"
     >
       <TerminalGpuMedians :gpu="gpu" />
     </TerminalPanel>
@@ -88,18 +95,17 @@ const gpuSources = computed(() => {
         v-if="gpu?.history.dates.length"
         id="gpu-history"
         title="Prices over time"
-        note="The median on-demand price, weekly from Internet Archive copies before our live reads, and spot as a share of on-demand."
+        note="The median on-demand price, and spot as a share of on-demand."
       >
         <TerminalGpuHistory :history="gpu.history" :archived="gpu.archived" :sources="gpuSources" />
-      </TerminalPanel>
-
-      <TerminalPanel
-        v-if="gpu?.archived"
-        id="gpu-archived"
-        title="Archived copies"
-        note="The Internet Archive copies of each provider’s price page behind the weekly median."
-      >
-        <TerminalGpuArchive :archived="gpu.archived" />
+        <div v-if="gpu.archived" id="gpu-archived">
+          <TerminalExpand
+            show="The archived copies behind the weekly median"
+            hide="Hide the copies"
+          >
+            <TerminalGpuArchive :archived="gpu.archived" />
+          </TerminalExpand>
+        </div>
       </TerminalPanel>
 
       <TerminalPanel
@@ -109,15 +115,6 @@ const gpuSources = computed(() => {
         note="Alphabet’s stated token volume at each benchmark model’s speed, as a share of Epoch AI’s estimate of Google’s fleet. A range per model."
       >
         <TerminalImpliedLoad :implied="utilization.implied" :shape="utilization.demand_shape" />
-      </TerminalPanel>
-
-      <TerminalPanel
-        v-if="utilization.benchmark_rounds"
-        id="benchmark-rounds"
-        title="Benchmark speed, round over round"
-        note="MLPerf Inference tokens per second per accelerator."
-      >
-        <TerminalBenchmarkRounds :rounds="utilization.benchmark_rounds" />
       </TerminalPanel>
 
       <TerminalPanel
@@ -138,5 +135,19 @@ const gpuSources = computed(() => {
         <TerminalFrontierScale :frontier="utilization.frontier_scale" />
       </TerminalPanel>
     </template>
+
+    <p class="text-sm">
+      <NuxtLink to="/theses/compute" class="text-primary underline underline-offset-2"
+        >The Compute thesis</NuxtLink
+      >
+      ·
+      <NuxtLink to="/hardware" class="text-primary underline underline-offset-2"
+        >MLPerf speeds and hardware prints</NuxtLink
+      >
+      ·
+      <NuxtLink to="/power" class="text-primary underline underline-offset-2"
+        >Data-center power</NuxtLink
+      >
+    </p>
   </TerminalPage>
 </template>

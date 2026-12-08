@@ -29,8 +29,6 @@ const partsText = (g: GroundTruthGuidance) =>
     ? g.actual.parts.map((p) => `${p.label}, ${roundBillions(p.value)}`).join('. ')
     : ''
 
-const printed = computed(() => props.guidance.filers.filter((f) => f.releases_with_figure > 0))
-
 // On a phone both tables stack; a quoted sentence runs unlabelled under the row.
 const columns: TableColumn[] = [
   { key: 'filer', label: 'Filer' },
@@ -132,24 +130,23 @@ const stamps = useStamps()
         :reason="`We read each earnings release filed since ${stamps.day(guidance.since)}. None is stored yet.`"
       />
 
-      <TerminalTable
-        caption="For each filer, how many earnings releases we read, how many print a capex figure, and what that figure is compared with"
-        :columns="filerColumns"
-        :rows="guidance.filers"
-        :row-key="filerKey"
-        align="top"
-        nested
-        stack
-      >
-        <template #cell-filer="{ row }">{{ row.filer }}</template>
-        <template #cell-read="{ row }">{{ row.releases_read }}</template>
-        <template #cell-with="{ row }">{{ row.releases_with_figure }}</template>
-        <template #cell-how="{ row }">{{ row.gap ?? row.compared_with }}</template>
-      </TerminalTable>
+      <TerminalExpand show="What each filer’s releases print" hide="Hide the filers">
+        <TerminalTable
+          caption="For each filer, how many earnings releases we read, how many print a capex figure, and what that figure is compared with"
+          :columns="filerColumns"
+          :rows="guidance.filers"
+          :row-key="filerKey"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-filer="{ row }">{{ row.filer }}</template>
+          <template #cell-read="{ row }">{{ row.releases_read }}</template>
+          <template #cell-with="{ row }">{{ row.releases_with_figure }}</template>
+          <template #cell-how="{ row }">{{ row.gap ?? row.compared_with }}</template>
+        </TerminalTable>
+      </TerminalExpand>
 
-      <p v-if="printed.length" class="max-w-2xl text-sm text-muted">
-        Guidance given on the earnings call is in the next panel.
-      </p>
     </div>
   </TerminalPanel>
 </template>

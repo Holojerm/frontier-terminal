@@ -396,6 +396,17 @@ export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTal
   }
 }
 
+/**
+ * The rows the page lists: every scored report, since the hit rate rests on
+ * them, then the newest unscored ones up to DEAL_LIMIT. Newest first.
+ */
+export function dealRows(deals: readonly GroundTruthDeal[]): GroundTruthDeal[] {
+  let unscored = 0
+  return deals.filter(
+    (d) => d.state === 'matched' || d.state === 'missed' || unscored++ < DEAL_LIMIT,
+  )
+}
+
 /** Every deal the judge labeled as fact, scored, newest first. */
 export function scoreDeals(deals: readonly StoredDeal[], ctx: DealContext): GroundTruthDeal[] {
   return deals
