@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// One alert, at a URL that can be cited: headline, severity, tier, rule,
-// the explanation, and every change row it rests on rendered in full with
-// its provenance. The Atom feed and every list link here.
+// One alert, at a URL that can be cited: headline, severity, rule, the
+// explanation, where to read on (alertLinks, from the cited changes), whether a
+// cited incident is still open, and every change it rests on with its provenance.
 
 const stamps = useStamps()
 
@@ -45,7 +45,70 @@ const alert = data.value.alert
 // display: the stored headline and the API keep the text as written.
 const headline = readableEdgarNames(alert.headline)
 const explanation = readableEdgarNames(alert.explanation)
-const tier = alertTier(alert.severity)
+const links = alertLinks(alert)
+const modelWritten = alert.rule === 'agent-judge'
+
+// A cited incident's state today, from the incident list (the last 90 days).
+// The cited change is the record as it stood when the alert was raised. The
+// alerts layer may not import reliability's types, so this names the fields read.
+interface IncidentNow {
+  window_to: string
+  providers: { provider: string; window_to: string | null }[]
+  incidents: {
+    entity_key: string
+    provider: string
+    status: string
+    started_at: string
+    resolved_at: string | null
+    incident_url: string
+  }[]
+}
+interface NowLine {
+  key: string
+  text: string
+  sub: string | null
+  url: string
+}
+const incidentKeys = alert.changes
+  .filter((c) => c.entity_type === 'incident')
+  .map((c) => c.entity_key)
+const { data: incidents } = incidentKeys.length
+  ? await useFetch<IncidentNow>('/api/incidents')
+  : { data: ref<IncidentNow | undefined>() }
+
+function minutesText(from: string, to: string): string {
+  const m = Math.round((Date.parse(to) - Date.parse(from)) / 60_000)
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`
+}
+
+const incidentNow = computed<NowLine[]>(() => {
+  const d = incidents.value
+  if (!d) return []
+  return incidentKeys.flatMap((key): NowLine[] => {
+    const i = d.incidents.find((x) => x.entity_key === key)
+    if (!i) return []
+    if (i.resolved_at) {
+      return [
+        {
+          key,
+          text: `resolved ${stamps.absolute(i.resolved_at)}`,
+          sub: `after ${minutesText(i.started_at, i.resolved_at)}`,
+          url: i.incident_url,
+        },
+      ]
+    }
+    // A feed that states "resolved" without an end time (DeepSeek's) is not open.
+    if (/resolved|completed|available/i.test(i.status)) {
+      return [
+        { key, text: `${i.status}, with no end time in the feed`, sub: null, url: i.incident_url },
+      ]
+    }
+    const read = d.providers.find((p) => p.provider === i.provider)?.window_to ?? d.window_to
+    return [
+      { key, text: `still open as of ${stamps.absolute(read)}`, sub: null, url: i.incident_url },
+    ]
+  })
+})
 
 /** The explanation is the description; cut at a word if it runs past what a result shows. */
 function snippet(text: string): string {
@@ -94,29 +157,47 @@ useSeo({
         >
           {{ alert.severity }}
         </UBadge>
-        <TerminalCaveatMark :label="tier" :text="TIER_TEXT[tier]" />
-        <TerminalCaveatMark :label="alert.rule" :text="RULE_TEXT[alert.rule]" />
+        <TerminalCaveatMark
+          :label="modelWritten ? 'Written by a model' : 'Fixed rule'"
+          :text="RULE_TEXT[alert.rule]"
+        />
         <time :datetime="alert.created_at" :title="alert.created_at" class="text-muted">
-          {{ stamps.absolute(alert.created_at) }}
+          {{ stamps.dated(alert.created_at) }}
         </time>
       </div>
       <p class="max-w-3xl text-default">{{ explanation }}</p>
-      <TerminalSources :sources="[alert]">
-        <span class="font-mono break-all">{{ alert.id }}</span>
-      </TerminalSources>
+      <p v-for="n in incidentNow" :key="n.key" class="text-sm text-default">
+        <span class="text-muted">Now:</span>
+        <a
+          :href="n.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline underline-offset-2 hover:text-highlighted"
+          >{{ n.text }}</a
+        ><template v-if="n.sub">, {{ n.sub }}</template>
+      </p>
+      <TerminalSources :sources="[alert]" />
+      <nav aria-label="Read on" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <NuxtLink
+          v-for="l in links"
+          :key="l.to"
+          :to="l.to"
+          :external="l.external"
+          class="inline-flex min-h-6 items-center text-primary underline underline-offset-2"
+        >
+          {{ l.label }}
+        </NuxtLink>
+      </nav>
     </template>
 
-    <TerminalPanel
-      id="cited"
-      title="Cited changes"
-      note="Every field of each cited change, before and after."
-    >
+    <TerminalPanel id="cited" title="Cited changes">
       <div v-if="alert.changes.length" class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         <TerminalChangeDetail v-for="change in alert.changes" :key="change.id" :change="change" />
       </div>
       <p v-if="alert.missing_change_ids.length" class="text-sm text-muted">
-        {{ alert.missing_change_ids.length }} cited change ID(s) aren’t in the change log:
-        <span class="font-mono break-all">{{ alert.missing_change_ids.join(', ') }}</span>
+        {{ alert.missing_change_ids.length }} cited
+        {{ alert.missing_change_ids.length === 1 ? 'change isn’t' : 'changes aren’t' }} in the
+        change log.
       </p>
       <TerminalGap
         v-if="!alert.changes.length && !alert.missing_change_ids.length"

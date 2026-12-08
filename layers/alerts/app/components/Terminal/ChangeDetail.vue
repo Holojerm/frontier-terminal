@@ -5,15 +5,24 @@
 
 import type { ChangeDetailView } from '../../../shared/types/alerts'
 
-defineProps<{ change: ChangeDetailView }>()
+const props = defineProps<{ change: ChangeDetailView }>()
+
+const stamps = useStamps()
 
 const EMPTY = '∅'
 
-const COLUMNS: TableColumn[] = [
+// A new record has no before: the column would be a run of empty marks.
+const columns = computed<TableColumn[]>(() => [
   { key: 'field', label: 'Field', class: 'font-mono' },
-  { key: 'before', label: 'Before', class: 'break-words font-mono' },
-  { key: 'after', label: 'After', class: 'break-words font-mono' },
-]
+  ...(props.change.change_type === 'added'
+    ? []
+    : [{ key: 'before', label: 'Before', class: 'break-words font-mono' }]),
+  {
+    key: 'after',
+    label: props.change.change_type === 'added' ? 'Value' : 'After',
+    class: 'break-words font-mono',
+  },
+])
 </script>
 
 <template>
@@ -34,7 +43,7 @@ const COLUMNS: TableColumn[] = [
 
     <TerminalTable
       caption="Record fields before and after the change"
-      :columns="COLUMNS"
+      :columns="columns"
       :rows="change.fields"
       :row-key="(f) => f.field"
       :row-class="(f) => (f.before !== f.after ? 'text-highlighted' : 'text-muted')"
@@ -44,7 +53,7 @@ const COLUMNS: TableColumn[] = [
       <template #cell-field="{ row: f }">
         {{ f.field }}
         <UIcon
-          v-if="f.before !== f.after"
+          v-if="f.before !== f.after && change.change_type !== 'added'"
           name="i-lucide-arrow-right"
           class="ml-1 inline size-3 align-middle"
           aria-label="changed"
@@ -55,8 +64,12 @@ const COLUMNS: TableColumn[] = [
     </TerminalTable>
 
     <template #foot>
-      <span class="font-mono break-all">{{ change.entity_key }}</span>
-      <span> detected <time :datetime="change.detected_at">{{ change.detected_at }}</time> </span>
+      <span
+        >Detected
+        <time :datetime="change.detected_at" :title="change.detected_at">{{
+          stamps.dated(change.detected_at)
+        }}</time></span
+      >
     </template>
   </TerminalCard>
 </template>
