@@ -94,6 +94,22 @@ describe('summarizeRankings', () => {
     expect(s.shares.reduce((acc, p) => acc + (p.share ?? 0), 0)).toBeCloseTo(1, 9)
   })
 
+  // Production, 2026-12-07: xAI's last top-50 day was 2026-11-17 and Mistral's 2026-11-29.
+  it('a lab that drops out of the top 50 is unlisted with a null share, not 0%', () => {
+    const rows = synthetic(20).filter((r) => !(r.provider === 'xai' && r.date >= day(6)))
+    const byId = Object.fromEntries(summarizeRankings(rows).shares.map((p) => [p.provider, p]))
+    expect(byId.xai).toMatchObject({ listed: false, tokens: 0, share: null, delta_pp: null })
+    expect(byId.xai!.prior_share).toBeCloseTo(50 / 1000, 12)
+    // Meta never placed: unlisted in both windows.
+    expect(byId.meta).toMatchObject({ listed: false, share: null, prior_share: null })
+    expect(byId.openai).toMatchObject({ listed: true })
+    expect(byId.other).toMatchObject({ listed: true })
+  })
+
+  it('every lab is listed while the store is empty: nothing is below a cut yet', () => {
+    expect(summarizeRankings([]).shares.every((p) => p.listed)).toBe(true)
+  })
+
   it('with fewer than eight days there is no prior window and no delta, not a change from zero', () => {
     const s = summarizeRankings(synthetic(5))
     expect(s.coverage.prior_window).toBeNull()
@@ -182,7 +198,19 @@ describe('foldRankingWeeks', () => {
     expect(Object.values(first!.share).reduce((a, s) => a! + (s ?? 0), 0)).toBeCloseTo(1, 12)
     expect(second).toMatchObject({ from: '2025-01-13', to: '2025-01-13', days: 1, total: 100 })
     expect(second!.share.openai).toBe(1)
-    expect(second!.share.anthropic).toBe(0)
+    // No anthropic row that week: below OpenRouter's top-50 cut, unmeasured rather than 0%.
+    expect(second!.share.anthropic).toBeNull()
+    expect(second!.share.other).toBe(0)
+  })
+
+  it('reads a `~` latest-alias prefix as its lab', () => {
+    const [w] = foldRankingWeeks([
+      { week: '2025-01-06', prefix: '~x-ai', tokens: 30, mask: 1 },
+      { week: '2025-01-06', prefix: 'x-ai', tokens: 70, mask: 1 },
+      { week: '2025-01-06', prefix: 'other', tokens: 100, mask: 1 },
+    ])
+    expect(w!.tokens.xai).toBe(100)
+    expect(w!.share.xai).toBe(0.5)
   })
 
   it('a week with no tokens has null shares, not zero', () => {

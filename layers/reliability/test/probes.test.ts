@@ -1245,6 +1245,11 @@ describe('the flagship match', () => {
     expect(match('xai', 'grok-4.7')).toBe('x-ai/grok-4.7')
   })
 
+  it('never takes a `~` alias, which moves to whatever OpenRouter routes it to', () => {
+    const alias = { ...row('x-ai/grok-4.8'), or_model_id: '~x-ai/grok-4.8' }
+    expect(match('xai', 'grok-4.7', withRows(alias))).toBe('x-ai/grok-4.7')
+  })
+
   it('takes an unversioned id for a first release only, when no id in the family carries a version', () => {
     expect(flagshipOf('meta')).toBe('muse-wonder-1.0')
     expect(match('meta', 'muse-wonder-1.0')).toBe('meta/muse-wonder')

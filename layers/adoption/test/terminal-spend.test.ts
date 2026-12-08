@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { unversionedTokens } from '../server/utils/terminal-spend'
+
 // The implied-spend join, as pure arithmetic over a handful of typed rows:
 // the slug match between OpenRouter's permaslugs and the vendors' SKU
 // slugs, the low/high range, coverage, and the labs it refuses to price.
@@ -103,6 +105,56 @@ describe('matchSku', () => {
   it('never crosses labs and returns null for an unlisted slug', () => {
     expect(matchSku('openai', 'claude-4.5-haiku-20251001', catalog)).toBeNull()
     expect(matchSku('anthropic', 'claude-mythos-9', catalog)).toBeNull()
+  })
+
+  // DeepSeek's price page lists `deepseek-flash` and `deepseek-v4-pro`; OpenRouter ranks
+  // dated releases (production, 2026-12-07: 1% of DeepSeek tokens priced before this).
+  describe('an unversioned vendor alias', () => {
+    const deepseek = [
+      sku('deepseek', 'deepseek-flash', 0.3, 1.2),
+      sku('deepseek', 'deepseek-flash', 0.15, 0.6, { tier: 'off_peak' }),
+      sku('deepseek', 'deepseek-v4-pro', 1.32, 3.96),
+      sku('alibaba', 'qwen-flash', 0.05, 0.4),
+      sku('alibaba', 'qwen3.7-flash', 0.03, 0.13),
+      sku('alibaba', 'qwen3.6-35b-a3b', 0.375, 2.25),
+    ]
+
+    it('prices every dated release the alias serves, at the standard tier', () => {
+      for (const slug of [
+        'deepseek-v4.1-flash-20261017',
+        'deepseek-v4.1-flash-20260910',
+        'deepseek-v4-flash-20260731',
+      ]) {
+        expect(matchSku('deepseek', slug, deepseek)).toMatchObject({
+          entity_key: 'model:deepseek:deepseek-flash',
+          input_per_mtok: 0.3,
+        })
+      }
+    })
+
+    it('still prefers a row that spells the model', () => {
+      expect(matchSku('deepseek', 'deepseek-v4-pro-20260813', deepseek)!.entity_key).toBe(
+        'model:deepseek:deepseek-v4-pro',
+      )
+      expect(matchSku('alibaba', 'qwen3.7-flash', deepseek)!.entity_key).toBe(
+        'model:alibaba:qwen3.7-flash',
+      )
+    })
+
+    it('never lends one version’s price to another, nor drops a size', () => {
+      // qwen3.8-flash is unlisted: the alias qwen-flash prices it, never qwen3.7-flash.
+      expect(matchSku('alibaba', 'qwen3.8-flash-20260826', deepseek)!.entity_key).toBe(
+        'model:alibaba:qwen-flash',
+      )
+      expect(matchSku('alibaba', 'qwen3.6-27b', deepseek)).toBeNull()
+      expect(matchSku('deepseek', 'deepseek-v4.1-pro-max', deepseek)).toBeNull()
+    })
+
+    it('reads versions off the words they are glued to and leaves sizes alone', () => {
+      expect(unversionedTokens('deepseek-v4.1-flash-20261017')).toBe('deepseek flash')
+      expect(unversionedTokens('qwen3.8-flash')).toBe('flash qwen')
+      expect(unversionedTokens('qwen3.6-35b-a3b')).toBe('35b a3b qwen')
+    })
   })
 })
 

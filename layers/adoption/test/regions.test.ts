@@ -13,6 +13,7 @@ const share = (
   provider,
   display: provider,
   tokens: (s ?? 0) * 1000,
+  listed: s !== null,
   share: s,
   prior_tokens: (prior ?? 0) * 1000,
   prior_share: prior,
@@ -53,10 +54,15 @@ describe('regionShares', () => {
     expect(r.reduce((a, x) => a + x.share!, 0)).toBeCloseTo(1, 10)
   })
 
-  it('leaves a region unknown when a member is, and prior null without a prior window', () => {
-    const r = regionShares([share('openai', null, null), share('mistral', 0.5, null)])
-    expect(r[0]).toMatchObject({ share: null, delta_pp: null })
-    expect(r[2]).toMatchObject({ share: 0.5, prior_share: null, delta_pp: null })
+  it('sums the measured members, null only when none was, and prior null without a prior window', () => {
+    // xAI below OpenRouter's top-50 cut (null) leaves the US the labs that placed.
+    const r = regionShares([
+      share('openai', 0.2, null),
+      share('xai', null, null),
+      share('mistral', null, null),
+    ])
+    expect(r[0]).toMatchObject({ share: 0.2, delta_pp: null })
+    expect(r[2]).toMatchObject({ share: null, prior_share: null, delta_pp: null })
   })
 })
 
@@ -73,7 +79,7 @@ describe('regionWeeks', () => {
         openai: 0.4,
         anthropic: 0.2,
         google: 0.1,
-        xai: 0,
+        xai: null,
         meta: 0,
         deepseek: 0.1,
         alibaba: 0.05,
@@ -88,5 +94,7 @@ describe('regionWeeks', () => {
     expect(w!.share.china).toBeCloseTo(0.2, 10)
     expect(w!.share.eu).toBeCloseTo(0.05, 10)
     expect(w!.share.other).toBeCloseTo(0.05, 10)
+    const [empty] = regionWeeks([{ ...week, share: { ...week.share, mistral: null } }])
+    expect(empty!.share.eu).toBeNull()
   })
 })
