@@ -336,17 +336,18 @@ does. The data below it is the content.
   without a replacement.
 - **Navigation:** two rows, like a terminal's command line over its function keys. The top
   row is the mark, a **Labs** menu (one lab across every axis), and the settings menu.
-  Below it, from `lg` up, the **axis bar**: one `UNavigationMenu` with the entry points as
-  links (Overview, then Alerts and Theses) and the axes grouped under two menus by the
-  question they answer: **Economics** (Prices, Revenue, Ground truth, Signals, Exposure,
-  Dependencies, Demand, Compute, Hardware, Power) and **Operations** (Hiring, Releases,
-  Incidents, Disclosures), each item with a one-line description. A group is marked active
-  when any page in it is. The axes are grouped because a flat row didn't fit one line at `lg`
-  and weighed every axis the same. Reference pages (About, Data, License, Contact, Privacy)
-  live in the footer, where a reader already looks for exports and the disclaimer.
+  Below it, from `lg` up, the **axis bar**: one `UNavigationMenu` with the datasets grouped
+  under four menus, **The labs** (API prices, Demand, Releases, Revenue, Hiring, Incidents,
+  Safety disclosures), **Companies** (Who's tied to whom, Hyperscalers, Credit),
+  **Infrastructure** (GPU prices, Chips & servers, Power) and **Track record** (Press vs
+  filings, Signal tests), each item with a one-line description, then **Alerts**, **Theses**
+  and **Data** as links. The logo is the way home. A group is marked active when any page in
+  it is. The groups live in `layers/terminal/app/utils/site-nav.ts`; the drawer, the footer's
+  site map and the front page's sections read the same list, so a dataset has one name. The
+  other reference pages (About, License, Contact, Privacy) live in the footer.
 
   Below `lg` the axis bar collapses into a right-side `USlideover` behind an `i-lucide-menu`
-  trigger. The drawer carries the whole site map (the entry points, both axis groups, the labs
+  trigger. The drawer carries the whole site map (the entry points, the four groups, the labs
   and the footer's reference pages), because below `lg` it is the only navigation there is.
   Drawer rows are `size="lg"` and `block`, left-aligned, since full-width rows are the easiest
   thing on a screen to hit. Each group is introduced by a real heading, not a styled `div`.
@@ -459,7 +460,7 @@ in `layers/core/app/utils/feed-gap.ts`.
 |---|---|---|
 | `TerminalPage` | The page header (optional back link, `h1`, lede, as-of stamp, a header slot) and the one error alert | Per-page headers in three sizes; thirteen copies of the error `UAlert` |
 | `TerminalPanel` | The shell every reading sits in: 1px border, a `bg-muted` header strip with the `h2` title, a one-line note and a `#meta` slot, the body, and a footer for sources and the "more" link | Bare `section`s, the one `bg-elevated` band, fourteen hand-written "more" links |
-| `TerminalGroup` | A run of panels under one `h2`, a one-line note and a rule: the home page's Economics and Operations | Interleaved panels with no heading over them |
+| `TerminalGroup` | A run of panels under one `h2`, a one-line note and a rule: the home page's four nav groups | Interleaved panels with no heading over them |
 | `TerminalTable` | Semantic table: caption, row header, numeric alignment, a spanning gap cell, folded gap lines and group lines, a band row of `colgroup` headings, a stacked phone form, its own scroll box with a sticky header and edge fades | Eighteen hand-rolled tables with drifting padding and header tokens |
 | `TerminalCard` | One lab, one filing, one claim — a bordered tile inside a panel, with a title row and a sources footer | Seven per-lab `article`s |
 | `TerminalGap` | A stated absence: inline (in a table cell, reason behind an info control) or block (dashed box, title, reason, one action) | `EmptyState` and six re-codings of the feed states |

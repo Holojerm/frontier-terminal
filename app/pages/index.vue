@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The front page. Reading order is priority order: every lab on every axis, the figures
-// around the labs and what moved; then the axes under the nav's Economics and Operations
-// groups. Each panel is the one its axis page leads with. Fourteen cached endpoints,
-// fetched in parallel on the server.
+// The front page: what the terminal covers and how deep it goes. How much it has read, then
+// one section per nav group (site-nav.ts) with each dataset's newest figure and a link, then
+// each lab at a glance, then what moved and the theses. Every request runs at once on the
+// server, and each transform keeps only the figure, so the payload stays small.
 
 import type { IncidentsData } from '#layers/reliability/shared/types/incidents'
 import type { ReleasesData } from '#layers/models/shared/types/releases'
@@ -13,56 +13,63 @@ definePageMeta({
     priority: '1.0',
     title: 'Overview',
     summary:
-      'What changed at the frontier AI labs, with judged alerts, flagship API prices, disclosed revenue and press reports scored against it, listed companies tied to the labs, GPU rental prices and utilization, the newest thesis status, demand and implied spend share, open roles, status-page incidents, and misalignment disclosures.',
+      'Every dataset in the terminal with its newest figure: the labs’ API prices, demand, releases, revenue, hiring, incidents and safety disclosures; the companies tied to them, hyperscaler capex and credit; GPU prices, chips and servers, and data-center power; press reports scored against filings and signal tests; then each lab at a glance, the newest alerts and the theses.',
   },
 })
 
-const RECENT_RELEASES = 5
-/** The newest RECENT_RELEASES, and how many there are in all. */
-type ReleasesStrip = ReleasesData & { release_count: number }
-
 /** What this page needs from /api/incidents: the per-provider counts and a total. */
-type IncidentsStrip = Omit<IncidentsData, 'incidents'> & { incident_count: number }
+type IncidentsStrip = Omit<IncidentsData, 'incidents'> & { figure: FundamentalFigure }
 
 const config = useRuntimeConfig()
 
 // Shared with /llms.txt and the schema.org description, so all three agree.
 const description = config.public.appDescription
 
-// The fundamentals row reads one figure (and its citation) from each of these. Started
-// before the other nine are awaited, so all fourteen run at once.
-const fundamentalsFetch = Promise.all([
-  useFetch('/api/ground-truth', { transform: truthFigure }),
-  useFetch('/api/listed', { transform: listedFigure }),
-  useFetch('/api/gpu-prices', { transform: gpuFigure }),
-  useFetch('/api/utilization', { transform: utilizationFigure }),
-  useFetch('/api/theses', { transform: thesisFigure }),
+const only = <T>(fig: (d: T) => FundamentalFigure) => ({ transform: fig })
+
+// One figure each. Started before the readout's requests are awaited, so all run at once.
+const figureFetch = Promise.all([
+  useFetch(
+    '/api/releases',
+    only((d: ReleasesData) => releasesFigure(d)),
+  ),
+  useFetch(
+    '/api/disclosures',
+    only((d: DisclosuresData) => disclosuresFigure(d)),
+  ),
+  useFetch('/api/listed', only(listedFigure)),
+  useFetch('/api/exposure', only(exposureFigure)),
+  useFetch('/api/credit', only(creditFigure)),
+  useFetch('/api/gpu-prices', only(gpuFigure)),
+  useFetch('/api/utilization', only(utilizationFigure)),
+  useFetch('/api/prints', only(printsFigure)),
+  useFetch('/api/datacenters', only(powerFigure)),
+  useFetch('/api/ground-truth', only(truthFigure)),
+  useFetch('/api/signals', only(signalsFigure)),
+  useFetch('/api/theses', only(thesisFigure)),
 ])
 
-// `pick`/`transform` run on the server before serialization, so what is dropped never
-// reaches the HTML. /api/prices is 241 KB (240 KB of it `rows`) and /api/incidents carries
-// ~40 KB of rows this page reduces to a count.
-const [
-  overview,
-  prices,
-  revenue,
-  rankings,
-  spend,
-  releases,
-  hiringHistory,
-  incidents,
-  disclosures,
-] = await Promise.all([
-  // The band and readout read a handful of alerts; see overviewStrip.
-  useFetch<OverviewData>('/api/overview', {
-    transform: overviewStrip,
+// The readout's payloads, each trimmed on the server to what the readout reads, with the
+// dataset's figure worked out before the trim.
+const [overview, prices, revenue, rankings, spend, hiringHistory, incidents] = await Promise.all([
+  useFetch<OverviewData>('/api/overview', { transform: overviewStrip }),
+  useFetch('/api/prices', {
+    transform: (d: PricesData) => ({
+      as_of: d.as_of,
+      computed_at: d.computed_at,
+      matrix: d.matrix,
+      counts: d.counts,
+      figure: pricesFigure(d),
+    }),
   }),
-  useFetch<PricesData>('/api/prices', { pick: ['as_of', 'computed_at', 'matrix', 'counts'] }),
   useFetch<RevenueData>('/api/revenue'),
-  // The compact demand and spend panels read shares and totals only: the
-  // 30-day series, the top models and the per-model join are on /rankings.
-  useFetch<RankingsData>('/api/rankings', {
-    transform: (d: RankingsData): RankingsData => ({ ...d, series: [], top_models: [] }),
+  useFetch('/api/rankings', {
+    transform: (d: RankingsData) => ({
+      ...d,
+      series: [],
+      top_models: [],
+      figure: demandFigure(d),
+    }),
   }),
   useFetch<SpendData>('/api/spend', {
     transform: (d: SpendData): SpendData => ({
@@ -70,40 +77,37 @@ const [
       providers: d.providers.map((p) => ({ ...p, models: [] })),
     }),
   }),
-  useFetch('/api/releases', {
-    transform: (d: ReleasesData): ReleasesStrip => ({
-      ...d,
-      rows: d.rows.slice(0, RECENT_RELEASES),
-      release_count: d.rows.length,
-    }),
-  }),
-  // The department mix is drawn on /hiring; the summary here never reads it.
-  useFetch<HiringHistoryData>('/api/hiring/history', {
-    transform: (d: HiringHistoryData): HiringHistoryData => ({
+  // The department mix is drawn on /hiring; the readout never reads it.
+  useFetch('/api/hiring/history', {
+    transform: (d: HiringHistoryData) => ({
       ...withoutArchive(d),
       providers: d.providers.map((p) => ({ ...p, departments: [], archived: [] })),
+      figure: hiringFigure(d),
     }),
   }),
-  // No `useFetch<IncidentsData>`: the explicit generic pins the data type too, so a
-  // reshaping transform cannot satisfy it. The transform's input is annotated instead.
   useFetch('/api/incidents', {
     transform: ({ incidents: rows, ...rest }: IncidentsData): IncidentsStrip => ({
       ...rest,
-      incident_count: rows.length,
+      figure: incidentsFigure({ ...rest, incidents: rows }),
     }),
-  }),
-  useFetch('/api/disclosures', {
-    transform: ({
-      entries: _entries,
-      ...rest
-    }: DisclosuresData): Omit<DisclosuresData, 'entries'> => rest,
   }),
 ])
 
-const fundamentals = await fundamentalsFetch
-const fundamentalFigures = computed(() =>
-  fundamentals.flatMap((r) => (r.data.value ? [r.data.value] : [])),
-)
+const figureResults = await figureFetch
+const [
+  releases,
+  disclosures,
+  listed,
+  exposure,
+  credit,
+  gpu,
+  utilization,
+  prints,
+  power,
+  truth,
+  signals,
+  thesis,
+] = figureResults
 
 useSeo({
   // 'exact' so the brand leads; elsewhere useSeo appends `· AppName`.
@@ -114,21 +118,33 @@ useSeo({
 })
 
 const failed = computed(() =>
-  [
-    overview,
-    prices,
-    revenue,
-    rankings,
-    spend,
-    releases,
-    hiringHistory,
-    incidents,
-    disclosures,
-    ...fundamentals,
-  ].some((r) => r.error.value !== null && r.error.value !== undefined),
+  [overview, prices, revenue, rankings, spend, hiringHistory, incidents, ...figureResults].some(
+    (r) => r.error.value !== null && r.error.value !== undefined,
+  ),
 )
 
-// The readout row reads the same payloads the panels below render.
+const depth = computed(() => (overview.data.value ? depthFigures(overview.data.value) : []))
+
+/** Each nav link's figures, by route. */
+const figuresFor = computed<Record<string, (FundamentalFigure | null | undefined)[]>>(() => ({
+  '/prices': [prices.data.value?.figure],
+  '/rankings': [rankings.data.value?.figure],
+  '/releases': [releases.data.value],
+  '/revenue': [revenue.data.value ? revenueFigure(revenue.data.value) : null],
+  '/hiring': [hiringHistory.data.value?.figure],
+  '/incidents': [incidents.data.value?.figure],
+  '/disclosures': [disclosures.data.value],
+  '/dependencies': [listed.data.value],
+  '/exposure': [exposure.data.value],
+  '/credit': [credit.data.value],
+  '/compute': [gpu.data.value, utilization.data.value],
+  '/hardware': [prints.data.value],
+  '/power': [power.data.value],
+  '/ground-truth': [truth.data.value],
+  '/signals': [signals.data.value],
+}))
+
+// The readout reads the same payloads the cards above came from.
 const readout = computed(() => ({
   prices: prices.data.value,
   revenue: revenue.data.value,
@@ -140,15 +156,14 @@ const readout = computed(() => ({
   alerts: overview.data.value?.lab_alerts ?? [],
 }))
 
-const recent = computed(() => releases.data.value?.rows ?? [])
+const siteGroups = SITE_GROUPS
 
-// A panel whose request failed says so. Left empty, or filled with its
-// no-rows line, it would state something about the data we did not read.
-const NOT_LOADED = 'Didn’t load.'
-
-const openIncidents = computed(() =>
-  (incidents.data.value?.providers ?? []).reduce((n, p) => n + p.open.length, 0),
-)
+const DATA_LINKS = [
+  { label: 'Downloads', to: '/data#dictionary' },
+  { label: 'Spreadsheets', to: '/data#spreadsheets' },
+  { label: 'API and MCP', to: '/data#agents' },
+  { label: 'Methods', to: '/data?tab=methods' },
+]
 </script>
 
 <template>
@@ -158,170 +173,80 @@ const openIncidents = computed(() =>
     :as-of="overview.data.value?.as_of"
     :error="failed"
   >
-    <TerminalPanel id="readout" title="Readout" note="Each lab at a glance." flush>
-      <TerminalReadoutStrip :labs="LABS" :data="readout" />
-    </TerminalPanel>
+    <template #header>
+      <ul class="flex flex-wrap gap-x-4 text-sm">
+        <li v-for="link in DATA_LINKS" :key="link.to">
+          <NuxtLink
+            :to="link.to"
+            class="inline-flex min-h-6 items-center text-primary underline underline-offset-2"
+          >
+            {{ link.label }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
 
-    <TerminalPanel
-      v-if="fundamentalFigures.length"
-      id="fundamentals"
-      title="Around the labs"
-      note="Press reports against filings, the listed companies tied to the labs, compute, and the theses."
-    >
-      <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+    <section v-if="depth.length" aria-label="How much we have read">
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <TerminalFigure
-          v-for="f in fundamentalFigures"
+          v-for="f in depth"
           :key="f.label"
           :label="f.label"
           :value="f.value"
           :sub="f.sub"
           :to="f.to"
-          :source="f.source"
-          :gap="f.gap"
         />
       </dl>
-    </TerminalPanel>
+    </section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <TerminalGroup v-for="group in siteGroups" :id="group.id" :key="group.id" :title="group.label">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <TerminalDatasetCard
+          v-for="link in group.links"
+          :key="link.to"
+          :link="link"
+          :figures="figuresFor[link.to] ?? []"
+        />
+      </div>
+    </TerminalGroup>
+
+    <TerminalGroup id="each-lab" title="Each lab">
+      <!-- On a phone the readout stacks to nine screens, so each lab is a link to its page,
+           which leads with the same readout. -->
+      <ul class="grid grid-cols-2 gap-2 sm:hidden">
+        <li v-for="lab in LABS" :key="lab">
+          <UButton
+            :to="labPath(lab)"
+            :label="LAB_DISPLAY[lab]"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-arrow-right"
+            block
+            class="justify-between"
+          />
+        </li>
+      </ul>
+      <TerminalPanel id="readout" :level="3" title="Readout" flush class="hidden sm:block">
+        <TerminalReadoutStrip :labs="LABS" :data="readout" />
+      </TerminalPanel>
+    </TerminalGroup>
+
+    <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
       <TerminalSignalBand v-if="overview.data.value" :overview="overview.data.value" />
-
-      <TerminalPanel
-        id="releases"
-        title="Recent releases"
-        note="SKUs newly listed on a vendor’s pricing page, with the launch price."
-        :more="
-          releases.data.value
-            ? { label: `All ${releases.data.value.release_count} releases`, to: '/releases' }
-            : undefined
-        "
-        :flush="recent.length > 0"
-      >
-        <TerminalReleaseList v-if="recent.length" :rows="recent" />
-        <TerminalGap v-else-if="releases.data.value" title="No new SKU since tracking began." />
-        <TerminalGap v-else :title="NOT_LOADED" />
+      <TerminalPanel id="theses" title="Theses" :more="{ label: 'All theses', to: '/theses' }">
+        <dl v-if="thesis.data.value">
+          <TerminalFigure
+            :label="thesis.data.value.label"
+            :value="thesis.data.value.value"
+            :sub="thesis.data.value.sub"
+            :to="thesis.data.value.to"
+            :source="thesis.data.value.source"
+            :gap="thesis.data.value.gap"
+          />
+        </dl>
+        <TerminalGap v-else inline title="Didn’t load." />
       </TerminalPanel>
     </div>
-
-    <TerminalGroup
-      id="economics"
-      title="Economics"
-      note="What the labs charge, what they have reported earning, and whose models the tokens go to."
-    >
-      <TerminalPanel
-        id="pricing"
-        :level="3"
-        title="API prices"
-        note="$ per million tokens, like for like on each vendor’s own recommendation."
-        :more="
-          prices.data.value
-            ? { label: `All ${prices.data.value.counts.priced} priced SKUs`, to: '/prices' }
-            : undefined
-        "
-        flush
-      >
-        <TerminalPriceMatrix v-if="prices.data.value" :matrix="prices.data.value.matrix" />
-        <TerminalGap v-else :title="NOT_LOADED" />
-      </TerminalPanel>
-
-      <TerminalPanel
-        id="revenue"
-        :level="3"
-        title="Disclosed revenue"
-        note="What each lab, or its public parent, has reported to the SEC."
-        :more="{ label: 'Every period, restatement, and filing', to: '/revenue' }"
-        flush
-      >
-        <TerminalRevenueTable v-if="revenue.data.value" :revenue="revenue.data.value" />
-        <TerminalGap v-else :title="NOT_LOADED" />
-      </TerminalPanel>
-
-      <div class="grid gap-6 lg:grid-cols-2">
-        <TerminalPanel
-          id="demand"
-          :level="3"
-          title="Demand share"
-          note="Share of OpenRouter tokens, last 7 days."
-          :more="{ label: '30-day series and top models', to: '/rankings' }"
-        >
-          <TerminalDemandShare v-if="rankings.data.value" :rankings="rankings.data.value" />
-          <TerminalGap v-else :title="NOT_LOADED" />
-        </TerminalPanel>
-        <TerminalPanel
-          id="spend"
-          :level="3"
-          title="Implied spend share"
-          note="The tracked labs’ tokens at list price, as a low–high range. Share of the tracked labs’ total."
-          :more="{ label: 'Per-model join', to: '/rankings#spend' }"
-        >
-          <TerminalSpendShare v-if="spend.data.value" :spend="spend.data.value" compact />
-          <TerminalGap v-else :title="NOT_LOADED" />
-        </TerminalPanel>
-      </div>
-    </TerminalGroup>
-
-    <TerminalGroup
-      id="operations"
-      title="Operations"
-      note="Who the labs are hiring, how their APIs are holding up, and what they disclose about their own models."
-    >
-      <TerminalPanel
-        id="hiring"
-        :level="3"
-        title="Hiring"
-        note="Open roles per board, infrastructure roles, and the department that changed most."
-        :more="{ label: 'Roles per day, buildout, department mix', to: '/hiring' }"
-        flush
-      >
-        <TerminalHiringSummary
-          v-if="hiringHistory.data.value"
-          :history="hiringHistory.data.value"
-        />
-        <TerminalGap v-else :title="NOT_LOADED" />
-      </TerminalPanel>
-
-      <!-- The strain table carries the open incident and its source; the
-           disclosure counts are three short figures. Split 3:2, not 1:1. -->
-      <div class="grid gap-6 lg:grid-cols-5">
-        <TerminalPanel
-          id="strain"
-          :level="3"
-          class="lg:col-span-3"
-          title="Capacity strain"
-          :note="
-            incidents.data.value
-              ? `Status-page incidents in the last ${incidents.data.value.window_days} days, against the ${incidents.data.value.window_days} before. ${openIncidents} open now.`
-              : 'Status-page incidents in the last 30 days, against the 30 before.'
-          "
-          :more="
-            incidents.data.value
-              ? {
-                  label: `All ${incidents.data.value.incident_count} incidents in ${incidents.data.value.history_days} days`,
-                  to: '/incidents',
-                }
-              : undefined
-          "
-          flush
-        >
-          <TerminalStrainTable v-if="incidents.data.value" :incidents="incidents.data.value" />
-          <TerminalGap v-else :title="NOT_LOADED" />
-        </TerminalPanel>
-        <TerminalPanel
-          id="disclosures"
-          :level="3"
-          class="lg:col-span-2"
-          title="Disclosures"
-          note="Misalignment reports each lab publishes about its own models. A count is what a lab discloses, not how often models misbehave."
-          :more="{ label: 'Every report and notice', to: '/disclosures' }"
-          flush
-        >
-          <TerminalDisclosureTable
-            v-if="disclosures.data.value"
-            :disclosures="disclosures.data.value"
-          />
-          <TerminalGap v-else :title="NOT_LOADED" />
-        </TerminalPanel>
-      </div>
-    </TerminalGroup>
 
     <TerminalSubscribeForm />
   </TerminalPage>
