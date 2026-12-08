@@ -297,9 +297,27 @@ describe('tear sheet panels', () => {
       input: '$3.00',
       output: '$15.00',
       ref: refOf(PRICES),
+      source: { source_url: PRICES, fetched_at: AT },
     })
     expect(sheet.releases.more).toBe(2)
     expect(sheet.releases.gap).toBeNull()
+  })
+
+  it('folds one model’s tiers listed on one day into one row, priced as a range', () => {
+    const tiers = ['standard', 'batch', 'fast'].map((tier, i) => ({
+      ...release(0),
+      change_id: `t${i}`,
+      tier,
+      input_per_mtok: [3, 1.5, 6][i]!,
+      output_per_mtok: [15, 7.5, 30][i]!,
+    }))
+    const folded = buildTearSheet('anthropic', {
+      releases: releasesInput({ ...releases, rows: [...tiers, release(1)] }, 'anthropic'),
+    })
+    expect(folded.releases.rows.map((r) => [r.model, r.tier, r.input, r.output])).toEqual([
+      ['model-0', '3 tiers', '$1.50–$6.00', '$7.50–$30.00'],
+      ['model-1', null, '$3.00', '$15.00'],
+    ])
   })
 
   it('prints implied spend as a range, footnoted to the rankings and the price page', () => {
@@ -320,10 +338,10 @@ describe('tear sheet panels', () => {
   it('reads strain over the window the lab page shows, cited to the newest complete day', () => {
     expect(sheet.probes).toMatchObject({
       label: 'Probes rate limited or failed, last 7 days',
-      value: '1.8%',
+      value: '3 of 168',
       delta: '−20% peak speed vs off-peak',
       lines: [
-        '168 hourly probes of model-0: 2 rate limited, 1 failed.',
+        '1.8% of hourly probes of model-0: 2 rate limited, 1 failed.',
         '40.0 tokens/s in working hours, 50.0 at night (13:00–21:00 UTC against 04:00–10:00).',
       ],
       gap: null,
@@ -358,7 +376,7 @@ describe('tear sheet panels', () => {
     expect(sheet.calls.summary).toBe(
       '2 of 3 guided figures scored against a later filing: 1 met, 1 above, 0 below. Median miss on dollar figures 2%.',
     )
-    const [msft, aep] = sheet.calls.rows
+    const [msft] = sheet.calls.rows
     expect(msft).toMatchObject({
       scored: '2 of 3',
       results: '1 met, 1 above, 0 below',
@@ -369,10 +387,8 @@ describe('tear sheet panels', () => {
       ],
       gap: null,
     })
-    expect(aep!.gap).toEqual({
-      title: 'No guidance read',
-      reason: 'We haven’t stored a guided figure from AEP’s calls yet.',
-    })
+    expect(sheet.calls.rows).toHaveLength(1)
+    expect(sheet.calls.folded).toBe('Nothing scored yet for AEP.')
   })
 
   it('drops the quotes and the unscored statements before the payload', () => {

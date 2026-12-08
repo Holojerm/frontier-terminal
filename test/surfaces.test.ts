@@ -128,6 +128,19 @@ describe('pages', () => {
     }
   })
 
+  it('finds the composables a page calls, so their reads count as the page’s', () => {
+    const refs = componentRefs('<script setup>const data = await useLabData(lab)</script>')
+    expect(refs.has('useLabData')).toBe(true)
+    expect(componentRefs('const x = reuseThing(1)').size).toBe(0)
+  })
+
+  it('still finds every rendered component', () => {
+    const refs = componentRefs('<TerminalReliability /><LazyTerminalGap />')
+    for (const name of ['TerminalReliability', 'TerminalGap']) {
+      expect(refs.has(name)).toBe(true)
+    }
+  })
+
   it('credits a page with what its components fetch, through nesting and cycles', () => {
     const files = new Map([
       ['page.vue', { reads: ['/api/a'], renders: new Set(['Outer']) }],

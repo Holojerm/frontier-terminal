@@ -421,7 +421,7 @@ export function buildTearSheet(
           delta:
             d.delta_pp === null || !prior
               ? null
-              : `${ppLabel(d.delta_pp)} on ${day(prior.from)} to ${day(prior.to)}`,
+              : `${ppLabel(d.delta_pp)} vs ${day(prior.from)} to ${day(prior.to)}`,
           lines: [
             `Every provider’s tokens counted, ${window ? `${day(window.from)} to ${day(window.to)}` : 'last 7 days'}.`,
           ],
@@ -445,6 +445,13 @@ export function buildTearSheet(
   const hiringSource = h.view?.sources[0] ?? null
   const cluster = h.cluster
   const hiringGap = h.view ? feedGap('hiring', h.view) : null
+  // The department whose count moved most since the comparison instant, if any moved.
+  let mover: { department: string; d: number } | null = null
+  for (const r of h.view?.compare?.departments ?? []) {
+    const d = r.now - r.then
+    if (d !== 0 && (mover === null || Math.abs(d) > Math.abs(mover.d)))
+      mover = { department: r.department, d }
+  }
   const hiring: SheetFigure =
     h.now !== null
       ? {
@@ -466,6 +473,9 @@ export function buildTearSheet(
                   }`,
                 ]
               : []),
+            ...(mover ? [`Moved most: ${mover.department}, ${signed(mover.d)}.`] : []),
+            // The source audit's blend mark (xAI's roles sit on SpaceX's board).
+            ...(h.view?.caveat ? [h.view.caveat] : []),
           ],
           gap: null,
           ref: hiringSource ? cite(hiringSource, hiringSource.label) : null,

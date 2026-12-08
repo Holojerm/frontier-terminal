@@ -96,6 +96,10 @@ for (const dir of appDirs) {
   for (const file of walk(join(dir, 'components'), { extensions: ['.vue'], missingOk: true })) {
     components.set(componentNameOf(relative(join(dir, 'components'), file)), file)
   }
+  // A composable is followed like a component: the lab page's reads are in useLabData.
+  for (const file of walk(join(dir, 'composables'), { extensions: ['.ts'], missingOk: true })) {
+    components.set(basename(file, '.ts'), file)
+  }
 }
 const direct = new Map<string, { reads: string[]; renders: Set<string> }>()
 for (const file of appFiles) {

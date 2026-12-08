@@ -180,10 +180,12 @@ export function componentNameOf(relFromComponents: string): string {
 /**
  * The components a file renders: PascalCase or kebab-case tags (a `Lazy`
  * prefix dropped), and any `…/components/X.vue` it imports, for the
- * defineAsyncComponent shape.
+ * defineAsyncComponent shape. Also the composables it calls (`useLabData(`),
+ * named as their file is, since a page's reads can live in one.
  */
 export function componentRefs(source: string): Set<string> {
   const refs = new Set<string>()
+  for (const m of source.matchAll(/\b(use[A-Z][A-Za-z0-9]*)\(/g)) refs.add(m[1]!)
   for (const m of source.matchAll(/<([A-Z][A-Za-z0-9]*)/g)) refs.add(m[1]!.replace(/^Lazy/, ''))
   for (const m of source.matchAll(/<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)/g)) {
     refs.add(pascal(m[1]!).replace(/^Lazy/, ''))

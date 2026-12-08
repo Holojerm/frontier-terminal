@@ -6,14 +6,18 @@ import { EMPTY } from '#layers/core/shared/utils/empty-states'
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
 export const SHEET_RELEASES = 5
 
+/** One model's new SKUs on one day: its tiers fold into one row, priced as a range. */
 export interface SheetRelease {
   key: string
   date: string
   model: string
+  /** The tier, or how many tiers listed together ('9 tiers'). */
   tier: string | null
   input: string
   output: string
-  ref: number
+  /** Set on the rows the sheet prints; the page's longer list credits `source` instead. */
+  ref: number | null
+  source: Prov
 }
 
 /** What the sheet reads from /api/releases: the lab's newest SKUs, and how many it has. */
@@ -24,7 +28,8 @@ export interface SheetReleasesInput {
 }
 
 export interface SheetPanels {
-  releases: { rows: SheetRelease[]; more: number; gap: SheetGap | null }
+  /** `rows` are the sheet's newest SHEET_RELEASES models, `all` every one the page lists. */
+  releases: { rows: SheetRelease[]; all: SheetRelease[]; more: number; gap: SheetGap | null }
   /** Implied spend share, read beside the OpenRouter share. */
   spend: SheetFigure
   probes: SheetFigure
@@ -67,31 +72,54 @@ const gapFigure = (label: string, title: string, reason: string | null = null): 
   ref: null,
 })
 
-/** The useFetch transform: the lab's newest SHEET_RELEASES SKUs and its count. */
+/** The lab's SKUs, newest first, and how many it has. */
 export function releasesInput(d: ReleasesData, lab: LabId): SheetReleasesInput {
   const rows = d.rows.filter((r) => r.provider === lab)
-  return { rows: rows.slice(0, SHEET_RELEASES), total: rows.length, log_from: d.log_from }
+  return { rows, total: rows.length, log_from: d.log_from }
+}
+
+const priceSpan = (xs: (number | null)[]) => {
+  const ps = xs.filter((x): x is number => x !== null)
+  if (ps.length === 0) return money(null)
+  const [low, high] = [Math.min(...ps), Math.max(...ps)]
+  return low === high ? money(low) : `${money(low)}–${money(high)}`
 }
 
 function releasesSection(display: string, input: SheetReleasesInput | null, cite: Cite) {
-  const rows: SheetRelease[] = (input?.rows ?? []).slice(0, SHEET_RELEASES).map((r) => ({
-    key: r.change_id,
-    date: day(r.first_seen_at),
-    model: r.model_slug,
-    tier: r.tier,
-    input: money(r.input_per_mtok),
-    output: money(r.output_per_mtok),
-    ref: cite(r, `${display} pricing`),
-  }))
+  // A model listed in nine tiers on one day is one release, not nine rows.
+  const groups = new Map<string, ReleaseView[]>()
+  for (const r of input?.rows ?? []) {
+    const k = `${r.model_slug}|${day(r.first_seen_at)}`
+    groups.set(k, [...(groups.get(k) ?? []), r])
+  }
+  const all: SheetRelease[] = [...groups.values()].map((rs) => {
+    const r = rs[0]!
+    return {
+      key: r.change_id,
+      date: day(r.first_seen_at),
+      model: r.model_slug,
+      tier: rs.length > 1 ? `${rs.length} tiers` : r.tier ? tierLabel(r.tier) : null,
+      input: priceSpan(rs.map((x) => x.input_per_mtok)),
+      output: priceSpan(rs.map((x) => x.output_per_mtok)),
+      ref: null,
+      source: { source_url: r.source_url, fetched_at: r.fetched_at },
+    }
+  })
+  const rows = all
+    .slice(0, SHEET_RELEASES)
+    .map((r) => ({ ...r, ref: cite(r.source, `${display} pricing`) }))
   const since = input?.log_from ? ` since we began reading its pages, ${day(input.log_from)}` : ''
   return {
     rows,
-    more: Math.max(0, (input?.total ?? 0) - rows.length),
+    all,
+    more: all.length - rows.length,
     gap: rows.length
       ? null
       : {
-          title: 'No new SKU since tracking began',
-          reason: `No price page we read has listed a new ${display} SKU${since}.`,
+          title: input?.log_from
+            ? `No new SKU since ${day(input.log_from)}`
+            : 'No new SKU since tracking began',
+          reason: `No price page we read has listed a new ${display} SKU${since}. A model can ship before its API price is listed.`,
         },
   }
 }
@@ -197,15 +225,16 @@ function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId
           `${grouped(w.peak_tps, 1)} tokens/s in working hours, ${grouped(w.offpeak_tps, 1)} at night${row.hours ? ` (${row.hours})` : ''}.`,
         ]
       : []
+  // The count leads: a share of 0.0% reads as no reading at all.
   return {
     label: `${label}, ${span}`,
-    value: sharePct(w.strained_share),
+    value: `${count(w.rate_limited + w.failed)} of ${count(w.probes)}`,
     delta:
       w.peak_to_offpeak === null
         ? null
         : `${pctLabel((w.peak_to_offpeak - 1) * 100)} peak speed vs off-peak`,
     lines: [
-      `${count(w.probes)} hourly probes of ${model}: ${count(w.rate_limited)} rate limited, ${count(w.failed)} failed.`,
+      `${sharePct(w.strained_share)} of hourly probes of ${model}: ${count(w.rate_limited)} rate limited, ${count(w.failed)} failed.`,
       ...speeds,
     ],
     gap: null,
@@ -280,8 +309,9 @@ function tokensFigure(data: PanelInputs['tokens'], cite: Cite): SheetFigure {
   const c = own.latest
   return {
     label,
-    value: compactTokens(c.tokens),
-    delta: null,
+    // The unit and the date ride on the figure: a bare "15.0B" says neither.
+    value: `${compactTokens(c.tokens)} ${TOKEN_PER_TEXT[c.per]}`,
+    delta: monthYear(c.stated_on),
     lines: [`${tokenClaimText(c)}, stated ${day(c.stated_on)} by ${c.company}.`, `“${c.quote}”`],
     gap: null,
     ref: cite(c, `${c.company}, ${c.origin === 'call' ? 'earnings call' : 'own site'}`),
