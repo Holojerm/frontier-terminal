@@ -574,6 +574,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       token_claims: { note: 'New table.' },
     },
   },
+  {
+    version: '1.44.0',
+    date: '2026-12-08',
+    summary:
+      'Fixes to how stored rows are read; no export column changed. /api/ground-truth compares a headline that names a quarter, half or nine months only with a filed figure for that kind of period: a report whose period was not filed gets state mismatch, period_kind says what the headline covers, tally.mismatched counts them, and none is scored. An amount a headline gives only for comparison ("up from $1.1 billion a year ago") is no longer read as the reported figure. /api/reported splits each series by period_kind (quarter, half, nine-month, annual, run-rate, or none when the headline names no period), heads it with recent (the median, range and count of its reports over the 30 days to its newest) and keeps latest beside it; a revenue headline that says run rate counts as revenue_run_rate. /api/signals shows the first forward call per company, metric and period and drops guidance calls whose period ends more than two years after the call. /api/credit reads a guarantee whose own sentence says backstop as credit-backstop and shows one row per figure and quote. /api/datacenters counts a site for its owner lab when the owner is #confident or #likely and the lab is named as a user only at #speculative (by_owner on each lab row). /api/alerts collapses alerts on the same entity and day into one, and a company alert carries its company for the filters.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
