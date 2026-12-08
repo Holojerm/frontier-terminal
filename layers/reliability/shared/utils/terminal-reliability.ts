@@ -26,7 +26,7 @@ export const DETECTION_RULES = [
 export const EDGAR_RELEASE_HOUR_ET = 6
 
 /**
- * How often the site says each kind of data is checked (/about#latency), and
+ * How often the site says each kind of data is checked (/data#latency), and
  * how late a check can be before we count the gap. `scopes` are the poll
  * scopes whose ticks refresh it. `since` is when the stated interval took
  * effect: ticks before it ran on an older, longer cadence and are not read

@@ -446,7 +446,7 @@ export async function queryReliability(
     corrections: {
       count: corrections.length,
       latest: corrections[0] ?? null,
-      url: '/about#corrections',
+      url: '/data#corrections',
     },
   }
 }

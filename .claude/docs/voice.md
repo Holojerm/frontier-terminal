@@ -56,11 +56,16 @@ links, not in prose. "Just chart it."
 - **Cut:** how the data was read, event time against read time, "we read these copies back in
   2026", what does or doesn't reach the thesis, the judge or alerts, how a median or window is
   formed, a `method` caveat, and anything that restates what the chart shows.
-- **Where method goes:** the export-table description on `/data` (one sentence per dataset),
-  the API envelope's `method` field (for machine readers), `docs/methods.md` for a page's
-  longer method, or `docs/source-audit.md` for what a source is and why we read it.
-- **Leave alone:** the CC BY-NC label on the export and licence pages, the data-licence line
-  every data page ends with, and "Not investment advice".
+- **Where method goes:** the Methods tab on `/data`, one section per page
+  (`/data#method-<route>`, from `layers/terminal/shared/utils/method-pages.ts`) with an entry
+  per figure: how it's computed, its window, its gaps. A page links it with `method="<route>"`
+  on `TerminalPage`, a panel with `methodPath('<route>')`. Also the export-table description
+  on `/data` (one sentence per dataset), the API envelope's `method` field (for machine
+  readers), and `docs/source-audit.md` for what a source is and why we read it.
+- **The licence split** (90 days CC BY, older CC BY-NC) is stated on `/license` and once on
+  `/data`, nowhere else. Every data page ends with a link to `/license`. "Not investment
+  advice" is in the site footer, so a page adds it at most once (the tear sheet prints it,
+  since print hides the footer).
 
 ## What makes copy sound like AI
 

@@ -5,6 +5,7 @@
 import manifest from '~~/fleet.json'
 import { THESES } from '../../../theses/server/theses/registry'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
+import { METHOD_PAGES } from '../../shared/utils/method-pages'
 
 /** The route-table pages plus the dynamic ones enumerable without a query. */
 export function crawlerPages(publicPages: PublicPage[] | undefined): PublicPage[] {
@@ -41,8 +42,18 @@ export function llmsTxtInput(config: {
       description: table.description,
     })),
     repoUrl: manifest.links.github ?? '',
-    sections: [DICTIONARY, IDENTIFIERS, POINT_IN_TIME, BULK_FEED],
+    sections: [METHODS, DICTIONARY, IDENTIFIERS, POINT_IN_TIME, BULK_FEED],
   }
+}
+
+/** How each page's figures are computed: the Methods tab on /data, one anchor per page. */
+const METHODS: LlmsTxtSection = {
+  heading: 'Methods',
+  links: METHOD_PAGES.map((p) => ({
+    path: `/data#method-${p.route}`,
+    title: `Methods: ${p.title}`,
+    description: `How ${p.paths.join(' and ')} computes ${p.figures.map((f) => f.figure.toLowerCase()).join('; ')}: the formula, the window and the known gaps.`,
+  })),
 }
 
 /** The security-master join (terminal-identifiers.ts, /data#security-master). */

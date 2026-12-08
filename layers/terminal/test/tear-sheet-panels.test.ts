@@ -308,7 +308,7 @@ describe('tear sheet panels', () => {
       value: '31.0%–42.0%',
       delta: null,
       lines: [
-        '$2.50M–$12.0M at list prices, Nov 16, 2026 to Nov 22, 2026: all tokens at the input price to all at the output price.',
+        '$2.50M–$12.0M at list prices, Nov 16, 2026 to Nov 22, 2026.',
         '90.0% of its tokens matched a priced SKU.',
       ],
       gap: null,

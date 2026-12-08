@@ -40,6 +40,7 @@ useSeo({
 <template>
   <TerminalPage
     title="Prices"
+    method="prices"
     lede="$ per million tokens, read from each vendor’s own published page."
     :as-of="prices?.as_of"
     :error="Boolean(error)"
@@ -62,6 +63,7 @@ useSeo({
       <TerminalPanel
         id="catalog"
         title="Full catalog"
+        :more="{ label: 'How far back each lab’s prices go', to: '/data#price-history' }"
         :note="`${prices.counts.priced} priced, ${prices.counts.catalog_only} catalog-only${prices.counts.removed ? `, ${prices.counts.removed} delisted` : ''}.`"
       >
         <TerminalGap
@@ -71,16 +73,6 @@ useSeo({
           :action="{ label: 'See coverage', to: '/data#coverage' }"
         />
         <TerminalPriceTable v-else :prices="prices" :provider="provider" flow />
-      </TerminalPanel>
-
-      <TerminalPanel
-        v-if="prices.reach?.length"
-        id="history"
-        title="How far back"
-        note="How far back each lab’s price history goes, with the Internet Archive’s copies of its pricing page."
-        flush
-      >
-        <TerminalArchiveReach :reach="prices.reach" flow />
       </TerminalPanel>
     </template>
   </TerminalPage>

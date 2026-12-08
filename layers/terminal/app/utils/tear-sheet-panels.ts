@@ -155,7 +155,7 @@ function spendFigure(
     value: span(p.share_low, p.share_high, sharePct),
     delta: null,
     lines: [
-      `${span(p.spend_low, p.spend_high, compactUsd)} at list prices, ${window}: all tokens at the input price to all at the output price.`,
+      `${span(p.spend_low, p.spend_high, compactUsd)} at list prices, ${window}.`,
       `${sharePct(p.coverage)} of its tokens matched a priced SKU.`,
     ],
     gap: null,

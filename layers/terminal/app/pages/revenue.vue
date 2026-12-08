@@ -55,6 +55,7 @@ useSeo({
 <template>
   <TerminalPage
     title="Revenue"
+    method="revenue"
     lede="Revenue from XBRL (the SEC’s tagged financial data) on EDGAR, with each value linked to its filing. What the press reports has a tab of its own."
     :as-of="revenue?.as_of"
     :error="Boolean(error)"
