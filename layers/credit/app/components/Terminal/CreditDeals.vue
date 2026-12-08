@@ -143,6 +143,7 @@ const market5 = computed(() => {
         :series="market5.series"
         :format="(v) => `${count(v)}bp`"
         :x-label="monthYear"
+        heading="Median 5-year spread by rating"
         title="Median 5-year new-issue spread over Treasuries a month, by rating, every issuer’s term sheets"
       />
       <p class="text-xs text-muted">
