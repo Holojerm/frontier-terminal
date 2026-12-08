@@ -88,16 +88,16 @@ const gpuSources = computed(() => {
         v-if="gpu?.history.dates.length"
         id="gpu-history"
         title="Prices over time"
-        note="The median on-demand price, and spot as a share of on-demand."
+        note="The median on-demand price, weekly from Internet Archive copies before our live reads, and spot as a share of on-demand."
       >
-        <TerminalGpuHistory :history="gpu.history" :sources="gpuSources" />
+        <TerminalGpuHistory :history="gpu.history" :archived="gpu.archived" :sources="gpuSources" />
       </TerminalPanel>
 
       <TerminalPanel
         v-if="gpu?.archived"
         id="gpu-archived"
-        title="Archived GPU prices"
-        note="Weekly median on-demand price on the Internet Archive’s copies of each provider’s price page."
+        title="Archived copies"
+        note="The Internet Archive copies of each provider’s price page behind the weekly median."
       >
         <TerminalGpuArchive :archived="gpu.archived" />
       </TerminalPanel>
