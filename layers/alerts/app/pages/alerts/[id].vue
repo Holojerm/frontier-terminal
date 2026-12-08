@@ -104,9 +104,7 @@ const incidentNow = computed<NowLine[]>(() => {
       ]
     }
     const read = d.providers.find((p) => p.provider === i.provider)?.window_to ?? d.window_to
-    return [
-      { key, text: `still open as of ${stamps.dated(read)}`, sub: null, url: i.incident_url },
-    ]
+    return [{ key, text: `still open as of ${stamps.dated(read)}`, sub: null, url: i.incident_url }]
   })
 })
 
@@ -167,7 +165,8 @@ useSeo({
       </div>
       <p class="max-w-3xl text-default">{{ explanation }}</p>
       <p v-for="n in incidentNow" :key="n.key" class="text-sm text-default">
-        <span class="text-muted">Now:</span>{{ ' ' }}<a
+        <span class="text-muted">Now:</span>{{ ' '
+        }}<a
           :href="n.url"
           target="_blank"
           rel="noopener noreferrer"
