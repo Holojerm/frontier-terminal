@@ -109,7 +109,9 @@ describe('the supplier-passage rule, pure', () => {
       source_url: d.source_url,
       fetched_at: d.fetched_at,
     })
-    expect(f!.headline).toBe(`AMD’s 10-Q, filed ${d.filed}, says AMD sells to Anthropic ($4.50B)`)
+    expect(f!.headline).toBe(
+      `AMD’s 10-Q, filed ${dayStamp(d.filed)}, says AMD sells to Anthropic ($4.50B)`,
+    )
     expect(f!.explanation).toContain(`“${p.quote}”`)
     expect(f!.explanation).not.toMatch(/—|;/)
   })
@@ -218,7 +220,7 @@ describe('the supplier-passage rule, pure', () => {
     const findings = supplierFindings([d], [HAND, ...passages], new Map(), NOW)
     expect(findings).toHaveLength(1)
     expect(findings[0]!.headline).toBe(
-      `AMD’s 10-Q, filed ${d.filed}, names Anthropic, xAI, and Oracle in 3 new passages`,
+      `AMD’s 10-Q, filed ${dayStamp(d.filed)}, names Anthropic, xAI, and Oracle in 3 new passages`,
     )
     expect(findings[0]!.explanation).toContain('And 1 more.')
     // Led by Anthropic, it also cites a row for xAI; the cloud tie adds none.
@@ -227,7 +229,7 @@ describe('the supplier-passage rule, pure', () => {
       {
         provider: 'xai',
         after: expect.objectContaining({
-          summary: `AMD · 10-Q · ${d.filed} · xAI · 1 new passage`,
+          summary: `AMD · 10-Q · ${dayStamp(d.filed)} · xAI · 1 new passage`,
           counterparty: 'xAI',
           labs: 'xai',
           passages: 1,

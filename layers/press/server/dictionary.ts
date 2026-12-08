@@ -32,7 +32,7 @@ export const PRESS_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'found_at',
     cut: 'Rows with found_at at or before as_of.',
     start:
-      'From GDELT’s files of 2026-09-01, read again for figures from 2026-11-07. Back to 2023-01-01 on the days whose hourly sample carried figure headlines, and the day either side, read from 2026-11-21 (found_at says when).',
+      'From GDELT’s files of Sep 1, 2026, read again for figures from Nov 7, 2026. Back to Jan 1, 2023, on the days whose hourly sample carried figure headlines, and the day either side, read from Nov 21, 2026 (found_at says when).',
     joins: [],
     feeds: ['track_record'],
   },

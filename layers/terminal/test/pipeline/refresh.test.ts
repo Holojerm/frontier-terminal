@@ -914,7 +914,7 @@ describe('s1-floor', () => {
     })
     // Full-text search suffixes the name with its CIK; the headline drops it.
     expect(alert!.headline).toBe(
-      'S-1/A filed by SPACE EXPLORATION TECHNOLOGIES CORP  (SPCX) (2026-09-01)',
+      'S-1/A filed by SPACE EXPLORATION TECHNOLOGIES CORP  (SPCX) (Sep 1, 2026)',
     )
     expect(alert!.explanation).toContain('Accession 0001628280-26-099999')
     expect(alert!.explanation).toContain(`CIK ${SPCX_CIK}`)
@@ -987,7 +987,7 @@ describe('periodic-floor', () => {
     expect(alert).toMatchObject({
       rule: 'periodic-floor',
       severity: 'notable',
-      headline: '10-Q filed by MICROSOFT CORP (2026-09-20)',
+      headline: '10-Q filed by MICROSOFT CORP (Sep 20, 2026)',
       change_ids: JSON.stringify([change.id]),
       created_at: change.detected_at,
       source_url: urlOf('edgar-submissions-msft'),

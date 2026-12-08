@@ -35,11 +35,13 @@ const view = computed(() => {
 
 const share = (s: SupplierShare | null) => (s ? `${s.pct}%` : '')
 
+// On a phone both tables stack, so the shares sit under the company instead of
+// off the right edge, and a filed passage runs unlabelled under its company.
 const companyColumns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker' },
-  { key: 'company', label: 'Company' },
-  { key: 'layer', label: 'Sells' },
-  { key: 'named', label: 'Names in its filings', class: 'min-w-48' },
+  { key: 'company', label: 'Company', stack: 'inline' },
+  { key: 'layer', label: 'Sells', stack: 'inline', class: 'max-sm:text-muted' },
+  { key: 'named', label: 'Names in its filings', class: 'min-w-48 max-sm:min-w-0' },
   { key: 'namedShare', label: 'Largest named customer', numeric: true, hint: 'share of revenue' },
   {
     key: 'unnamedShare',
@@ -63,10 +65,15 @@ const companies = computed(() =>
 
 const rowColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
-  { key: 'says', label: 'What the filing says', class: 'w-1/2 min-w-80' },
+  {
+    key: 'says',
+    label: 'What the filing says',
+    class: 'w-1/2 min-w-80 max-sm:min-w-0',
+    stack: 'inline',
+  },
   { key: 'figures', label: 'Figures', numeric: true },
   { key: 'filing', label: 'Filing' },
-  { key: 'source', label: 'Source' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const rows = computed(() =>
   view.value.rows.map((r, i) => ({
@@ -82,7 +89,7 @@ const rows = computed(() =>
       text: supplierFigureText(f, figures.usd),
       meaning: f.meaning,
     })),
-    filing: `${r.form}, filed ${stamps.date(r.filed)}`,
+    filing: `${r.form}, filed ${stamps.day(r.filed)}`,
     period: r.period,
     source_url: r.source_url,
     fetched_at: r.fetched_at,
@@ -103,6 +110,7 @@ const rows = computed(() =>
         :rows="companies"
         :row-key="(c) => c.ticker"
         nested
+        stack
       >
         <template #cell-ticker="{ row }">
           <span class="font-mono text-highlighted">{{ row.ticker }}</span>
@@ -128,6 +136,7 @@ const rows = computed(() =>
         :row-key="(r) => r.key"
         align="top"
         nested
+        stack
       >
         <template #cell-company="{ row }">
           {{ row.company }}

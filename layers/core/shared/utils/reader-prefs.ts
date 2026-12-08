@@ -2,10 +2,12 @@
 // holds the live state). Pure, so the parsing and ordering rules are tested
 // without a browser.
 
+import { SITE_ZONE } from './terminal-format'
+
 export const PREFS_KEY = 'ft:reader-prefs'
 
 export interface ReaderPrefs {
-  /** 'local' follows the browser; otherwise 'UTC' or an IANA zone. */
+  /** 'local' follows the browser; otherwise 'UTC' or an IANA zone. New York by default, as every header promises. */
   zone: string
   clock: 'auto' | '12h' | '24h'
   dates: 'short' | 'iso'
@@ -17,8 +19,8 @@ export interface ReaderPrefs {
 }
 
 export const DEFAULTS: ReaderPrefs = {
-  zone: 'local',
-  clock: 'auto',
+  zone: SITE_ZONE,
+  clock: '12h',
   dates: 'short',
   relative: true,
   numbers: 'compact',

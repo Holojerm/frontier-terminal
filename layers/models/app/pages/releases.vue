@@ -32,7 +32,7 @@ const stamps = useStamps()
 const MODELS_SHOWN = 20
 const models = computed(() =>
   releases.value
-    ? releaseModels(releases.value.rows, capability.value?.rows ?? [], stamps.date)
+    ? releaseModels(releases.value.rows, capability.value?.rows ?? [], stamps.day)
     : [],
 )
 
@@ -71,7 +71,7 @@ const frontierSeries = computed(() =>
         v-else
         id="listings"
         title="New models"
-        :note="`${models.length} models${releases.log_from ? ` first listed since ${stamps.date(releases.log_from)}` : ''}, newest first.`"
+        :note="`${models.length} models${releases.log_from ? ` first listed since ${stamps.day(releases.log_from)}` : ''}, newest first.`"
         :more="{ label: 'How we date a release', to: '/data#method-releases' }"
         flush
       >
@@ -101,7 +101,7 @@ const frontierSeries = computed(() =>
       title="Best score to date, closed and open models"
       :note="
         capability.coverage
-          ? `Epoch Capabilities Index, ${capability.coverage.models} models released ${stamps.date(capability.coverage.from)} to ${stamps.date(capability.coverage.to)}.`
+          ? `Epoch Capabilities Index, ${capability.coverage.models} models released ${stamps.day(capability.coverage.from)} to ${stamps.day(capability.coverage.to)}.`
           : undefined
       "
       :flush="capability.rows.length > 0"
@@ -114,7 +114,7 @@ const frontierSeries = computed(() =>
             :series="frontierSeries"
             step
             :format="score"
-            :x-label="stamps.date"
+            :x-label="stamps.day"
             title="Best Epoch Capabilities Index score to date, closed-weight and open-weight models, by release date"
             credit="Epoch AI, Epoch Capabilities Index (epoch.ai/data), licensed under CC BY 4.0"
           />

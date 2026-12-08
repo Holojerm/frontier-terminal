@@ -38,7 +38,7 @@ const precise = (n: number) => {
 const derivedText = (f: GroundTruthFiled) => {
   const [long, short] = f.derived_from ?? []
   if (!long || !short) return ''
-  return `No filing prints this period. It’s ${precise(long.val)} for the period ending ${stamps.date(long.end)} minus ${precise(short.val)} for the one ending ${stamps.date(short.end)}.`
+  return `No filing prints this period. It’s ${precise(long.val)} for the period ending ${stamps.day(long.end)} minus ${precise(short.val)} for the one ending ${stamps.day(short.end)}.`
 }
 
 const rangeText = (r: GroundTruthResolution) =>
@@ -65,7 +65,7 @@ const summary = computed(() => {
 const heldText = computed(() => {
   const t = tally.value
   if (t.reports === 0 || !props.truth.first_stored_at) return ''
-  const since = stamps.date(props.truth.first_stored_at)
+  const since = stamps.day(props.truth.first_stored_at)
   return t.held === t.reports
     ? 'We had stored every one of them before the filing day.'
     : `We had stored ${t.held} of the ${t.reports} before the filing day. We began storing headlines on ${since}.`
@@ -135,8 +135,10 @@ const reasonText = (w: GroundTruthWaiting) =>
     ? `${LAB_DISPLAY[w.lab]} hasn’t filed its own revenue with the SEC.`
     : 'We don’t read this figure from a filing.'
 
+// On a phone every table here stacks, so the error sits under its period or
+// headline instead of off the right edge.
 const resolutionColumns: TableColumn[] = [
-  { key: 'lab', label: 'Lab' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
   { key: 'period', label: 'Period' },
   { key: 'filed', label: 'Filed figure', numeric: true },
   { key: 'filing', label: 'First filed', class: 'whitespace-nowrap' },
@@ -149,9 +151,9 @@ const resolutionColumns: TableColumn[] = [
 ]
 
 const reportColumns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'title', label: 'Headline', class: 'min-w-64' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
   { key: 'amount', label: 'Amount', numeric: true },
   { key: 'against', label: 'Compared with' },
   { key: 'error', label: 'Error', numeric: true },
@@ -159,9 +161,9 @@ const reportColumns: TableColumn[] = [
 ]
 
 const openColumns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'title', label: 'Headline', class: 'min-w-64' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
   { key: 'amount', label: 'Amount', numeric: true },
   { key: 'against', label: 'Filed figure' },
   { key: 'error', label: 'Gap', numeric: true },
@@ -169,7 +171,7 @@ const openColumns: TableColumn[] = [
 
 const waitingColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
-  { key: 'figure', label: 'Figure' },
+  { key: 'figure', label: 'Figure', stack: 'inline' },
   { key: 'reports', label: 'Reports', numeric: true },
   { key: 'latest', label: 'Latest report', numeric: true },
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
@@ -218,6 +220,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           row-header="period"
           align="top"
           nested
+          stack
         >
           <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
           <template #cell-period="{ row }">
@@ -238,7 +241,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-primary"
             >
-              <time :datetime="row.filed.first_filed">{{ row.filed.first_filed }}</time>
+              <time :datetime="row.filed.first_filed">{{ stamps.day(row.filed.first_filed) }}</time>
             </a>
             <span class="block text-xs text-muted">{{ row.filed.form }}</span>
           </template>
@@ -276,6 +279,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             row-header="title"
             align="top"
             nested
+            stack
           >
             <template #cell-when="{ row }">
               <TerminalStamp :at="row.published_at" />
@@ -312,6 +316,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
         row-header="title"
         align="top"
         nested
+        stack
       >
         <template #cell-when="{ row }">
           <TerminalStamp :at="row.published_at" />
@@ -326,7 +331,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             {{ row.filed_label }}, {{ precise(row.filed_val) }}
           </template>
           <span v-else class="text-muted">{{
-            row.period_kind ? 'None filed for that period' : 'No period named'
+            row.period_kind ? EMPTY.notFiled : 'No period named'
           }}</span>
         </template>
         <template #cell-error="{ row }">
@@ -348,11 +353,12 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
         v-if="truth.waiting.length"
         caption="Reported figures with no filed figure to score them against, grouped by why"
         :columns="waitingColumns"
-        :rows="truth.waiting"
+        :rows="inLabOrder(truth.waiting, (w) => w.lab)"
         :row-key="waitingKey"
         :group="reasonText"
         align="top"
         nested
+        stack
       >
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
@@ -381,7 +387,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       <TerminalPanel
         id="alerts"
         title="Alerts against the press"
-        :note="`Notable and critical alerts since ${stamps.date(truth.alerts.from)}, against the first article about each.`"
+        :note="`Notable and critical alerts since ${stamps.day(truth.alerts.from)}, against the first article about each.`"
         :more="{ label: 'Every alert with its first report', to: '/alerts?tab=track-record' }"
       >
         <div class="max-w-2xl space-y-2 text-sm text-default">

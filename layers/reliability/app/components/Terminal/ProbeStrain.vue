@@ -42,7 +42,7 @@ const OUTCOME: Record<string, string> = {
 }
 
 function gapOf(lab: ProbeLabView): { title: string; reason: string } {
-  if (lab.status === 'not_probed') return { title: 'Not probed', reason: lab.gap ?? '' }
+  if (lab.status === 'not_probed') return { title: EMPTY.notCovered, reason: lab.gap ?? '' }
   if (lab.status === 'waiting') return { title: 'No probe yet', reason: lab.gap ?? '' }
   if (lab.other_series.length > 0) {
     return {

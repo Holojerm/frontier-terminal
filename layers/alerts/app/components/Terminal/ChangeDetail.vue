@@ -67,7 +67,7 @@ const columns = computed<TableColumn[]>(() => [
       <span
         >Detected
         <time :datetime="change.detected_at" :title="change.detected_at">{{
-          stamps.dated(change.detected_at)
+          stamps.absolute(change.detected_at)
         }}</time></span
       >
     </template>

@@ -36,7 +36,7 @@ describe('prose that states the license window', () => {
     ['license.vue summary', summaryOf(license)],
   ])('%s gives the window and the split day the code uses', (_, text) => {
     expect(text).toContain(`last ${LICENSE_WINDOW_DAYS} days`)
-    expect(text).toContain(LICENSE_SPLIT_EFFECTIVE)
+    expect(text).toContain(dayStamp(LICENSE_SPLIT_EFFECTIVE))
   })
 
   it('license.vue’s search description gives the window', () => {

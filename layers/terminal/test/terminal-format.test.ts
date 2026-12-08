@@ -11,61 +11,71 @@ describe('timestamps', () => {
     expect(relativeStamp('2026-08-25T23:29:40Z', NOW)).toBe('just now')
     expect(relativeStamp('2026-08-25T23:12:00Z', NOW)).toBe('18m ago')
     expect(relativeStamp('2026-08-25T11:10:41Z', NOW)).toBe('12h ago')
-    expect(relativeStamp('2026-08-20T11:10:41Z', NOW)).toBe('Aug 20 11:10Z')
-    expect(relativeStamp('2025-12-31T09:00:00Z', NOW)).toBe('Dec 31 2025 09:00Z')
+    expect(relativeStamp('2026-08-20T11:10:41Z', NOW)).toBe('Aug 20, 2026, 7:10 AM ET')
+    expect(relativeStamp('2025-12-31T09:00:00Z', NOW)).toBe('Dec 31, 2025, 4:00 AM ET')
   })
 
   it('server render (no clock) is always absolute, so hydration cannot mismatch', () => {
-    expect(relativeStamp('2026-08-25T23:12:00Z', null)).toBe('Aug 25 23:12Z')
+    expect(relativeStamp('2026-08-25T23:12:00Z', null)).toBe('Aug 25, 2026, 7:12 PM ET')
     // A stamp ahead of the clock is never guessed at either.
-    expect(relativeStamp('2026-08-26T02:00:00Z', NOW)).toBe('Aug 26 02:00Z')
-    expect(absoluteStamp('2026-09-07T10:00:01.000Z')).toBe('Sep 7 10:00Z')
+    expect(relativeStamp('2026-08-26T02:00:00Z', NOW)).toBe('Aug 25, 2026, 10:00 PM ET')
+    expect(absoluteStamp('2026-09-07T10:00:01.000Z')).toBe('Sep 7, 2026, 6:00 AM ET')
   })
 
   it('keeps the exact stored value for the tooltip and an unparseable one verbatim', () => {
     expect(exactStamp('2026-08-25T11:10:41Z')).toBe('2026-08-25T11:10:41Z')
     expect(relativeStamp('not a date', NOW)).toBe('not a date')
+    expect(absoluteStamp('soon')).toBe('soon')
+  })
+})
+
+describe('the site’s one date form', () => {
+  it('reads New York time as ET in winter and summer alike, always with the year', () => {
+    expect(absoluteStamp('2026-12-08T02:54:00Z')).toBe('Dec 7, 2026, 9:54 PM ET')
+    expect(absoluteStamp('2026-08-25T23:08:00Z')).toBe('Aug 25, 2026, 7:08 PM ET')
+    expect(absoluteStamp('2026-08-25T04:05:00Z')).toBe('Aug 25, 2026, 12:05 AM ET')
+  })
+
+  it('takes the date and year from the zone, not UTC', () => {
+    expect(absoluteStamp('2027-01-01T02:00:00Z')).toBe('Dec 31, 2026, 9:00 PM ET')
+    expect(dayStamp('2027-01-01T02:00:00Z')).toBe('Dec 31, 2026')
   })
 })
 
 describe('a reader’s zone and clock', () => {
-  const NY = { ...UTC_STYLE, zone: 'America/New_York' }
+  const UTC = { ...SITE_STYLE, zone: 'UTC', hour12: false }
 
   it('reads an instant in the reader’s zone, naming it', () => {
-    expect(absoluteStamp('2026-08-25T23:08:00Z', NOW, NY)).toBe('Aug 25 19:08 EDT')
-    expect(absoluteStamp('2026-12-01T15:00:00Z', NOW, NY)).toBe('Dec 1 10:00 EST')
-    expect(absoluteStamp('2026-08-25T23:08:00Z', NOW, { ...UTC_STYLE, zone: 'Asia/Kolkata' })).toBe(
-      'Aug 26 04:38 GMT+5:30',
+    expect(absoluteStamp('2026-08-25T23:08:00Z', UTC)).toBe('Aug 25, 2026, 23:08 UTC')
+    expect(absoluteStamp('2026-08-25T23:08:00Z', { ...UTC, zone: 'Asia/Kolkata' })).toBe(
+      'Aug 26, 2026, 04:38 GMT+5:30',
     )
   })
 
-  it('takes the year from the reader’s zone, not UTC’s', () => {
-    const jan1 = Date.parse('2027-01-01T02:00:00Z')
-    // 21:00 on Dec 31 in New York: the same year as the reader's clock there.
-    expect(absoluteStamp('2027-01-01T02:00:00Z', jan1, NY)).toBe('Dec 31 21:00 EST')
-    expect(absoluteStamp('2027-01-01T02:00:00Z', jan1)).toBe('Jan 1 02:00Z')
-  })
-
-  it('prints a 12-hour clock and ISO dates on request', () => {
-    const h12 = { ...NY, hour12: true }
-    expect(absoluteStamp('2026-08-25T23:08:00Z', NOW, h12)).toBe('Aug 25 7:08 PM EDT')
-    expect(absoluteStamp('2026-08-25T04:05:00Z', NOW, h12)).toBe('Aug 25 12:05 AM EDT')
-    expect(absoluteStamp('2026-08-25T16:30:00Z', NOW, { ...UTC_STYLE, hour12: true })).toBe(
-      'Aug 25 4:30 PM UTC',
+  it('prints a 24-hour clock and ISO dates on request', () => {
+    expect(absoluteStamp('2026-08-25T16:30:00Z', { ...SITE_STYLE, hour12: false })).toBe(
+      'Aug 25, 2026, 12:30 ET',
     )
-    expect(absoluteStamp('2026-08-25T23:08:00Z', NOW, { ...NY, iso: true })).toBe(
-      '2026-08-25 19:08 EDT',
+    expect(absoluteStamp('2026-08-25T23:08:00Z', { ...SITE_STYLE, iso: true })).toBe(
+      '2026-08-25 7:08 PM ET',
     )
   })
 
   it('stays absolute when the reader turns ages off', () => {
-    const off = { ...UTC_STYLE, relative: false }
-    expect(relativeStamp('2026-08-25T23:12:00Z', NOW, off)).toBe('Aug 25 23:12Z')
+    const off = { ...SITE_STYLE, relative: false }
+    expect(relativeStamp('2026-08-25T23:12:00Z', NOW, off)).toBe('Aug 25, 2026, 7:12 PM ET')
   })
 
   it('names the zone for copy', () => {
-    expect(zoneName(UTC_STYLE)).toBe('UTC')
-    expect(zoneName(NY)).toBe('America/New York')
+    expect(zoneName(SITE_STYLE)).toBe('New York')
+    expect(zoneName(UTC)).toBe('UTC')
+    expect(zoneName({ ...UTC, zone: 'America/Los_Angeles' })).toBe('America/Los Angeles')
+  })
+
+  it('reads a zone’s offset for a source’s local clock', () => {
+    expect(zoneOffsetMinutes(Date.parse('2026-12-01T12:00:00Z'), SITE_ZONE)).toBe(-300)
+    expect(zoneOffsetMinutes(Date.parse('2026-08-01T12:00:00Z'), SITE_ZONE)).toBe(-240)
+    expect(zoneOffsetMinutes(Date.parse('2026-08-01T12:00:00Z'), 'UTC')).toBe(0)
   })
 })
 
@@ -211,29 +221,24 @@ describe('thesis axis ticks', () => {
   })
 })
 
-describe('dayStamp / datedStamp', () => {
-  it('reads a date printed alone in the reader’s date form, never moved by the zone', () => {
-    expect(dayStamp('2026-08-03', NOW)).toBe('Aug 3')
-    expect(dayStamp('2025-08-03', NOW)).toBe('Aug 3 2025')
+describe('dayStamp', () => {
+  it('prints a stored date as stored, always with the year, never moved by the zone', () => {
+    expect(dayStamp('2026-08-03')).toBe('Aug 3, 2026')
+    expect(dayStamp('2025-08-03')).toBe('Aug 3, 2025')
     const tokyo = { zone: 'Asia/Tokyo', hour12: false, iso: false, relative: true }
-    const nyIso = { zone: 'America/New_York', hour12: true, iso: true, relative: true }
-    expect(dayStamp('2026-08-03', NOW, tokyo)).toBe('Aug 3')
-    expect(dayStamp('2026-08-03', NOW, nyIso)).toBe('2026-08-03')
-    expect(dayStamp('soon', NOW)).toBe('soon')
+    expect(dayStamp('2026-08-03', tokyo)).toBe('Aug 3, 2026')
+    expect(dayStamp('2026-08-03', { ...SITE_STYLE, iso: true })).toBe('2026-08-03')
+    expect(dayStamp('soon')).toBe('soon')
   })
 
-  it('names the year of a filing period or a planned date, with no clock to drop it', () => {
-    expect(fullDayStamp('2026-09-30')).toBe('Sep 30 2026')
-    expect(fullDayStamp('2028-03-17T00:00:00Z')).toBe('Mar 17 2028')
-    const nyIso = { zone: 'America/New_York', hour12: true, iso: true, relative: true }
-    expect(fullDayStamp('2026-09-30', nyIso)).toBe('2026-09-30')
-    expect(fullDayStamp('soon')).toBe('soon')
+  it('prints an instant as its date in the reader’s zone', () => {
+    // 01:00Z on Dec 8 is the evening of Dec 7 under a New York header.
+    expect(dayStamp('2026-12-08T01:00:00Z')).toBe('Dec 7, 2026')
+    expect(dayStamp('2026-12-08T01:00:00Z', { ...SITE_STYLE, zone: 'UTC' })).toBe('Dec 8, 2026')
   })
 
-  it('always names the year on a printed stamp', () => {
-    expect(datedStamp('2026-08-25T23:08:00Z')).toBe('Aug 25 2026 23:08Z')
-    const nyIso = { zone: 'America/New_York', hour12: true, iso: true, relative: true }
-    expect(datedStamp('2026-11-20T15:30:00Z', nyIso)).toBe('2026-11-20 10:30 AM EST')
+  it('drops the year only on a chart tick', () => {
+    expect(dayLabel('2026-10-08')).toBe('Oct 8')
   })
 })
 

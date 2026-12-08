@@ -11,6 +11,7 @@
 // Functions take the Drizzle client explicitly so
 // layers/terminal/test/terminal-db.test.ts drives them against the workerd D1.
 
+import { inLabOrder } from '#layers/core/shared/utils/lab-names'
 import { and, eq, inArray, max, min, sql } from 'drizzle-orm'
 import { isSetLane } from '#server/registries/set-lanes'
 import type { Prov, ProviderId, Stamp } from '../../shared/types/common'
@@ -463,30 +464,34 @@ export async function queryCoverage(db: PipelineDb, ctx: QueryContext): Promise<
   ])
   const entityCount = counts
 
-  const sources: SourceCoverage[] = ctx.registry.sources.map((source) => {
-    const stamp = stamps.get(source.source_id)
-    const { label, role } = labelOf(source.source_id)
-    return {
-      source_id: source.source_id,
-      label,
-      provider: source.provider,
-      axis: source.axis,
-      role,
-      caveat: source.caveat,
-      license: source.license,
-      terms: source.terms,
-      rights: source.rights,
-      // The manifest carries the resolved URL (query strings, the CIK) where
-      // sources.yaml has a template.
-      url: manifestFixtures.find((f) => f.source_id === source.source_id)?.source_url ?? source.url,
-      newest_snapshot: stamp?.newest ?? null,
-      snapshot_count: stamp?.snapshot_count ?? 0,
-      last_run: runs.get(source.source_id) ?? null,
-      health: null,
-      entity_count: entityCount.get(source.source_id) ?? 0,
-      derived_from: null,
-    }
-  })
+  // Labs in the site's order (OpenAI … Moonshot AI), not sources.yaml's, then the shared sources.
+  const sources: SourceCoverage[] = inLabOrder(ctx.registry.sources, (s) => s.provider).map(
+    (source) => {
+      const stamp = stamps.get(source.source_id)
+      const { label, role } = labelOf(source.source_id)
+      return {
+        source_id: source.source_id,
+        label,
+        provider: source.provider,
+        axis: source.axis,
+        role,
+        caveat: source.caveat,
+        license: source.license,
+        terms: source.terms,
+        rights: source.rights,
+        // The manifest carries the resolved URL (query strings, the CIK) where
+        // sources.yaml has a template.
+        url:
+          manifestFixtures.find((f) => f.source_id === source.source_id)?.source_url ?? source.url,
+        newest_snapshot: stamp?.newest ?? null,
+        snapshot_count: stamp?.snapshot_count ?? 0,
+        last_run: runs.get(source.source_id) ?? null,
+        health: null,
+        entity_count: entityCount.get(source.source_id) ?? 0,
+        derived_from: null,
+      }
+    },
+  )
   // Sources the store derived for itself (layers/companies/server/pipeline/derived.ts)
   // have no registry entry; they are listed after the audited ones, named by their
   // template, so nothing fetched is invisible here.

@@ -359,10 +359,15 @@ does. The data below it is the content.
   `app.config.ts` under `ui.prose`: `h1`–`h3` drop `font-bold` for the display face's own 500,
   and inline links get a real `underline` instead of a hover-only bottom border. Measure is
   `max-w-2xl`.
-- **Empty states and gaps:** one line saying what is absent, one saying why, at most one
-  action. No illustrations. A gap is a finding ("No public feed", "No SEC filing reports
-  this lab's revenue"), so it is stated where the number would have been, never as a zero or
-  a bare dash. `TerminalGap` renders both forms.
+- **Empty states and gaps:** three states, worded once in
+  `layers/core/shared/utils/empty-states.ts`. A real zero is a figure and prints as 0. *Not
+  covered* (no source for this entity on this axis: Mistral files nothing with the SEC) hides
+  the panel or row, and the tab or page names every such axis in one "Not covered for
+  Mistral: …" line (`TerminalNotCovered`), each reason behind an info control. *Not yet* (a
+  source we read that has nothing for this period so far) says which: "Not filed yet", "Not
+  published yet", "Not read yet". Either gap is stated where the number would have been,
+  never as a zero or a bare dash, with one line saying why and at most one action.
+  `TerminalGap` renders both forms. No illustrations.
 - **Alerts:** the description renders at full opacity. NuxtUI dims it to 90%, which takes
   info-700 on its own tint from 5.06:1 to 3.9:1 (below AA) on the line that carries the
   alert's content.
@@ -413,19 +418,24 @@ does. The data below it is the content.
 - **Settings:** one `i-lucide-settings-2` button opens `TerminalSettings`, a popover with color
   mode, time zone, clock, date form, relative ages, dollar-figure form, row spacing, and a lab
   watchlist. Every setting lives in this browser's localStorage and applies after hydration,
-  because page HTML is cached and shared. The server always renders UTC, compact figures and
-  registry order. Row spacing is the exception: an inline head script sets `data-density` on
+  because page HTML is cached and shared. The server always renders New York time, compact
+  figures and registry order. Row spacing is the exception: an inline head script sets `data-density` on
   `<html>` before first paint, and tables style it with `in-data-[density=compact]:`.
-- **Times:** a reading with a time of day goes through `useStamps()`, so it follows the
-  reader's zone and clock and names the zone ('Aug 25 7:08 PM EDT', 'Aug 25 23:08Z' in UTC). The
-  `<time>`'s `datetime` and tooltip keep the exact stored UTC value. A date printed alone (a
-  filing period, a UTC-day chart bucket) is a UTC date and never shifts. It reads through
-  `useStamps().day`, in the reader's date form. A filing period, a filing date or a planned
-  date reads through `useStamps().date`, which always names the year: `day` drops the current
-  year, and the server-rendered page has no clock to tell which year that is. A column keeps
-  one form all the way down: a "When" column is absolute, never relative for its first rows and
-  absolute after. Starred labs reorder only lists in registry order, never a ranking, a
-  timeline or a chart's stack.
+- **Times:** one form everywhere, from `layers/core/shared/utils/terminal-format.ts`: a date
+  reads 'Dec 7, 2026' and a time 'Dec 7, 2026, 9:54 PM ET', in New York time (every header
+  promises it) until the reader picks another zone or clock. The year always shows, so a
+  permalink or a printed sheet reads the same next year; only a chart's axis ticks drop it.
+  ISO is for exports, the API and MCP, and the `<time>`'s `datetime` and tooltip, which keep
+  the exact stored UTC value. Components read through `useStamps()`: `absolute` for an
+  instant, `day` for a date (a stored YYYY-MM-DD prints as stored and never shifts; an
+  instant prints as its date in the reader's zone), and `relative` ('3h ago') only for a
+  source's age. A column keeps one form all the way down: a "When" column is absolute, never
+  relative for its first rows and absolute after. Starred labs reorder only lists in registry
+  order, never a ranking, a timeline or a chart's stack.
+- **Labs:** one name each (`LAB_DISPLAY`: "Alibaba" and "Moonshot AI", never "Alibaba's
+  Qwen" or a vendor's "Mistral AI"), and one order, OpenAI, Anthropic, Google, xAI, Meta,
+  Mistral, DeepSeek, Alibaba, Moonshot AI, for any list keyed by lab (`inLabOrder`). A
+  ranking or a timeline keeps its own order.
 - **Deltas:** a sign the reader can see, never a color: `+12`, `−3` (U+2212), `±0`. Formatted
   once, in `layers/core/shared/utils/terminal-format.ts`. So is every other figure: a negative
   is `grouped()` (never `toLocaleString`'s hyphen), a GPU-hour price is `gpuHour()` at two

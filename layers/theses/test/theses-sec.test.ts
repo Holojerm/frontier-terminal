@@ -52,7 +52,7 @@ describe('revenueGrowth', () => {
       ['2025-12-31', 10.8782],
       ['2026-06-30', 13.0034],
     ])
-    expect(voided[2]!.detail.void_reason).toContain('181-day period to 2026-06-30')
+    expect(voided[2]!.detail.void_reason).toContain('181-day period to Jun 30, 2026')
   })
 
   it('reads a quarter as filed before deriving one', () => {

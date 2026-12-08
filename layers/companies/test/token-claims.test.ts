@@ -261,9 +261,9 @@ describe('the token-claims rule', () => {
       rule: TOKEN_CLAIM_RULE,
       severity: 'notable',
       headline:
-        'Alphabet states nearly 32 billion tokens a minute, against about 22 billion tokens a minute on 2026-07-22',
+        'Alphabet states nearly 32 billion tokens a minute, against about 22 billion tokens a minute on Jul 22, 2026',
     })
-    expect(alert!.explanation).toContain('on its earnings call of 2026-10-28')
+    expect(alert!.explanation).toContain('on its earnings call of Oct 28, 2026')
     const [change] = await db.select().from(schema.changes)
     expect(change).toMatchObject({
       entity_type: 'token_claim',

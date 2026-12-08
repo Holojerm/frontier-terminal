@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { boardMoves, describeReason, signed, type BoardMove } from './hiring-floor'
 
 // The hiring roll-up: one alert per lab per week saying what its board did (net change,
@@ -51,7 +52,7 @@ function composeRollup(
     .join(', ')
 
   const headline =
-    `${lab} hiring, week of ${from}: net ${signed(move.net)} ` +
+    `${lab} hiring, week of ${dayStamp(from)}: net ${signed(move.net)} ` +
     `(${move.added} added, ${move.removed} closed)` +
     (top ? `; ${top}` : '')
 
@@ -61,7 +62,7 @@ function composeRollup(
     .join('; ')
   const material = move.material.map(describeReason).join('; ')
   const explanation = [
-    `From ${from} to ${to} the ${lab} job board added ${roles(move.added)} and closed ` +
+    `From ${dayStamp(from)} to ${dayStamp(to)} the ${lab} job board added ${roles(move.added)} and closed ` +
       `${roles(move.removed)}: net ${signed(move.net)}, from ${move.before} open roles to ${move.now}.`,
     departments ? `Departments that moved most: ${departments}.` : '',
     material

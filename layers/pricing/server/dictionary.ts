@@ -22,7 +22,7 @@ export const PRICING_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'fetched_at',
     cut: 'Rows with captured_at at or before as_of: when the Internet Archive saw the page, not when we read the copy (fetched_at, always later). So a backtest gets the page as it stood then, which this site did not hold at the time.',
     start:
-      'Archived only. From the oldest copy we could read. The backfill looks at one copy a week from January 2023 to 2026-08-25.',
+      'Archived only. From the oldest copy we could read. The backfill looks at one copy a week from January 2023 to Aug 25, 2026.',
     joins: [byProvider],
     feeds: [{ ids: ['wayback-pricing'] }],
   },
@@ -34,7 +34,7 @@ export const PRICING_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'fetched_at',
     cut: 'Rows with captured_at at or before as_of: when the Internet Archive saw the rate-limit page, not when we read the copy (fetched_at, always later). So a backtest gets the page as it stood then, which this site did not hold at the time.',
     start:
-      'Archived only. Anthropic from March 2024 (the oldest copy that reads) to 2026-11-04, the first run of the live limits recipes. OpenAI’s, xAI’s and Meta’s pages have no copies that read.',
+      'Archived only. Anthropic from March 2024 (the oldest copy that reads) to Nov 4, 2026, the first run of the live limits recipes. OpenAI’s, xAI’s and Meta’s pages have no copies that read.',
     joins: [byProvider],
     feeds: [{ ids: ['wayback-limits'] }],
   },

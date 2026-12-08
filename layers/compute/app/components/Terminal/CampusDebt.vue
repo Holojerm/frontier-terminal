@@ -9,14 +9,21 @@ const stamps = useStamps()
 
 const props = defineProps<{ data: DataCentersData }>()
 
+// On a phone each deal stacks under its site; the issuer's and parties' quotes
+// run unlabelled (each names itself), and the source gets more than a sliver.
 const columns: TableColumn[] = [
   { key: 'sites', label: 'Site' },
-  { key: 'issuer', label: 'Issuer', class: 'min-w-64' },
+  { key: 'issuer', label: 'Issuer', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
   { key: 'date', label: 'Priced' },
   { key: 'size', label: 'Size', numeric: true },
   { key: 'notes', label: 'Notes' },
-  { key: 'parties', label: 'Tenant and backstop', class: 'min-w-64' },
-  { key: 'source', label: 'Source' },
+  {
+    key: 'parties',
+    label: 'Tenant and backstop',
+    class: 'min-w-64 max-sm:min-w-0',
+    stack: 'inline',
+  },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 
 const note = (n: SiteDebt['notes'][number]) => {
@@ -35,7 +42,7 @@ const rows = computed(() => {
     .map((d) => ({
       key: d.accession_no,
       sites: d.sites.join(', '),
-      date: stamps.date(d.trade_date),
+      date: stamps.day(d.trade_date),
       size: d.principal_usd === null ? '—' : compactUsd(d.principal_usd),
       notes: d.notes.map(note).join('; '),
       deal: d,
@@ -52,6 +59,7 @@ const rows = computed(() => {
       :row-key="(r) => r.key"
       align="top"
       nested
+      stack
     >
       <template #cell-issuer="{ row }">
         <p class="text-default">

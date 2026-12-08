@@ -12,7 +12,7 @@ import { and, gte, inArray } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { LAB_OF_NAME } from '#layers/core/shared/utils/lab-names'
-import { count as countLabel } from '#layers/core/shared/utils/terminal-format'
+import { count as countLabel, dayStamp, monthYear } from '#layers/core/shared/utils/terminal-format'
 import {
   beyondNoise,
   writeFindings,
@@ -157,20 +157,20 @@ export function weeklyFinding(s: SeriesIn, now: Date): Finding | null {
     change_type: 'modified',
     before: {
       series: s.recipe_id,
-      summary: `${s.name} ${unit} · ${num(move.before)} in the week of ${prevWeek(move.week)}`,
+      summary: `${s.name} ${unit} · ${num(move.before)} in the week of ${dayStamp(prevWeek(move.week))}`,
       week: prevWeek(move.week),
       total: move.before,
     },
     after: {
       series: s.recipe_id,
-      summary: `${s.name} ${unit} · ${num(move.after)} in the week of ${move.week}`,
+      summary: `${s.name} ${unit} · ${num(move.after)} in the week of ${dayStamp(move.week)}`,
       week: move.week,
       total: move.after,
       pct_change: Math.round(move.pct * 100) / 100,
     },
-    headline: `${s.name} ${unit} ${verb} ${size(move.pct)}% in the week to ${sunday}, to ${num(move.after)} from ${num(move.before)}`,
+    headline: `${s.name} ${unit} ${verb} ${size(move.pct)}% in the week to ${dayStamp(sunday)}, to ${num(move.after)} from ${num(move.before)}`,
     explanation: [
-      `${s.name} ${unit} totalled ${num(move.before)} in the week of ${prevWeek(move.week)} and ${num(move.after)} in the week of ${move.week} (${round1(move.pct)}%).`,
+      `${s.name} ${unit} totalled ${num(move.before)} in the week of ${dayStamp(prevWeek(move.week))} and ${num(move.after)} in the week of ${dayStamp(move.week)} (${round1(move.pct)}%).`,
       s.kind === 'github'
         ? 'The count is of public pull requests that carry this agent’s trace, so it is not a share of any market.'
         : 'Every download counts, including CI and bots, so read the trend and not the level.',
@@ -183,13 +183,6 @@ export function weeklyFinding(s: SeriesIn, now: Date): Finding | null {
 
 const prevWeek = (week: string) =>
   new Date(Date.parse(`${week}T00:00:00Z`) - 7 * DAY_MS).toISOString().slice(0, 10)
-
-const monthName = (month: string) =>
-  new Date(`${month}T00:00:00Z`).toLocaleString('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 /** The findings for the Ramp AI Index rows, one per series whose newest month moved out of its noise. */
 export function rampFindings(rows: readonly Row[], now: Date): Finding[] {
@@ -206,7 +199,7 @@ export function rampFindings(rows: readonly Row[], now: Date): Finding[] {
     const name = key === 'overall' ? 'Any AI vendor' : (vendor ?? key)
     const lab = LAB_OF_NAME[key]
     const verb = move.points > 0 ? 'rises' : 'falls'
-    const month = monthName(move.month)
+    const month = monthYear(move.month)
     out.push({
       rule: ADOPTION_RULE,
       entity_type: 'adoption_series',

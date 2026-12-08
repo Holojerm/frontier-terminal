@@ -137,15 +137,15 @@ describe('prospectusFloorAlerts', () => {
     expect(rest).toEqual([])
     expect(alert!).toMatchObject({ severity: 'critical', rule: 'prospectus-floor' })
     expect(alert!.headline).toBe(
-      'Anthropic, PBC S-1/A (Amendment No. 1): $33,242 million revenue for the nine months ended 2026-09-30; price range $26.00 to $29.00 per share',
+      'Anthropic, PBC S-1/A (Amendment No. 1): $33,242 million revenue for the nine months ended Sep 30, 2026; price range $26.00 to $29.00 per share',
     )
     expect(alert!.explanation).toBe(
-      'Anthropic, PBC filed S-1/A (Amendment No. 1) on 2026-11-02 (accession 0001628280-26-068676). ' +
-        'Its statement of operations runs to 2026-09-30: revenue $33,242 million for the nine months ended 2026-09-30, against $2,545 million a year earlier (unaudited). ' +
-        'The S-1 of 2026-10-26 ran to 2026-06-30, at $16,286 million for the six months ended 2026-06-30. ' +
+      'Anthropic, PBC filed S-1/A (Amendment No. 1) on Nov 2, 2026 (accession 0001628280-26-068676). ' +
+        'Its statement of operations runs to Sep 30, 2026: revenue $33,242 million for the nine months ended Sep 30, 2026, against $2,545 million a year earlier (unaudited). ' +
+        'The S-1 of Oct 26, 2026 ran to Jun 30, 2026, at $16,286 million for the six months ended Jun 30, 2026. ' +
         'The cover lists the Nasdaq Global Select Market under the symbol “ANT”. ' +
         'Cover: price range $26.00 to $29.00 per share. ' +
-        "The S-1 of 2026-10-26 left it blank. A price range is what an IPO's roadshow launches on; " +
+        "The S-1 of Oct 26, 2026 left it blank. A price range is what an IPO's roadshow launches on; " +
         'the next registration filing to watch for is the 424B4 final prospectus, which states the price.',
     )
     expect(JSON.parse(alert!.change_ids)).toEqual(changes.map((c) => c.id).sort())

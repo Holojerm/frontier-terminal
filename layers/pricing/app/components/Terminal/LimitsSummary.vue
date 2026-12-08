@@ -26,8 +26,8 @@ const rows = computed(() =>
       display: LAB_DISPLAY[p.lab],
       limits: count(p.rows.reduce((n, r) => n + Object.keys(r.values).length, 0)),
       change: p.previous
-        ? `${count(p.changed)} changed on ${stamps.date(p.snapshot)}`
-        : `None since first read, ${stamps.date(p.snapshot)}`,
+        ? `${count(p.changed)} changed on ${stamps.day(p.snapshot)}`
+        : `None since first read, ${stamps.day(p.snapshot)}`,
     })),
 )
 </script>

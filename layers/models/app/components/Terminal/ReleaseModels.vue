@@ -46,7 +46,7 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
     stack
   >
     <template #cell-seen="{ row: m }">
-      <TerminalStamp :at="m.first_seen_at" format="date" />
+      <TerminalStamp :at="m.first_seen_at" format="day" />
     </template>
     <template #cell-model="{ row: m }">
       <span class="flex flex-wrap items-baseline gap-x-2">
@@ -101,7 +101,7 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
         }}</span>
         <span v-if="m.capability.frontier" class="block text-xs text-muted">
           {{ m.capability.frontier.model }} {{ grouped(m.capability.frontier.eci, 1) }}, released
-          {{ stamps.date(m.capability.frontier.released) }}
+          {{ stamps.day(m.capability.frontier.released) }}
         </span>
       </template>
       <span v-else class="text-xs text-muted">Not scored by Epoch</span>

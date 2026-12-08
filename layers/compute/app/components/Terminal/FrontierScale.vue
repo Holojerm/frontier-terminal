@@ -31,14 +31,14 @@ const term = (c: FrontierContractRow) =>
 
 const columns: TableColumn[] = [
   { key: 'parties', label: 'Contract' },
-  { key: 'announced', label: 'Announced' },
+  { key: 'announced', label: 'Announced', stack: 'inline' },
   { key: 'value', label: 'Value', numeric: true },
   { key: 'capacity', label: 'Capacity', numeric: true },
   { key: 'chips', label: 'Chips' },
   { key: 'term', label: 'Term', numeric: true },
   { key: 'rate', label: 'Per H100e-hour', numeric: true },
   { key: 'against', label: 'Against on demand then', numeric: true },
-  { key: 'source', label: 'Source', keep: true },
+  { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 
 const rows = computed(() =>
@@ -46,7 +46,7 @@ const rows = computed(() =>
     ...c,
     key: c.id,
     parties: `${c.buyer} from ${c.seller}`,
-    announced: fullDayStamp(c.announced),
+    announced: dayStamp(c.announced),
     value: value(c),
     capacity:
       [c.capacity_mw ? `${count(c.capacity_mw)} MW` : null, c.gpus ? `${count(c.gpus)} GPUs` : null]
@@ -57,7 +57,7 @@ const rows = computed(() =>
     rate: c.usd_per_h100e_hour ? usdRange(c.usd_per_h100e_hour) : '—',
     against: c.against_on_demand ? times(c.against_on_demand) : '—',
     against_title: c.on_demand_then
-      ? `On demand ${usdRange(c.on_demand_then.usd_per_h100e_hour)} per H100e-hour, week of ${fullDayStamp(c.on_demand_then.date)}${c.on_demand_then.basis === 'archived' ? ' (Internet Archive copies)' : ''}`
+      ? `On demand ${usdRange(c.on_demand_then.usd_per_h100e_hour)} per H100e-hour, week of ${dayStamp(c.on_demand_then.date)}${c.on_demand_then.basis === 'archived' ? ' (Internet Archive copies)' : ''}`
       : 'No on-demand price held for that week',
   })),
 )
@@ -98,6 +98,7 @@ const newestCoreweave = computed(() => props.frontier.coreweave.at(-1) ?? null)
       :gap="(r) => r.usd_per_h100e_hour === null"
       :gap-columns="['rate', 'against']"
       nested
+      stack
     >
       <template #cell-rate="{ row: r }">
         <span class="font-mono text-highlighted">{{ r.rate }}</span>

@@ -91,7 +91,7 @@ const incidentNow = computed<NowLine[]>(() => {
       return [
         {
           key,
-          text: `resolved ${stamps.dated(i.resolved_at)}`,
+          text: `resolved ${stamps.absolute(i.resolved_at)}`,
           sub: `after ${minutesText(i.started_at, i.resolved_at)}`,
           url: i.incident_url,
         },
@@ -104,7 +104,9 @@ const incidentNow = computed<NowLine[]>(() => {
       ]
     }
     const read = d.providers.find((p) => p.provider === i.provider)?.window_to ?? d.window_to
-    return [{ key, text: `still open as of ${stamps.dated(read)}`, sub: null, url: i.incident_url }]
+    return [
+      { key, text: `still open as of ${stamps.absolute(read)}`, sub: null, url: i.incident_url },
+    ]
   })
 })
 
@@ -160,7 +162,7 @@ useSeo({
           :text="RULE_TEXT[alert.rule]"
         />
         <time :datetime="alert.created_at" :title="alert.created_at" class="text-muted">
-          {{ stamps.dated(alert.created_at) }}
+          {{ stamps.absolute(alert.created_at) }}
         </time>
       </div>
       <p class="max-w-3xl text-default">{{ explanation }}</p>

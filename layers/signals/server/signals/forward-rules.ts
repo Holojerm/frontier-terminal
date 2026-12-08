@@ -21,6 +21,7 @@
 
 import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm'
 
+import { dayStamp, monthYear } from '#layers/core/shared/utils/terminal-format'
 import * as tables from '#server/db/schema'
 import { unscorable, type ConceptFact, type Filed } from '../../../companies/server/calls/actuals'
 import { CALL_SOURCES, conceptFacts } from '../../../companies/server/calls/ingest'
@@ -214,7 +215,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     const span = less ? ' less the quarters filed' : ''
     const methods = [
       method(
-        `Guidance from the ${g.filed} call${span}`,
+        `Guidance from the ${dayStamp(g.filed)} call${span}`,
         mid - less,
         range ? g.low - less : null,
         range ? g.high - less : null,
@@ -288,7 +289,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
       inputs,
       note: less
         ? `The ${periodLabel(fy, guided)} guide less the three quarters filed.`
-        : `Guided on the ${g.filed} call.`,
+        : `Guided on the ${dayStamp(g.filed)} call.`,
       recorded: now.toISOString(),
     })
   }
@@ -465,18 +466,20 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
         if (!methods.length) continue
         if (prev) methods.push(method('Last quarter, held flat', prev.revenue))
         const window =
-          w === 'month' ? '' : ` (${w === 'd10' ? 'first 10' : 'first 20'} days of ${last}, scaled)`
+          w === 'month'
+            ? ''
+            : ` (${w === 'd10' ? 'first 10' : 'first 20'} days of ${monthYear(last)}, scaled)`
         const held = parts.some((x) => x!.held)
         const inputs: ForwardInput[] = [
           ...parts.map((x, i) => ({
-            label: `${rule.name}, ${months[i]}${i === 2 && w !== 'month' ? ` first ${w.slice(1)} days` : ''}`,
+            label: `${rule.name}, ${monthYear(months[i]!)}${i === 2 && w !== 'month' ? ` first ${w.slice(1)} days` : ''}`,
             value: x!.held ? null : x!.value,
             unit: rule.series === 'kr_chip_exports' ? 'USD' : 'TWD',
             as_of: x!.first_seen_at,
             source_url: x!.source_url,
           })),
           ...history.map((h) => ({
-            label: `Revenue, ${h.p.start} to ${h.p.end}`,
+            label: `Revenue, ${dayStamp(h.p.start)} to ${dayStamp(h.p.end)}`,
             value: h.revenue,
             unit: 'USD',
             as_of: h.filed,
@@ -500,7 +503,7 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
           label: `${filer.company} revenue, ${periodLabel(fy, q)}`,
           methods,
           inputs,
-          note: `From ${rule.name}, ${months[0]} to ${last}${window}.${held ? ' Figures held under the source’s terms show no value.' : ''}`,
+          note: `From ${rule.name}, ${monthYear(months[0]!)} to ${monthYear(last)}${window}.${held ? ' Figures held under the source’s terms show no value.' : ''}`,
           recorded: now.toISOString(),
         })
       }

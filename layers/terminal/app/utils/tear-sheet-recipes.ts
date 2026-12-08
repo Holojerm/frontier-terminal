@@ -129,7 +129,7 @@ function agentFigures(
         value: count(week.total),
         delta: ch === null ? null : `${pctLabel(ch)} on the week before`,
         lines: [
-          `Week of ${week.week}${week.partial ? `, ${week.days} of 7 days on record` : ''}.${
+          `Week of ${dayStamp(week.week)}${week.partial ? `, ${week.days} of 7 days on record` : ''}.${
             week.retrospective ? ' Counted later, from the pull requests that still existed.' : ''
           }`,
         ],
@@ -241,7 +241,10 @@ export function buildRecipeSections(
         median: compactUsd(c.median),
         range: `${compactUsd(c.p25)}–${compactUsd(c.p75)}`,
         bands: `${count(c.n)}${c.key === 'all' ? ` of ${count(b.roles_on_board)}` : ''}`,
-        change: ch === null ? `First read ${b.date}` : `${pctLabel(ch)} since ${c.previous!.date}`,
+        change:
+          ch === null
+            ? `First read ${dayStamp(b.date)}`
+            : `${pctLabel(ch)} since ${dayStamp(c.previous!.date)}`,
         ref,
       }
     })

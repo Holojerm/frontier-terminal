@@ -111,7 +111,7 @@ describe('home fundamentals', () => {
     const f = thesisFigure(theses)
     expect(f.value).toBe('Weakening')
     expect(f.to).toBe('/theses/anthropic#claim-5')
-    expect(f.sub).toBe('Anthropic thesis, claim 5, since Nov 13')
+    expect(f.sub).toBe('Anthropic thesis, claim 5, since Nov 13, 2026')
     expect(f.source?.source_url).toBe('https://status.anthropic.com/')
   })
 })

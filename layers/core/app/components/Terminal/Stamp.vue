@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A timestamp in the reader's chosen form, with the stored value on hover.
 
-withDefaults(defineProps<{ at: string; format?: 'absolute' | 'relative' | 'day' | 'date' }>(), {
+withDefaults(defineProps<{ at: string; format?: 'absolute' | 'relative' | 'day' }>(), {
   format: 'absolute',
 })
 

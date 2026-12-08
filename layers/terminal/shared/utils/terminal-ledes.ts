@@ -18,7 +18,7 @@ export function labLede(s: LabSummary): string | null {
   const rev = s.revenue.newest
   if (rev && s.revenue.view?.disclosure === 'issuer') {
     sentences.push(
-      `${subject()} reported ${compactUsd(rev.val)} in revenue for the ${periodLabel(rev.days)} ending ${rev.end} (${rev.form} filed with the SEC).`,
+      `${subject()} reported ${compactUsd(rev.val)} in revenue for the ${periodLabel(rev.days)} ending ${dayStamp(rev.end)} (${rev.form} filed with the SEC).`,
     )
   }
 

@@ -27,7 +27,7 @@ describe('measured values', () => {
       compare: 1.2,
     })
     expect(rows).toEqual([
-      { label: 'Window', value: '2026-10-01 to 2026-10-07' },
+      { label: 'Window', value: 'Oct 1, 2026 to Oct 7, 2026' },
       { label: 'Each lab', value: 'Anthropic 1.87× · OpenAI 1.20×' },
     ])
     expect(detailRows(undefined)).toEqual([])
@@ -45,11 +45,11 @@ describe('measured values', () => {
       }),
     ).toEqual([
       { label: 'Value', value: '44.7% of Ramp businesses' },
-      { label: 'A year earlier', value: '16.5% (2025-10-01)' },
+      { label: 'A year earlier', value: '16.5% (Oct 1, 2025)' },
     ])
     expect(detailRows({ value: 1.2e9, base_value: 6e8, base_date: '2025-06-30' })).toEqual([
       { label: 'Value', value: '$1,200M' },
-      { label: 'A year earlier', value: '$600M (2025-06-30)' },
+      { label: 'A year earlier', value: '$600M (Jun 30, 2025)' },
     ])
   })
 

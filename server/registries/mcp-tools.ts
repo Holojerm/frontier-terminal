@@ -57,7 +57,7 @@ export const MCP_TOOLS: readonly ((kit: McpKit) => void)[] = [
 
 export const MCP_INSTRUCTIONS =
   `${MCP_SERVER_NAME}: a free, public, read-only terminal of fundamentals on the frontier AI labs ` +
-  '(OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba (Qwen), Moonshot AI (Kimi)) and the public companies around them. ' +
+  '(OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba, Moonshot AI) and the public companies around them. ' +
   'Per lab: API price lists, hiring boards (with the physical-infrastructure buildout cluster) and posted pay (get_pay), the listed companies’ hiring with their data-center roles (get_listed_hiring), SEC filings and disclosed revenue, ' +
   'status-page incidents, latency probes and published rate limits (get_rate_limits), misalignment disclosures, each model’s capability against the closed frontier at release (get_capability), OpenRouter demand share with its implied spend share, ' +
   'adoption outside the labs’ own numbers (get_adoption), and the token volumes companies state in their own words (get_token_claims). ' +

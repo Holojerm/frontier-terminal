@@ -21,7 +21,7 @@ const rows = computed(() =>
       return {
         lab,
         display: s.display,
-        cells: readoutCells(s, props.data.rankings?.provenance, figures.usd, stamps.date),
+        cells: readoutCells(s, props.data.rankings?.provenance, figures.usd, stamps.day),
         alert: newestAlert(s.alerts),
       }
     }),

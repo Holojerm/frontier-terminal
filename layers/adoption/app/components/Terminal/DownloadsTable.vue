@@ -28,23 +28,26 @@ const columns: TableColumn[] = [
   { key: 'through', label: 'Through', keep: true },
 ]
 
+// Labs in the site's order; each lab's packages by downloads.
 const rows = computed(() =>
-  props.downloads
-    .filter((d) => !props.kind || d.kind === props.kind)
-    .map((d) => {
-      const change = pctChange(d.prior_28d, d.last_28d)
-      const adjusted = pctChange(d.normalized_prior_28d, d.normalized_last_28d)
-      return {
-        ...d,
-        lab: LAB_DISPLAY[d.lab],
-        last: d.last_28d === null ? '' : figures.tokens(d.last_28d),
-        change: change === null ? '—' : pctLabel(change),
-        adjusted: adjusted === null ? '—' : pctLabel(adjusted),
-        share: sharePct(d.share_28d),
-        through: d.through ? stamps.date(d.through) : '',
-      }
-    })
-    .sort((a, b) => (b.last_28d ?? -1) - (a.last_28d ?? -1)),
+  inLabOrder(
+    props.downloads
+      .filter((d) => !props.kind || d.kind === props.kind)
+      .sort((a, b) => (b.last_28d ?? -1) - (a.last_28d ?? -1)),
+    (d) => d.lab,
+  ).map((d) => {
+    const change = pctChange(d.prior_28d, d.last_28d)
+    const adjusted = pctChange(d.normalized_prior_28d, d.normalized_last_28d)
+    return {
+      ...d,
+      lab: LAB_DISPLAY[d.lab],
+      last: d.last_28d === null ? '' : figures.tokens(d.last_28d),
+      change: change === null ? '—' : pctLabel(change),
+      adjusted: adjusted === null ? '—' : pctLabel(adjusted),
+      share: sharePct(d.share_28d),
+      through: d.through ? stamps.day(d.through) : '',
+    }
+  }),
 )
 const sources = computed(() =>
   props.downloads

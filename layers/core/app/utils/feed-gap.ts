@@ -1,24 +1,15 @@
 // How a per-lab feed that has nothing to show says so. Three axes share the
-// same three states (ok, an audited cut, registered but unparsed); the words
-// for each live here once, so a gap reads the same in every table and card.
+// same three states (ok, an audited cut, registered but unparsed), worded by
+// layers/core/shared/utils/empty-states.ts: a cut is "Not covered", an
+// unparsed feed "Not read yet".
+
+import { EMPTY, type NotCoveredItem } from '../../shared/utils/empty-states'
 
 type FeedAxis = 'hiring' | 'incidents' | 'disclosures'
 
-const CUT: Record<FeedAxis, string> = {
-  hiring: 'No public feed',
-  incidents: 'No public feed',
-  disclosures: 'No disclosure index',
-}
-
-const UNPARSED: Record<FeedAxis, string> = {
-  hiring: 'No parsed roles yet',
-  incidents: 'No parsed incidents yet',
-  disclosures: 'No parsed entries yet',
-}
-
 const WHAT: Record<FeedAxis, string> = {
-  hiring: 'hiring feed',
-  incidents: 'status feed',
+  hiring: 'public job feed',
+  incidents: 'public status feed',
   disclosures: 'disclosure index',
 }
 
@@ -41,16 +32,24 @@ export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
   if (p.feed === 'ok') return null
   if (p.feed === 'no_public_feed') {
     return {
-      title: CUT[axis],
+      title: EMPTY.notCovered,
       reason: p.reason ?? undefined,
       name: `Why ${p.display} has no ${WHAT[axis]}`,
     }
   }
   return {
-    title: UNPARSED[axis],
+    title: EMPTY.notRead,
     reason: p.sources.length
       ? 'We’ve fetched it but haven’t read any rows from it yet.'
       : 'Not checked yet.',
     name: `Why ${p.display} shows no rows`,
   }
+}
+
+/** The lab's line in a page's "Not covered for …" when it has no feed on this axis. */
+export function feedNotCovered(
+  axis: FeedAxis,
+  p: Pick<FeedRow, 'feed' | 'reason'> | null | undefined,
+): NotCoveredItem | null {
+  return p?.feed === 'no_public_feed' ? { label: WHAT[axis], reason: p.reason ?? null } : null
 }

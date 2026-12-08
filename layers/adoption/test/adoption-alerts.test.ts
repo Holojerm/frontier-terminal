@@ -114,7 +114,7 @@ describe('the adoption rule over a seeded store', () => {
     expect(rows.alerts).toHaveLength(1)
     expect(rows.alerts[0]).toMatchObject({ rule: ADOPTION_RULE, severity: 'notable' })
     expect(rows.alerts[0]!.headline).toBe(
-      'openai npm downloads rise 40% in the week to 2026-11-01, to 980,000 from 700,000',
+      'openai npm downloads rise 40% in the week to Nov 1, 2026, to 980,000 from 700,000',
     )
     expect(rows.changes.map((c) => [c.entity_type, c.entity_key, c.provider])).toEqual([
       ['adoption_series', 'adoption_series:npm-openai', 'openai'],
@@ -169,7 +169,7 @@ describe('the adoption rule over a seeded store', () => {
     expect((await writeAdoptionAlerts(db, now)).written).toBe(0)
     const { alerts, changes } = await stored()
     expect(alerts[0]!.headline).toBe(
-      'xAI adoption among Ramp businesses rises 2.4 points in October 2026, to 5.1% from 2.7%',
+      'xAI adoption among Ramp businesses rises 2.4 points in Oct 2026, to 5.1% from 2.7%',
     )
     expect(changes[0]).toMatchObject({ provider: 'xai', entity_type: 'adoption_series' })
   })

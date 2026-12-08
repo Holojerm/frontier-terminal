@@ -40,8 +40,8 @@ const rows = computed(() =>
         n: `${count(c.n)}${c.key === 'all' ? ` of ${count(b.roles_on_board)}` : ''}`,
         change:
           ch === null
-            ? `first read ${stamps.date(b.date)}`
-            : `${pctLabel(ch)} since ${stamps.date(c.previous!.date)}`,
+            ? `first read ${stamps.day(b.date)}`
+            : `${pctLabel(ch)} since ${stamps.day(c.previous!.date)}`,
         departments: c.departments,
       }
     }),

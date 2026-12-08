@@ -3,6 +3,7 @@
 // from 2019-01-01. The key goes in the X-Api-Key header, never the URL, so stored
 // source_url and R2 copies carry none; a response containing it is refused.
 
+import { zoneOffsetMinutes } from '#layers/core/shared/utils/terminal-format'
 import type { GridDay } from './eia930'
 
 const EIA_API_ORIGIN = 'https://api.eia.gov'
@@ -40,20 +41,7 @@ export function eiaDailyUrl(o: {
   return `${EIA_API_ORIGIN}/v2/electricity/rto/daily-region-data/data/?${q.toString()}`
 }
 
-/** Minutes the zone is ahead of UTC at an instant. */
-function offsetMinutes(at: number, iana: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: iana,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(new Date(at))
-  const n = (t: string) => Number(parts.find((p) => p.type === t)!.value)
-  return (Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute')) - at) / 60_000
-}
+const offsetMinutes = zoneOffsetMinutes
 
 /** The UTC instant a local day begins (US clock changes are at 2 a.m., so midnight is never skipped). */
 function localMidnight(date: string, iana: string): number {

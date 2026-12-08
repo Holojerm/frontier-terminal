@@ -40,7 +40,7 @@ const stamps = useStamps()
     stack
   >
     <template #cell-stated_on="{ row: r }">
-      <time :datetime="r.stated_on">{{ stamps.date(r.stated_on) }}</time>
+      <time :datetime="r.stated_on">{{ stamps.day(r.stated_on) }}</time>
     </template>
     <template #cell-company="{ row: r }">
       <span v-if="!scoped" class="text-highlighted">{{ r.company }}</span>
