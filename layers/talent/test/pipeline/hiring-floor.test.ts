@@ -432,12 +432,12 @@ describe('the weekly roll-up', () => {
     const alerts = await hiringRollupAlerts(db, clusters, NOW)
     expect(alerts.map((a) => [a.headline, a.severity, a.rule])).toEqual([
       [
-        'Anthropic hiring, week of 2026-11-02: net 0 (1 added, 1 closed)',
+        'Anthropic hiring, week of Nov 2, 2026: net 0 (1 added, 1 closed)',
         'info',
         HIRING_ROLLUP_RULE,
       ],
       [
-        'xAI hiring, week of 2026-11-02: net −11 (1 added, 12 closed); Human Data −12, Model +1',
+        'xAI hiring, week of Nov 2, 2026: net −11 (1 added, 12 closed); Human Data −12, Model +1',
         'notable',
         HIRING_ROLLUP_RULE,
       ],

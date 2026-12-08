@@ -101,7 +101,7 @@ describe('the deal-score rule, pure', () => {
       'Commitment Anthropic added to Amazon’s backlog, Q3 2026: $100B in the filing, against 2 press reports a median 12.5% off',
     )
     expect(f!.explanation).toContain(
-      'example.com reported $100 billion on 2026-08-10, 81 days before the filing: 0.0% off the filed figure, within the 5% tolerance.',
+      'example.com reported $100 billion on Aug 10, 2026, 81 days before the filing: 0.0% off the filed figure, within the 5% tolerance.',
     )
     expect(f!.explanation).toContain('+25.0% off the filed figure, outside the 5% tolerance.')
   })

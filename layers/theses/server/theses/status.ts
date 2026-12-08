@@ -17,6 +17,7 @@ import type {
 } from '../../shared/utils/thesis-types'
 
 import { daysBefore } from '#layers/adoption/server/utils/terminal-rankings'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 
 export interface StoredReading {
   date: string
@@ -177,7 +178,7 @@ function drawdownFromHigh(
   const pct = Math.round(drop * 100)
   return {
     status,
-    reason: `${fmt(now.value)}, ${pct}% below the high of ${fmt(high.value)} on ${high.date} (kill at ${fmt(high.value * (1 - rule.drop))}); ${history}.`,
+    reason: `${fmt(now.value)}, ${pct}% below the high of ${fmt(high.value)} on ${dayStamp(high.date)} (kill at ${fmt(high.value * (1 - rule.drop))}); ${history}.`,
     reading_date: now.date,
     kill_line: high.value * (1 - rule.drop),
   }
@@ -223,7 +224,7 @@ function belowFloorPeriods(
   ) {
     run++
   }
-  const vs = `${fmt(now.value)} for the period ending ${now.date}, against a floor of ${fmt(rule.floor)}`
+  const vs = `${fmt(now.value)} for the period ending ${dayStamp(now.date)}, against a floor of ${fmt(rule.floor)}`
   const kill_line = rule.floor
   if (run === 0) return { status: 'holding', reason: `${vs}.`, reading_date: now.date, kill_line }
   return {
@@ -257,7 +258,7 @@ function sustainedDrawdown(
   }
   const high = highBefore(now)
   const drop = dropAt(now)
-  const where = `${fmt(now.value)}, ${Math.round(drop * 100)}% below the high of ${fmt(high.value)} on ${high.date} (kill at ${fmt(high.value * (1 - rule.drop))})`
+  const where = `${fmt(now.value)}, ${Math.round(drop * 100)}% below the high of ${fmt(high.value)} on ${dayStamp(high.date)} (kill at ${fmt(high.value * (1 - rule.drop))})`
   if (span < needDays) {
     return unresolved(`${where}; ${history}, needs ${needDays}.`, now.date)
   }
@@ -382,7 +383,7 @@ export function staleGuard(
   const age = dayDiff(now.slice(0, 10), newest)
   if (age <= max) return evaluation
   return unresolved(
-    `Stale: the newest reading is from ${newest}, ${age} days ago, and this signal reads at least every ${max} days. It read ${evaluation.status} then.`,
+    `Stale: the newest reading is from ${dayStamp(newest)}, ${age} days ago, and this signal reads at least every ${max} days. It read ${evaluation.status} then.`,
     newest,
   )
 }

@@ -3,7 +3,7 @@
 // the server.
 //
 // Page HTML is cached and shared by every reader, so the server always renders
-// DEFAULTS read as UTC_STYLE. The stored settings load once hydration has
+// DEFAULTS read as SITE_STYLE. The stored settings load once hydration has
 // finished (plugins/reader-prefs.client.ts), the same handoff useClock makes for
 // relative ages, so a hydration mismatch cannot happen. Density is the
 // exception: plugins/reader-prefs.ts sets it on <html> before first paint,
@@ -72,25 +72,16 @@ export function useReaderPrefs() {
 }
 
 /** The browser's zone, or UTC where the runtime cannot say. */
-export function browserZone(): string {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  return zone && isTimeZone(zone) ? zone : 'UTC'
-}
+export const browserZone = runtimeZone
 
-function browserHour12(): boolean {
-  const cycle = new Intl.DateTimeFormat(navigator.language, { hour: 'numeric' }).resolvedOptions()
-    .hourCycle
-  return cycle === 'h11' || cycle === 'h12'
-}
-
-/** The resolved reading: UTC_STYLE until the settings have loaded. */
+/** The resolved reading: SITE_STYLE until the settings have loaded. */
 export function useStampStyle() {
   return computed<StampStyle>(() => {
-    if (!loaded.value) return UTC_STYLE
+    if (!loaded.value) return SITE_STYLE
     const p = prefs.value
     return {
       zone: p.zone === 'local' ? browserZone() : p.zone,
-      hour12: p.clock === 'auto' ? browserHour12() : p.clock === '12h',
+      hour12: p.clock === 'auto' ? localeHour12(navigator.language) : p.clock === '12h',
       iso: p.dates === 'iso',
       relative: p.relative,
     }
@@ -107,14 +98,12 @@ export function useStamps() {
   return {
     now,
     style,
-    absolute: (iso: string) => absoluteStamp(iso, now.value, style.value),
+    /** 'Dec 7, 2026, 9:54 PM ET': an instant in the reader's zone, clock and date form. */
+    absolute: (iso: string) => absoluteStamp(iso, style.value),
+    /** '3h ago' inside a day, then absolute: a source's age, never a "When" column. */
     relative: (iso: string) => relativeStamp(iso, now.value, style.value),
-    /** A UTC date printed alone (YYYY-MM-DD): the reader's date form, never shifted by zone. */
-    day: (date: string) => dayStamp(date, now.value, style.value),
-    /** A UTC date that always names its year: a filing period, a filing date, a planned date. */
-    date: (date: string) => fullDayStamp(date, style.value),
-    /** An instant that always names its year, for a page read on paper. */
-    dated: (iso: string) => datedStamp(iso, style.value),
+    /** 'Dec 7, 2026': a stored date as stored, or an instant's date in the reader's zone. */
+    day: (date: string) => dayStamp(date, style.value),
     zone: computed(() => zoneName(style.value)),
   }
 }

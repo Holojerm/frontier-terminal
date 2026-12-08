@@ -20,7 +20,7 @@ const byWeek = computed(() => new Map(weeks.value.map((w) => [w.week, w])))
 const first = computed(() => weeks.value[0] ?? null)
 const last = computed(() => weeks.value.at(-1) ?? null)
 
-const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
+const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 // Ticks fall on 12.5% steps when the top is 50%; one decimal, dropped when zero.
 const tickPct = (v: number) => percent(v * 100)
 
@@ -72,7 +72,7 @@ const rows = computed(() =>
     />
     <template v-else>
       <p class="text-xs text-muted">
-        {{ stamps.date(first!.from) }} to {{ stamps.date(last!.to) }}.
+        {{ stamps.day(first!.from) }} to {{ stamps.day(last!.to) }}.
         <template v-if="last!.days < 7">
           The newest week has {{ last!.days }} day{{ last!.days === 1 ? '' : 's' }} so far.
         </template>
@@ -94,7 +94,7 @@ const rows = computed(() =>
             :height="140"
             :x-label="monthTick"
             :point-label="weekLabel"
-            :title="`${c.label}’s weekly share of OpenRouter tokens, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
+            :title="`${c.label}’s weekly share of OpenRouter tokens, ${stamps.day(first!.from)} to ${stamps.day(last!.to)}`"
           />
         </section>
       </div>
@@ -116,7 +116,9 @@ const rows = computed(() =>
         :rows="rows"
         :row-key="(r) => r.week"
         nested
-      />
+      >
+        <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+      </TerminalTable>
     </TerminalExpand>
 
     <TerminalSources

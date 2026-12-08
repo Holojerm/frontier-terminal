@@ -107,7 +107,7 @@ describe('periods', () => {
     expect(spanLabel('2025-07-01', '2025-12-31')).toBe('Second half of 2025')
     expect(spanLabel('2026-01-01', '2026-09-30')).toBe('First nine months of 2026')
     // Oracle's fiscal year: not a calendar span.
-    expect(spanLabel('2025-06-01', '2026-05-31')).toBe('2025-06-01 to 2026-05-31')
+    expect(spanLabel('2025-06-01', '2026-05-31')).toBe('Jun 1, 2025 to May 31, 2026')
   })
 
   it('reads the span a headline’s period names', () => {

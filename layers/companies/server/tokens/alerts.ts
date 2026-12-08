@@ -10,6 +10,7 @@ import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { writeFindings, type Finding } from '#layers/core/server/pipeline/observation-alerts'
 import type { Provider } from '#layers/core/server/utils/contracts'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { tokenClaimRow } from '../utils/terminal-token-claims'
 
 export const TOKEN_CLAIM_RULE = 'token-claim-floor' as const
@@ -38,7 +39,9 @@ export function tokenClaimFindings(
     const before = all
       .filter((p) => p.company === c.company && p.per === c.per && p.stated_on < c.stated_on)
       .sort((a, b) => b.stated_on.localeCompare(a.stated_on))[0]
-    const versus = before ? `, against ${tokenClaimText(before)} on ${before.stated_on}` : ''
+    const versus = before
+      ? `, against ${tokenClaimText(before)} on ${dayStamp(before.stated_on)}`
+      : ''
     const change = before && before.tokens > 0 ? (c.tokens - before.tokens) / before.tokens : null
     const provider: Provider = c.lab ?? 'other'
     out.push({
@@ -50,7 +53,7 @@ export function tokenClaimFindings(
       change_type: before ? 'modified' : 'added',
       before: before
         ? {
-            summary: `${before.company} · ${tokenClaimText(before)} · ${before.stated_on}`,
+            summary: `${before.company} · ${tokenClaimText(before)} · ${dayStamp(before.stated_on)}`,
             tokens: before.tokens,
             per: before.per,
             qualifier: before.qualifier,
@@ -60,7 +63,7 @@ export function tokenClaimFindings(
         : null,
       after: {
         company: c.company,
-        summary: `${c.company} · ${tokenClaimText(c)} · ${c.stated_on}`,
+        summary: `${c.company} · ${tokenClaimText(c)} · ${dayStamp(c.stated_on)}`,
         tokens: c.tokens,
         per: c.per,
         per_day: c.per_day,
@@ -72,9 +75,9 @@ export function tokenClaimFindings(
       },
       headline: `${c.company} states ${tokenClaimText(c)}${versus}`,
       explanation: [
-        `${c.company} stated ${tokenClaimText(c)} ${ORIGIN_TEXT[c.origin]} of ${c.stated_on}: “${c.quote}”${c.scope ? ` It counts ${c.scope}.` : ''}`,
+        `${c.company} stated ${tokenClaimText(c)} ${ORIGIN_TEXT[c.origin]} of ${dayStamp(c.stated_on)}: “${c.quote}”${c.scope ? ` It counts ${c.scope}.` : ''}`,
         before
-          ? `Its previous figure over the same period, on ${before.stated_on}, was ${tokenClaimText(before)}.`
+          ? `Its previous figure over the same period, on ${dayStamp(before.stated_on)}, was ${tokenClaimText(before)}.`
           : `It is the first figure over this period we hold from ${c.company}.`,
         'Each company chooses its own number, timing and counting, so this isn’t market share.',
         'Rule-based: a token volume a company stated in its own words, first held within three days and stated within three weeks before. No model in the loop.',

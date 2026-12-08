@@ -41,8 +41,9 @@ const DENSITY: Option<ReaderPrefs['density']>[] = [
 // Built on first open: about 400 zones, which the header never needs otherwise.
 const zones = computed<Option<string>[]>(() => {
   if (!open.value) return []
-  const named = Intl.supportedValuesOf('timeZone').filter((z) => z !== 'UTC')
+  const named = Intl.supportedValuesOf('timeZone').filter((z) => z !== 'UTC' && z !== SITE_ZONE)
   return [
+    { label: 'New York (ET), the site’s', value: SITE_ZONE },
     { label: `Local (${browserZone().replaceAll('_', ' ')})`, value: 'local' },
     { label: 'UTC', value: 'UTC' },
     ...named.map((z) => ({ label: z.replaceAll('_', ' '), value: z })),

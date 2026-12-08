@@ -407,7 +407,7 @@ describe('the risk-factor alert', () => {
     expect(rest).toEqual([])
     expect(alert).toMatchObject({ rule: 'prospectus-floor', severity: 'notable' })
     expect(alert!.headline).toBe(
-      'Anthropic, PBC S-1/A: 1 risk factor added, 1 removed against the S-1 of 2026-10-26',
+      'Anthropic, PBC S-1/A: 1 risk factor added, 1 removed against the S-1 of Oct 26, 2026',
     )
     expect(alert!.explanation).toContain(
       'added “Our dual listing may depress the price of our Class A common stock.”; removed “',

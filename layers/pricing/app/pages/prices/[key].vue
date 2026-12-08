@@ -130,14 +130,15 @@ const diffText = (p: PricePoint) =>
     .map((d) => `${d.field.replace(/_per_mtok$/, '')} ${d.before ?? '∅'} → ${d.after ?? '∅'}`)
     .join('; ')
 
+// On a phone each observation stacks under its time, so the prices sit on screen.
 const POINT_COLUMNS: TableColumn[] = [
   { key: 'at', label: 'Observed', class: 'whitespace-nowrap' },
-  { key: 'kind', label: 'Event' },
+  { key: 'kind', label: 'Event', stack: 'inline' },
   { key: 'input_per_mtok', label: 'In $/Mtok', numeric: true },
   { key: 'cached_input_per_mtok', label: 'Cached in', numeric: true, class: 'text-muted' },
   { key: 'output_per_mtok', label: 'Out $/Mtok', numeric: true },
   { key: 'diff', label: 'What changed', class: 'font-mono text-xs text-muted' },
-  { key: 'source', label: 'Source' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 </script>
 
@@ -202,6 +203,7 @@ const POINT_COLUMNS: TableColumn[] = [
           :rows="history.points"
           :row-key="(p) => `${p.kind}:${p.at}:${p.source_id}`"
           align="top"
+          stack
         >
           <template #cell-at="{ row: p }">
             <TerminalStamp :at="p.at" />

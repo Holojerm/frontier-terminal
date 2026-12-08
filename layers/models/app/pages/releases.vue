@@ -84,7 +84,7 @@ const frontierSeries = computed(() =>
       title="Capability at release"
       :note="
         capability.coverage
-          ? `Epoch Capabilities Index, ${capability.coverage.models} models released ${stamps.date(capability.coverage.from)} to ${stamps.date(capability.coverage.to)}. Each lab model against the best closed model before it.`
+          ? `Epoch Capabilities Index, ${capability.coverage.models} models released ${stamps.day(capability.coverage.from)} to ${stamps.day(capability.coverage.to)}. Each lab model against the best closed model before it.`
           : undefined
       "
       :flush="capability.rows.length > 0"
@@ -96,7 +96,7 @@ const frontierSeries = computed(() =>
             :series="frontierSeries"
             step
             :format="score"
-            :x-label="stamps.date"
+            :x-label="stamps.day"
             title="Best Epoch Capabilities Index score to date, closed-weight and open-weight models, by release date"
             credit="Epoch AI, Epoch Capabilities Index (epoch.ai/data), licensed under CC BY 4.0"
           />

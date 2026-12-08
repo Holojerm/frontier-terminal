@@ -12,6 +12,7 @@ definePageMeta({
 })
 
 const config = useRuntimeConfig()
+const stamps = useStamps()
 const repo = manifest.links.github
 const mcpUrl = `${config.public.appUrl.replace(/\/+$/, '')}/mcp`
 
@@ -34,7 +35,7 @@ useSeo({
         <p>
           A free, public, read-only terminal of fundamentals on the frontier AI labs, for analysts
           who cover AI infrastructure. We track OpenAI, Anthropic, Google, xAI, Meta, Mistral,
-          DeepSeek, Alibaba’s Qwen, and Moonshot AI’s Kimi.
+          DeepSeek, Alibaba, and Moonshot AI.
         </p>
         <p>
           For each lab we follow API prices, hiring (including the roles that build data centers and
@@ -99,9 +100,9 @@ useSeo({
     <TerminalPanel id="provenance" title="The provenance rule">
       <div class="max-w-2xl space-y-3 text-default">
         <p>
-          Every number links to the page we read it from and shows when we read it, in your time
-          zone (the settings menu switches it to UTC or any other). If we can’t fetch it again, we
-          don’t store it.
+          Every number links to the page we read it from and shows when we read it, in New York time
+          (the settings menu switches it to your own zone, UTC or any other). If we can’t fetch it
+          again, we don’t store it.
         </p>
         <p>
           When a source publishes no figure, the page says so. Meta has no public hiring feed, and
@@ -220,7 +221,9 @@ useSeo({
     >
       <ul class="max-w-2xl space-y-3 text-sm">
         <li v-for="c in CORRECTIONS" :key="c.on + c.area">
-          <p class="text-muted"><span class="font-mono">{{ c.on }}</span> · {{ c.area }}</p>
+          <p class="text-muted">
+            <time class="font-mono" :datetime="c.on">{{ stamps.day(c.on) }}</time> · {{ c.area }}
+          </p>
           <p class="text-default">
             {{ c.what }}
             <a
@@ -269,7 +272,7 @@ useSeo({
           <span class="text-muted">
             for our data. The last {{ LICENSE_WINDOW_DAYS }} days are {{ DATA_LICENSE.short }}.
             Older data is {{ HISTORY_LICENSE.short }}, except what we published before
-            {{ LICENSE_SPLIT_EFFECTIVE }}.</span
+            {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }}.</span
           >
         </li>
         <li>

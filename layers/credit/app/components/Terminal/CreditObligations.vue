@@ -75,7 +75,7 @@ const details = computed(() =>
         company: i.name,
         kind: s.label,
         value: usd(f.value),
-        as_of: stamps.date(s.latest.as_of),
+        as_of: stamps.day(s.latest.as_of),
         quote: f.quote,
         words: f.concept === null,
         point: s.latest,
@@ -101,7 +101,7 @@ const details = computed(() =>
       <template v-for="k in kinds" :key="k" #[`cell-${k}`]="{ row }">
         <template v-if="row.cells[k]">
           <span>{{ usd(row.cells[k].value) }}</span>
-          <span class="block text-xs text-muted">{{ stamps.date(row.cells[k].as_of) }}</span>
+          <span class="block text-xs text-muted">{{ stamps.day(row.cells[k].as_of) }}</span>
         </template>
         <span v-else class="text-muted">—</span>
       </template>

@@ -8,6 +8,7 @@ import { docLines, docText } from '../parsers/sec/prospectus-doc'
 import { PROSPECTUS_FLOOR_RULE, freshRegistrationKey, usd } from '../prospectus-floor'
 import { amountsIn } from '#layers/core/server/pipeline/amounts'
 import { judgeReview } from '#layers/core/server/pipeline/judge/review'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 
 // The judge's fallback for a registration filing the parser could not fully
 // read. When the revenue or the cover terms of a fresh S-1 fail to parse
@@ -299,11 +300,11 @@ function readingAlert(
       : `price range ${cents(offering.values.price_low!)} to ${cents(offering.values.price_high!)} per share`
     : null
   const rev = revenue
-    ? `${usd(revenue.values.val)} revenue for the ${SPANS[revenue.values.months as 3 | 6 | 9 | 12]} ended ${revenue.values.end}`
+    ? `${usd(revenue.values.val)} revenue for the ${SPANS[revenue.values.months as 3 | 6 | 9 | 12]} ended ${dayStamp(revenue.values.end)}`
     : null
   const headline = `${entity} ${target.form}: ${[rev, terms].filter(Boolean).join('; ')}`
   const explanation = [
-    `${entity} filed ${target.form} on ${target.filed} (accession ${target.accession_no}).`,
+    `${entity} filed ${target.form} on ${dayStamp(target.filed)} (accession ${target.accession_no}).`,
     `The parser could not read ${checked.map((c) => (c.part === 'offering' ? 'the cover terms' : 'the revenue')).join(' or ')} in this filing; the judge read ${checked.length === 1 ? 'it' : 'them'} from the filing's own words, checked verbatim against the document:`,
     ...checked.map((c) => `“${c.quote}”`),
   ].join(' ')

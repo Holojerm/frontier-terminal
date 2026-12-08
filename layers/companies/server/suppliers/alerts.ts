@@ -24,7 +24,7 @@
 import { and, eq, gte, inArray, isNotNull, min } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
-import { compactUsd } from '#layers/core/shared/utils/terminal-format'
+import { compactUsd, dayStamp } from '#layers/core/shared/utils/terminal-format'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { writeFindings, type Finding } from '#layers/core/server/pipeline/observation-alerts'
 import {
@@ -110,7 +110,7 @@ function citedAfter(doc: Doc, company: string, group: readonly Passage[]) {
   const counterparties = [...new Set(group.map((p) => p.counterparty))]
   const labs = [...new Set(group.flatMap((p) => (p.counterparty_lab ? [p.counterparty_lab] : [])))]
   return {
-    summary: `${company} · ${doc.form} · ${doc.filed} · ${names(counterparties)} · ${group.length} new ${group.length === 1 ? 'passage' : 'passages'}`,
+    summary: `${company} · ${doc.form} · ${dayStamp(doc.filed)} · ${names(counterparties)} · ${group.length} new ${group.length === 1 ? 'passage' : 'passages'}`,
     ticker: doc.ticker,
     company,
     form: doc.form,
@@ -136,7 +136,7 @@ function finding(doc: Doc, news: readonly Passage[]): Finding {
   const provider = (first.counterparty_lab ?? 'other') as Finding['provider']
   const counterparties = [...new Set(news.map((p) => p.counterparty))]
   const labs = [...new Set(news.flatMap((p) => (p.counterparty_lab ? [p.counterparty_lab] : [])))]
-  const filing = `${company}’s ${doc.form}, filed ${doc.filed}`
+  const filing = `${company}’s ${doc.form}, filed ${dayStamp(doc.filed)}`
   const headline =
     news.length === 1
       ? `${filing}, says ${tieText(first, company)}`

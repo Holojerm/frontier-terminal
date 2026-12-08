@@ -199,7 +199,7 @@ describe('stale readings', () => {
     expect(stale).toEqual({
       status: 'unresolved',
       reason:
-        'Stale: the newest reading is from 2026-10-08, 12 days ago, and this signal reads at least every 7 days. It read broken then.',
+        'Stale: the newest reading is from Oct 8, 2026, 12 days ago, and this signal reads at least every 7 days. It read broken then.',
       reading_date: '2026-10-08',
     })
   })

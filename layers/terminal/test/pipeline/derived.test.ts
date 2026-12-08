@@ -362,7 +362,7 @@ describe('CIK resolution end to end', () => {
     const [alert] = await db.select().from(schema.alerts)
     expect(alert).toMatchObject({ rule: 'cik-resolved', severity: 'info' })
     expect(alert!.headline).toBe(
-      `Anthropic, PBC filed S-1 (2026-10-01) — CIK ${ANTHROPIC_CIK} resolved for anthropic`,
+      `Anthropic, PBC filed S-1 (Oct 1, 2026) — CIK ${ANTHROPIC_CIK} resolved for anthropic`,
     )
     expect(alert!.explanation).toContain('Accession 0001628280-26-777777')
 

@@ -37,7 +37,7 @@ const summary = computed(() =>
       company: i.name,
       ticker: i.ticker,
       role: i.role,
-      date: d ? stamps.date(d.trade_date) : '',
+      date: d ? stamps.day(d.trade_date) : '',
       rating: d?.composite ?? '—',
       grade: d?.grade ?? null,
       s5: d ? bp(d.spread_5y) : '',
@@ -65,7 +65,7 @@ const deals = computed(() =>
     [...i.deals].reverse().map((d) => ({
       key: d.offering_id,
       company: i.name,
-      date: stamps.date(d.trade_date),
+      date: stamps.day(d.trade_date),
       ratings: d.basis === 'term-sheet' ? ratings(d) : 'not printed',
       s5: bp(d.spread_5y),
       s10: bp(d.spread_10y),

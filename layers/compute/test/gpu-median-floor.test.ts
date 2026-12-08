@@ -114,7 +114,7 @@ describe('the GPU median rule, pure', () => {
       rule: GPU_MEDIAN_RULE,
       change_ids: JSON.stringify([change.id]),
     })
-    expect(alert.explanation).toContain('$5.00 per GPU-hour on 2026-11-13')
+    expect(alert.explanation).toContain('$5.00 per GPU-hour on Nov 13, 2026')
     expect(alert.explanation).toContain('Lambda $4.00 to $3.60 (−10%)')
     expect(alert.explanation).not.toContain('Nebius $')
     // The same day's move has the same ids, so a re-run writes nothing twice.

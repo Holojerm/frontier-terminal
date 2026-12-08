@@ -22,6 +22,7 @@ import {
   type Provider,
 } from '#layers/core/server/utils/contracts'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { FRESH_DAYS } from './alerts'
 import { ISSUER_BY_CIK } from './issuers'
 import { obligationSeries, type ObligationRow } from './obligation-series'
@@ -39,13 +40,7 @@ const PROVIDER_OF: Readonly<Record<string, Provider>> = { META: 'meta', GOOGL: '
 const billions = (v: number) =>
   `$${(v / 1e9).toLocaleString('en-US', { maximumFractionDigits: 1 })} billion`
 
-const day = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+const day = (iso: string) => dayStamp(iso.slice(0, 10))
 
 /** The tier a move earns, or null. */
 export function offBalanceSeverity(before: number, after: number): 'notable' | 'critical' | null {

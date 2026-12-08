@@ -16,12 +16,18 @@ const { data: hiring } = await useFetch<ListedHiringData>('/api/hiring/listed', 
   query: hiringLab ? { lab: hiringLab } : {},
 })
 
+// On a phone each company stacks under its ticker: every cell reads without a label.
 const columns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker' },
-  { key: 'company', label: 'Company' },
-  { key: 'group', label: 'What it is' },
-  { key: 'says', label: 'What ties it to a lab', class: 'w-1/2 min-w-72' },
-  { key: 'evidence', label: 'Where the figures are' },
+  { key: 'company', label: 'Company', stack: 'inline' },
+  { key: 'group', label: 'What it is', stack: 'inline', class: 'max-sm:text-muted' },
+  {
+    key: 'says',
+    label: 'What ties it to a lab',
+    class: 'w-1/2 min-w-72 max-sm:min-w-0',
+    stack: 'inline',
+  },
+  { key: 'evidence', label: 'Where the figures are', stack: 'inline' },
 ]
 
 const rows = computed(() =>
@@ -64,6 +70,7 @@ const note = computed(() => {
         :row-key="(r) => r.ticker"
         align="top"
         nested
+        stack
       >
         <template #cell-ticker="{ row }">
           <span class="font-mono text-highlighted">{{ row.ticker }}</span>

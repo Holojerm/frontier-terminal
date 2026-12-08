@@ -32,9 +32,10 @@ const money = (amount: number, currency: 'USD' | 'EUR') =>
 const figureLabel = (h: Pick<ReportedHeadline, 'metric' | 'period'>) =>
   h.period ? `${METRIC_LABEL[h.metric]}, ${h.period}` : METRIC_LABEL[h.metric]
 
+// On a phone both tables stack, so the amounts sit under the lab or headline.
 const seriesColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
-  { key: 'figure', label: 'Figure' },
+  { key: 'figure', label: 'Figure', stack: 'inline' },
   { key: 'latest', label: 'Latest report', numeric: true },
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
   { key: 'median', label: 'Quarter median', numeric: true, hint: 'by report date' },
@@ -42,10 +43,10 @@ const seriesColumns: TableColumn[] = [
 ]
 
 const recentColumns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'figure', label: 'Figure' },
-  { key: 'basis', label: 'Basis' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'figure', label: 'Figure', stack: 'inline' },
+  { key: 'basis', label: 'Basis', stack: 'inline' },
   { key: 'amount', label: 'Amount', numeric: true },
   { key: 'title', label: 'Headline' },
 ]
@@ -65,7 +66,7 @@ const status = computed(() => {
   const c = props.reported.coverage
   const files = c.files_read + c.files_waiting
   return [
-    `We’ve read ${count(c.files_read)} of ${count(files)} GDELT files since ${stamps.date(c.from)} for these headlines.`,
+    `We’ve read ${count(c.files_read)} of ${count(files)} GDELT files since ${stamps.day(c.from)} for these headlines.`,
     c.unread
       ? `${c.unread} ${c.unread === 1 ? 'headline waits' : 'headlines wait'} to be read.`
       : '',
@@ -94,9 +95,10 @@ const caveats = [
       <TerminalTable
         caption="Each lab’s newest reported figure, and the median of what was reported in the newest quarter with a report"
         :columns="seriesColumns"
-        :rows="reported.series"
+        :rows="inLabOrder(reported.series, (s) => s.lab)"
         :row-key="seriesKey"
         nested
+        stack
       >
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
@@ -119,6 +121,7 @@ const caveats = [
       row-header="title"
       align="top"
       nested
+      stack
     >
       <template #cell-when="{ row }">
         <TerminalStamp :at="row.published_at" />

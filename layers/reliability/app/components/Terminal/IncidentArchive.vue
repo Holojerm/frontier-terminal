@@ -91,7 +91,7 @@ const rows = computed(() => [
       <template #cell-lab="{ row: r }">{{ r.display }}</template>
       <template #cell-span="{ row: r }">
         <span v-if="r.first_copy && r.last_copy" class="font-mono"
-          >{{ stamps.date(r.first_copy) }} – {{ stamps.date(r.last_copy) }}</span
+          >{{ stamps.day(r.first_copy) }} – {{ stamps.day(r.last_copy) }}</span
         >
         <span v-else class="text-muted">none</span>
       </template>

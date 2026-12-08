@@ -11,7 +11,7 @@
 // `notable`; `critical` for a series' first point (a filer names a lab in a new line) or
 // when a commitment or stake moves CRITICAL_MOVE or more.
 
-import { compactUsd } from '#layers/core/shared/utils/terminal-format'
+import { compactUsd, dayStamp } from '#layers/core/shared/utils/terminal-format'
 import type { ExposurePoint, ExposureSeries } from '../../shared/utils/terminal-exposure'
 import {
   AlertRow,
@@ -115,9 +115,9 @@ export function headlineFor(
   }
   const quarter =
     p.months === null || p.months === 3
-      ? `in the quarter to ${p.end}`
-      : `in the ${MONTHS[p.months] ?? `${p.months} months`} to ${p.end}`
-  const at = `at ${p.end}`
+      ? `in the quarter to ${dayStamp(p.end)}`
+      : `in the ${MONTHS[p.months] ?? `${p.months} months`} to ${dayStamp(p.end)}`
+  const at = `at ${dayStamp(p.end)}`
   if (series.group === 'capex') {
     return `${series.filer}’s capex ${move('hits', 'falls to', quarter)}`
   }
@@ -235,13 +235,13 @@ export function filedFactAlert(
     source_url: p.source_url,
     fetched_at: p.fetched_at,
   })
-  const period = p.start ? `${p.start} to ${p.end}` : `at ${p.end}`
+  const period = p.start ? `${dayStamp(p.start)} to ${dayStamp(p.end)}` : `at ${dayStamp(p.end)}`
   const explanation = [
-    `${series.filer} (CIK ${ctx.cik}) reported ${series.label.toLowerCase()} of ${figure(series, p.value)} ${period} in its ${p.form} filed ${p.filed}, accession ${p.accession_no}.`,
+    `${series.filer} (CIK ${ctx.cik}) reported ${series.label.toLowerCase()} of ${figure(series, p.value)} ${period} in its ${p.form} filed ${dayStamp(p.filed)}, accession ${p.accession_no}.`,
     p.derived && p.less
-      ? `That quarter is the filing’s year-to-date figure less the ${compactUsd(p.less.value)} reported for ${p.less.start} to ${p.less.end} (accession ${p.less.accession_no}).`
+      ? `That quarter is the filing’s year-to-date figure less the ${compactUsd(p.less.value)} reported for ${p.less.start ? `${dayStamp(p.less.start)} to ` : 'the period to '}${dayStamp(p.less.end)} (accession ${p.less.accession_no}).`
       : '',
-    prev ? `The point before it, ${prev.end}, was ${figure(series, prev.value)}.` : '',
+    prev ? `The point before it, ${dayStamp(prev.end)}, was ${figure(series, prev.value)}.` : '',
     why,
     `Read from XBRL ${series.concept}${series.dims ? ` on ${series.dims}` : ''}.`,
     series.note ?? `It’s ${series.filer}’s number.`,

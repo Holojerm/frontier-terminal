@@ -6,6 +6,7 @@
 import type { LimitsData } from '../../../shared/utils/limits'
 
 const figures = useFigures()
+const stamps = useStamps()
 
 const props = defineProps<{ pages: LimitsData['pages']; caveat: string }>()
 
@@ -40,7 +41,7 @@ const changeColumns: TableColumn[] = [
 const changeRows = (a: NonNullable<LimitsData['pages'][number]['archived']>) =>
   a.changes.map((c) => ({
     id: `${c.window_to}|${c.model}|${c.tier}|${c.metric}`,
-    between: `${c.window_from.slice(0, 10)} – ${c.window_to.slice(0, 10)}`,
+    between: `${stamps.day(c.window_from)} – ${stamps.day(c.window_to)}`,
     limit: `${c.model}, ${c.tier}, ${c.metric}`,
     before: fmt(c.before),
     after: fmt(c.after),
@@ -51,9 +52,9 @@ const changeRows = (a: NonNullable<LimitsData['pages'][number]['archived']>) =>
   <div class="space-y-4">
     <div v-for="p in pagesShown" :key="p.recipe_id" class="space-y-2">
       <p class="text-xs text-muted">
-        {{ p.covers }} · as published {{ p.snapshot
+        {{ p.covers }} · as published {{ stamps.day(p.snapshot)
         }}<template v-if="p.previous"
-          >, {{ count(p.changed) }} changed since {{ p.previous }}</template
+          >, {{ count(p.changed) }} changed since {{ stamps.day(p.previous) }}</template
         >
       </p>
       <TerminalTable
@@ -66,8 +67,8 @@ const changeRows = (a: NonNullable<LimitsData['pages'][number]['archived']>) =>
       <TerminalSources :sources="[p.source]" />
       <template v-if="p.archived">
         <p class="text-xs text-muted">
-          Internet Archive copies, {{ p.archived.from.slice(0, 10) }} to
-          {{ p.archived.to.slice(0, 10) }}: {{ count(p.archived.copies) }} read,
+          Internet Archive copies, {{ stamps.day(p.archived.from) }} to
+          {{ stamps.day(p.archived.to) }}: {{ count(p.archived.copies) }} read,
           {{ count(p.archived.changes.length) }} changes
         </p>
         <TerminalTable

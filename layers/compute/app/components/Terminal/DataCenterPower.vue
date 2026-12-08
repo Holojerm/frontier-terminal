@@ -51,6 +51,7 @@ const rows = computed(() =>
       :gap="(r) => r.unpowered"
       :gap-columns="['mw', 'h100e']"
       nested
+      stack
     >
       <template #gap="{ row: r }">
         <TerminalGap

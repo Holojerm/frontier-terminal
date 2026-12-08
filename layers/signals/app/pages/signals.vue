@@ -43,7 +43,7 @@ const note = computed(() => {
   if (!d) return ''
   const parts = [`${d.series.length} series`, `${d.tests} held-out tests with enough history`]
   if (d.bonferroni_p !== null) parts.push(`0.05 / ${d.tests} = ${d.bonferroni_p.toPrecision(2)}`)
-  if (d.prices_through) parts.push(`closes through ${stamps.date(d.prices_through)}`)
+  if (d.prices_through) parts.push(`closes through ${stamps.day(d.prices_through)}`)
   return `${parts.join(', ')}.`
 })
 </script>

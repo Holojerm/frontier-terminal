@@ -22,7 +22,7 @@ export const TALENT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'fetched_at',
     cut: 'Rows with captured_at at or before as_of: when the Internet Archive saw the board, not when we read the copy (fetched_at, always later). So a backtest gets the board as it stood then, which this site did not hold at the time.',
     start:
-      'Archived only. From the oldest copy we could read (OpenAI 2023-01-08). The backfill looks at one copy a week from January 2023 to the day we began reading each board.',
+      'Archived only. From the oldest copy we could read (OpenAI Jan 8, 2023). The backfill looks at one copy a week from January 2023 to the day we began reading each board.',
     joins: [byProvider],
     feeds: [{ ids: ['wayback-hiring'] }],
   },
@@ -31,7 +31,8 @@ export const TALENT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     cadence: 'Daily at 04:00 UTC, one request per board.',
     event: 'published_at',
     knowledge: 'first_seen_at',
-    start: 'Our first read of each board, 2026-11-21. Roles that closed before then are not here.',
+    start:
+      'Our first read of each board, Nov 21, 2026. Roles that closed before then are not here.',
     joins: [],
     feeds: ['listed_hiring'],
   },
@@ -41,7 +42,7 @@ export const TALENT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     event: 'read_at',
     knowledge: 'read_at',
     cut: 'Rows with read_at at or before as_of: when we read the board.',
-    start: 'Our first read of each board, 2026-11-21.',
+    start: 'Our first read of each board, Nov 21, 2026.',
     joins: [],
     feeds: ['listed_hiring'],
   },

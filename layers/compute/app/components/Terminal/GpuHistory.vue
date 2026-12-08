@@ -16,6 +16,7 @@ const props = defineProps<{
   sources?: Citation[]
 }>()
 
+const stamps = useStamps()
 const pct = (n: number) => sharePct(n)
 const wholePct = (n: number) => `${Math.round(n * 100)}%`
 const range = (s: SpotShare) =>
@@ -76,7 +77,7 @@ const charts = computed(() =>
         }))
     return {
       gpu: g.gpu,
-      notes: g.provider_changes.map((c) => `${dayLabel(c.date)}: ${setNote(c)}`),
+      notes: g.provider_changes.map((c) => `${stamps.day(c.date)}: ${setNote(c)}`),
       price: priceSeries(g),
       spot: spot.filter((s) => drawable(s.values)),
       spotRead: g.spot.length > 0,
@@ -87,7 +88,7 @@ const charts = computed(() =>
 
 const columns: TableColumn[] = [
   { key: 'date', label: 'Date', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'gpu', label: 'GPU' },
+  { key: 'gpu', label: 'GPU', stack: 'inline' },
   { key: 'median', label: 'Median $ per GPU-hour', numeric: true },
   { key: 'providers', label: 'Providers', numeric: true },
   { key: 'spot', label: 'Spot as % of on-demand' },
@@ -139,12 +140,12 @@ const rows = computed(() =>
             :series="c.price"
             :format="gpuHour"
             :x-label="c.price.length > 1 ? monthYear : dayLabel"
-            :point-label="dayLabel"
+            :point-label="stamps.day"
             step
             :title="
               c.price.length > 1
-                ? `Median on-demand ${c.gpu} list price per GPU-hour across providers: weekly from Internet Archive copies, ${dayLabel(priceFirst)} to ${dayLabel(archiveDates.at(-1)!)}, then live, ${dayLabel(first)} to ${dayLabel(last)}`
-                : `Median on-demand ${c.gpu} list price per GPU-hour across providers, ${dayLabel(first)} to ${dayLabel(last)}`
+                ? `Median on-demand ${c.gpu} list price per GPU-hour across providers: weekly from Internet Archive copies, ${stamps.day(priceFirst)} to ${stamps.day(archiveDates.at(-1)!)}, then live, ${stamps.day(first)} to ${stamps.day(last)}`
+                : `Median on-demand ${c.gpu} list price per GPU-hour across providers, ${stamps.day(first)} to ${stamps.day(last)}`
             "
           />
           <p v-if="c.notes.length" class="text-xs text-muted">
@@ -163,8 +164,9 @@ const rows = computed(() =>
             :tick-format="wholePct"
             :y-max="1"
             :x-label="dayLabel"
+            :point-label="stamps.day"
             step
-            :title="`${c.gpu} spot price as a share of the on-demand price for ${c.spotOf}, ${dayLabel(first)} to ${dayLabel(last)}`"
+            :title="`${c.gpu} spot price as a share of the on-demand price for ${c.spotOf}, ${stamps.day(first)} to ${stamps.day(last)}`"
           />
           <TerminalGap
             v-else-if="c.spotRead"
@@ -219,7 +221,10 @@ const rows = computed(() =>
         :rows="rows"
         :row-key="(r) => r.key"
         nested
-      />
+        stack
+      >
+        <template #cell-date="{ row: r }">{{ stamps.day(r.date) }}</template>
+      </TerminalTable>
     </TerminalExpand>
 
     <TerminalSources :sources="sources" />

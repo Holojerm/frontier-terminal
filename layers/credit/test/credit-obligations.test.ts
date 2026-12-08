@@ -279,7 +279,7 @@ describe('the obligations reader', () => {
     const [alert] = await db.select().from(schema.alerts)
     expect(alert).toMatchObject({ rule: 'off-balance-floor', severity: 'critical' })
     expect(alert!.headline).toBe(
-      'NVIDIA’s maximum exposure under guarantees rose to $108.5 billion, from $3.5 billion on January 25, 2026',
+      'NVIDIA’s maximum exposure under guarantees rose to $108.5 billion, from $3.5 billion on Jan 25, 2026',
     )
     expect(alert!.explanation).toContain('accession 0001045810-26-000075')
     const [change] = await db.select().from(schema.changes)

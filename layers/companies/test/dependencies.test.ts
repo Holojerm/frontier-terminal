@@ -336,9 +336,9 @@ describe('layoutDependencies', () => {
 
 describe('figurePeriod', () => {
   it('names a balance, a quarter, a longer flow, and an undated figure', () => {
-    expect(figurePeriod({ months: null, end: '2026-09-30' })).toBe('at 2026-09-30')
-    expect(figurePeriod({ months: 3, end: '2026-09-30' })).toBe('quarter to 2026-09-30')
-    expect(figurePeriod({ months: 9, end: '2026-09-30' })).toBe('9 months to 2026-09-30')
+    expect(figurePeriod({ months: null, end: '2026-09-30' })).toBe('at Sep 30, 2026')
+    expect(figurePeriod({ months: 3, end: '2026-09-30' })).toBe('quarter to Sep 30, 2026')
+    expect(figurePeriod({ months: 9, end: '2026-09-30' })).toBe('9 months to Sep 30, 2026')
     expect(figurePeriod({ months: null, end: null })).toBe('')
   })
 })

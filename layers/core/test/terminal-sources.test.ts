@@ -64,7 +64,7 @@ describe('readSourceRegistry', () => {
     expect(byId['openrouter-rankings-daily']).toMatchObject({
       axis: 'demand-share',
       provider: 'all',
-      license: 'CC BY 4.0 (openrouter.ai/docs/cookbook/administration/data-api, read 2026-09-08)',
+      license: 'CC BY 4.0 (openrouter.ai/docs/cookbook/administration/data-api, read Sep 8, 2026)',
       citation:
         'Source: OpenRouter (openrouter.ai/rankings), as of {meta.as_of}. Licensed under CC BY 4.0.',
     })

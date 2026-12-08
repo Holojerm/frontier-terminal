@@ -8,6 +8,7 @@
 import { and, eq, gte } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { gpuMedian, gpuState, type GpuObservation } from '../recipes/gpu-series'
 import { GPU_MODELS, type GpuModel } from '../recipes/gpu-prices'
 
@@ -163,7 +164,7 @@ export function gpuMedianAlert(
   const names = move.providers.map((p) => gpuProviderName(p.provider)).join(', ')
   const configurations = move.providers.reduce((n, p) => n + p.configurations, 0)
   const explanation = [
-    `The equal-weight median on-demand ${move.gpu} price was ${perHour(move.before)} on ${ctx.through} and ${perHour(move.after)} on ${day} (${pctLabel(move.pct)}).`,
+    `The equal-weight median on-demand ${move.gpu} price was ${perHour(move.before)} on ${dayStamp(ctx.through)} and ${perHour(move.after)} on ${dayStamp(day)} (${pctLabel(move.pct)}).`,
     `It counts the ${move.providers.length} providers priced on both reads (${names}), each at the median of its own ${move.gpu} configurations.`,
     `Only the ${configurations} configurations a provider listed both times count, so a new region or SKU doesn’t move it.`,
     moved.length ? `Moved: ${moved.join(', ')}.` : '',

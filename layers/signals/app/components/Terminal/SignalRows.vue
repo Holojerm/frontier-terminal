@@ -139,7 +139,7 @@ const gridRows = (s: SignalSeriesView) =>
       <template v-else>
         <span class="font-mono">{{ row.observations }}</span>
         <span v-if="row.from && row.to" class="block text-xs text-muted">
-          {{ stamps.date(row.from) }} to {{ stamps.date(row.to) }}
+          {{ stamps.day(row.from) }} to {{ stamps.day(row.to) }}
         </span>
       </template>
     </template>

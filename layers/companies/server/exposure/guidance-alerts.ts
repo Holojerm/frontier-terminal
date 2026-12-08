@@ -20,7 +20,7 @@
 
 import { inArray } from 'drizzle-orm'
 
-import { compactUsd } from '#layers/core/shared/utils/terminal-format'
+import { compactUsd, dayStamp } from '#layers/core/shared/utils/terminal-format'
 import type { ExposureTicker } from '../../shared/utils/terminal-exposure'
 
 import * as tables from '#server/db/schema'
@@ -220,9 +220,9 @@ export function revisionAlert(
   const filer = filerOf(g)
   const year = yearName(ticker, g.fiscal_year)
   const explanation = [
-    `${filer}’s earnings release (exhibit 99.1 of its 8-K filed ${g.filed}, accession ${g.accession_no}) says: “${g.sentence}”`,
+    `${filer}’s earnings release (exhibit 99.1 of its 8-K filed ${dayStamp(g.filed)}, accession ${g.accession_no}) says: “${g.sentence}”`,
     prev
-      ? `Its previous release with a ${year} figure, filed ${prev.filed} (accession ${prev.accession_no}), said ${rangeText(prev.low, prev.high)}: “${prev.sentence}”`
+      ? `Its previous release with a ${year} figure, filed ${dayStamp(prev.filed)} (accession ${prev.accession_no}), said ${rangeText(prev.low, prev.high)}: “${prev.sentence}”`
       : `It is the first ${year} capex figure we have read from ${filer}.`,
     'The sentence was found verbatim in the stored release and the figure read again from it.',
     `It’s ${filer}’s own definition of capital expenditures.`,
@@ -399,7 +399,7 @@ function checkHeadline(ytd: FiledYearToDate, g: StoredGuidance): string {
     return `${filer}’s ${year} capex of ${compactUsd(ytd.value)} ${lands} ${range}`
   }
   if (ytd.value > g.high) {
-    return `${filer}’s capex of ${compactUsd(ytd.value)} through ${ytd.end} already passes ${range} for ${year}`
+    return `${filer}’s capex of ${compactUsd(ytd.value)} through ${dayStamp(ytd.end)} already passes ${range} for ${year}`
   }
   const lead = {
     inside: `${filer}’s capex is on pace for ${range} for ${year}`,
@@ -407,7 +407,7 @@ function checkHeadline(ytd: FiledYearToDate, g: StoredGuidance): string {
     above: `${filer}’s capex runs above ${range} for ${year}`,
     met: '',
   }[verdict]
-  return `${lead}: ${compactUsd(ytd.value)} through ${ytd.end} leaves ${rangeText(rest.low, rest.high)} for the rest of the year`
+  return `${lead}: ${compactUsd(ytd.value)} through ${dayStamp(ytd.end)} leaves ${rangeText(rest.low, rest.high)} for the rest of the year`
 }
 
 /** The change and alert for one filing's year to date; null when it is baseline or old. */
@@ -479,8 +479,8 @@ export function checkAlert(
       ? ` (${ytd.parts.map((p) => `${p.label.toLowerCase()} ${compactUsd(p.value)}`).join(' plus ')})`
       : ''
   const months = annual ? 'the year' : `the ${ytd.months} months`
-  const filedLine = `${filer}’s ${ytd.form} filed ${ytd.filed} (accession ${ytd.accession_no}) reports capex of ${compactUsd(ytd.value)} for ${months} from ${ytd.start} to ${ytd.end}${lines}.`
-  const guidanceLine = `Its guidance for ${year}, from the release filed ${g.filed} (accession ${g.accession_no}), is ${rangeText(g.low, g.high)}: “${g.sentence}”`
+  const filedLine = `${filer}’s ${ytd.form} filed ${dayStamp(ytd.filed)} (accession ${ytd.accession_no}) reports capex of ${compactUsd(ytd.value)} for ${months} from ${dayStamp(ytd.start)} to ${dayStamp(ytd.end)}${lines}.`
+  const guidanceLine = `Its guidance for ${year}, from the release filed ${dayStamp(g.filed)} (accession ${g.accession_no}), is ${rangeText(g.low, g.high)}: “${g.sentence}”`
   const verdictLine = annual
     ? verdict === 'met'
       ? 'The year lands inside it.'

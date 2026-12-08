@@ -169,7 +169,7 @@ describe('missed-deadline floor', () => {
       ['critical', '["change-3"]'],
     ])
     expect(alerts[0]!.headline).toBe(
-      'NVIDIA CORP missed its 10-Q deadline: quarter ended 2026-10-25, due 2026-12-04',
+      'NVIDIA CORP missed its 10-Q deadline: quarter ended Oct 25, 2026, due Dec 4, 2026',
     )
     expect(alerts[0]!.explanation).toContain('No NT 10-Q is on file either')
     // Same deadline, same id: a re-read never pages twice.
@@ -205,11 +205,11 @@ describe('missed-deadline floor', () => {
     expect(alerts.map((a) => [a.severity, a.headline])).toEqual([
       [
         'critical',
-        'NVIDIA CORP filed its 10-Q late: quarter ended 2026-10-25, due 2026-12-04, filed 2026-12-08',
+        'NVIDIA CORP filed its 10-Q late: quarter ended Oct 25, 2026, due Dec 4, 2026, filed Dec 8, 2026',
       ],
       [
         'notable',
-        'NVIDIA CORP filed its 10-Q late: quarter ended 2026-10-25, due 2026-12-09, filed 2026-12-10',
+        'NVIDIA CORP filed its 10-Q late: quarter ended Oct 25, 2026, due Dec 9, 2026, filed Dec 10, 2026',
       ],
     ])
     expect(alerts[0]!.explanation).toContain('No NT 10-Q was filed for it.')

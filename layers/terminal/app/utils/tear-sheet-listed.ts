@@ -3,6 +3,8 @@
 // layers/terminal/server/utils/terminal-listed-ties.ts), so these panels name only
 // companies the sheet's Listed companies table lists.
 
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
+
 export interface SheetBoard {
   key: string
   ticker: string
@@ -43,7 +45,7 @@ export interface ListedPanelInputs {
 
 type Cite = (prov: Prov, label: string) => number
 
-const day = (iso: string) => iso.slice(0, 10)
+const day = (iso: string) => dayStamp(iso)
 const scoredState = (s: CallStatement) =>
   s.state === 'met' || s.state === 'above' || s.state === 'below'
 
@@ -144,7 +146,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
     refs.push(
       cite(
         { source_url: s.sources[0].url, fetched_at: s.first_seen_at },
-        `${c.ticker} call, ${s.call_date}`,
+        `${c.ticker} call, ${day(s.call_date)}`,
       ),
     )
   }
@@ -152,7 +154,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
     refs.push(
       cite(
         { source_url: s.actual.filing_url, fetched_at: s.actual.first_seen_at },
-        `${c.ticker} ${s.actual.form} filed ${s.actual.filed}`,
+        `${c.ticker} ${s.actual.form} filed ${day(s.actual.filed)}`,
       ),
     )
   }
@@ -161,7 +163,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
     scored: `${count(c.scored)} of ${count(c.statements)}`,
     results: c.scored
       ? `${n('met')} met, ${n('above')} above, ${n('below')} below`
-      : 'None filed yet',
+      : EMPTY.notFiled,
     newest: s?.actual
       ? `${callWhat(s)}, ${s.period}: guided ${callGuided(s).replace(/^At /, 'at ')}, filed ${callValue(s.actual.value, s.unit)}. ${callResult(s)}.`
       : null,

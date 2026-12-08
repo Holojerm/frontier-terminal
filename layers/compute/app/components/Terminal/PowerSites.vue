@@ -15,12 +15,14 @@ const mw = (v: number) => `${count(Math.round(v))} MW`
 const labs = (ids: readonly string[]) =>
   ids.map((l) => (LAB_DISPLAY as Record<string, string>)[l] ?? l).join(', ')
 
+// On a phone both tables stack, so "Where" and the source get the row's width
+// instead of a sliver of it. The site count drops there: "Where" lists them.
 const tickerColumns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker' },
-  { key: 'company', label: 'Company' },
-  { key: 'roles', label: 'Role' },
+  { key: 'company', label: 'Company', stack: 'inline' },
+  { key: 'roles', label: 'Role', stack: 'inline', class: 'max-sm:text-muted' },
   { key: 'labs', label: 'Labs' },
-  { key: 'n', label: 'Sites', numeric: true },
+  { key: 'n', label: 'Sites', numeric: true, stack: 'hide' },
   { key: 'sites', label: 'Where' },
 ]
 const tickers = computed(() =>
@@ -40,9 +42,9 @@ const linkColumns: TableColumn[] = [
   { key: 'now', label: 'Now', numeric: true },
   { key: 'planned', label: 'Planned', numeric: true },
   { key: 'role', label: 'Role' },
-  { key: 'company', label: 'Company', class: 'min-w-64' },
+  { key: 'company', label: 'Company', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
   { key: 'stated', label: 'Stated', numeric: true, hint: 'by the page' },
-  { key: 'source', label: 'Source' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const siteCells = (s: {
   name: string
@@ -57,7 +59,7 @@ const siteCells = (s: {
   planned:
     s.mw_planned === null
       ? '—'
-      : `${mw(s.mw_planned)}${s.planned_date ? ` by ${stamps.date(s.planned_date)}` : ''}`,
+      : `${mw(s.mw_planned)}${s.planned_date ? ` by ${stamps.day(s.planned_date)}` : ''}`,
 })
 
 const gapOf = computed(() => new Map(props.data.gaps.map((g) => [g.site, g])))
@@ -141,6 +143,7 @@ const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
       :rows="tickers"
       :row-key="(t) => t.ticker"
       nested
+      stack
     />
     <TerminalTable
       caption="Each utility, generator, equipment maker and site host read for a lab’s data-center site, with the page and the quote it rests on"
@@ -149,6 +152,7 @@ const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
       :row-key="(l) => l.key"
       align="top"
       nested
+      stack
     >
       <template #cell-company="{ row }">
         <TerminalGap
