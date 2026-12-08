@@ -91,7 +91,7 @@ const incidentNow = computed<NowLine[]>(() => {
       return [
         {
           key,
-          text: `resolved ${stamps.absolute(i.resolved_at)}`,
+          text: `resolved ${stamps.dated(i.resolved_at)}`,
           sub: `after ${minutesText(i.started_at, i.resolved_at)}`,
           url: i.incident_url,
         },
@@ -105,7 +105,7 @@ const incidentNow = computed<NowLine[]>(() => {
     }
     const read = d.providers.find((p) => p.provider === i.provider)?.window_to ?? d.window_to
     return [
-      { key, text: `still open as of ${stamps.absolute(read)}`, sub: null, url: i.incident_url },
+      { key, text: `still open as of ${stamps.dated(read)}`, sub: null, url: i.incident_url },
     ]
   })
 })
@@ -167,14 +167,13 @@ useSeo({
       </div>
       <p class="max-w-3xl text-default">{{ explanation }}</p>
       <p v-for="n in incidentNow" :key="n.key" class="text-sm text-default">
-        <span class="text-muted">Now:</span>
-        <a
+        <span class="text-muted">Now:</span>{{ ' ' }}<a
           :href="n.url"
           target="_blank"
           rel="noopener noreferrer"
           class="underline underline-offset-2 hover:text-highlighted"
-          >{{ n.text }}</a
-        ><template v-if="n.sub">, {{ n.sub }}</template>
+          >{{ n.sub ? `${n.text}, ${n.sub}` : n.text }}</a
+        >
       </p>
       <TerminalSources :sources="[alert]" />
       <nav aria-label="Read on" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
