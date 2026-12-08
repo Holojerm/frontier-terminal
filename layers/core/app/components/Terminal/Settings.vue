@@ -26,7 +26,7 @@ const CLOCK: Option<ReaderPrefs['clock']>[] = [
   { label: '12-hour', value: '12h' },
 ]
 const DATES: Option<ReaderPrefs['dates']>[] = [
-  { label: 'Nov 7', value: 'short' },
+  { label: 'Nov 7, 2026', value: 'short' },
   { label: '2026-11-07', value: 'iso' },
 ]
 const NUMBERS: Option<ReaderPrefs['numbers']>[] = [
