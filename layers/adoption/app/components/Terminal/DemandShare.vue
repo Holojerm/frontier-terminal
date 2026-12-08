@@ -50,7 +50,13 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
             :max="widest"
             :tone="s.provider === 'other' ? 'neutral' : 'primary'"
           />
-          <span class="whitespace-nowrap text-right font-mono">
+          <span
+            v-if="!s.listed"
+            class="whitespace-nowrap text-right text-xs text-muted"
+            :title="BELOW_CUT_REASON"
+            >{{ BELOW_CUT }}</span
+          >
+          <span v-else class="whitespace-nowrap text-right font-mono">
             <span class="text-highlighted">{{ sharePct(s.share) }}</span>
             <span
               v-if="s.delta_pp !== null"

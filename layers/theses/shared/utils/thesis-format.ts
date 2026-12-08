@@ -10,6 +10,7 @@ import { companyName, gpuProviderName } from '../../../core/shared/utils/compani
 import { absoluteStamp, compactUsd, count, money } from '../../../core/shared/utils/terminal-format'
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
+import { BELOW_CUT } from '../../../adoption/shared/utils/below-cut'
 import type { ClaimStatus, ThesisDef, ThesisView, ValueFormat } from './thesis-types'
 
 export const thesisPath = (id: string) => `/theses/${id}`
@@ -170,6 +171,12 @@ export function detailRows(detail: unknown): DetailRow[] {
   const names = (record: unknown) => Object.keys(asRecord(record) ?? {}).map(companyName)
   const noFeed = names(d.no_feed)
   if (noFeed.length) rows.push({ label: 'No public feed', value: noFeed.join(', ') })
+  if (Array.isArray(d.below_cut) && d.below_cut.length) {
+    rows.push({
+      label: BELOW_CUT,
+      value: d.below_cut.filter((id) => typeof id === 'string').map(companyName).join(', '),
+    })
+  }
   rows.push(...capacityRows(d), ...computeRows(d))
   return rows
 }

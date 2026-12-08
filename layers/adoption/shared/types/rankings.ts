@@ -4,9 +4,14 @@ import type { SnapshotStamp, SourceRunStamp } from '../../../core/shared/types/c
 export interface ProviderShare {
   provider: ProviderId
   display: string
-  /** Tokens routed in the share window. */
+  /** Tokens routed in the share window; 0 when `listed` is false, which means unmeasured. */
   tokens: number
-  /** 0..1 of the window's total across every provider; null when the window is empty. */
+  /** False when none of the lab's models made OpenRouter's daily top 50 on any day of the
+   * window. The feed folds those into its vendorless `other` row, so the lab's tokens are
+   * unknown, not zero. */
+  listed: boolean
+  /** 0..1 of the window's total across every provider; null when the window is empty or the
+   * lab is not listed. */
   share: number | null
   prior_tokens: number
   prior_share: number | null
@@ -46,7 +51,8 @@ export interface RankingWeek {
   days: number
   tokens: Record<ProviderId, number>
   total: number
-  /** 0..1 of the week's total across every provider, `other` included, as ProviderShare.share. */
+  /** 0..1 of the week's total across every provider, `other` included, as ProviderShare.share;
+   * null for a lab with no row that week (below OpenRouter's top-50 cut, not zero). */
   share: Record<ProviderId, number | null>
 }
 

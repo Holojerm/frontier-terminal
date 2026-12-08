@@ -13,7 +13,9 @@ export function registerDemandTools({ server, deps }: McpKit): void {
         `series of the newest ${SERIES_DAYS} days, and weekly[]: every stored ISO week (Monday start, UTC), oldest first, with ` +
         'tokens and share (0..1, same denominator as shares[]) per lab and the days present (a partial week shares over those). ' +
         'regions[] and weekly_regions[] fold the same shares by where each lab is based (us: OpenAI, Anthropic, Google, xAI, Meta; china: DeepSeek, Alibaba, Moonshot; eu: Mistral; other: untracked labs), so the four add up to all of OpenRouter. This is OpenRouter share — one aggregator’s routed traffic, top 50 models a day plus an aggregated `other` — ' +
-        'NOT market share, revenue share or total usage; say so when you cite it. Windows are days present in the store, ' +
+        'NOT market share, revenue share or total usage; say so when you cite it. A lab with no model in that top 50 for a ' +
+        'whole window has shares[].listed false and a null share (null in weekly[]/monthly[] share too): its tokens are ' +
+        'unmeasured, inside `other`, not zero, so never report it as 0%. Windows are days present in the store, ' +
         'not calendar days (meta.coverage names them). status is ok, not_configured (no API key on the poller, nothing fetched) ' +
         'or no_rows. The data is CC BY 4.0 and republication requires the citation carried in meta.citation, with OpenRouter’s ' +
         'own meta.as_of filled in; reproduce it beside any figure you quote. ' +

@@ -21,6 +21,7 @@ import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { gpuMedian, gpuState } from '#layers/compute/server/recipes/gpu-series'
 import type { SignalDeps, SignalReading } from './signals'
 import { median } from '#layers/core/shared/utils/median'
+import { belowCut } from '#layers/adoption/shared/utils/below-cut'
 
 type Spec<S extends string> = Extract<SignalSpec, { signal: S }>
 
@@ -257,6 +258,16 @@ export async function flagshipPriceToGpu(
 
 // ---- demand and buildout -------------------------------------------------------
 
+/** Each lab's share of `total`, leaving out a lab below OpenRouter's top-50 cut (its tokens
+ * are unmeasured, not zero) and naming it in below_cut instead. */
+export function labShares(tokens: Record<LabId, number>, total: number) {
+  const listed = PROVIDER_ORDER.filter((p) => !belowCut(p, tokens[p]))
+  return {
+    shares: Object.fromEntries(listed.map((p) => [p, round(tokens[p] / total)])),
+    below_cut: PROVIDER_ORDER.filter((p) => belowCut(p, tokens[p])),
+  }
+}
+
 /** The tracked labs' share of all OpenRouter tokens over each trailing 7 days present. */
 export async function labsCombinedShare(
   db: PipelineDb,
@@ -278,7 +289,7 @@ export async function labsCombinedShare(
       value: round(labs / total),
       detail: {
         window: { from: dates[i - 6], to: dates[i] },
-        shares: Object.fromEntries(PROVIDER_ORDER.map((p) => [p, round(byLab[p] / total)])),
+        ...labShares(byLab, total),
         compare: null,
       },
       ...pick(newest(inWindow)),
