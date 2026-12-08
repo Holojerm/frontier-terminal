@@ -74,7 +74,7 @@ const columns = computed<TableColumn[]>(() =>
     </template>
     <template #cell-status="{ row: i }">
       <UBadge
-        v-if="i.resolved_at === null"
+        v-if="isIncidentOpen(i)"
         color="warning"
         variant="subtle"
         size="sm"

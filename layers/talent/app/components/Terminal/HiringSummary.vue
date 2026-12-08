@@ -31,16 +31,14 @@ const topMover = (p: HiringHistoryProvider) => {
 const clusterLabel = computed(() =>
   props.history.providers.some((p) => cluster(p) !== null) ? 'Infra' : 'Infrastructure',
 )
-const days = computed(
-  () => props.history.providers.find((p) => p.compare)?.compare?.days ?? props.history.window_days,
-)
+const change = (p: HiringHistoryProvider) => hiringChange(p.compare, props.history.window_days)
 
 const columns = computed<TableColumn[]>(() => [
   // No nowrap: Google's "blended board" mark rode on its name's line and set
   // the column at 158px, which pushed Source past the home page's half-width panel.
   { key: 'display', label: 'Lab' },
   { key: 'open', label: 'Open roles', numeric: true },
-  { key: 'delta', label: `Δ ${days.value}d`, numeric: true },
+  { key: 'delta', label: `Δ ${props.history.window_days}d`, numeric: true },
   { key: 'cluster', label: clusterLabel.value, numeric: true },
   { key: 'cluster_delta', label: 'Δ', numeric: true },
   { key: 'mover', label: 'Moved most', class: 'text-xs' },
@@ -75,12 +73,19 @@ const gapOf = (p: HiringHistoryProvider): GapRef =>
       <span class="text-highlighted">{{ count(p.total.at(-1)!) }}</span>
     </template>
     <template #cell-delta="{ row: p }">
-      {{ p.compare ? signed(p.compare.total_now - p.compare.total_then) : '—' }}
+      {{ change(p) ? hiringChangeLabel(change(p)!, 'cell') : '—' }}
     </template>
-    <template #cell-cluster="{ row: p }">{{ cluster(p) ? count(cluster(p)!.now) : '—' }}</template>
+    <template #cell-cluster="{ row: p }">
+      <span v-if="cluster(p)" :class="cluster(p)!.departments.length ? undefined : 'text-muted'">{{
+        clusterCount(cluster(p)!)
+      }}</span>
+      <template v-else>—</template>
+    </template>
     <template #cell-cluster_delta="{ row: p }">
       {{
-        cluster(p) && cluster(p)!.then !== null ? signed(cluster(p)!.now - cluster(p)!.then!) : '—'
+        cluster(p)?.departments.length && cluster(p)!.then !== null && change(p)
+          ? hiringChangeLabel({ ...change(p)!, delta: cluster(p)!.now - cluster(p)!.then! }, 'cell')
+          : '—'
       }}
     </template>
     <template #cell-mover="{ row: p }">

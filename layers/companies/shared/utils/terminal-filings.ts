@@ -120,6 +120,23 @@ export function filerName(filer: Pick<RevenueFilerView, 'ticker' | 'entity_name'
 }
 
 /**
+ * Whose revenue a lab's figure is, for a title: the lab itself, or the parent or segment
+ * that filed it ("SpaceX, xAI’s parent", "Google Cloud (Alphabet segment)"). `short` is
+ * the owner alone, for a figure's own line ("SpaceX", "Google Cloud").
+ */
+export function revenueOwner(p: {
+  display: string
+  disclosure: string
+  filer: Pick<RevenueFilerView, 'ticker' | 'entity_name' | 'segment_label'> | null
+}): { title: string; short: string | null } {
+  if (p.disclosure !== 'parent' || !p.filer) return { title: p.display, short: null }
+  const parent = filerName(p.filer) ?? 'Parent'
+  return p.filer.segment_label
+    ? { title: `${p.filer.segment_label} (${parent} segment)`, short: p.filer.segment_label }
+    : { title: `${parent}, ${p.display}’s parent`, short: parent }
+}
+
+/**
  * The query an analyst types for this filing: whose revenue, which form, which
  * periods. "Anthropic S-1 revenue: FY2025 and H1 2026"; a parent's filing says
  * it is the parent's, because the lab's name alone would claim the number.

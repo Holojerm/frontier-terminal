@@ -77,7 +77,8 @@ export interface ListedData {
   }
 }
 
-const list = (names: string[]) =>
+/** 'A', 'A and B', 'A, B and C'. */
+export const andList = (names: readonly string[]) =>
   names.length < 3
     ? names.join(' and ')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -105,8 +106,8 @@ export function listedTieText(
     const parts = [
       // Meta files as itself; Alphabet files for Google.
       c.lab ? (labName(c.lab) === c.company ? 'Is a tracked lab' : `Owns ${labName(c.lab)}`) : '',
-      tie.sells_to.length ? `Sells to ${list(tie.sells_to)}` : '',
-      tie.funds.length ? `Funds ${list(tie.funds)}` : '',
+      tie.sells_to.length ? `Sells to ${andList(tie.sells_to)}` : '',
+      tie.funds.length ? `Funds ${andList(tie.funds)}` : '',
     ].filter(Boolean)
     if (tie.sells_to.length + tie.funds.length === 0) {
       parts.push(`The figures we read from its filings name no ${c.lab ? 'other lab' : 'lab'}`)
@@ -115,7 +116,7 @@ export function listedTieText(
   }
   if (tie.source === 'suppliers') {
     const parts = tie.named.map(
-      (n) => `${capital(SUPPLIER_RELATION_LABEL[n.relation])} ${list(n.names)}`,
+      (n) => `${capital(SUPPLIER_RELATION_LABEL[n.relation])} ${andList(n.names)}`,
     )
     if (tie.unnamed) {
       // "Share" alone would read as stock beside "issued shares or warrants".
@@ -126,13 +127,13 @@ export function listedTieText(
   }
   if (tie.source === 'prints') {
     const label = { customer: 'Builds for or supplies', partner: 'Named as a partner of' } as const
-    const parts = tie.named.map((n) => `${label[n.relation]} ${list(n.names)}`)
+    const parts = tie.named.map((n) => `${label[n.relation]} ${andList(n.names)}`)
     if (tie.reads === 'revenue') parts.push('Its monthly revenue is read')
     return `${parts.join('. ')}.`
   }
-  const roles = capital(list(tie.roles.map((r) => POWER_ROLE_LABEL[r].toLowerCase())))
+  const roles = capital(andList(tie.roles.map((r) => POWER_ROLE_LABEL[r].toLowerCase())))
   const sites = tie.sites.length === 1 ? 'a site' : 'sites'
-  return `${roles} at ${list(tie.sites)}, ${sites} Epoch AI credits to ${list(c.site_labs.map(labName))}.`
+  return `${roles} at ${andList(tie.sites)}, ${sites} Epoch AI credits to ${andList(c.site_labs.map(labName))}.`
 }
 
 /** Where a tie's figures and quotes are, and how many of them. */
@@ -193,4 +194,19 @@ export function listedHiringEvidence(
   const text =
     b.latest.total === null ? `${dc} roles open` : `${count(b.latest.total)} open roles, ${dc}`
   return [{ text, to: `/hiring#listed-${ticker}` }]
+}
+
+/**
+ * The companies press reports name in a lab's deals, most-reported first: what a lab with
+ * no filed tie still shows (Mistral: ASML's stake), pointing at the Revenue tab.
+ */
+export function pressCounterparties(
+  reports: readonly { lab: string; counterparty: string | null }[],
+  lab: string,
+): string[] {
+  const n = new Map<string, number>()
+  for (const r of reports) {
+    if (r.lab === lab && r.counterparty) n.set(r.counterparty, (n.get(r.counterparty) ?? 0) + 1)
+  }
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)
 }

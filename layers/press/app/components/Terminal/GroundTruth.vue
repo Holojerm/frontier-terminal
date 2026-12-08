@@ -85,26 +85,7 @@ const leftOut = computed(() => {
     .join(' ')
 })
 
-const dealsText = computed(() => {
-  const t = props.truth.deals.tally
-  if (t.reports === 0) return 'No press report of a deal’s size has been labeled yet.'
-  const parts = [`${plural(t.reports, 'press report')} stated the size of a deal as fact.`]
-  parts.push(
-    t.scored
-      ? `${t.scored} could be checked against a figure filed later, and ${t.scored - t.missed} ${t.scored - t.missed === 1 ? 'was' : 'were'} within ${props.truth.tolerance_pct}%.`
-      : 'None could be checked against a figure filed later.',
-  )
-  if (t.unsettled) {
-    parts.push(
-      `${t.unsettled} ${t.unsettled === 1 ? 'states' : 'state'} a figure no filing we read settles.`,
-    )
-  }
-  if (t.restated) {
-    parts.push(`${t.restated} ${t.restated === 1 ? 'repeats' : 'repeat'} a figure already filed.`)
-  }
-  if (t.open) parts.push(`${t.open} ${t.open === 1 ? 'waits' : 'wait'} for a filing.`)
-  return parts.join(' ')
-})
+const dealsText = computed(() => dealTallyText(props.truth.deals.tally, props.truth.tolerance_pct))
 
 const guidanceText = computed(() => {
   const t = props.truth.guidance.tally
@@ -354,7 +335,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       v-if="!lab || truth.waiting.length"
       id="waiting"
       title="Waiting for a filing"
-      note="Figures the press reports that no filing can check yet."
+      :note="waitingText(waitingReports(truth.waiting))"
       :more="{ label: 'Every press report', to: '/revenue?tab=press' }"
     >
       <TerminalTable
@@ -374,7 +355,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           <TerminalPressReportCell :report="row.latest" stamp />
         </template>
       </TerminalTable>
-      <p v-else class="text-sm text-default">No reported figure is waiting.</p>
+      <p v-else class="text-sm text-default">{{ waitingText(0) }}</p>
     </TerminalPanel>
 
     <TerminalGroundTruthDeals

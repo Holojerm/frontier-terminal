@@ -45,7 +45,7 @@ const note = computed(() => {
     : typeof lab === 'string'
       ? ` tied to ${LAB_DISPLAY[lab]}`
       : ` tied to both ${LAB_DISPLAY[lab[0]]} and ${LAB_DISPLAY[lab[1]]}`
-  return `${n.companies} listed ${n.companies === 1 ? 'company' : 'companies'}${tied}: ${n.graph} on the graph, ${n.suppliers} in the suppliers table and ${n.power} in the power table on the Compute page. Not investment advice.`
+  return `${n.companies} listed ${n.companies === 1 ? 'company' : 'companies'}${tied}: ${n.graph} on the graph, ${n.suppliers} in the suppliers table and ${n.power} in the power table on the Power page. Not investment advice.`
 })
 </script>
 

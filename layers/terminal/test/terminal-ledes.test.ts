@@ -79,6 +79,21 @@ describe('skuLede', () => {
     )
   })
 
+  it('dates a delisting from the first catalog page to drop it (babbage-002)', () => {
+    const h = history(
+      [
+        point('archived', '2024-06-07T15:10:29Z', 0.4, 0.4),
+        point('current', '2026-09-22T12:02:35Z', null, null),
+        point('removed', '2026-11-01T21:30:43Z', null, null),
+        point('removed', '2026-11-02T21:30:04Z', null, null),
+      ],
+      { removed: true },
+    )
+    expect(delisting(h)?.at).toBe('2026-11-01T21:30:43Z')
+    expect(skuLede(h)).toMatch(/^Anthropic delisted claude-fable-5-1 on Nov 1, 2026\./)
+    expect(delisting({ ...h, removed: false })).toBeNull()
+  })
+
   it('has nothing to say without a published price', () => {
     expect(skuLede(history([point('baseline', '2026-09-02T00:35:00Z', null, null)]))).toBeNull()
   })
@@ -92,7 +107,7 @@ describe('labLede', () => {
     revenue: { view: null, newest: null },
     demand: null,
     spend: null,
-    hiring: { view: null, now: null, delta: null, days: null, cluster: null },
+    hiring: { view: null, now: null, delta: null, days: null, since: null, cluster: null },
     incidents: null,
     alerts: [],
   }

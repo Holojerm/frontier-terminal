@@ -49,10 +49,10 @@ useSeo({
           later.
         </p>
         <p>
-          Most of these labs are still private. Until one files to go public, hiring, prices, and
-          usage are the best data there is. We check EDGAR for the first public filing, and the
-          revenue panel fills in from it. Until then the panel says “no audited disclosure” instead
-          of showing a run-rate.
+          Most of these labs are still private, so hiring, prices, and usage are the best data there
+          is on them. We check EDGAR for each lab’s first public filing. Anthropic has filed an S-1
+          and its final prospectus, and its revenue panel reads from them. A lab that hasn’t filed
+          shows “None filed” instead of a run-rate from the press.
         </p>
         <p>
           We check every source on a schedule, keep a copy of each page we read, and record what
@@ -104,10 +104,10 @@ useSeo({
           don’t store it.
         </p>
         <p>
-          When a source publishes no figure, the page says so. OpenAI’s catalog page doesn’t list
-          prices. Meta has no public hiring feed. OpenRouter’s price list is a third party’s copy of
-          vendor prices, so we only use it as a cross-check. Its usage rankings are one aggregator’s
-          traffic, so we don’t treat them as market share.
+          When a source publishes no figure, the page says so. Meta has no public hiring feed, and
+          neither Meta nor Alibaba publishes its incident history. OpenRouter’s price list is a
+          third party’s copy of vendor prices, so we only use it as a cross-check. Its usage
+          rankings are one aggregator’s traffic, so we don’t treat them as market share.
         </p>
       </div>
     </TerminalPanel>

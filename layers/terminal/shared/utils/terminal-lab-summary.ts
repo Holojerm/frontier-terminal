@@ -6,6 +6,7 @@
 
 import { alertLabs } from '../../../alerts/shared/utils/terminal-labs'
 import { LAB_DISPLAY, LABS, labPath } from '../../../core/shared/utils/lab-names'
+import { hiringChange } from '../../../talent/shared/utils/hiring-change'
 import type { AlertView } from '../../../alerts/shared/types/alerts'
 import type { LabId } from '../../../core/shared/types/common'
 import type {
@@ -80,6 +81,8 @@ export interface LabSummary {
     /** Change since the comparison instant, and how many days back that was. */
     delta: number | null
     days: number | null
+    /** The series start, when it is younger than the window (hiringChange). */
+    since: string | null
     cluster: ClusterSeries | null
   }
   incidents: IncidentProviderView | null
@@ -90,6 +93,7 @@ export function summarizeLab(lab: LabId, input: LabInputs): LabSummary {
   const revenue = input.revenue?.providers.find((p) => p.provider === lab) ?? null
   const hiring = input.hiring?.providers.find((p) => p.provider === lab) ?? null
   const hasFeed = hiring !== null && hiring.feed === 'ok' && hiring.total.length > 0
+  const change = hasFeed ? hiringChange(hiring.compare, input.hiring!.window_days) : null
   return {
     lab,
     display: LAB_DISPLAY[lab],
@@ -101,9 +105,9 @@ export function summarizeLab(lab: LabId, input: LabInputs): LabSummary {
     hiring: {
       view: hiring,
       now: hasFeed ? hiring.total.at(-1)! : null,
-      delta:
-        hasFeed && hiring.compare ? hiring.compare.total_now - hiring.compare.total_then : null,
-      days: hasFeed && hiring.compare ? hiring.compare.days : null,
+      delta: change?.delta ?? null,
+      days: change?.days ?? null,
+      since: change?.since ?? null,
       cluster: hasFeed ? (hiring.clusters[0] ?? null) : null,
     },
     incidents: input.incidents?.providers.find((p) => p.provider === lab) ?? null,
