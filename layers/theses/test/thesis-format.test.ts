@@ -42,6 +42,17 @@ describe('measured values', () => {
     })
     expect(rows).toContainEqual({ label: 'Not compared', value: why })
   })
+
+  it('names the labs below OpenRouter’s top-50 cut rather than printing them at 0%', () => {
+    const rows = detailRows({
+      shares: { anthropic: 0.12, openai: 0.07 },
+      below_cut: ['xai', 'mistral'],
+    })
+    expect(rows).toEqual([
+      { label: 'Each lab', value: 'Anthropic 12% · OpenAI 7%' },
+      { label: 'Not in OpenRouter’s top 50', value: 'xAI, Mistral' },
+    ])
+  })
 })
 
 describe('judged facts', () => {

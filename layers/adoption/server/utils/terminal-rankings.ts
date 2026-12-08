@@ -36,6 +36,7 @@ import {
 } from '#layers/core/server/utils/terminal-sources'
 import { daysInMonthOf, projectable, projectMonth } from '../../shared/utils/month-to-date'
 import { regionShares, regionWeeks } from '../../shared/utils/regions'
+import { belowCut } from '../../shared/utils/below-cut'
 
 export const RANKINGS_SOURCE_ID = 'openrouter-rankings-daily'
 export const SHARE_WINDOW_DAYS = 7
@@ -95,16 +96,21 @@ export function summarizeRankings(rows: readonly RankingObservation[]): Rankings
   const windowTotal = PROVIDERS.reduce((acc, p) => acc + windowTokens[p], 0)
   const priorTotal = PROVIDERS.reduce((acc, p) => acc + priorTokens[p], 0)
   const shareOf = (tokens: number, total: number) => (total > 0 ? tokens / total : null)
+  const labShare = (provider: ProviderId, tokens: number, total: number) =>
+    belowCut(provider, tokens) ? null : shareOf(tokens, total)
 
   const shares: ProviderShare[] = PROVIDERS.map((provider) => {
-    const share = shareOf(windowTokens[provider], windowTotal)
+    const share = labShare(provider, windowTokens[provider], windowTotal)
     // No prior window at all (fewer than 8 days) is "no comparison", not a
     // change from zero.
-    const prior_share = priorDates.length ? shareOf(priorTokens[provider], priorTotal) : null
+    const prior_share = priorDates.length
+      ? labShare(provider, priorTokens[provider], priorTotal)
+      : null
     return {
       provider,
       display: PROVIDER_DISPLAY[provider],
       tokens: windowTokens[provider],
+      listed: windowTotal === 0 || !belowCut(provider, windowTokens[provider]),
       share,
       prior_tokens: priorTokens[provider],
       prior_share,
@@ -278,7 +284,9 @@ export function foldRankingWeeks(groups: readonly WeekPrefixTokens[]): RankingWe
     .map(([week, { tokens, mask }]) => {
       const total = PROVIDERS.reduce((acc, p) => acc + tokens[p], 0)
       const share = emptyTokens() as Record<ProviderId, number | null>
-      for (const p of PROVIDERS) share[p] = total > 0 ? tokens[p] / total : null
+      for (const p of PROVIDERS) {
+        share[p] = total > 0 && !belowCut(p, tokens[p]) ? tokens[p] / total : null
+      }
       return {
         week,
         from: daysBefore(week, -highestBit(mask & -mask)),

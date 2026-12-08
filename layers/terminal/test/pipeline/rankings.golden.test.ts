@@ -60,6 +60,10 @@ describe('parseOpenRouterRankings on the fetched fixture', () => {
     expect(providerOfOpenRouterId('anthropic/claude-opus-4.5')).toBe('anthropic')
     expect(providerOfOpenRouterId('google/gemini-3-pro')).toBe('google')
     expect(providerOfOpenRouterId('x-ai/grok-4.6')).toBe('xai')
+    // OpenRouter's moving aliases carry a `~` (listed beside x-ai/* in /api/v1/models, 2026-12-07).
+    expect(providerOfOpenRouterId('~x-ai/grok-latest')).toBe('xai')
+    expect(providerOfOpenRouterId('~deepseek/deepseek-flash-latest')).toBe('deepseek')
+    expect(providerOfOpenRouterId('~z-ai/glm-latest')).toBe('other')
     expect(providerOfOpenRouterId('meta/muse-spark-1.3-20260902')).toBe('meta')
     expect(providerOfOpenRouterId('meta-llama/llama-4-maverick')).toBe('meta')
     expect(providerOfOpenRouterId('mistralai/mistral-large-4-0')).toBe('mistral')

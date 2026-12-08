@@ -75,14 +75,28 @@ export interface SkuPrice {
  * is dropped, and `4.5` / `4-5` both read as the tokens 4 and 5.
  */
 export function slugTokens(slug: string): string {
+  return words(slug).sort().join(' ')
+}
+
+function words(slug: string): string[] {
   const bare = slug
     .toLowerCase()
     .replace(/:free$/, '')
     .replace(/-\d{4}-\d{2}-\d{2}$/, '')
     .replace(/-\d{8}$/, '')
-  return bare
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
+  return bare.split(/[^a-z0-9]+/).filter(Boolean)
+}
+
+/**
+ * The same bag with every version number dropped: `deepseek-v4.1-flash`
+ * reads as `deepseek flash`, `qwen3.8-flash` as `flash qwen`. A bare number
+ * or `v<n>` goes, and a number glued to the end of a word (`qwen3`) comes
+ * off it; a size (`27b`, `a3b`) has a letter after its digits and stays,
+ * because it names a different model, not a newer one.
+ */
+export function unversionedTokens(slug: string): string {
+  return words(slug)
+    .flatMap((w) => (/^v?\d+$/.test(w) ? [] : [w.replace(/^([a-z]+)\d+$/, '$1')]))
     .sort()
     .join(' ')
 }
@@ -103,22 +117,36 @@ const priced = (r: SkuPrice) => r.input_per_mtok !== null || r.output_per_mtok !
 const isStandard = (r: SkuPrice) => r.tier === null || r.tier === 'standard'
 
 /** The catalog row a permaslug reads its price from: same lab, same token
- * bag, a current (no effective_from) standard-tier priced row first. */
+ * bag, a current (no effective_from) standard-tier priced row first.
+ *
+ * When no row spells the model, a vendor that sells it under an unversioned
+ * alias still prices it: DeepSeek lists `deepseek-flash`, which serves the
+ * release OpenRouter names `deepseek-v4.1-flash-20261017`. Only a catalog
+ * slug with no version number of its own qualifies, so `qwen3.8-flash`
+ * never borrows `qwen3.7-flash`'s price. */
 export function matchSku(
   provider: LabId,
   slug: string,
   catalog: readonly SkuPrice[],
 ): SkuPrice | null {
+  const lab = catalog.filter((r) => r.provider === provider)
   const want = slugTokens(slug)
-  const candidates = catalog
-    .filter((r) => r.provider === provider && slugTokens(r.model_slug) === want)
-    .sort(
-      (a, b) =>
-        Number(priced(b)) - Number(priced(a)) ||
-        Number(isStandard(b)) - Number(isStandard(a)) ||
-        Number(a.effective_from !== null) - Number(b.effective_from !== null) ||
-        byString(a.entity_key, b.entity_key),
-    )
+  const exact = lab.filter((r) => slugTokens(r.model_slug) === want)
+  if (exact.length) return best(exact)
+  // The unversioned bag holds no version number, so a row whose whole bag
+  // equals it carries none either.
+  const family = unversionedTokens(slug)
+  return best(lab.filter((r) => slugTokens(r.model_slug) === family))
+}
+
+function best(candidates: SkuPrice[]): SkuPrice | null {
+  candidates.sort(
+    (a, b) =>
+      Number(priced(b)) - Number(priced(a)) ||
+      Number(isStandard(b)) - Number(isStandard(a)) ||
+      Number(a.effective_from !== null) - Number(b.effective_from !== null) ||
+      byString(a.entity_key, b.entity_key),
+  )
   return candidates[0] ?? null
 }
 

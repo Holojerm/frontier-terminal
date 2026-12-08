@@ -109,7 +109,9 @@ export function readoutCells(
           sub: 'of all OpenRouter tokens, 7 days',
           source: rankingsSource ?? null,
         })
-      : cell('demand', 'demand', { gap: { title: 'No rankings data yet' } })
+      : d && !d.listed
+        ? cell('demand', 'demand', { gap: { title: BELOW_CUT, reason: BELOW_CUT_REASON } })
+        : cell('demand', 'demand', { gap: { title: 'No rankings data yet' } })
 
   const h = s.hiring
   const hiring =

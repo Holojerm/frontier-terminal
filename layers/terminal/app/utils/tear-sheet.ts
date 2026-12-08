@@ -445,7 +445,10 @@ export function buildTearSheet(
           value: null,
           delta: null,
           lines: [],
-          gap: { title: 'No rankings data yet', reason: null },
+          gap:
+            d && !d.listed
+              ? { title: BELOW_CUT, reason: BELOW_CUT_REASON }
+              : { title: 'No rankings data yet', reason: null },
           ref: null,
         }
   if (demand.ref !== null && rankings?.meta.citation) citations.push(rankings.meta.citation)

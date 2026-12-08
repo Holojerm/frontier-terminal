@@ -30,7 +30,9 @@ import {
   flagshipBlendedPrice,
   flagshipPriceToGpu,
   labsCombinedShare,
+  labShares,
 } from './compute-signals'
+import { belowCut } from '#layers/adoption/shared/utils/below-cut'
 import { readNormalizedTrailing } from './download-signals'
 import { readRecipeSignal } from './recipe-signals'
 import { secRevenueGrowth } from './sec-signals'
@@ -127,13 +129,17 @@ async function labTokenShare(
     const tokens = Object.fromEntries(PROVIDER_ORDER.map((p) => [p, 0])) as Record<LabId, number>
     for (const r of inWindow) tokens[r.provider as LabId] += r.total_tokens
     const lab = PROVIDER_ORDER.reduce((n, p) => n + tokens[p], 0)
-    if (lab === 0) continue
-    const shares = Object.fromEntries(PROVIDER_ORDER.map((p) => [p, round(tokens[p] / lab)]))
+    // Below OpenRouter's top-50 cut the company's tokens are unmeasured: no reading, not 0%.
+    if (lab === 0 || belowCut(company, tokens[company])) continue
     const prov = newestProv(inWindow)
     out.push({
       date: dates[i]!,
       value: round(tokens[company] / lab),
-      detail: { window: { from: dates[i - 6], to: dates[i] }, shares, compare: null },
+      detail: {
+        window: { from: dates[i - 6], to: dates[i] },
+        ...labShares(tokens, lab),
+        compare: null,
+      },
       source_url: prov.source_url,
       fetched_at: prov.fetched_at,
     })

@@ -110,7 +110,8 @@ function compareReleases(a: readonly Token[], b: readonly Token[]) {
  * map's `gpt-6-astra` takes `gpt-6-astra` and `gpt-6.2-astra`, never
  * `gpt-6.2-astra-pro` (another word) or `gpt-7-astra` (another family).
  * The newest point release wins. A variant endpoint (`:batch`, `:free`) is
- * never the model. Where the slug ends in a family's first release, 1 or
+ * never the model, and neither is a `~` alias (`~x-ai/grok-latest`), which moves
+ * to whatever OpenRouter routes it to. Where the slug ends in a family's first release, 1 or
  * 1.0, which the catalog may not print (Meta's `muse-wonder-1.0` is listed
  * `meta/muse-wonder`), the unversioned id is taken, and only when no id in
  * the family carries a version. A later release never falls back to an
@@ -130,7 +131,7 @@ export function matchFlagship(
   let named: OpenRouterModelRow | null = null
   for (const row of rows) {
     const id = row.or_model_id
-    if (id.includes(':') || providerOfOpenRouterId(id) !== lab) continue
+    if (id.includes(':') || id.startsWith('~') || providerOfOpenRouterId(id) !== lab) continue
     const tokens = slugTokens(id.slice(id.indexOf('/') + 1))
     if (inFamily(want, tokens)) {
       const d = release ? compareReleases(tokens, release.tokens) : 1

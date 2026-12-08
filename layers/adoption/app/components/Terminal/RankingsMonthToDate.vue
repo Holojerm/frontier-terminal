@@ -27,6 +27,14 @@ const priorWhole = computed(
 )
 const running = computed(() => month.value !== null && month.value.to < lastDayOf(month.value.to))
 
+const belowCutLabs = computed(() =>
+  month.value
+    ? props.rankings.shares
+        .filter((s) => belowCut(s.provider, month.value!.tokens[s.provider]))
+        .map((s) => s.display)
+    : [],
+)
+
 const range = (a: number | null, b: number | null) =>
   a === null || b === null
     ? '—'
@@ -52,14 +60,17 @@ const rows = computed(() => {
   const m = month.value
   if (!m) return []
   return props.rankings.shares.map(({ provider, display }) => {
-    const pace = m.projected?.[provider] ?? null
-    const before = prior.value?.tokens[provider] ?? null
+    // A lab with no row in a month is below the top-50 cut: unmeasured, never 0 or −100%.
+    const cut = belowCut(provider, m.tokens[provider])
+    const pace = cut ? null : (m.projected?.[provider] ?? null)
+    const priorTokens = prior.value?.tokens[provider] ?? null
+    const before = priorTokens === null || belowCut(provider, priorTokens) ? null : priorTokens
     const s = mtd.value?.providers.find((p) => p.provider === provider) ?? null
     const change = priorWhole.value ? pctChange(before, pace) : null
     return {
       provider,
       display,
-      tokens: figures.tokens(m.tokens[provider]),
+      tokens: cut ? '—' : figures.tokens(m.tokens[provider]),
       pace: pace === null ? '—' : figures.tokens(pace),
       prior: before === null ? '—' : figures.tokens(before),
       change: change === null ? '—' : pctLabel(change),
@@ -124,6 +135,9 @@ const rows = computed(() => {
     <p class="text-xs text-muted">
       At this pace: the daily average of the days on record, times the days in the month. A straight
       line, not a forecast. Spend is at today’s list prices, as a low–high range.
+    </p>
+    <p v-if="belowCutLabs.length" class="text-xs text-muted" :title="BELOW_CUT_REASON">
+      {{ BELOW_CUT }} this month: {{ belowCutLabs.join(', ') }}.
     </p>
     <p v-if="prior && !priorWhole" class="text-xs text-muted">
       {{ monthYear(prior.month) }} has {{ prior.days }} of {{ prior.days_in_month }} days on record,

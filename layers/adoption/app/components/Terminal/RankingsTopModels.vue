@@ -35,8 +35,8 @@ const COLUMNS: TableColumn[] = [
         <TerminalGap
           v-if="p.models.length === 0"
           inline
-          title="No ranked models in the window."
-          reason="None placed in OpenRouter’s daily top 50 on these days."
+          :title="`${BELOW_CUT} this week.`"
+          :reason="BELOW_CUT_REASON"
         />
         <TerminalTable
           v-else

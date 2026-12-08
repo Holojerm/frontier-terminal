@@ -32,9 +32,10 @@ const prefixToProvider: Record<string, Provider> = {
 /** The lab behind an OpenRouter id ("anthropic/claude-…") from its prefix; anything else
  * (other vendors, and the rankings' aggregated `other` row, which has no prefix at all) is
  * 'other'. Shared with the rankings parser so the two OpenRouter feeds cannot map a prefix
- * differently. */
+ * differently. A leading `~` marks OpenRouter's moving "latest" aliases (`~x-ai/grok-latest`),
+ * which belong to the same lab. */
 export function providerOfOpenRouterId(id: string): Provider {
-  return prefixToProvider[id.split('/')[0] ?? ''] ?? 'other'
+  return prefixToProvider[id.replace(/^~/, '').split('/')[0] ?? ''] ?? 'other'
 }
 
 interface OrModel {
