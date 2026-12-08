@@ -39,13 +39,13 @@ On Model API, Muse Spark also offers discounted Contributor-mode variants. See t
 
 ## Muse Ember
 
-Muse Ember is the efficient execution model in the Muse family, built for high-volume, repeated work: sub-agent tasks, tool calls, routing, and processing large collections of images, files, and records. It takes the same requests as Muse Spark at a lower price per token. Pair it with Muse Spark or Muse Wonder: the larger model plans, and Muse Ember handles the volume.
+Muse Ember is the efficient execution model in the Muse family, built for high-volume, repeated work: sub-agent tasks, tool calls, routing, and processing large collections of images, files, and records. It takes the same requests as Muse Spark at a lower price per token. Pair it with Muse Spark or Muse Wonder: the larger model plans, and Muse Ember handles the volume. It comes in two versions, and Muse Ember 1.1 is recommended for new work.
 
-| Model ID         | Input                          | Output |
-| :--------------- | :----------------------------- | :----- |
-| `muse-ember-1.0` | Text, image, video, audio, PDF | Text   |
+| Model ID                           | Input                          | Output |
+| :--------------------------------- | :----------------------------- | :----- |
+| `muse-ember-1.1`, `muse-ember-1.0` | Text, image, video, audio, PDF | Text   |
 
-On Model API, Muse Ember runs in Standard mode only. See the [Muse Ember](https://dev.meta.ai/docs/muse-ember) page for specs, recommended uses, and availability.
+On Model API, Muse Ember runs in Standard mode only. See the [Muse Ember](https://dev.meta.ai/docs/muse-ember) page for every version, specs, recommended uses, and availability.
 
 ## Muse Image
 

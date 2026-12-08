@@ -134,7 +134,8 @@ export function parseMetaModelsMd(
       if (id) onPage.add(id)
       if (api === NOT_AVAILABLE) continue
       if (!id) throw new Error(`${pageId}: API-available row names no id: ${cells[0]}`)
-      const name = cells[0]!.replace(/\s*\(`[^`]+`\)\s*$/, '')
+      // "Muse Ember 1.1 (`muse-ember-1.1`)" -> its name; a bare "`muse-ember-1.0`" -> the id.
+      const name = cells[0]!.replace(/\s*\(`[^`]+`\)\s*$/, '').replace(/^`([^`]+)`$/, '$1')
       rows.push(
         priceRow('meta', id, prov, {
           context_window: `${context} tokens`, // as printed
