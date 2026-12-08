@@ -79,38 +79,40 @@ const rows = computed(() => [
       />
     </div>
 
-    <TerminalTable
-      caption="Archived copies of each lab’s status feed"
-      :columns="columns"
-      :rows="rows"
-      :row-key="(r) => r.provider"
-      align="top"
-      flow
-      stack
-    >
-      <template #cell-lab="{ row: r }">{{ r.display }}</template>
-      <template #cell-span="{ row: r }">
-        <span v-if="r.first_copy && r.last_copy" class="font-mono"
-          >{{ stamps.date(r.first_copy) }} – {{ stamps.date(r.last_copy) }}</span
-        >
-        <span v-else class="text-muted">none</span>
-      </template>
-      <template #cell-incidents="{ row: r }">{{ r.none ? '—' : count(r.incidents) }}</template>
-      <template #cell-source="{ row: r }">
-        <ul v-if="r.feeds.length" class="space-y-1">
-          <li v-for="f in r.feeds" :key="f.url">
-            <a
-              :href="f.archive_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-mono text-xs break-all underline underline-offset-2"
-              >{{ f.url.replace(/^https:\/\//, '') }}</a
-            >
-          </li>
-        </ul>
-        <span v-else class="text-muted">—</span>
-      </template>
-    </TerminalTable>
+    <TerminalExpand show="Archived copies of each feed" hide="Hide the archived copies">
+      <TerminalTable
+        caption="Archived copies of each lab’s status feed"
+        :columns="columns"
+        :rows="rows"
+        :row-key="(r) => r.provider"
+        align="top"
+        flow
+        stack
+      >
+        <template #cell-lab="{ row: r }">{{ r.display }}</template>
+        <template #cell-span="{ row: r }">
+          <span v-if="r.first_copy && r.last_copy" class="font-mono"
+            >{{ stamps.date(r.first_copy) }} – {{ stamps.date(r.last_copy) }}</span
+          >
+          <span v-else class="text-muted">none</span>
+        </template>
+        <template #cell-incidents="{ row: r }">{{ r.none ? '—' : count(r.incidents) }}</template>
+        <template #cell-source="{ row: r }">
+          <ul v-if="r.feeds.length" class="space-y-1">
+            <li v-for="f in r.feeds" :key="f.url">
+              <a
+                :href="f.archive_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs break-all underline underline-offset-2"
+                >{{ f.url.replace(/^https:\/\//, '') }}</a
+              >
+            </li>
+          </ul>
+          <span v-else class="text-muted">—</span>
+        </template>
+      </TerminalTable>
+    </TerminalExpand>
 
     <p class="text-xs text-toned">
       Source: copies of each lab’s status feed in the
