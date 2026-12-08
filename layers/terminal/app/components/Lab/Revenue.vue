@@ -1,0 +1,102 @@
+<script setup lang="ts">
+// Revenue as filed with the SEC, and the press reports scored against it.
+
+const props = defineProps<{ data: LabData; compact?: boolean }>()
+
+const sheet = computed(() => props.data.sheet.value)
+const summary = computed(() => props.data.summary.value)
+const display = props.data.display
+const lab = props.data.lab
+const truth = computed(() => props.data.truth.data.value)
+
+const headline = computed<SheetFigure[]>(() => {
+  const r = sheet.value.revenue
+  const newest = r.lines[0]
+  return [
+    newest
+      ? {
+          label: `Revenue, ${newest.period}`,
+          value: newest.value,
+          delta: null,
+          lines: [r.scope ?? newest.label].filter(Boolean),
+          gap: null,
+          ref: newest.ref,
+        }
+      : { label: 'SEC revenue', value: null, delta: null, lines: [], gap: r.gap, ref: null },
+  ]
+})
+const notCovered = computed(() => notCoveredOf([[headline.value[0]!, 'SEC revenue filings']]))
+const revenueOf = computed(() => {
+  const d = props.data.revenue.data.value
+  const view = summary.value.revenue.view
+  return d && view && view.disclosure !== 'none' ? { ...d, providers: [view] } : null
+})
+</script>
+
+<template>
+  <template v-if="compact">
+    <LabBlock id="revenue" title="Disclosed revenue" :note="sheet.revenue.scope" compact>
+      <TerminalTable
+        v-if="sheet.revenue.lines.length"
+        :caption="`${display} revenue as filed with the SEC, newest period first`"
+        :columns="[
+          { key: 'period', label: 'Period' },
+          { key: 'value', label: 'Revenue', numeric: true, class: 'font-mono' },
+        ]"
+        :rows="sheet.revenue.lines"
+        :row-key="(r) => r.key"
+        nested
+        flow
+      >
+        <template #cell-value="{ row }">{{ row.value }}<TearSheetRef :n="row.ref" /></template>
+      </TerminalTable>
+      <p v-else-if="sheet.revenue.gap">
+        <TearSheetGap :title="sheet.revenue.gap.title" :reason="sheet.revenue.gap.reason" />
+      </p>
+    </LabBlock>
+    <LabBlock
+      id="truth"
+      title="Press against filings"
+      :note="sheet.truth.lines.length ? 'Each filed figure, and the reports before it' : null"
+      compact
+    >
+      <p v-if="sheet.truth.gap">
+        <TearSheetGap :title="sheet.truth.gap.title" :reason="sheet.truth.gap.reason" />
+      </p>
+      <p v-else class="text-xs text-muted">{{ sheet.truth.summary.join(' ') }}</p>
+      <TerminalTable
+        v-if="sheet.truth.lines.length"
+        :caption="`${display} revenue as filed, against the press reports published before the filing`"
+        :columns="[
+          { key: 'period', label: 'Period' },
+          { key: 'filed', label: 'Filed', numeric: true, class: 'font-mono' },
+          { key: 'reports', label: 'Reports', numeric: true, class: 'font-mono' },
+          { key: 'median', label: 'Median report', numeric: true, class: 'font-mono' },
+          { key: 'error', label: 'Off by', numeric: true, class: 'font-mono' },
+        ]"
+        :rows="sheet.truth.lines"
+        :row-key="(r) => r.key"
+        nested
+        flow
+        stack
+      >
+        <template #cell-filed="{ row }">{{ row.filed }}<TearSheetRef :n="row.ref" /></template>
+      </TerminalTable>
+    </LabBlock>
+  </template>
+
+  <div v-else id="revenue" class="grid gap-6">
+    <TerminalNotCovered :entity="display" :items="notCovered" />
+    <LabFigures :figures="headline" :sources="sheet.sources" />
+    <TerminalPanel
+      v-if="revenueOf"
+      id="revenue-filed"
+      title="Disclosed revenue"
+      note="What the lab, or its public parent, has reported to the SEC."
+      :more="{ label: 'Every lab’s revenue', to: '/revenue' }"
+    >
+      <TerminalRevenuePanel :revenue="revenueOf" />
+    </TerminalPanel>
+    <TerminalGroundTruth v-if="truth" :truth="truth" :lab="lab" />
+  </div>
+</template>

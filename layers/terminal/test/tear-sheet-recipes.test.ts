@@ -187,7 +187,7 @@ describe('tear sheet recipe sections', () => {
     expect(sheet.adoption[0]).toEqual({
       label: 'US businesses on Ramp paying it',
       value: '44.8%',
-      delta: '+4.6 pp on Oct 2025',
+      delta: '+4.6 pp vs Oct 2025',
       lines: ['Oct 2026, from Ramp’s release first stored 2026-11-19. Any AI vendor: 56.8%.'],
       gap: null,
       ref: refOf('https://ramp.com/data/ai-index'),
@@ -236,7 +236,7 @@ describe('tear sheet recipe sections', () => {
         key: 'limits-anthropic',
         covers: 'Anthropic, per model and usage tier',
         limits: '3',
-        change: '18 changed on 2026-11-10',
+        change: '18 changed on Nov 10, 2026',
         ref: refOf('https://docs.claude.com/rate-limits'),
       },
     ])

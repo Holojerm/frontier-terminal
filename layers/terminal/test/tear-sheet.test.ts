@@ -399,7 +399,7 @@ describe('buildTearSheet', () => {
   it('labels the demand share’s denominator and carries the upstream citation', () => {
     expect(sheet.demand.label).toBe('OpenRouter share of all tokens')
     expect(sheet.demand.value).toBe('6.2%')
-    expect(sheet.demand.delta).toBe('−1.4 pp on Oct 25, 2026 to Oct 27, 2026')
+    expect(sheet.demand.delta).toBe('−1.4 pp vs Oct 25, 2026 to Oct 27, 2026')
     expect(sheet.citations).toEqual([rankings.meta.citation])
   })
 

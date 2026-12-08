@@ -28,11 +28,14 @@ export interface SheetCall {
   newest: string | null
   refs: number[]
   gap: SheetGap | null
+  /** When the newest scored figure was filed: the sort key. */
+  filed: string | null
 }
 
 export interface SheetListedPanels {
   boards: { rows: SheetBoard[]; notes: string[]; gap: SheetGap | null }
-  calls: { rows: SheetCall[]; summary: string | null; gap: SheetGap | null }
+  /** Companies with a scored figure, newest filing first; the rest are named in `folded`. */
+  calls: { rows: SheetCall[]; summary: string | null; folded: string | null; gap: SheetGap | null }
   caveats: SheetCaveat[]
 }
 
@@ -135,6 +138,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
         // Not the coverage line (c.gap): that says how its calls are read, which /ground-truth prints.
         reason: `We haven’t stored a guided figure from ${c.company}’s calls yet.`,
       },
+      filed: null,
     }
   }
   const own = statements.filter((s) => s.ticker === c.ticker)
@@ -169,11 +173,21 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
       : null,
     refs,
     gap: null,
+    filed: s?.actual?.filed ?? null,
   }
 }
 
 function callsSection(display: string, data: ListedPanelInputs['calls'], cite: Cite) {
-  const rows = (data?.companies ?? []).map((c) => callRow(c, data!.statements, cite))
+  const all = (data?.companies ?? []).map((c) => ({
+    c,
+    row: callRow(c, data!.statements, cite),
+  }))
+  // A company with nothing scored is a name, not a row of blanks.
+  const rows = all
+    .filter((x) => x.c.scored > 0)
+    .map((x) => x.row)
+    .sort((a, b) => (b.filed ?? '').localeCompare(a.filed ?? ''))
+  const idle = all.filter((x) => x.c.scored === 0).map((x) => x.c.ticker)
   const t = data?.tally
   const summary =
     t && t.statements
@@ -186,7 +200,8 @@ function callsSection(display: string, data: ListedPanelInputs['calls'], cite: C
   return {
     rows,
     summary,
-    gap: rows.length
+    folded: idle.length ? `Nothing scored yet for ${andList(idle)}.` : null,
+    gap: all.length
       ? null
       : {
           title: 'No call read',

@@ -98,7 +98,7 @@ function rampFigure(
   return {
     label: RAMP_LABEL,
     value: `${grouped(now, 1)}%`,
-    delta: year === null ? null : `${ppLabel(now - year)} on ${monthYear(ramp.months[n - 13]!)}`,
+    delta: year === null ? null : `${ppLabel(now - year)} vs ${monthYear(ramp.months[n - 13]!)}`,
     lines: [
       `${monthYear(ramp.months[n - 1]!)}, from Ramp’s release first stored ${ramp.release_seen}.${
         overall === null ? '' : ` Any AI vendor: ${grouped(overall, 1)}%.`
@@ -234,7 +234,9 @@ export function buildRecipeSections(
   const pay: SheetPay[] = boards.flatMap((b) => {
     const ref = cite(b.source, b.source.label)
     return b.cells.map((c) => {
-      const ch = c.previous ? pctChange(c.previous.median, c.median) : null
+      // A reading from the same day is no baseline: it would print 0% since today.
+      const prev = c.previous && c.previous.date < b.date ? c.previous : null
+      const ch = prev ? pctChange(prev.median, c.median) : null
       return {
         key: `${b.recipe_id}|${c.key}`,
         label: c.label,
@@ -244,7 +246,7 @@ export function buildRecipeSections(
         change:
           ch === null
             ? `First read ${dayStamp(b.date)}`
-            : `${pctLabel(ch)} since ${dayStamp(c.previous!.date)}`,
+            : `${pctLabel(ch)} since ${dayStamp(prev!.date)}`,
         ref,
       }
     })
@@ -264,8 +266,8 @@ export function buildRecipeSections(
       covers: p.covers,
       limits: count(p.rows.reduce((n, r) => n + Object.keys(r.values).length, 0)),
       change: p.previous
-        ? `${count(p.changed)} changed on ${p.snapshot}`
-        : `None since first read, ${p.snapshot}`,
+        ? `${count(p.changed)} changed on ${dayStamp(p.snapshot)}`
+        : `None since first read, ${dayStamp(p.snapshot)}`,
       ref: cite(p.source, p.source.label),
     }))
   if (input.limits && limits.length) {

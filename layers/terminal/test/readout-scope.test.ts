@@ -50,7 +50,7 @@ describe('powerCell', () => {
     expect(c.value).toBe('1,235 MW')
     expect(c.sub).toBe('3 sites · Epoch AI estimate')
     expect(c.source).toBe(source)
-    expect(c.to).toBe('/labs/openai#power')
+    expect(c.to).toBe('/labs/openai#companies')
     expect(c.gap).toBeNull()
   })
   it('states a gap for sites that draw no power yet instead of a zero', () => {

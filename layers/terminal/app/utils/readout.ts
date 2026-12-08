@@ -68,8 +68,9 @@ export function readoutCells(
         source: priceCitation(f.row!),
       })
     : cell('prices', 'prices', {
+        // No row: the lab names no flagship among the SKUs it lists, which isn't "not covered".
         gap: {
-          title: f?.row ? EMPTY.notPublished : EMPTY.notCovered,
+          title: f?.row ? EMPTY.notPublished : `No flagship named by ${s.display}`,
           reason: f?.gap ?? undefined,
           name: `Why ${s.display} has no flagship price`,
         },
@@ -174,7 +175,7 @@ export function powerCell(
     value: null,
     delta: null,
     sub: null,
-    to: `${labPath(lab)}#power`,
+    to: `${labPath(lab)}#companies`,
     source: null,
     gap: null,
     ...c,
