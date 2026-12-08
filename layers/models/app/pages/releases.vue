@@ -106,11 +106,9 @@ const frontierSeries = computed(() =>
       "
       :flush="capability.rows.length > 0"
     >
-      <template #meta>
-        <TerminalRangePicker />
-      </template>
       <template v-if="capability.rows.length">
-        <div class="px-3 pt-3">
+        <div class="space-y-2 px-3 pt-3">
+          <TerminalRangePicker />
           <TerminalLineChart
             :x="capability.series.map((p) => p.date)"
             :series="frontierSeries"

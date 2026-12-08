@@ -115,9 +115,7 @@ const archiveSince = computed(() => incidents.value?.archived?.months[0]?.slice(
         id="archived"
         :title="archiveSince ? `Incidents per month since ${archiveSince}` : 'Incidents per month'"
       >
-        <template #meta>
-          <TerminalRangePicker />
-        </template>
+        <TerminalRangePicker />
         <TerminalIncidentArchive :archived="incidents.archived" />
       </TerminalPanel>
 
