@@ -105,14 +105,20 @@ export const METHOD_PAGES: readonly MethodPage[] = [
     figures: [
       {
         id: 'sections',
-        figure: 'Every section',
-        how: 'Two labs side by side, each section read as on its own page: prices, revenue, press against filings, demand, hiring, infrastructure roles, incidents and probes. Companies lists the listed companies a filing ties to both labs.',
+        figure: 'Every row',
+        how: 'One row per measure, each read as on its own page: listed companies tied to each lab and to both (Dependencies), SEC revenue and press reports scored against it (Revenue, Ground truth), OpenRouter demand share and the Ramp AI Index (Demand), the flagship price and the best Epoch capability score (Prices, Releases), open roles (Hiring), status-page incidents, data-center power and the probes’ working-hours speed against night (Incidents, Power). A row neither lab has a source for is left out and named under the table.',
+      },
+      {
+        id: 'lead',
+        figure: 'Which lab leads',
+        how: 'A word beside the figure: higher, more, fewer, or cheaper when the flagship is no dearer on input or output and cheaper on one. Revenue is marked only when both are the lab’s own figure for periods of the same length.',
+        gaps: 'Listed companies, press reports and probe speeds are never marked: a tie is what a source names, and each lab reasons for as long as it chooses.',
       },
       {
         id: 'buildout',
-        figure: 'Infrastructure buildout',
+        figure: 'Infrastructure roles',
         how: 'Open roles in departments labeled Data Center, Infrastructure, Facilities, Energy, Construction, Compute, Hardware, Supercompute or Physical Infra, without “Software”.',
-        gaps: 'A board with no department by those names shows zero. The zero is about labels, not hiring.',
+        gaps: 'A board with no department by those names reads “Not labeled”, not zero. That is about labels, not hiring.',
       },
     ],
   },
