@@ -3,11 +3,18 @@
 // share of on-demand, on each day a provider's page changed (two scales, two
 // charts). Below the quorum the spot chart draws each provider. A range is drawn
 // at its lower end and printed in full in the table.
+// The price chart runs the Internet Archive's weekly median up to the day the live
+// record starts, then the live median, as two series on one axis: one history,
+// with the change of method visible as a change of ink.
 
-import type { GpuHistoryView } from '../../../shared/types/gpu-prices'
+import type { GpuArchiveView, GpuHistoryView } from '../../../shared/types/gpu-prices'
 import type { Citation } from '#layers/core/app/types/terminal-ui'
 
-const props = defineProps<{ history: GpuHistoryView; sources?: Citation[] }>()
+const props = defineProps<{
+  history: GpuHistoryView
+  archived?: GpuArchiveView | null
+  sources?: Citation[]
+}>()
 
 const pct = (n: number) => sharePct(n)
 const wholePct = (n: number) => `${Math.round(n * 100)}%`
@@ -26,6 +33,30 @@ const drawable = (values: (number | null)[]) => values.filter((v) => v !== null)
 
 const first = computed(() => props.history.dates[0] ?? '')
 const last = computed(() => props.history.dates.at(-1) ?? '')
+
+// The archive ends the day before the live record by construction; the filter
+// keeps a stale backfill from overlapping it all the same.
+const archiveDates = computed(() =>
+  (props.archived?.dates ?? []).filter((d) => !first.value || d < first.value),
+)
+const priceX = computed(() => [...archiveDates.value, ...props.history.dates])
+const priceFirst = computed(() => priceX.value[0] ?? '')
+const nulls = (n: number) => Array.from({ length: n }, () => null)
+
+/** Per GPU: the live median, and the archived weekly median before it when there is one. */
+const priceSeries = (g: GpuHistoryView['gpus'][number]) => {
+  const a = archiveDates.value.length
+  const archived = props.archived?.gpus.find((x) => x.gpu === g.gpu)?.median.slice(0, a) ?? []
+  if (!drawable(archived)) return [{ id: 'median', label: 'Median', values: g.median }]
+  return [
+    { id: 'live', label: 'Live median', values: [...nulls(a), ...g.median] },
+    {
+      id: 'archived',
+      label: 'Internet Archive, weekly median',
+      values: [...archived, ...nulls(g.median.length)],
+    },
+  ]
+}
 
 const charts = computed(() =>
   props.history.gpus.map((g) => {
@@ -46,7 +77,7 @@ const charts = computed(() =>
     return {
       gpu: g.gpu,
       notes: g.provider_changes.map((c) => `${dayLabel(c.date)}: ${setNote(c)}`),
-      price: [{ id: 'median', label: 'Median', values: g.median }],
+      price: priceSeries(g),
       spot: spot.filter((s) => drawable(s.values)),
       spotRead: g.spot.length > 0,
       spotOf: combined ? 'the median across providers' : spot.map((s) => s.label).join(', '),
@@ -104,12 +135,17 @@ const rows = computed(() =>
           <TerminalLineChart
             :gap-note="false"
             :tools="false"
-            :x="history.dates"
+            :x="c.price.length > 1 ? priceX : history.dates"
             :series="c.price"
             :format="gpuHour"
-            :x-label="dayLabel"
+            :x-label="c.price.length > 1 ? monthYear : dayLabel"
+            :point-label="dayLabel"
             step
-            :title="`Median on-demand ${c.gpu} list price per GPU-hour across providers, ${dayLabel(first)} to ${dayLabel(last)}`"
+            :title="
+              c.price.length > 1
+                ? `Median on-demand ${c.gpu} list price per GPU-hour across providers: weekly from Internet Archive copies, ${dayLabel(priceFirst)} to ${dayLabel(archiveDates.at(-1)!)}, then live, ${dayLabel(first)} to ${dayLabel(last)}`
+                : `Median on-demand ${c.gpu} list price per GPU-hour across providers, ${dayLabel(first)} to ${dayLabel(last)}`
+            "
           />
           <p v-if="c.notes.length" class="text-xs text-muted">
             Providers counted changed: {{ c.notes.join('. ') }}.
@@ -153,14 +189,25 @@ const rows = computed(() =>
         :tables="[
           {
             x: history.dates,
-            series: charts.flatMap((c) => [
-              ...c.price.map((s) => ({ label: `${c.gpu} median $/GPU-hour`, values: s.values })),
-              ...c.spot.map((s) => ({
-                label: `${c.gpu} spot share, ${s.label}`,
+            series: history.gpus.flatMap((g, i) => [
+              { label: `${g.gpu} median $/GPU-hour`, values: g.median },
+              ...charts[i]!.spot.map((s) => ({
+                label: `${g.gpu} spot share, ${s.label}`,
                 values: s.values,
               })),
             ]),
           },
+          ...(archived && archiveDates.length
+            ? [
+                {
+                  x: archiveDates,
+                  series: archived.gpus.map((g) => ({
+                    label: `${g.gpu} weekly median $/GPU-hour, Internet Archive`,
+                    values: g.median.slice(0, archiveDates.length),
+                  })),
+                },
+              ]
+            : []),
         ]"
       />
     </div>
