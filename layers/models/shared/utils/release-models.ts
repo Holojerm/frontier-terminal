@@ -1,0 +1,134 @@
+// /releases reads one row per model, not per price-list entry. A vendor lists a
+// model once per tier (batch, flex, long context…), once more per scheduled price
+// (`<tier>@<date>`), and again when it moves the page (`models/genie-4` beside
+// `genie-4`), so the entries are grouped by lab and model name and dated by the
+// first one we saw. Epoch's score joins on the same normalized name.
+
+import { tierLabel } from '../../../core/shared/utils/terminal-format'
+import type { ReleaseView } from '../types/releases'
+import type { CapabilityRow } from '../types/capability'
+
+/** One price-list entry under a model: its tier as a reader sees it, and its price. */
+export interface ReleaseTier {
+  row: ReleaseView
+  label: string
+}
+
+export interface ReleaseModel {
+  key: string
+  provider: ReleaseView['provider']
+  model: string
+  first_seen_at: string
+  /** The entry the row's price and link come from: the standard tier when listed. */
+  lead: ReleaseView
+  /** The lead's tier, when it isn't the standard one. */
+  lead_label: string | null
+  /** Every other entry, oldest tier first as listed. */
+  tiers: ReleaseTier[]
+  capability: CapabilityRow | null
+}
+
+// A parser split Anthropic's prompt-length price bands into their own slugs:
+// `claude-haiku-5-5-(for-prompts-over-100,000-tokens)`.
+const PROMPT_BAND = /-\((for-prompts-[^)]+)\)$/
+
+/** The model a slug names, and a tier label the slug itself carries. */
+function splitSlug(slug: string): { model: string; band: string | null } {
+  const bare = slug.replace(/^models\//, '')
+  const m = PROMPT_BAND.exec(bare)
+  if (!m) return { model: bare, band: null }
+  return { model: bare.slice(0, m.index), band: m[1]!.replace(/-/g, ' ').replace(/^for /, '') }
+}
+
+/** Lowercase, every run of other characters as one hyphen: `GPT-6.2 Astra` and `gpt-6.2-astra` meet. */
+export const modelNameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+/** The date a scheduled price takes effect, from the `@YYYY-MM-DD` on its key. */
+const effectiveFrom = (r: ReleaseView) => /@(\d{4}-\d{2}-\d{2})$/.exec(r.entity_key)?.[1] ?? null
+
+function tierText(r: ReleaseView, band: string | null, date: (iso: string) => string): string {
+  const parts = [r.tier ? tierLabel(r.tier) : 'Listed', band, r.context_window]
+  const from = effectiveFrom(r)
+  if (from) parts.push(`from ${date(from)}`)
+  return parts.filter(Boolean).join(', ')
+}
+
+const isStandard = (r: ReleaseView) =>
+  (r.tier === null || r.tier === 'standard') && effectiveFrom(r) === null
+type Entry = { row: ReleaseView; band: string | null }
+const sameEntry = (a: Entry, b: Entry) =>
+  a.row.tier === b.row.tier &&
+  a.band === b.band &&
+  effectiveFrom(a.row) === effectiveFrom(b.row) &&
+  a.row.input_per_mtok === b.row.input_per_mtok &&
+  a.row.output_per_mtok === b.row.output_per_mtok
+const priced = (r: ReleaseView) => r.input_per_mtok !== null || r.output_per_mtok !== null
+
+/**
+ * Group release rows (newest first) into one entry per lab and model, newest
+ * first by the day the model was first seen, with Epoch's score where its
+ * name matches.
+ */
+export function releaseModels(
+  rows: readonly ReleaseView[],
+  capability: readonly CapabilityRow[],
+  date: (iso: string) => string,
+): ReleaseModel[] {
+  const scores = new Map<string, CapabilityRow>()
+  for (const c of capability) {
+    const k = `${c.lab}|${modelNameKey(c.model)}`
+    if (!scores.has(k)) scores.set(k, c)
+  }
+  const scoreOf = (provider: string, model: string) => {
+    const name = modelNameKey(model)
+    // Meta lists `muse-ember-1.0` where Epoch names `Muse Ember`.
+    return (
+      scores.get(`${provider}|${name}`) ?? scores.get(`${provider}|${name.replace(/-1-0$/, '')}`)
+    )
+  }
+
+  const groups = new Map<
+    string,
+    { model: string; entries: { row: ReleaseView; band: string | null }[] }
+  >()
+  for (const row of rows) {
+    const { model, band } = splitSlug(row.model_slug)
+    const key = `${row.provider}|${modelNameKey(model)}`
+    const g = groups.get(key) ?? { model, entries: [] }
+    g.entries.push({ row, band })
+    groups.set(key, g)
+  }
+
+  const out: ReleaseModel[] = []
+  for (const [key, g] of groups) {
+    const lead =
+      g.entries.find((e) => isStandard(e.row) && !e.band && priced(e.row)) ??
+      g.entries.find((e) => priced(e.row)) ??
+      g.entries[0]!
+    const first = g.entries.reduce(
+      (a, e) => (e.row.first_seen_at < a ? e.row.first_seen_at : a),
+      lead.row.first_seen_at,
+    )
+    out.push({
+      key,
+      provider: lead.row.provider,
+      model: g.model,
+      first_seen_at: first,
+      lead: lead.row,
+      lead_label: isStandard(lead.row) && !lead.band ? null : tierText(lead.row, lead.band, date),
+      // A second copy of the lead (same tier from another page) adds nothing.
+      // The same tier at the same price from a second page adds nothing.
+      tiers: g.entries
+        .filter((e, i, all) => all.findIndex((o) => sameEntry(o, e)) === i && !sameEntry(e, lead))
+        .map((e) => ({ row: e.row, label: tierText(e.row, e.band, date) })),
+      capability: scoreOf(lead.row.provider, g.model) ?? null,
+    })
+  }
+  return out.sort((a, b) =>
+    a.first_seen_at < b.first_seen_at ? 1 : a.first_seen_at > b.first_seen_at ? -1 : 0,
+  )
+}
