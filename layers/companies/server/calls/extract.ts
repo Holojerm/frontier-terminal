@@ -491,8 +491,11 @@ function amountFor(
   if (!amount || amount.at > AMOUNT_REACH) return null
   if (DISTRACTOR.test(clause.slice(0, amount.at))) return null
   // "increasing from $3 billion", "raised by $6.5 billion": a prior figure or a change, not the level.
+  // "within about $2 billion of our FCF guide": a gap to some other figure.
   if (
-    /\b(?:from|by)\s*$/i.test(clause.slice(Math.max(0, amount.at - 8), amount.at)) &&
+    /\b(?:from|by|within(?:\s+(?:about|approximately|roughly))?)\s*$/i.test(
+      clause.slice(Math.max(0, amount.at - 24), amount.at),
+    ) &&
     !/\bto\b/.test(clause.slice(amount.at, amount.at + amount.length))
   )
     return null
