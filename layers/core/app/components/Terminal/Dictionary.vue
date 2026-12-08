@@ -186,14 +186,17 @@ watch(() => route.hash, followHash)
               size="sm"
               trailing-icon="i-lucide-chevron-down"
               class="group gap-x-2 px-0 text-left"
-              :aria-label="`${entryOf.get(t.name)!.columns.length} columns of ${t.name}`"
               :ui="{
                 trailingIcon: 'transition-transform group-data-[state=open]:rotate-180',
               }"
             >
+              <!-- The visible text is the name (axe: label-content-name-mismatch); the
+                   hidden table name tells one trigger from the next in a screen reader. -->
               <span class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span class="text-xs text-default"
-                  >{{ entryOf.get(t.name)!.columns.length }} columns</span
+                  >{{ entryOf.get(t.name)!.columns.length }} columns<span class="sr-only">
+                    of {{ t.name }}</span
+                  ></span
                 >
                 <UBadge
                   variant="subtle"
