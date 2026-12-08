@@ -562,7 +562,7 @@ sources:
       2026-11-04.
     rights: upstream
     fixture: fixtures/rankings/openrouter-rankings-daily.json
-    license: CC BY 4.0 (openrouter.ai/docs/cookbook/administration/data-api, read 2026-09-08)
+    license: CC BY 4.0 (openrouter.ai/docs/cookbook/administration/data-api, read Sep 8, 2026)
     citation: "Source: OpenRouter (openrouter.ai/rankings), as of {meta.as_of}. Licensed under CC BY 4.0."
     caveats: >-
       OpenRouter share, not market share — one aggregator's traffic. Direct
@@ -2957,7 +2957,7 @@ identifier_sources:
     url: https://api.gleif.org/api/v1/lei-records
     format: JSON:API
     verdict: include
-    license: CC0 1.0 (gleif.org/en/meta/lei-data-terms-of-use, read 2026-11-05)
+    license: CC0 1.0 (gleif.org/en/meta/lei-data-terms-of-use, read Nov 5, 2026)
     terms: >-
       GLEIF's LEI data terms of use (gleif.org/en/meta/lei-data-terms-of-use):
       "The data available through the Access Service are provided under the
@@ -2969,7 +2969,7 @@ identifier_sources:
     url: https://api.openfigi.com/v3/mapping
     format: JSON (POST, 10 jobs a request without a key)
     verdict: include
-    license: FIGI identifiers are free for any use, commercial or not (openfigi.com/docs/terms-of-service, read 2026-11-05)
+    license: FIGI identifiers are free for any use, commercial or not (openfigi.com/docs/terms-of-service, read Nov 5, 2026)
     terms: >-
       OpenFIGI's terms (openfigi.com/docs/terms-of-service): "FIGI Identifiers
       may be freely reproduced, distributed, transmitted, used, modified, built

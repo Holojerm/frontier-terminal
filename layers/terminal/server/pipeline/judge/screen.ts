@@ -5,6 +5,7 @@ import {
   applyClassMappings,
   type JudgeClassMapping,
 } from '#layers/pricing/server/pipeline/judge/class-map'
+import { withoutJudgeRepeats } from '#layers/alerts/server/pipeline/stored-repeats'
 import { clampRoutineAlerts } from './severity-gates'
 import {
   rejectFalseDelistings,
@@ -61,7 +62,9 @@ export const screenJudgeAlerts: JudgeAlertScreen<ScreenOptions> = async ({
   )
   return {
     accepted: listed.accepted,
-    alerts: gated.alerts,
+    // A judge alert whose every cited change a rule or an earlier alert already covered that day
+    // repeats it on /alerts (the floor alerts a model the tick it lists; the judge an hour later).
+    alerts: await withoutJudgeRepeats(db, gated.alerts, cited),
     rejected: listed.rejected,
     clamped: [...floored.clamped, ...gated.clamped],
     reports: {

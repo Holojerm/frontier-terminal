@@ -473,7 +473,10 @@ const stamps = useStamps()
         >
           <ul class="max-w-3xl space-y-3 text-sm">
             <li v-for="c in CORRECTIONS" :key="c.on + c.area">
-              <p class="text-muted"><span class="font-mono">{{ c.on }}</span> · {{ c.area }}</p>
+              <p class="text-muted">
+                <time class="font-mono" :datetime="c.on">{{ stamps.day(c.on) }}</time> ·
+                {{ c.area }}
+              </p>
               <p class="text-default">
                 {{ c.what }}
                 <a

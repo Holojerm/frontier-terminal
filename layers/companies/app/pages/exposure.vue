@@ -182,7 +182,7 @@ const filerLine = computed(() =>
             >. Add <code>?as_of=</code> for what was filed before a date, and
             <code>?history=full</code> for the series back to 2020, which is
             <NuxtLink to="/license" class="text-primary underline">CC BY-NC 4.0</NuxtLink> from
-            2026-11-04 on.
+            {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }} on.
           </p>
         </div>
       </TerminalPanel>

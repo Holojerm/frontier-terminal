@@ -1,5 +1,5 @@
 import type { AlertSeverity, AlertTierFilter } from '../../../core/shared/utils/terminal-tiers'
-import type { FieldDiff, Prov, ProviderId, Stamp } from '../../../core/shared/types/common'
+import type { FieldDiff, LabId, Prov, ProviderId, Stamp } from '../../../core/shared/types/common'
 
 export interface ChangeView extends Prov {
   id: string
@@ -45,6 +45,14 @@ export interface ChangeView extends Prov {
   summary: string
   /** Scalar fields that differ between before_json and after_json. */
   diff: FieldDiff[]
+  /**
+   * The labs a provider-'other' row is about, read off its own fields: a parent's or
+   * the lab's own issuer's filing (SpaceX is xAI's), an Epoch site's owner and users.
+   * Absent on a lab's own row, whose provider is the lab.
+   */
+  labs?: LabId[]
+  /** The listed company's ticker, when the row is a company's (a filing, a supplier passage). */
+  company?: string
 }
 
 export interface AlertView extends Prov {

@@ -12,6 +12,13 @@
 // chosen. A quarter no filing prints is one filed period minus another with
 // the same start (nine months minus six), public from the later filing.
 //
+// A headline that says what kind of period its figure covers (a quarter, a
+// half-year, nine months, a year: pipeline/reported/periods.ts) is compared
+// only with a filed figure of that kind. When the nearest filed figure is of
+// another kind, the report is a mismatch: shown, never given an error, and
+// left out of every count of the scored. One that names no period is compared
+// only when it is within the tolerance of a filed figure.
+//
 // `found_at` is kept beside `published_at` because the two differ for a
 // headline read back from GDELT's archive: the press had it before the filing
 // and our store did not.
@@ -19,7 +26,9 @@
 import { isNull } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { DEAL_WORDS } from '../pipeline/reported/figures'
+import { filedKind, revenuePeriod, type RevenuePeriodKind } from '../pipeline/reported/periods'
 
 /** Open reports listed. */
 export const OPEN_LIMIT = 50
@@ -44,7 +53,7 @@ export function spanLabel(start: string, end: string): string {
     if (months === 6 && m === 7) return `Second half of ${y}`
     if (months === 9 && m === 1) return `First nine months of ${y}`
   }
-  return `${start} to ${end}`
+  return `${dayStamp(start)} to ${dayStamp(end)}`
 }
 
 /** The calendar span a headline's period names: 2025, 2026-Q3, 2026-10. */
@@ -133,6 +142,40 @@ export function filedFigures(rows: readonly RevenuePeriod[]): GroundTruthFiled[]
   return [...stated, ...derived.values()]
 }
 
+const SPAN_MONTHS: Partial<Record<RevenuePeriodKind, number>> = {
+  quarter: 3,
+  half: 6,
+  'nine-month': 9,
+  annual: 12,
+}
+
+/**
+ * The calendar period a headline that names no year most likely means: the latest
+ * of its kind (the `ordinal`th of the year, when it says) that was over by `day`,
+ * in `year` when one is named. "Q2" on 2026-08-15 is Q2 2026.
+ */
+export function latestSpan(
+  kind: RevenuePeriodKind,
+  ordinal: number | null,
+  day: string,
+  year: number | null,
+): { start: string; end: string } | null {
+  const months = SPAN_MONTHS[kind]
+  if (!months) return null
+  const count = 12 / months >= 2 ? 12 / months : 1
+  const newest = year ?? Number(day.slice(0, 4))
+  for (let y = newest; y >= (year ?? newest - 1); y--) {
+    for (let k = count; k >= 1; k--) {
+      if (ordinal && k !== ordinal) continue
+      const from = (k - 1) * months + 1
+      const to = from + months - 1
+      const end = `${y}-${pad(to)}-${pad(lastOfMonth(y, to))}`
+      if (end < day) return { start: `${y}-${pad(from)}-01`, end }
+    }
+  }
+  return null
+}
+
 const errorPct = (amount: number, filed: number) => ((amount - filed) / filed) * 100
 
 function nearest(
@@ -156,11 +199,13 @@ export interface Scored {
 /** One revenue headline against a lab's filed figures. */
 export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFiled[]): Scored {
   const day = dayOf(h.published_at)
+  const { kind, ordinal } = revenuePeriod(h)
   const base = {
     lab: h.lab,
     amount: h.amount,
     amount_text: h.amount_text,
     period: h.period,
+    period_kind: kind,
     title: h.title,
     outlet: h.outlet,
     url: h.url,
@@ -190,6 +235,19 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
     },
     filed: null,
   })
+  const mismatch = (filed: GroundTruthFiled | null): Scored => ({
+    report: {
+      ...base,
+      state: 'mismatch',
+      matched_by: null,
+      filed_label: filed?.label ?? null,
+      filed_val: filed?.val ?? null,
+      error_pct: null,
+      lead_days: null,
+      held_before_filing: null,
+    },
+    filed: null,
+  })
   const scored = (filed: GroundTruthFiled, matched_by: 'stated' | 'nearest'): Scored => {
     const { error_pct } = compared(filed)
     return {
@@ -205,8 +263,12 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
     }
   }
 
+  // No filing prints a run rate: a month's revenue scaled to a year.
+  if (kind === 'run-rate') return mismatch(null)
+
   const span = h.period ? statedSpan(h.period) : null
-  if (span) {
+  const spanKind = span ? filedKind(daysBetween(span.start, span.end) + 1) : null
+  if (span && (kind === null || kind === spanKind)) {
     const target = figures.find((f) => spanKey(f) === spanKey(span))
     if (!target) return unscored('open', null)
     return target.first_filed <= day
@@ -214,15 +276,22 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
       : scored(target, 'stated')
   }
 
+  // A headline that says its kind of period is compared only with filed figures of
+  // that kind; one that names a year as well ("first half of 2026" read as 2026), in that year.
+  const pool = kind
+    ? figures.filter(
+        (f) => filedKind(f.days) === kind && (!span || f.end.slice(0, 4) === h.period!.slice(0, 4)),
+      )
+    : figures
   const within = (n: { error: number } | null) => n !== null && Math.abs(n.error) <= TOLERANCE_PCT
   // A figure already filed can only be repeated. One not yet filed, for a period already over, can be scored.
   const filedBy = nearest(
     h.amount,
-    figures.filter((f) => f.first_filed <= day),
+    pool.filter((f) => f.first_filed <= day),
   )
   const pending = nearest(
     h.amount,
-    figures.filter((f) => f.first_filed > day && f.end < day),
+    pool.filter((f) => f.first_filed > day && f.end < day),
   )
   if (
     filedBy &&
@@ -232,11 +301,17 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
     return unscored('restated', filedBy.filed, 'nearest')
   }
   if (pending && within(pending)) return scored(pending.filed, 'nearest')
-  const closest = nearest(
-    h.amount,
-    figures.filter((f) => f.end < day),
-  )
-  return unscored('open', closest?.filed ?? null)
+  // Outside the tolerance, a figure that names no period has nothing to be compared with.
+  if (!kind) return unscored('open', null)
+  const target = latestSpan(kind, ordinal, day, span ? Number(h.period!.slice(0, 4)) : null)
+  if (!target) return unscored('open', null)
+  const exact = figures.find((f) => spanKey(f) === spanKey(target))
+  if (exact) return unscored('open', exact)
+  // No filing prints that period: name the shortest one that holds it (a half-year for a quarter).
+  const holding = figures
+    .filter((f) => f.start <= target.start && f.end >= target.end)
+    .sort((a, b) => a.days - b.days)[0]
+  return holding ? mismatch(holding) : unscored('open', null)
 }
 
 /** Scored reports grouped by the filed figure, newest filing first. */
@@ -322,6 +397,7 @@ export function tallyOf(
   resolutions: readonly GroundTruthResolution[],
   restated: number,
   open: number,
+  mismatched = 0,
 ): GroundTruthTally {
   const reports = resolutions.flatMap((r) => r.reports)
   return {
@@ -335,6 +411,7 @@ export function tallyOf(
     held: reports.filter((r) => r.held_before_filing).length,
     restated,
     open,
+    mismatched,
   }
 }
 
@@ -359,7 +436,8 @@ export function pressEarlyRead(
   const groups = new Map<string, StoredHeadline[]>()
   let unplaced = 0
   headlines.forEach((h, i) => {
-    if (scored[i]!.report.state !== 'open') return
+    const state = scored[i]!.report.state
+    if (state !== 'open' && state !== 'mismatch') return
     const span = h.period ? statedSpan(h.period) : null
     if (!span) {
       unplaced++
@@ -467,14 +545,20 @@ export async function queryGroundTruth(
   const resolutions: GroundTruthResolution[] = []
   const open: GroundTruthReport[] = []
   let restated = 0
+  let mismatched = 0
   for (const issuer of issuers) {
     const figures = filedFigures([...issuer.periods, ...issuer.superseded])
     const scored = stored.headlines
       .filter(usdRevenue(issuer.provider))
       .map((h) => scoreReport(h, figures))
     resolutions.push(...resolutionsOf(issuer.provider, scored))
-    open.push(...scored.filter((s) => s.report.state === 'open').map((s) => s.report))
+    open.push(
+      ...scored
+        .filter((s) => s.report.state === 'open' || s.report.state === 'mismatch')
+        .map((s) => s.report),
+    )
     restated += scored.filter((s) => s.report.state === 'restated').length
+    mismatched += scored.filter((s) => s.report.state === 'mismatch').length
   }
   resolutions.sort((a, b) => b.filed.first_filed.localeCompare(a.filed.first_filed))
   open.sort((a, b) => b.published_at.localeCompare(a.published_at))
@@ -496,7 +580,7 @@ export async function queryGroundTruth(
     resolutions,
     open: open.slice(0, OPEN_LIMIT),
     waiting: waitingOf(stored.headlines, filers),
-    tally: tallyOf(resolutions, restated, open.length),
+    tally: tallyOf(resolutions, restated, open.length - mismatched, mismatched),
     first_stored_at: found[0] ?? null,
     alerts: {
       from: record.from,

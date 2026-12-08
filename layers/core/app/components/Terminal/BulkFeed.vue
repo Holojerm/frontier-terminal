@@ -14,6 +14,7 @@ defineProps<{
   schemaVersion?: string
   changelog: SchemaChangelogEntry[]
 }>()
+const stamps = useStamps()
 
 const changelogUrl = `${manifest.links.github}/blob/main/CHANGELOG-data.md`
 
@@ -103,7 +104,7 @@ const block =
           <p class="text-highlighted">
             <span class="font-mono">{{ release.version }}</span>
             <span class="text-muted">
-              · <time :datetime="release.date">{{ release.date }}</time></span
+              · <time :datetime="release.date">{{ stamps.day(release.date) }}</time></span
             >
           </p>
           <p>{{ release.summary }}</p>

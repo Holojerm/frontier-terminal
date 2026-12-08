@@ -177,10 +177,10 @@ describe('archived hiring history', () => {
       ['2025-04-15', '2026-09-07'],
     ])
     expect(reach.gaps[0]!.reason).toContain('Mistral was founded in April 2023')
-    expect(reach.gaps[1]!.reason).toContain('first copy we could read is from 2025-01-01')
+    expect(reach.gaps[1]!.reason).toContain('first copy we could read is from Jan 1, 2025')
     expect(reach.gaps[2]!.reason).toContain('couldn’t read the Archive’s 1 copy')
     expect(reach.gaps[2]!.reason).toContain('lever: no postings on the page')
-    expect(reach.gaps[3]!.reason).toContain('We read the board live from 2026-09-07')
+    expect(reach.gaps[3]!.reason).toContain('We read the board live from Sep 7, 2026')
     const meta = (await queryHiringReach(db, registry)).find((r) => r.provider === 'meta')!
     expect(meta.not_covered).toContain('metacareers.com')
     // The price reach never counts a board copy.

@@ -38,7 +38,7 @@ const precise = (n: number) => {
 const derivedText = (f: GroundTruthFiled) => {
   const [long, short] = f.derived_from ?? []
   if (!long || !short) return ''
-  return `No filing prints this period. It’s ${precise(long.val)} for the period ending ${stamps.date(long.end)} minus ${precise(short.val)} for the one ending ${stamps.date(short.end)}.`
+  return `No filing prints this period. It’s ${precise(long.val)} for the period ending ${stamps.day(long.end)} minus ${precise(short.val)} for the one ending ${stamps.day(short.end)}.`
 }
 
 const rangeText = (r: GroundTruthResolution) =>
@@ -65,7 +65,7 @@ const summary = computed(() => {
 const heldText = computed(() => {
   const t = tally.value
   if (t.reports === 0 || !props.truth.first_stored_at) return ''
-  const since = stamps.date(props.truth.first_stored_at)
+  const since = stamps.day(props.truth.first_stored_at)
   return t.held === t.reports
     ? 'We had stored every one of them before the filing day.'
     : `We had stored ${t.held} of the ${t.reports} before the filing day. We began storing headlines on ${since}.`
@@ -79,6 +79,9 @@ const leftOut = computed(() => {
       : '',
     t.open
       ? `${plural(t.open, 'report')} ${t.open === 1 ? 'isn’t' : 'aren’t'} within ${props.truth.tolerance_pct}% of any filed figure.`
+      : '',
+    t.mismatched
+      ? `${plural(t.mismatched, 'report')} ${t.mismatched === 1 ? 'covers' : 'cover'} a different period than the filings print (a quarter where they print a half-year), so ${t.mismatched === 1 ? 'it isn’t' : 'they aren’t'} scored.`
       : '',
   ]
     .filter(Boolean)
@@ -132,8 +135,10 @@ const reasonText = (w: GroundTruthWaiting) =>
     ? `${LAB_DISPLAY[w.lab]} hasn’t filed its own revenue with the SEC.`
     : 'We don’t read this figure from a filing.'
 
+// On a phone every table here stacks, so the error sits under its period or
+// headline instead of off the right edge.
 const resolutionColumns: TableColumn[] = [
-  { key: 'lab', label: 'Lab' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
   { key: 'period', label: 'Period' },
   { key: 'filed', label: 'Filed figure', numeric: true },
   { key: 'filing', label: 'First filed', class: 'whitespace-nowrap' },
@@ -146,9 +151,9 @@ const resolutionColumns: TableColumn[] = [
 ]
 
 const reportColumns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'title', label: 'Headline', class: 'min-w-64' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
   { key: 'amount', label: 'Amount', numeric: true },
   { key: 'against', label: 'Compared with' },
   { key: 'error', label: 'Error', numeric: true },
@@ -156,17 +161,17 @@ const reportColumns: TableColumn[] = [
 ]
 
 const openColumns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'title', label: 'Headline', class: 'min-w-64' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
   { key: 'amount', label: 'Amount', numeric: true },
-  { key: 'against', label: 'Nearest filed figure' },
+  { key: 'against', label: 'Filed figure' },
   { key: 'error', label: 'Gap', numeric: true },
 ]
 
 const waitingColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
-  { key: 'figure', label: 'Figure' },
+  { key: 'figure', label: 'Figure', stack: 'inline' },
   { key: 'reports', label: 'Reports', numeric: true },
   { key: 'latest', label: 'Latest report', numeric: true },
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
@@ -215,6 +220,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           row-header="period"
           align="top"
           nested
+          stack
         >
           <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
           <template #cell-period="{ row }">
@@ -235,7 +241,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-primary"
             >
-              <time :datetime="row.filed.first_filed">{{ row.filed.first_filed }}</time>
+              <time :datetime="row.filed.first_filed">{{ stamps.day(row.filed.first_filed) }}</time>
             </a>
             <span class="block text-xs text-muted">{{ row.filed.form }}</span>
           </template>
@@ -273,6 +279,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             row-header="title"
             align="top"
             nested
+            stack
           >
             <template #cell-when="{ row }">
               <TerminalStamp :at="row.published_at" />
@@ -299,16 +306,17 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       v-if="truth.open.length"
       id="open"
       title="Reports no filed figure settles"
-      :note="`Revenue reports for a lab that has filed, more than ${truth.tolerance_pct}% from every filed figure. A later filing can still settle one.`"
+      :note="`Revenue reports for a lab that has filed, more than ${truth.tolerance_pct}% from every filed figure, or for a period no filing prints. A later filing can still settle one.`"
     >
       <TerminalTable
-        caption="Revenue reports that match no filed figure, each with the nearest one and the gap"
+        caption="Revenue reports that match no filed figure, each with the filed figure for the same period and the gap"
         :columns="openColumns"
         :rows="truth.open"
         :row-key="reportKey"
         row-header="title"
         align="top"
         nested
+        stack
       >
         <template #cell-when="{ row }">
           <TerminalStamp :at="row.published_at" />
@@ -322,10 +330,13 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           <template v-if="row.filed_label && row.filed_val !== null">
             {{ row.filed_label }}, {{ precise(row.filed_val) }}
           </template>
-          <span v-else class="text-muted">None filed for that period</span>
+          <span v-else class="text-muted">{{
+            row.period_kind ? EMPTY.notFiled : 'No period named'
+          }}</span>
         </template>
         <template #cell-error="{ row }">
           <template v-if="row.error_pct !== null">{{ signedPercent(row.error_pct) }}</template>
+          <span v-else-if="row.state === 'mismatch'" class="text-muted">Different period</span>
           <span v-else class="text-muted">—</span>
         </template>
       </TerminalTable>
@@ -342,11 +353,12 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
         v-if="truth.waiting.length"
         caption="Reported figures with no filed figure to score them against, grouped by why"
         :columns="waitingColumns"
-        :rows="truth.waiting"
+        :rows="inLabOrder(truth.waiting, (w) => w.lab)"
         :row-key="waitingKey"
         :group="reasonText"
         align="top"
         nested
+        stack
       >
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
@@ -375,7 +387,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       <TerminalPanel
         id="alerts"
         title="Alerts against the press"
-        :note="`Notable and critical alerts since ${stamps.date(truth.alerts.from)}, against the first article about each.`"
+        :note="`Notable and critical alerts since ${stamps.day(truth.alerts.from)}, against the first article about each.`"
         :more="{ label: 'Every alert with its first report', to: '/alerts?tab=track-record' }"
       >
         <div class="max-w-2xl space-y-2 text-sm text-default">

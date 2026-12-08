@@ -10,7 +10,7 @@ const props = defineProps<{ issuer: ProspectusIssuerView }>()
 
 const id = computed(() => `prospectus-${props.issuer.provider}`)
 const filingLabel = (f: Pick<ProspectusFilingRef, 'form' | 'filed'>) =>
-  `${f.form} of ${stamps.date(f.filed)}`
+  `${f.form} of ${stamps.day(f.filed)}`
 
 // ── statement of operations ────────────────────────────────────────────────
 
@@ -75,8 +75,8 @@ const scheduleRows = (c: CommitmentView) =>
 
 const scheduleNote = (c: CommitmentView) =>
   [
-    c.as_of ? `As of ${stamps.date(c.as_of)}` : 'As stated',
-    `${c.form} of ${stamps.date(c.filed)}`,
+    c.as_of ? `As of ${stamps.day(c.as_of)}` : 'As stated',
+    `${c.form} of ${stamps.day(c.filed)}`,
     c.schedule === 'contractual_obligations' ? 'MD&A' : 'commitments note',
     c.audited ? 'audited' : 'unaudited',
   ].join(' · ')
@@ -84,7 +84,7 @@ const scheduleNote = (c: CommitmentView) =>
 const singleFacts = computed<Fact[]>(() =>
   single.value.map((c) => ({
     key: `${c.schedule}-${c.as_of ?? c.accession_no}`,
-    label: `${SCHEDULE_TITLE[c.schedule]}${c.as_of ? `, as of ${stamps.date(c.as_of)}` : ''} (${filingLabel(c)})`,
+    label: `${SCHEDULE_TITLE[c.schedule]}${c.as_of ? `, as of ${stamps.day(c.as_of)}` : ''} (${filingLabel(c)})`,
     value: `${c.approximate ? 'approx. ' : ''}${billions(c.lines[0]!.total)}`,
     mono: true,
     wide: true,
@@ -99,7 +99,7 @@ const concentrationColumns = (c: ConcentrationView): TableColumn[] => [
     key: `c${i}`,
     label: col.start
       ? periodName({ end: col.end, days: daysBetween(col.start, col.end) })
-      : `at ${stamps.date(col.end)}`,
+      : `at ${stamps.day(col.end)}`,
     hint: col.unaudited ? 'unaudited' : undefined,
     numeric: true,
     class: 'text-default',
@@ -137,7 +137,7 @@ const shareFacts = computed<Fact[]>(() => {
       .filter((l) => l.shares !== null)
       .map((l, i) => ({
         key: `before-${i}`,
-        label: `${l.label} outstanding as of ${s.before_as_of}`,
+        label: `${l.label} outstanding${s.before_as_of ? ` as of ${stamps.day(s.before_as_of)}` : ''}`,
         value: grouped(l.shares!),
         mono: true,
       })),

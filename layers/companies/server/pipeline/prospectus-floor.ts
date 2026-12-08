@@ -9,6 +9,7 @@ import {
   contentHash,
   type ChangeRow,
 } from '#layers/core/server/utils/contracts'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { registrationTarget } from './parsers/sec/filing-index'
 import { riskFactorChanges, type RiskFactorChange } from './parsers/sec/prospectus-risk-factors'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
@@ -47,10 +48,10 @@ function months(row: Pick<RevenueRow, 'start' | 'end'>): number {
   return (ey! - sy!) * 12 + (em! - sm!) + 1
 }
 
-/** "the nine months ended 2026-09-30" / "the year ended 2025-12-31". */
+/** "the nine months ended Sep 30, 2026" / "the year ended Dec 31, 2025". */
 function periodLabel(row: Pick<RevenueRow, 'start' | 'end'>): string {
   const n = months(row)
-  return `the ${SPAN_WORDS[n] ?? `${n} months`} ended ${row.end}`
+  return `the ${SPAN_WORDS[n] ?? `${n} months`} ended ${dayStamp(row.end)}`
 }
 
 /** USD in the filing's own unit: "$33,242 million" when whole millions, else dollars. */
@@ -95,9 +96,9 @@ function stage(o: OfferingRow, prev: OfferingRow | null): string {
   if (o.price_low !== null) {
     const was =
       prev && prev.price_low !== null
-        ? `The range moved from ${price(prev.price_low)} to ${price(prev.price_high!)} in the ${formLabel(prev)} of ${prev.filed}. `
+        ? `The range moved from ${price(prev.price_low)} to ${price(prev.price_high!)} in the ${formLabel(prev)} of ${dayStamp(prev.filed)}. `
         : prev
-          ? `The ${formLabel(prev)} of ${prev.filed} left it blank. `
+          ? `The ${formLabel(prev)} of ${dayStamp(prev.filed)} left it blank. `
           : ''
     return (
       `${was}A price range is what an IPO's roadshow launches on; ` +
@@ -270,7 +271,7 @@ export async function prospectusFloorAlerts(
     const now = latest(filing.revenue)
     const prior = await priorFiling(db, filing)
     const before = prior ? latest(prior.revenue) : undefined
-    const priorLabel = prior ? `${label(prior)} of ${prior.filed}` : null
+    const priorLabel = prior ? `${label(prior)} of ${dayStamp(prior.filed)}` : null
     const risk =
       filing.risk && prior?.risk && priorLabel ? riskFactorChanges(prior.risk, filing.risk) : null
 
@@ -289,7 +290,7 @@ export async function prospectusFloorAlerts(
           severity: 'notable',
           headline: `${filing.entity_name} ${label(filing)}: ${added} risk factor${added === 1 ? '' : 's'} added, ${removed} removed against the ${priorLabel}`,
           explanation:
-            `${filing.entity_name} filed ${label(filing)} on ${filing.filed} (accession ${filing.accession_no}). ` +
+            `${filing.entity_name} filed ${label(filing)} on ${dayStamp(filing.filed)} (accession ${filing.accession_no}). ` +
             riskSentence(risk, headingCount(filing.risk!), priorLabel!),
           change_ids: JSON.stringify(cited.map((c) => c.id).sort()),
           rule: PROSPECTUS_FLOOR_RULE,
@@ -302,18 +303,18 @@ export async function prospectusFloorAlerts(
     }
 
     const sentences: string[] = [
-      `${filing.entity_name} filed ${label(filing)} on ${filing.filed} (accession ${filing.accession_no}).`,
+      `${filing.entity_name} filed ${label(filing)} on ${dayStamp(filing.filed)} (accession ${filing.accession_no}).`,
     ]
     if (now) {
       const ago = yearAgo(filing.revenue, now)
       sentences.push(
-        `Its statement of operations runs to ${now.end}: ${now.tag.toLowerCase()} ${usd(now.val)} for ${periodLabel(now)}` +
+        `Its statement of operations runs to ${dayStamp(now.end)}: ${now.tag.toLowerCase()} ${usd(now.val)} for ${periodLabel(now)}` +
           (ago ? `, against ${usd(ago.val)} a year earlier` : '') +
           (now.unaudited ? ' (unaudited).' : '.'),
       )
       if (before && before.end !== now.end) {
         sentences.push(
-          `The ${priorLabel} ran to ${before.end}, at ${usd(before.val)} for ${periodLabel(before)}.`,
+          `The ${priorLabel} ran to ${dayStamp(before.end)}, at ${usd(before.val)} for ${periodLabel(before)}.`,
         )
       } else if (before) {
         sentences.push(`The ${priorLabel} ran to the same period.`)

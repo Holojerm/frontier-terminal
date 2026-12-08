@@ -66,7 +66,7 @@ const fleet = computed(() => props.implied.fleet)
         }}{{ compactTokens(implied.tokens.per_minute) }}
       </span>
       tokens per minute through its own model APIs. Epoch AI’s estimate of Google’s running fleet at
-      {{ stamps.date(fleet.date) }}:
+      {{ stamps.day(fleet.date) }}:
       <span class="font-mono text-highlighted">
         {{ h100e(fleet.h100e.p5) }}–{{ h100e(fleet.h100e.p95) }}
       </span>
@@ -82,6 +82,7 @@ const fleet = computed(() => props.implied.fleet)
       :rows="rows"
       :row-key="(r) => r.key"
       nested
+      stack
     >
       <template #cell-share="{ row: r }">
         <span
@@ -105,9 +106,9 @@ const fleet = computed(() => props.implied.fleet)
     <p v-if="shape" class="text-xs text-muted">
       Demand shape: OpenRouter’s average day was
       <span class="font-mono text-highlighted">{{ sharePct(shape.ratio) }}</span>
-      of its busiest day ({{ stamps.date(shape.peak_date) }},
-      {{ compactTokens(shape.peak_tokens) }} tokens) over {{ stamps.date(shape.window.from) }} →
-      {{ stamps.date(shape.window.to) }}.
+      of its busiest day ({{ stamps.day(shape.peak_date) }},
+      {{ compactTokens(shape.peak_tokens) }} tokens) over {{ stamps.day(shape.window.from) }} →
+      {{ stamps.day(shape.window.to) }}.
       <TerminalCaveatMark name="How to read the demand shape" :text="shape.caveat" />
     </p>
 

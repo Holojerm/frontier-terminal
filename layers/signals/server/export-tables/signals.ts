@@ -100,7 +100,7 @@ export const SIGNAL_TABLES = {
   ),
   forward_calls: plainTable(
     'forward_calls',
-    'Forward calls behind /signals: a company’s revenue, capex or remaining performance obligations for a period, estimated before it was filed by every method we ran, with each input as it stood. A row is inserted once and never edited; a revised estimate is a new call. rule hand rows are registered in the site’s code, where a lock pins them; guidance-bias and prints-ratio rows were recorded by a rule on the daily run. forward_call_scores holds how each settled. Research, not investment advice.',
+    'Forward calls behind /signals: a company’s revenue, capex or remaining performance obligations for a period, estimated before it was filed by every method we ran, with each input as it stood. A row is inserted once and never edited. The first call on a company, metric and period stands on /signals (guidance and hand calls count as one line, prints-ratio calls as another); later rows from before Dec 8 2026 are kept here but are neither shown nor scored. rule hand rows are registered in the site’s code, where a lock pins them; guidance-bias and prints-ratio rows were recorded by a rule on the daily run. forward_call_scores holds how each settled. Research, not investment advice.',
     tables.forwardCalls,
     {
       id: { type: 'text', key: true, meaning: 'The call, as /signals and /api/signals name it.' },

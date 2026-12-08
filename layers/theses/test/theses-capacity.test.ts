@@ -107,7 +107,7 @@ describe('claim 7: spot against on-demand', () => {
     expect(after([0.27, 0.26, 0.27, 0.27])).toMatchObject({
       status: 'broken',
       reason:
-        '27.0%, 32% below the high of 40.0% on 2026-11-30 (kill at 28.0%): at or past the kill line at 4 of 4 straight weekly checkpoints; 111 of 111 days of history.',
+        '27.0%, 32% below the high of 40.0% on Nov 30, 2026 (kill at 28.0%): at or past the kill line at 4 of 4 straight weekly checkpoints; 111 of 111 days of history.',
     })
   })
 

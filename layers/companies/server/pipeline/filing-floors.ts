@@ -7,6 +7,7 @@ import {
   type ChangeRow,
   type EntityRow,
 } from '#layers/core/server/utils/contracts'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { isLateFilingForm, lateReportForm } from './parsers/sec/forms'
 import { isPeriodicForm, isS1FloorForm } from './parsers/sec/s1-floor'
 
@@ -85,9 +86,9 @@ export const s1FloorAlerts = floor<FilingRow>({
   // both list it, and whichever parses second finds this id stored.
   idKey: (f) => ({ accession_no: f.accession_no }),
   headline: (f) =>
-    `${f.form} filed by ${f.display_names.map(filerName)[0] ?? `CIK ${f.whitelist_cik}`} (${f.file_date})`,
+    `${f.form} filed by ${f.display_names.map(filerName)[0] ?? `CIK ${f.whitelist_cik}`} (${dayStamp(f.file_date)})`,
   explanation: (f) =>
-    `Accession ${f.accession_no}: form ${f.form} filed ${f.file_date} by ` +
+    `Accession ${f.accession_no}: form ${f.form} filed ${dayStamp(f.file_date)} by ` +
     `whitelisted CIK ${f.whitelist_cik} (${f.display_names.map(filerName).join(', ')}). ` +
     'An S-1/424B4 on a whitelisted filer always alerts — the s1-floor rule, no model in the loop. ' +
     'What the filing says follows in a prospectus-floor alert once its document is parsed.',
@@ -104,9 +105,9 @@ export const periodicFloorAlerts = floor<FilingRow>({
   severity: 'notable',
   idKey: (_f, change) => ({ change_id: change.id }),
   headline: (f) =>
-    `${f.form} filed by ${f.display_names[0] ?? `CIK ${f.whitelist_cik}`} (${f.file_date})`,
+    `${f.form} filed by ${f.display_names[0] ?? `CIK ${f.whitelist_cik}`} (${dayStamp(f.file_date)})`,
   explanation: (f) =>
-    `Accession ${f.accession_no}: form ${f.form} filed ${f.file_date} by ` +
+    `Accession ${f.accession_no}: form ${f.form} filed ${dayStamp(f.file_date)} by ` +
     `whitelisted CIK ${f.whitelist_cik} (${f.display_names.join(', ')}). ` +
     'A 10-Q, 10-K or 20-F on a whitelisted filer always alerts — the periodic-floor rule, no model in the loop. ' +
     'Where the filer is a tagged revenue filer, its XBRL revenue facts refresh on the /revenue panel at the next company-facts poll.',
@@ -124,9 +125,9 @@ export const lateFilingFloorAlerts = floor<FilingRow>({
   severity: 'critical',
   idKey: (f) => ({ accession_no: f.accession_no }),
   headline: (f) =>
-    `${f.display_names[0] ?? `CIK ${f.whitelist_cik}`} will file its ${lateReportForm(f.form)} late: ${f.form} (${f.file_date})`,
+    `${f.display_names[0] ?? `CIK ${f.whitelist_cik}`} will file its ${lateReportForm(f.form)} late: ${f.form} (${dayStamp(f.file_date)})`,
   explanation: (f) =>
-    `Accession ${f.accession_no}: form ${f.form} filed ${f.file_date} by ` +
+    `Accession ${f.accession_no}: form ${f.form} filed ${dayStamp(f.file_date)} by ` +
     `whitelisted CIK ${f.whitelist_cik} (${f.display_names.join(', ')}). ` +
     `${f.form} is Form 12b-25, the notice that the ${lateReportForm(f.form)} will not be filed by its deadline; ` +
     `it gives the filer ${lateReportForm(f.form) === '10-Q' ? '5' : '15'} more calendar days, and its Part III states the reason. ` +
@@ -144,9 +145,9 @@ export const cikResolvedAlerts = floor<FilerRow>({
   severity: 'info',
   idKey: (_f, change) => ({ change_id: change.id }),
   headline: (f) =>
-    `${f.name} filed ${f.resolved_form} (${f.resolved_file_date}) — CIK ${f.cik} resolved for ${f.provider}`,
+    `${f.name} filed ${f.resolved_form} (${dayStamp(f.resolved_file_date)}) — CIK ${f.cik} resolved for ${f.provider}`,
   explanation: (f) =>
-    `Accession ${f.resolved_accession}: form ${f.resolved_form} filed ${f.resolved_file_date} by ` +
+    `Accession ${f.resolved_accession}: form ${f.resolved_form} filed ${dayStamp(f.resolved_file_date)} by ` +
     `${f.name} (CIK ${f.cik}), whose name matches the ${f.provider} pattern in sources.yaml pending_filers. ` +
     'A registration filing by a pending lab always alerts — the cik-resolved rule, no model in the loop. ' +
     'From the next poll the CIK is whitelisted and the filer’s submissions and XBRL company-facts feeds are derived and polled; ' +
@@ -182,8 +183,8 @@ export function missedDeadlineAlerts(changes: readonly ChangeRow[]): AlertRow[] 
     const seenLate = before?.status === 'overdue' || before?.status === 'filed_late'
     if (seenLate || (row.status !== 'overdue' && row.status !== 'filed_late')) continue
     const deadline = row.extended_due_date ?? row.due_date
-    const period = `${FORM_PERIOD[row.form]} ended ${row.period_end}`
-    const moved = `Its NT ${row.form} (accession ${row.notice_accession}) moved the deadline from ${row.due_date} to ${deadline}`
+    const period = `${FORM_PERIOD[row.form]} ended ${dayStamp(row.period_end)}`
+    const moved = `Its NT ${row.form} (accession ${row.notice_accession}) moved the deadline from ${dayStamp(row.due_date)} to ${dayStamp(deadline)}`
     const common =
       'The period end is inferred from the filer’s last report and the deadline from its EDGAR category.'
     const alert =
@@ -197,10 +198,10 @@ export function missedDeadlineAlerts(changes: readonly ChangeRow[]): AlertRow[] 
               deadline,
             }),
             severity: 'critical' as const,
-            headline: `${row.name} missed its ${row.form} deadline: ${period}, due ${deadline}`,
+            headline: `${row.name} missed its ${row.form} deadline: ${period}, due ${dayStamp(deadline)}`,
             explanation:
               `CIK ${row.cik} (${row.name}, ${row.filer_category}) has filed no ${row.form} for the ${period}, ` +
-              `due ${deadline} under the SEC's filing periods. ` +
+              `due ${dayStamp(deadline)} under the SEC's filing periods. ` +
               (row.notice_accession
                 ? `${moved}, and that has passed too. `
                 : `No NT ${row.form} is on file either: the notice is due one business day after the deadline. `) +
@@ -216,10 +217,10 @@ export function missedDeadlineAlerts(changes: readonly ChangeRow[]): AlertRow[] 
               filed_accession: row.filed_accession,
             }),
             severity: row.notice_accession ? ('notable' as const) : ('critical' as const),
-            headline: `${row.name} filed its ${row.form} late: ${period}, due ${deadline}, filed ${row.filed_date}`,
+            headline: `${row.name} filed its ${row.form} late: ${period}, due ${dayStamp(deadline)}, filed ${dayStamp(row.filed_date!)}`,
             explanation:
-              `CIK ${row.cik} (${row.name}, ${row.filer_category}) filed its ${row.form} for the ${period} on ${row.filed_date} ` +
-              `(accession ${row.filed_accession}), after its deadline of ${deadline} under the SEC's filing periods. ` +
+              `CIK ${row.cik} (${row.name}, ${row.filer_category}) filed its ${row.form} for the ${period} on ${dayStamp(row.filed_date!)} ` +
+              `(accession ${row.filed_accession}), after its deadline of ${dayStamp(deadline)} under the SEC's filing periods. ` +
               (row.notice_accession ? `${moved}. ` : `No NT ${row.form} was filed for it. `) +
               'A periodic report filed past its deadline, never seen overdue, always alerts — the missed-deadline-floor rule, no model in the loop. ' +
               common,

@@ -82,6 +82,7 @@ const columns = computed(() => [
           :format="format"
           :tick-format="tick"
           :x-label="dayLabel"
+          :point-label="stamps.day"
           :rule="killRule"
           :title="`${claim.signal_label}, ${series.length} readings from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}${killRule ? `, against a kill line of ${format(killRule.value)}` : ''}`"
         />

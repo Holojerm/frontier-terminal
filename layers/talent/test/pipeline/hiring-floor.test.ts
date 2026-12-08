@@ -305,21 +305,24 @@ describe('the submit gate', () => {
         detail: 'below the hiring materiality floor (anthropic net +2 on a board of 560)',
       },
     ])
+    // Both read the same two changes, so the screen stores the batch's repeat once.
     const stored = await db.select().from(schema.alerts)
-    expect(stored.map((a) => a.severity)).toEqual(['info', 'info'])
+    expect(stored.map((a) => a.severity)).toEqual(['info'])
   })
 
   it('keeps a material move at the severity sent, and never raises one', async () => {
     await seedBoard('xai', { 'Human Data': 2, Other: 280 })
     const cut = many(12, () => job('xai', 'removed', 'Human Data', T))
-    await storeJobs(cut)
+    // The info alert also cites a role the notable one doesn't, so it isn't the batch's repeat.
+    const opened = job('xai', 'added', 'Human Data', T)
+    await storeJobs([...cut, opened])
 
     const report = await submit(
       [
         alert('notable', 'xAI pulls Human Data postings', cut),
-        alert('info', 'xAI Human Data roles close', cut),
+        alert('info', 'xAI Human Data roles close', [...cut, opened]),
       ],
-      cut,
+      [...cut, opened],
     )
     expect(report.clamped).toEqual([])
     const stored = await db.select().from(schema.alerts)
@@ -432,12 +435,12 @@ describe('the weekly roll-up', () => {
     const alerts = await hiringRollupAlerts(db, clusters, NOW)
     expect(alerts.map((a) => [a.headline, a.severity, a.rule])).toEqual([
       [
-        'Anthropic hiring, week of 2026-11-02: net 0 (1 added, 1 closed)',
+        'Anthropic hiring, week of Nov 2, 2026: net 0 (1 added, 1 closed)',
         'info',
         HIRING_ROLLUP_RULE,
       ],
       [
-        'xAI hiring, week of 2026-11-02: net −11 (1 added, 12 closed); Human Data −12, Model +1',
+        'xAI hiring, week of Nov 2, 2026: net −11 (1 added, 12 closed); Human Data −12, Model +1',
         'notable',
         HIRING_ROLLUP_RULE,
       ],

@@ -17,7 +17,7 @@ export const CORRECTIONS: readonly Correction[] = [
   {
     on: '2026-11-18',
     area: 'Alerts',
-    what: 'An alert on 2026-11-18 said Google’s docs no longer positioned gemini-4-hydrogen as its balanced-class pick. Google had only shortened the sentence we quote. Gemini 4 Hydrogen stayed the balanced model throughout. The alert now says so and is filed as info.',
+    what: 'An alert on Nov 18, 2026, said Google’s docs no longer positioned gemini-4-hydrogen as its balanced-class pick. Google had only shortened the sentence we quote. Gemini 4 Hydrogen stayed the balanced model throughout. The alert now says so and is filed as info.',
     fix: `${PR}435`,
   },
   {
@@ -29,19 +29,19 @@ export const CORRECTIONS: readonly Correction[] = [
   {
     on: '2026-11-04',
     area: 'Theses',
-    what: 'The Anthropic thesis passed its horizon (Anthropic’s public S-1, filed 2026-10-26) without the journal recording it. The horizon is now recorded, extended, and the revenue claim it promised is open.',
+    what: 'The Anthropic thesis passed its horizon (Anthropic’s public S-1, filed Oct 26, 2026) without the journal recording it. The horizon is now recorded, extended, and the revenue claim it promised is open.',
     fix: `${PR}132`,
   },
   {
     on: '2026-11-03',
     area: 'Prices',
-    what: 'Google’s pricing and model pages moved to AI Studio on 2026-11-02; Google prices were not refreshed from 17:05 UTC that day until the fix. Values shown were the last ones read, not wrong ones.',
+    what: 'Google’s pricing and model pages moved to AI Studio on Nov 2, 2026; Google prices were not refreshed from 12:05 PM ET that day until the fix. Values shown were the last ones read, not wrong ones.',
     fix: `${PR}117`,
   },
   {
     on: '2026-11-01',
     area: 'Prices',
-    what: 'OpenAI redesigned its pricing page on 2026-10-23 and every poll failed until the fix; OpenAI prices were not refreshed for nine days.',
+    what: 'OpenAI redesigned its pricing page on Oct 23, 2026, and every poll failed until the fix; OpenAI prices were not refreshed for nine days.',
     fix: `${PR}84`,
   },
   {
@@ -53,7 +53,7 @@ export const CORRECTIONS: readonly Correction[] = [
   {
     on: '2026-10-08',
     area: 'Prices and disclosures',
-    what: 'Claude Haiku 5.5’s “From” prices were not parsed, and OpenAI’s redesigned misalignment index (2026-10-07) was not read, until the fix.',
+    what: 'Claude Haiku 5.5’s “From” prices were not parsed, and OpenAI’s redesigned misalignment index (Oct 7, 2026) was not read, until the fix.',
     fix: `${PR}67`,
   },
 ]

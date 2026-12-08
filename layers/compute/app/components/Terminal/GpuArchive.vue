@@ -30,10 +30,10 @@ const reachRows = computed(() =>
 
 const copyColumns: TableColumn[] = [
   { key: 'at', label: 'Copy of', class: 'font-mono whitespace-nowrap' },
-  { key: 'provider_name', label: 'Provider' },
+  { key: 'provider_name', label: 'Provider', stack: 'inline' },
   { key: 'h100', label: 'H100 $/GPU-hr', numeric: true },
   { key: 'b200', label: 'B200 $/GPU-hr', numeric: true },
-  { key: 'source', label: 'Source', keep: true },
+  { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 const copies = computed(() =>
   props.archived.providers
@@ -56,7 +56,7 @@ const copies = computed(() =>
       <template #cell-provider="{ row: r }">{{ r.provider_name }}</template>
       <template #cell-span="{ row: r }">
         <span v-if="r.points.length" class="font-mono"
-          >{{ stamps.date(r.points[0]!.at) }} – {{ stamps.date(r.points.at(-1)!.at) }}</span
+          >{{ stamps.day(r.points[0]!.at) }} – {{ stamps.day(r.points.at(-1)!.at) }}</span
         >
         <span v-else class="text-muted">none read</span>
       </template>
@@ -65,7 +65,7 @@ const copies = computed(() =>
       <template #cell-gaps="{ row: r }">
         <ul v-if="r.gaps.length" class="space-y-1">
           <li v-for="g in r.gaps" :key="g.from" class="font-mono">
-            {{ stamps.date(g.from) }} – {{ stamps.date(g.until) }}
+            {{ stamps.day(g.from) }} – {{ stamps.day(g.until) }}
           </li>
         </ul>
         <span v-else>—</span>
@@ -79,8 +79,9 @@ const copies = computed(() =>
         :rows="copies"
         :row-key="(a) => `${a.source_id}:${a.at}`"
         nested
+        stack
       >
-        <template #cell-at="{ row: a }">{{ stamps.date(a.at) }}</template>
+        <template #cell-at="{ row: a }">{{ stamps.day(a.at) }}</template>
         <template #cell-h100="{ row: a }">{{ a.h100 === null ? '—' : gpuHour(a.h100) }}</template>
         <template #cell-b200="{ row: a }">{{ a.b200 === null ? '—' : gpuHour(a.b200) }}</template>
         <template #cell-source="{ row: a }">

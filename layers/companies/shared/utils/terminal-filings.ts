@@ -82,7 +82,7 @@ export function revenueFilings(data: RevenueData): RevenueFiling[] {
 export function periodName(p: Pick<RevenuePeriod, 'end' | 'days'>): string {
   const year = p.end.slice(0, 4)
   const month = Number(p.end.slice(5, 7))
-  const to = p.end.slice(0, 7)
+  const to = monthYear(p.end)
   if (p.days >= 350) return month === 12 ? `FY${year}` : `12 months to ${to}`
   if (p.days >= 260) return month === 9 ? `9M ${year}` : `9 months to ${to}`
   if (p.days >= 170) {
@@ -91,7 +91,7 @@ export function periodName(p: Pick<RevenuePeriod, 'end' | 'days'>): string {
     return `6 months to ${to}`
   }
   if (p.days >= 80) return month % 3 === 0 ? `Q${month / 3} ${year}` : `3 months to ${to}`
-  return `${p.days} days to ${p.end}`
+  return `${p.days} days to ${dayStamp(p.end)}`
 }
 
 /**

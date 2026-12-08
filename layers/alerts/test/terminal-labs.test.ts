@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { alertLinks } from '../shared/utils/alert-links'
+
 const change = (over: Partial<ChangeView>): ChangeView => ({
   id: 'c',
   entity_key: 'k',
@@ -125,5 +127,39 @@ describe('clipHeadline', () => {
 
   it('leaves a short headline alone', () => {
     expect(clipHeadline('short')).toBe('short')
+  })
+})
+
+describe('alertLinks', () => {
+  it('sends an incident alert to its lab, that lab’s incidents, alerts like it and the feed', () => {
+    const alert = {
+      changes: [
+        change({ entity_type: 'incident', provider: 'xai', entity_key: 'incident:xai:ps_1' }),
+      ],
+    }
+    expect(alertLinks(alert)).toEqual([
+      { label: 'xAI', to: '/labs/xai' },
+      { label: 'All xAI incidents', to: '/incidents?lab=xai#incidents' },
+      { label: 'Alerts like this', to: '/alerts?lab=xai&topic=incidents' },
+      { label: 'Atom feed', to: '/alerts.xml', external: true },
+    ])
+  })
+
+  it('links one cited filing to its page, and an outside company to no lab', () => {
+    const alert = {
+      changes: [
+        change({
+          entity_type: 'filing',
+          provider: 'other',
+          entity_key: 'filing:0001628280-26-077534',
+        }),
+      ],
+    }
+    expect(alertLinks(alert).map((l) => l.to)).toEqual([
+      '/filings/0001628280-26-077534',
+      '/revenue',
+      '/alerts?topic=sec',
+      '/alerts.xml',
+    ])
   })
 })

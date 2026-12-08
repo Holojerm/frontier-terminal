@@ -82,8 +82,8 @@ const stamps = useStamps()
 
     <template v-else>
       <p v-if="spend.window" class="text-xs text-muted">
-        {{ stamps.date(spend.window.from) }} → {{ stamps.date(spend.window.to) }} · estimated at
-        list prices
+        {{ stamps.day(spend.window.from) }} → {{ stamps.day(spend.window.to) }} · estimated at list
+        prices
       </p>
 
       <TerminalTable
@@ -107,7 +107,7 @@ const stamps = useStamps()
               >{{ sharePct(p.coverage) }} priced</span
             >
           </span>
-          <TerminalGap v-else inline title="Not priceable" />
+          <TerminalGap v-else inline :title="EMPTY.notCovered" />
         </template>
         <template #cell-dollars="{ row: p }">
           {{ priced(p) ? range(p.spend_low, p.spend_high, figures.usd) : '—' }}

@@ -3,6 +3,8 @@
 // The front page draws these as a table row per lab and the lab page as a row
 // of figures; deriving both from here is what keeps the two from disagreeing.
 
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
+
 /** Whose revenue a figure is when it is not the lab's own: a parent's segment, or the whole parent. */
 export function revenueScope(view: RevenueProviderView | null): string {
   if (view?.disclosure !== 'parent') return ''
@@ -67,7 +69,7 @@ export function readoutCells(
       })
     : cell('prices', 'prices', {
         gap: {
-          title: f?.row ? 'No published price' : 'Not mapped',
+          title: f?.row ? EMPTY.notPublished : EMPTY.notCovered,
           reason: f?.gap ?? undefined,
           name: `Why ${s.display} has no flagship price`,
         },
@@ -86,14 +88,14 @@ export function readoutCells(
         gap:
           r.view?.disclosure === 'no_rows'
             ? {
-                title: 'Not read yet',
+                title: EMPTY.notRead,
                 reason:
                   r.view.filer?.relation === 'issuer'
                     ? 'S-1 filed. No revenue read yet.'
                     : 'Filer known. No XBRL revenue read yet.',
               }
             : {
-                title: 'None filed',
+                title: EMPTY.notCovered,
                 reason:
                   'No SEC filing reports this lab’s revenue. We don’t use run-rates from press reports.',
                 name: `Why ${s.display} has no SEC revenue`,
@@ -204,7 +206,7 @@ export function powerCell(
   }
   return cell({
     value: `${count(Math.round(row.mw))} MW`,
-    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'} · Epoch AI estimate`,
+    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'}${row.by_owner ? `, ${count(row.by_owner)} by owner` : ''} · Epoch AI estimate`,
     source: data.source,
   })
 }

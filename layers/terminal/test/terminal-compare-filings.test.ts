@@ -78,8 +78,8 @@ describe('periodName', () => {
   })
 
   it('names an off-calendar span by its length, not a quarter it is not', () => {
-    expect(periodName({ end: '2026-01-31', days: 365 })).toBe('12 months to 2026-01')
-    expect(periodName({ end: '2026-08-31', days: 92 })).toBe('3 months to 2026-08')
+    expect(periodName({ end: '2026-01-31', days: 365 })).toBe('12 months to Jan 2026')
+    expect(periodName({ end: '2026-08-31', days: 92 })).toBe('3 months to Aug 2026')
   })
 })
 

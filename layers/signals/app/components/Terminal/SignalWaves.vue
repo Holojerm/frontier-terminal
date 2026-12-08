@@ -32,7 +32,7 @@ const columns: TableColumn[] = [
         Replaced by {{ labelOf(row.superseded_by) }}
       </span>
     </template>
-    <template #cell-registered="{ row }">{{ stamps.date(row.registered) }}</template>
+    <template #cell-registered="{ row }">{{ stamps.day(row.registered) }}</template>
     <template #cell-cells="{ row }">
       <span class="font-mono">{{ grouped(row.cells.length) }}</span>
     </template>

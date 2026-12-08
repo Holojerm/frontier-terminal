@@ -10,7 +10,7 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'first_seen_at',
     cut: 'Rows with first_seen_at at or before as_of: each deal as we held it then. A deal backfilled from before our first read was read after it priced, so trade_date is when the market set its spread.',
     start:
-      '2018-01-01 for the tracked companies. Every other issuer’s months fill in back to 2018 over the first days.',
+      'Jan 1, 2018 for the tracked companies. Every other issuer’s months fill in back to 2018 over the first days.',
     joins: [{ column: 'ticker', to: 'your security master' }],
     feeds: ['credit'],
   },
@@ -32,7 +32,7 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     event: 'as_of',
     knowledge: 'first_seen_at',
     cut: 'Rows with first_seen_at at or before as_of: each figure as we held it then. For a date stated by several filings, the first filed is the one /api/credit/obligations shows.',
-    start: '10-Qs, 10-Ks and 20-Fs filed from 2024-01-01.',
+    start: '10-Qs, 10-Ks and 20-Fs filed from Jan 1, 2024.',
     joins: [{ column: 'ticker', to: 'your security master' }],
     feeds: ['credit'],
   },

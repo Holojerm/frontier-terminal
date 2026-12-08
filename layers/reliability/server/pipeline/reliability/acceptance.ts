@@ -9,6 +9,7 @@ import { and, eq, gte, inArray, like, max, or } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { textOf } from '#layers/core/server/pipeline/parsers/html-text'
 import { archiveUrl } from '#layers/core/server/pipeline/edgar'
+import { SITE_ZONE, zoneOffsetMinutes } from '#layers/core/shared/utils/terminal-format'
 
 const ACCESSION = /^\d{10}-\d{2}-\d{6}$/
 const HOUR_MS = 3_600_000
@@ -84,21 +85,7 @@ export function acceptanceFromSubmissions(text: string, accession: string): Acce
 }
 
 /** UTC offset of America/New_York at `utcMs`, in milliseconds (negative). */
-function easternOffsetMs(utcMs: number): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(utcMs))
-  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value)
-  const wall = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
-  return wall - Math.floor(utcMs / 1000) * 1000
-}
+const easternOffsetMs = (utcMs: number) => zoneOffsetMinutes(utcMs, SITE_ZONE) * 60_000
 
 /** An Eastern wall-clock time (`YYYY-MM-DD`, `HH:MM:SS`) as a UTC ISO instant, daylight saving included. */
 export function easternToUtc(day: string, time: string): string {

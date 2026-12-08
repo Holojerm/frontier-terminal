@@ -2,6 +2,7 @@
 import type { ListedHiringData } from '../../../shared/utils/listed-hiring'
 
 const props = defineProps<{ data: ListedHiringData }>()
+const stamps = useStamps()
 
 const columns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker' },
@@ -45,7 +46,8 @@ const cell = (n: number | null | undefined) => (n === null || n === undefined ? 
       :series="chart.series"
       :format="count"
       :x-label="dayLabel"
-      :title="`Open data-center roles per week at ${chart.series.map((s) => s.label).join(', ')} from ${chart.x[0]} to ${chart.x.at(-1)}`"
+      :point-label="stamps.day"
+      :title="`Open data-center roles per week at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}`"
     />
     <TerminalTable
       caption="Open roles on each listed company’s job board at its newest read, with data-center and infrastructure roles"

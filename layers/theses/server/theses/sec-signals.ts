@@ -10,6 +10,7 @@ import { queryContext } from '#layers/core/server/utils/terminal-db'
 import { queryRevenue } from '../../../companies/server/utils/terminal-revenue'
 import type { SignalDeps, SignalReading } from './signals'
 import { DAY_MS } from '#layers/core/shared/utils/dates'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
 const round = (n: number) => Math.round(n * 10_000) / 10_000
@@ -137,7 +138,7 @@ export function revenueGrowth(periods: readonly Period[]): SignalReading[] {
         base_date: base.end,
         base_value: base.val,
         compare: null,
-        void_reason: `The ${p.days}-day period to ${p.end} isn’t a quarter and can’t be made one from the filings, so it isn’t compared with the quarterly readings.`,
+        void_reason: `The ${p.days}-day period to ${dayStamp(p.end)} isn’t a quarter and can’t be made one from the filings, so it isn’t compared with the quarterly readings.`,
       },
       source_url: p.source_url,
       fetched_at: p.fetched_at,

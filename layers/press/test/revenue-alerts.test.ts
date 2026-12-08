@@ -120,7 +120,7 @@ describe('the revenue-score rule, pure', () => {
       'Q4 2026, $11.8B (2026 less First nine months of 2026), against 1 press report a median +6.3% off.',
     )
     expect(f!.explanation).toContain(
-      'example.com reported $44 billion on 2027-01-15, 41 days before the filing: −2.2% off 2026, within the 5% tolerance.',
+      'example.com reported $44 billion on Jan 15, 2027, 41 days before the filing: −2.2% off 2026, within the 5% tolerance.',
     )
   })
 

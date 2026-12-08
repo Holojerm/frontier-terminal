@@ -264,6 +264,11 @@ describe('extractStatements', () => {
     )
   })
 
+  it('takes no level from a gap: "within about $2 billion of our FCF guide"', () => {
+    // Intel's Q4 2022 remarks, once read as $2 billion of 2030 revenue.
+    expect(statementsOf('INTC').filter((s) => s.unit === 'USD')).toEqual([])
+  })
+
   it('drops a figure for the quarter just reported, and a question', () => {
     const reported = reportedQuarter(12, '2026-11-03')
     const out = extractStatements(

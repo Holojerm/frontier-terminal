@@ -199,7 +199,7 @@ describe('tear sheet recipe sections', () => {
       label: 'Public PRs by Claude Code, a week',
       value: '2,000,000',
       delta: '+25% on the week before',
-      lines: ['Week of 2026-11-16.'],
+      lines: ['Week of Nov 16, 2026.'],
     })
   })
 
@@ -208,7 +208,7 @@ describe('tear sheet recipe sections', () => {
     partial.adoption!.agent_prs[0]!.weekly[1] = week('2026-11-16', 1_000_000, true)
     const fig = buildTearSheet('anthropic', partial).adoption[1]!
     expect(fig.delta).toBeNull()
-    expect(fig.lines).toEqual(['Week of 2026-11-16, 5 of 7 days on record.'])
+    expect(fig.lines).toEqual(['Week of Nov 16, 2026, 5 of 7 days on record.'])
   })
 
   it('lists only the lab’s packages, largest first, with the gap for a short record', () => {
@@ -222,8 +222,8 @@ describe('tear sheet recipe sections', () => {
 
   it('prints each pay cell with its band count and its change since the last read', () => {
     expect(sheet.pay.rows.map((r) => [r.label, r.median, r.range, r.bands, r.change])).toEqual([
-      ['All roles', '$361K', '$290K–$435K', '486 of 635', '+3.2% since 2026-11-18'],
-      ['Research', '$445K', '$400K–$560K', '61', 'First read 2026-11-25'],
+      ['All roles', '$361K', '$290K–$435K', '486 of 635', '+3.2% since Nov 18, 2026'],
+      ['Research', '$445K', '$400K–$560K', '61', 'First read Nov 25, 2026'],
     ])
     expect(sheet.pay.rows[0]!.ref).toBe(
       refOf('https://boards-api.greenhouse.io/v1/boards/anthropic/jobs'),

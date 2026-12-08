@@ -255,15 +255,15 @@ describe('the credit reader', () => {
     expect(oracle.rule).toBe('new-issue-floor')
     // The larger of the two moves: 145bp to 310bp at 10 years (115bp to 275bp at five).
     expect(oracle.headline).toBe(
-      'Oracle prices 10-year notes at T+310, 165bp wider than in February 2026',
+      'Oracle prices 10-year notes at T+310, 165bp wider than in Feb 2026',
     )
     expect(oracle.explanation).toContain(
-      'At 5 years its spread over Treasuries was 275bp, against 115bp on 2026-02-02.',
+      'At 5 years its spread over Treasuries was 275bp, against 115bp on Feb 2, 2026.',
     )
     expect(oracle.explanation).toContain('S&P BBB to BBB-')
     const meta = alerts.find((a) => a.headline.startsWith('Meta'))!
     expect(meta.severity).toBe('notable')
-    expect(meta.headline).toBe('Meta prices 10-year notes at T+160, 70bp wider than in April 2026')
+    expect(meta.headline).toBe('Meta prices 10-year notes at T+160, 70bp wider than in Apr 2026')
 
     // A second run writes nothing twice.
     expect((await run()).alerts).toBe(0)

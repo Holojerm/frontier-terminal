@@ -740,7 +740,7 @@ const PRINT_INK = [
           >
             <template #cell-newest="{ row }">
               <template v-if="row.newest">{{ row.newest }}<TearSheetRef :n="row.refs" /></template>
-              <span v-else class="text-muted">None filed yet</span>
+              <span v-else class="text-muted">{{ EMPTY.notFiled }}</span>
             </template>
             <template #gap="{ row }">
               <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
@@ -802,7 +802,7 @@ const PRINT_INK = [
             >
             ·
             <time :datetime="s.fetched_at" :title="s.fetched_at" class="font-mono">{{
-              stamps.dated(s.fetched_at)
+              stamps.absolute(s.fetched_at)
             }}</time>
           </li>
         </ol>

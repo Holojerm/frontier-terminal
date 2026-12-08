@@ -14,10 +14,16 @@ const props = defineProps<{
 
 const pct = (v: number) => `${grouped(v, 1)}%`
 
+// Any AI first, then the labs in the site's order under the site's names, then other vendors.
 const shown = computed(() =>
-  props.ramp.series.filter(
-    (s) => s.key === 'overall' || !props.labs || (s.lab !== null && props.labs.includes(s.lab)),
-  ),
+  inLabOrder(
+    props.ramp.series.filter(
+      (s) => s.key === 'overall' || !props.labs || (s.lab !== null && props.labs.includes(s.lab)),
+    ),
+    (s) => (s.key === 'overall' ? '' : (s.lab ?? s.key)),
+  )
+    .sort((a, b) => Number(b.key === 'overall') - Number(a.key === 'overall'))
+    .map((s) => ({ ...s, label: s.lab ? LAB_DISPLAY[s.lab] : s.label })),
 )
 const chartSeries = computed(() =>
   (props.labs

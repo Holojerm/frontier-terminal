@@ -85,7 +85,7 @@ const rows = computed(() => {
   <div v-if="month" class="space-y-4">
     <p class="text-xs text-muted">
       {{ monthYear(month.month) }}: {{ month.days }} of {{ month.days_in_month }} days on record,
-      {{ stamps.date(month.from) }} → {{ stamps.date(month.to) }}
+      {{ stamps.day(month.from) }} → {{ stamps.day(month.to) }}
     </p>
 
     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -2,8 +2,9 @@
 // call exists for each quarter without anyone writing it:
 //
 //   guidance-bias  each revenue, capex or backlog figure a company guided for
-//                  a period still running or starting within a year, first
-//                  read on or after RULES_FROM:
+//                  a period still running or starting within a year and
+//                  ending within two years of the call, first read on or
+//                  after RULES_FROM, and not far below the filed scale:
 //                  the guided midpoint, and the midpoint moved by the median
 //                  error of the company's own settled guidance and of every
 //                  company's, and the figure before held flat as a baseline.
@@ -15,12 +16,14 @@
 //                  after it ends, so it lands before the earnings release.
 //
 // Every method that has its inputs runs, and all are recorded. A call's id
-// names its target and inputs, so a rule never records the same call twice.
+// names its target and inputs, so a rule never records the same call twice,
+// and recordCalls writes no second call on a target (forward-calls.ts).
 
 import { and, eq, gt, gte, inArray, lt } from 'drizzle-orm'
 
+import { dayStamp, monthYear } from '#layers/core/shared/utils/terminal-format'
 import * as tables from '#server/db/schema'
-import { unscorable, type ConceptFact } from '../../../companies/server/calls/actuals'
+import { unscorable, type ConceptFact, type Filed } from '../../../companies/server/calls/actuals'
 import { CALL_SOURCES, conceptFacts } from '../../../companies/server/calls/ingest'
 import {
   daysBetween,
@@ -29,7 +32,13 @@ import {
   type FiscalPeriod,
 } from '../../../companies/server/calls/periods'
 import { filingUrl } from '../../../companies/server/exposure/series'
-import { FORWARD_CALLS, recordCalls, resolveForwardCalls, settle } from './forward-calls'
+import {
+  FORWARD_CALLS,
+  GUIDANCE_HORIZON_DAYS,
+  recordCalls,
+  resolveForwardCalls,
+  settle,
+} from './forward-calls'
 import { forwardFiler, PRINT_RULES, ruleConcepts, type PrintRule } from './forward-filers'
 
 /** Guidance first read before this was registered by hand (forward-calls-registered.ts). */
@@ -39,7 +48,9 @@ const OWN_BIAS_MIN = 2
 const POOLED_BIAS_MIN = 5
 /** A guided figure this far from the last comparable filed one is a misread, not a forecast. */
 const PLAUSIBLE = [0.4, 3] as const
-/** A period starting later than this is a long-range target (Intel's 2030 figure on a 2023 call). */
+/** How many years or quarters back the plausibility check looks for a filed figure. */
+const SCALE_LOOKBACK = 8
+/** A period starting later than this is not yet worth a call; GUIDANCE_HORIZON_DAYS bounds it from the call. */
 const STARTS_WITHIN_DAYS = 366
 /** A prints call is recorded at most this many days after its quarter ends. */
 const PRINT_WINDOW_DAYS = 14
@@ -149,6 +160,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     const filer = forwardFiler(g.ticker)
     if (!filer || !g.period_start || !g.period_end || unscorable(g.ticker, g)) continue
     if (daysBetween(today, g.period_start) > STARTS_WITHIN_DAYS) continue
+    if (daysBetween(g.filed, g.period_end) > GUIDANCE_HORIZON_DAYS) continue
     const fy = filer.fy_end_month
     if (!facts.has(g.ticker)) facts.set(g.ticker, await conceptFacts(db, g.ticker))
     const held = facts.get(g.ticker)!
@@ -182,19 +194,28 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
     const mid = (g.low + g.high) / 2
     if (mid - less <= 0) continue
     // The figure before, to catch a misread: the quarter before, or the year before.
-    const before =
-      p.quarter === null
-        ? settle(target(g.ticker, metric, fiscalPeriod(fy, p.fiscal_year - 1, null)), held, fy)
-        : settle(target(g.ticker, metric, prevQuarter(fy, p)), held, fy)
+    const earlier = (k: number) => {
+      let q = p
+      for (let i = 0; i < k; i++)
+        q = p.quarter === null ? fiscalPeriod(fy, q.fiscal_year - 1, null) : prevQuarter(fy, q)
+      return settle(target(g.ticker, metric, q), held, fy)
+    }
+    const before = earlier(1)
     if (before && before.value > 0) {
       const ratio = (mid - less) / before.value
       if (ratio < PLAUSIBLE[0] || ratio > PLAUSIBLE[1]) continue
+    } else {
+      // Not filed yet: the newest comparable figure that is. Only the floor
+      // applies, since a real grower can pass the ceiling over two years.
+      let last: Filed | null = null
+      for (let k = 2; k <= SCALE_LOOKBACK && !last; k++) last = earlier(k)
+      if (last && last.value > 0 && (mid - less) / last.value < PLAUSIBLE[0]) continue
     }
     const range = g.bound === 'range'
     const span = less ? ' less the quarters filed' : ''
     const methods = [
       method(
-        `Guidance from the ${g.filed} call${span}`,
+        `Guidance from the ${dayStamp(g.filed)} call${span}`,
         mid - less,
         range ? g.low - less : null,
         range ? g.high - less : null,
@@ -268,7 +289,7 @@ export async function guidanceBiasCalls(db: PipelineDb, now: Date): Promise<Forw
       inputs,
       note: less
         ? `The ${periodLabel(fy, guided)} guide less the three quarters filed.`
-        : `Guided on the ${g.filed} call.`,
+        : `Guided on the ${dayStamp(g.filed)} call.`,
       recorded: now.toISOString(),
     })
   }
@@ -445,18 +466,20 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
         if (!methods.length) continue
         if (prev) methods.push(method('Last quarter, held flat', prev.revenue))
         const window =
-          w === 'month' ? '' : ` (${w === 'd10' ? 'first 10' : 'first 20'} days of ${last}, scaled)`
+          w === 'month'
+            ? ''
+            : ` (${w === 'd10' ? 'first 10' : 'first 20'} days of ${monthYear(last)}, scaled)`
         const held = parts.some((x) => x!.held)
         const inputs: ForwardInput[] = [
           ...parts.map((x, i) => ({
-            label: `${rule.name}, ${months[i]}${i === 2 && w !== 'month' ? ` first ${w.slice(1)} days` : ''}`,
+            label: `${rule.name}, ${monthYear(months[i]!)}${i === 2 && w !== 'month' ? ` first ${w.slice(1)} days` : ''}`,
             value: x!.held ? null : x!.value,
             unit: rule.series === 'kr_chip_exports' ? 'USD' : 'TWD',
             as_of: x!.first_seen_at,
             source_url: x!.source_url,
           })),
           ...history.map((h) => ({
-            label: `Revenue, ${h.p.start} to ${h.p.end}`,
+            label: `Revenue, ${dayStamp(h.p.start)} to ${dayStamp(h.p.end)}`,
             value: h.revenue,
             unit: 'USD',
             as_of: h.filed,
@@ -480,7 +503,7 @@ export async function printRatioCalls(db: PipelineDb, now: Date): Promise<Forwar
           label: `${filer.company} revenue, ${periodLabel(fy, q)}`,
           methods,
           inputs,
-          note: `From ${rule.name}, ${months[0]} to ${last}${window}.${held ? ' Figures held under the source’s terms show no value.' : ''}`,
+          note: `From ${rule.name}, ${monthYear(months[0]!)} to ${monthYear(last)}${window}.${held ? ' Figures held under the source’s terms show no value.' : ''}`,
           recorded: now.toISOString(),
         })
       }

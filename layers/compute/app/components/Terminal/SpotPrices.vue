@@ -13,12 +13,12 @@ const range = (b: Bounds, f: (n: number) => string) =>
 
 const columns: TableColumn[] = [
   { key: 'provider_name', label: 'Provider' },
-  { key: 'gpu', label: 'GPU' },
+  { key: 'gpu', label: 'GPU', stack: 'inline' },
   { key: 'share', label: 'Spot as % of on-demand', numeric: true },
   { key: 'spot_price', label: 'Spot', numeric: true },
   { key: 'on_demand', label: 'On-demand', numeric: true },
   { key: 'rows', label: 'Rows', numeric: true },
-  { key: 'source', label: 'Read from', keep: true },
+  { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ]
 
 const rows = computed(() =>
@@ -50,6 +50,7 @@ const combined = computed(() => props.spot.combined.filter((c) => c.providers > 
         :rows="rows"
         :row-key="(r) => r.key"
         nested
+        stack
       >
         <template #cell-share="{ row: r }">
           <span class="font-mono text-highlighted">{{ r.share }}</span>

@@ -5,7 +5,6 @@ import {
   exposurePeriod,
   exposureValue,
   priceChangeLabel,
-  shortStamp,
   shortUrl,
   SHEET_ALERTS,
   truthInput,
@@ -47,36 +46,22 @@ describe('shortUrl', () => {
   })
 })
 
-describe('shortStamp', () => {
-  it('prints the UTC minute with the year, never a relative age', () => {
-    expect(shortStamp(AT)).toBe('Nov 4 2026 18:00Z')
-    expect(shortStamp('2026-01-02T03:04:05+02:00')).toBe('Jan 2 2026 01:04Z')
-  })
-  it('reads in the reader’s date form, zone and clock like every other page', () => {
-    const style = { zone: 'America/New_York', hour12: true, iso: true, relative: true }
-    expect(shortStamp(AT, style)).toBe('2026-11-04 1:00 PM EST')
-  })
-  it('passes an unparseable stamp through', () => {
-    expect(shortStamp('soon')).toBe('soon')
-  })
-})
-
 describe('priceChangeLabel', () => {
   it('says when nothing has changed since tracking began', () => {
     expect(priceChangeLabel(null)).toBe('None on record')
   })
   it('dates a listing and a delisting', () => {
-    expect(priceChangeLabel(delta({ change_type: 'added' }))).toBe('Listed 2026-10-07')
-    expect(priceChangeLabel(delta({ change_type: 'removed' }))).toBe('Delisted 2026-10-07')
+    expect(priceChangeLabel(delta({ change_type: 'added' }))).toBe('Listed Oct 7, 2026')
+    expect(priceChangeLabel(delta({ change_type: 'removed' }))).toBe('Delisted Oct 7, 2026')
   })
   it('prints each side that moved, with its percent', () => {
     expect(
       priceChangeLabel(
         delta({ input_before: 3, input_after: 2, output_before: 15, output_after: 10 }),
       ),
-    ).toBe('In $3.00 → $2.00 (−33.3%), out $15.00 → $10.00 (−33.3%) on 2026-10-07')
+    ).toBe('In $3.00 → $2.00 (−33.3%), out $15.00 → $10.00 (−33.3%) on Oct 7, 2026')
     expect(priceChangeLabel(delta({ output_before: 10, output_after: 12 }))).toBe(
-      'Out $10.00 → $12.00 (+20%) on 2026-10-07',
+      'Out $10.00 → $12.00 (+20%) on Oct 7, 2026',
     )
   })
   it('says the price held when the edit was elsewhere on the row', () => {
@@ -84,11 +69,11 @@ describe('priceChangeLabel', () => {
       priceChangeLabel(
         delta({ input_before: 2, input_after: 2, output_before: 10, output_after: 10 }),
       ),
-    ).toBe('Edited 2026-10-07, same price')
+    ).toBe('Edited Oct 7, 2026, same price')
   })
   it('names a cached-input move rather than calling the price unchanged', () => {
     expect(priceChangeLabel(delta({ cached_before: 0.5, cached_after: 0.25 }))).toBe(
-      'Cached $0.50 → $0.25 (−50%) on 2026-10-07',
+      'Cached $0.50 → $0.25 (−50%) on Oct 7, 2026',
     )
   })
 })
@@ -128,9 +113,9 @@ describe('exposure formatting', () => {
     expect(exposureValue({ unit: 'shares' }, 164_000_000)).toBe('164,000,000 shares')
   })
   it('names a balance date, a quarter and a longer flow', () => {
-    expect(exposurePeriod({ months: null, end: '2026-09-30' })).toBe('at 2026-09-30')
-    expect(exposurePeriod({ months: 3, end: '2026-09-30' })).toBe('quarter to 2026-09-30')
-    expect(exposurePeriod({ months: 9, end: '2026-09-30' })).toBe('9 months to 2026-09-30')
+    expect(exposurePeriod({ months: null, end: '2026-09-30' })).toBe('at Sep 30, 2026')
+    expect(exposurePeriod({ months: 3, end: '2026-09-30' })).toBe('quarter to Sep 30, 2026')
+    expect(exposurePeriod({ months: 9, end: '2026-09-30' })).toBe('9 months to Sep 30, 2026')
   })
 })
 
@@ -375,7 +360,7 @@ describe('buildTearSheet', () => {
     expect(sheet.prices.map((p) => [p.label, p.input, p.output, p.gap?.title ?? null])).toEqual([
       ['Flagship', '$4.00', '$20.00', null],
       ['Balanced', '$2.00', '$10.00', null],
-      ['Economy', '', '', 'Not mapped'],
+      ['Economy', '', '', 'Not covered'],
     ])
     expect(sheet.prices[2]!.gap!.reason).toBe('The page names no economy model.')
   })
@@ -404,7 +389,7 @@ describe('buildTearSheet', () => {
     expect(sheet.exposure.lines).toEqual([
       expect.objectContaining({
         label: 'Amazon: Anthropic shares held',
-        period: 'at 2026-09-30',
+        period: 'at Sep 30, 2026',
         value: '164,000,000 shares',
       }),
     ])
@@ -414,18 +399,18 @@ describe('buildTearSheet', () => {
   it('labels the demand share’s denominator and carries the upstream citation', () => {
     expect(sheet.demand.label).toBe('OpenRouter share of all tokens')
     expect(sheet.demand.value).toBe('6.2%')
-    expect(sheet.demand.delta).toBe('−1.4 pp on 2026-10-25 to 2026-10-27')
+    expect(sheet.demand.delta).toBe('−1.4 pp on Oct 25, 2026 to Oct 27, 2026')
     expect(sheet.citations).toEqual([rankings.meta.citation])
   })
 
   it('lists the newest notable or critical alerts, never a minor change', () => {
     expect(sheet.alerts).toHaveLength(SHEET_ALERTS)
     expect(sheet.alerts.map((a) => a.severity)).not.toContain('info')
-    expect(sheet.alerts[0]).toMatchObject({ date: '2026-11-08', severity: 'critical' })
+    expect(sheet.alerts[0]).toMatchObject({ date: 'Nov 7, 2026', severity: 'critical' })
   })
 
   it('states every missing axis instead of printing a zero', () => {
-    expect(sheet.revenue.gap?.title).toBe('None filed')
+    expect(sheet.revenue.gap?.title).toBe('Not covered')
     expect(sheet.hiring.value).toBeNull()
     expect(sheet.hiring.gap?.title).toBe('No parsed roles yet')
     expect(sheet.incidents.value).toBeNull()
@@ -438,9 +423,9 @@ describe('buildTearSheet', () => {
       'Google Cloud segment, as Alphabet Inc. (GOOGL) reports it. It’s the parent’s figure.',
     )
     expect(google.revenue.lines).toEqual([
-      expect.objectContaining({ period: 'quarter to 2026-09-30', value: '$30.7B', ref: 1 }),
+      expect.objectContaining({ period: 'quarter to Sep 30, 2026', value: '$30.7B', ref: 1 }),
     ])
-    expect(google.sources[0]!.label).toBe('10-Q filed 2026-10-29')
+    expect(google.sources[0]!.label).toBe('10-Q filed Oct 29, 2026')
   })
 
   it('builds for a lab with no data at all', () => {
@@ -467,6 +452,7 @@ describe('tear sheet fundamentals', () => {
       held: 0,
       restated: 4,
       open: 1,
+      mismatched: 0,
     },
     deals: { tally: { reports: 34, scored: 5, missed: 5 } },
     waiting: [{ reports: 6 }, { reports: 2 }],
@@ -520,7 +506,7 @@ describe('tear sheet fundamentals', () => {
         ref: 1,
       },
     ])
-    expect(sheet.sources[0]).toMatchObject({ url: filing, label: 'S-1/A filed 2026-11-02' })
+    expect(sheet.sources[0]).toMatchObject({ url: filing, label: 'S-1/A filed Nov 2, 2026' })
     expect(sheet.truth.summary).toEqual([
       '30 press reports stated Anthropic’s revenue before a filing printed it, across 1 filed figure.',
       'The median report was 0.9% off, and the first report came a median 19 days before the filing.',

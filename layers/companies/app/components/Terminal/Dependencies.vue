@@ -69,15 +69,17 @@ const summary = computed(
 
 const filingOf = (f: DependencyFigure) => ({
   url: f.filing_url,
-  text: `${f.form} ${stamps.date(f.filed)}`,
+  text: `${f.form} ${stamps.day(f.filed)}`,
 })
 
+// On a phone both tables stack, so the filed figures sit under the line or
+// company instead of off the right edge.
 const lineColumns: TableColumn[] = [
   { key: 'line', label: 'Line' },
   { key: 'label', label: 'Figure' },
-  { key: 'period', label: 'Period', class: 'whitespace-nowrap' },
+  { key: 'period', label: 'Period', class: 'whitespace-nowrap', stack: 'inline' },
   { key: 'value', label: 'As filed', numeric: true },
-  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted' },
+  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted', stack: 'inline' },
 ]
 const lineRows = computed(() =>
   props.graph.edges.flatMap((e) =>
@@ -99,9 +101,14 @@ const lineRows = computed(() =>
 const sizeColumns: TableColumn[] = [
   { key: 'name', label: 'Company' },
   { key: 'contracts', label: 'Contracts on the books', numeric: true },
-  { key: 'contractsFiling', label: 'Filing', class: 'whitespace-nowrap text-muted' },
+  {
+    key: 'contractsFiling',
+    label: 'Filing',
+    class: 'whitespace-nowrap text-muted',
+    stack: 'inline',
+  },
   { key: 'capex', label: 'Capex, newest quarter', numeric: true },
-  { key: 'capexFiling', label: 'Filing', class: 'whitespace-nowrap text-muted' },
+  { key: 'capexFiling', label: 'Filing', class: 'whitespace-nowrap text-muted', stack: 'inline' },
 ]
 const sizeRows = computed(() =>
   props.graph.nodes.map((n) => ({
@@ -307,6 +314,7 @@ const sizeRows = computed(() =>
       :columns="lineColumns"
       :rows="lineRows"
       :row-key="(r) => r.key"
+      stack
     >
       <template #cell-label="{ row: r }">
         {{ r.label
@@ -343,6 +351,7 @@ const sizeRows = computed(() =>
       :columns="sizeColumns"
       :rows="sizeRows"
       :row-key="(r) => r.key"
+      stack
     >
       <template #cell-name="{ row: r }">
         <NuxtLink v-if="r.to" :to="r.to" class="underline underline-offset-2">{{

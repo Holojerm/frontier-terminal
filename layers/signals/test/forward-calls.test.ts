@@ -133,7 +133,7 @@ const call = (over: Partial<ForwardCall> = {}): ForwardCall => ({
   ],
   inputs: [],
   note: '',
-  recorded: '2026-11-21',
+  recorded: '2026-11-20',
   ...over,
 })
 
@@ -141,8 +141,9 @@ describe('settling', () => {
   it('scores each method against a filing made after the call', async () => {
     await recordCalls(db, [call()], APP, NOW)
     await db.insert(schema.filedFacts).values(fact({}))
-    // The registered CoreWeave call for the same quarter settles too.
-    expect(await resolveForwardCalls(db, NONE, new Date('2027-03-05T00:00:00Z'))).toBe(2)
+    // The registered CoreWeave call on the same quarter came a day later: a
+    // second call on it, so it isn't scored.
+    expect(await resolveForwardCalls(db, NONE, new Date('2027-03-05T00:00:00Z'))).toBe(1)
     const scores = (await db.select().from(schema.forwardCallScores)).filter(
       (s) => s.call_id === 'crwv-test',
     )
@@ -162,12 +163,11 @@ describe('settling', () => {
     expect(view.methods[0]).toMatchObject({ in_range: true })
   })
 
-  it('never scores against a figure filed before the call was recorded', async () => {
-    await recordCalls(db, [call({ recorded: '2027-03-01' })], APP, NOW)
-    await db.insert(schema.filedFacts).values(fact({}))
-    await resolveForwardCalls(db, NONE, new Date('2027-03-05T00:00:00Z'))
-    const scores = await db.select().from(schema.forwardCallScores)
-    expect(scores.some((s) => s.call_id === 'crwv-test')).toBe(false)
+  it('never scores against a figure filed on or before the day the call was recorded', async () => {
+    // The registered CoreWeave call was recorded on 2026-11-21.
+    await db.insert(schema.filedFacts).values(fact({ filed: '2026-11-21' }))
+    expect(await resolveForwardCalls(db, NONE, new Date('2027-03-05T00:00:00Z'))).toBe(0)
+    expect(await db.select().from(schema.forwardCallScores)).toEqual([])
   })
 
   it('settles a lab’s call from its filed revenue', async () => {

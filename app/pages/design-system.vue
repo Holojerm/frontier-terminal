@@ -395,7 +395,7 @@ useSeo({
               <TerminalSources :sources="[SAMPLE_PROV]" />
             </template>
             <template #gap>
-              <TerminalGap inline title="No public feed" reason="The audit cut this source." />
+              <TerminalGap inline :title="EMPTY.notCovered" reason="The audit cut this source." />
             </template>
           </TerminalTable>
         </TerminalPanel>
@@ -429,7 +429,10 @@ useSeo({
           :source="SAMPLE_PROV"
         />
         <TerminalFigure label="With delta" value="645" delta="+12 in 21d" sub="a sub-line" />
-        <TerminalFigure label="Stated gap" :gap="{ title: 'None filed', reason: 'No filing.' }" />
+        <TerminalFigure
+          label="Stated gap"
+          :gap="{ title: EMPTY.notCovered, reason: 'No filing.' }"
+        />
       </dl>
       <TerminalFacts :items="sampleFacts" />
     </section>

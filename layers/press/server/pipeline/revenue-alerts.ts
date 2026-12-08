@@ -12,7 +12,7 @@
 // so a re-run writes nothing twice.
 
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
-import { compactUsd } from '#layers/core/shared/utils/terminal-format'
+import { compactUsd, dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { writeFindings, type Finding } from '#layers/core/server/pipeline/observation-alerts'
 import { FRESH_DAYS, MAX_LEAD_DAYS } from './deal-alerts'
 
@@ -57,7 +57,7 @@ export function freshResolutions(
 
 function reportLine(r: GroundTruthReport, tolerance: number): string {
   const within = Math.abs(r.error_pct!) <= tolerance ? 'within' : 'outside'
-  return `${r.outlet} reported ${r.amount_text} on ${dayOf(r.published_at)}, ${r.lead_days} days before the filing: ${pct(r.error_pct!)} off ${r.filed_label}, ${within} the ${tolerance}% tolerance.`
+  return `${r.outlet} reported ${r.amount_text} on ${dayStamp(r.published_at)}, ${r.lead_days} days before the filing: ${pct(r.error_pct!)} off ${r.filed_label}, ${within} the ${tolerance}% tolerance.`
 }
 
 function figureLine(g: GroundTruthResolution): string {
@@ -102,7 +102,7 @@ function finding(group: readonly GroundTruthResolution[], tolerance: number): Fi
     change_type: 'added',
     before: null,
     after: {
-      summary: `${name} · ${f.form} filed ${f.first_filed} · ${group.length} ${group.length === 1 ? 'period' : 'periods'} · ${reports.length} press ${reports.length === 1 ? 'report' : 'reports'}`,
+      summary: `${name} · ${f.form} filed ${dayStamp(f.first_filed)} · ${group.length} ${group.length === 1 ? 'period' : 'periods'} · ${reports.length} press ${reports.length === 1 ? 'report' : 'reports'}`,
       lab,
       form: f.form,
       filed: f.first_filed,
@@ -131,7 +131,7 @@ function finding(group: readonly GroundTruthResolution[], tolerance: number): Fi
     },
     headline,
     explanation: [
-      `${name}’s ${f.form} filed ${f.first_filed} (accession ${f.accession_no}) first prints:`,
+      `${name}’s ${f.form} filed ${dayStamp(f.first_filed)} (accession ${f.accession_no}) first prints:`,
       group.map(figureLine).join(' '),
       `${listed}${more}`,
       'A report names its period or is scored against the nearest figure not yet filed, the way /ground-truth scores it. The press figure is the headline’s, as the judge read it.',

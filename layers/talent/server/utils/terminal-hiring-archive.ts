@@ -7,6 +7,7 @@
 
 import { asc, eq, lte } from 'drizzle-orm'
 
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import * as tables from '#server/db/schema'
 import type { ArchiveReach, LabId } from '#layers/core/shared/types/common'
 import type { ArchivedHiringPoint } from '../../shared/types/hiring'
@@ -205,9 +206,9 @@ export async function queryHiringReach(
             : 'The Archive holds no copy of the board from this stretch.'
           const edge =
             i === 1 && parsed.length && until === b
-              ? ` Its first copy we could read is from ${b}.`
+              ? ` Its first copy we could read is from ${dayStamp(b)}.`
               : i === marks.length - 1 && until === b
-                ? ` We read the board live from ${b}.`
+                ? ` We read the board live from ${dayStamp(b)}.`
                 : ''
           gaps.push({ from, until, reason: held + edge })
         }

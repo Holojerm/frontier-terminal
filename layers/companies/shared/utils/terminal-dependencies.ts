@@ -239,9 +239,11 @@ export function layoutDependencies(
   return { width, height: Math.round(bottom + LABEL + 8), nodes, edges }
 }
 
-/** `quarter to 2026-09-30`, `at 2026-09-30`, `9 months to …`; empty when the filing gives no date. */
+/** `quarter to Sep 30, 2026`, `at Sep 30, 2026`, `9 months to …`; empty when the filing gives no date. */
 export function figurePeriod(f: Pick<DependencyFigure, 'months' | 'end'>): string {
   if (f.end === null) return ''
-  if (f.months === null) return `at ${f.end}`
-  return f.months === 3 ? `quarter to ${f.end}` : `${f.months} months to ${f.end}`
+  if (f.months === null) return `at ${dayStamp(f.end)}`
+  return f.months === 3
+    ? `quarter to ${dayStamp(f.end)}`
+    : `${f.months} months to ${dayStamp(f.end)}`
 }

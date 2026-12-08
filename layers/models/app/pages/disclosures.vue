@@ -17,6 +17,7 @@ definePageMeta({
 const { data: disclosures, error } = await useFetch<DisclosuresData>('/api/disclosures')
 
 const site = useSiteContext()
+const stamps = useStamps()
 
 useSeo({
   title: 'AI misalignment disclosures by lab',
@@ -39,21 +40,27 @@ useSeo({
 const reports = computed(() => disclosures.value?.entries.filter((e) => e.kind === 'report') ?? [])
 const notices = computed(() => disclosures.value?.entries.filter((e) => e.kind === 'notice') ?? [])
 
+// On a phone both tables stack under the title, so the days sit on screen.
 const REPORT_COLUMNS: TableColumn[] = [
-  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap' },
+  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' },
   { key: 'title', label: 'Report', class: 'max-w-md' },
-  { key: 'model', label: 'Model · observed', class: 'text-xs' },
+  { key: 'model', label: 'Model · observed', class: 'text-xs', stack: 'inline' },
   { key: 'discovered', label: 'Discovered', class: 'whitespace-nowrap font-mono text-xs' },
   { key: 'disclosed', label: 'Disclosed', class: 'whitespace-nowrap font-mono text-xs' },
   { key: 'days', label: 'Days', numeric: true, class: 'text-xs text-highlighted' },
-  { key: 'source', label: 'Read from', keep: true },
+  { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ]
 
 const NOTICE_COLUMNS: TableColumn[] = [
-  { key: 'listed_on', label: 'Listed', class: 'whitespace-nowrap font-mono text-xs text-muted' },
-  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap' },
+  {
+    key: 'listed_on',
+    label: 'Listed',
+    class: 'whitespace-nowrap font-mono text-xs text-muted',
+    stack: 'inline',
+  },
+  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' },
   { key: 'title', label: 'Notice' },
-  { key: 'source', label: 'Read from' },
+  { key: 'source', label: 'Read from', stack: 'inline' },
 ]
 
 const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, string> = {
@@ -106,6 +113,7 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
             :gap-columns="['discovered', 'disclosed', 'days']"
             align="top"
             flow
+            stack
           >
             <template #cell-provider="{ row: r }">{{ labName(r.provider) }}</template>
             <template #cell-title="{ row: r }">
@@ -125,10 +133,10 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
               {{ [r.model, r.observed_during].filter(Boolean).join(' · ') || '—' }}
             </template>
             <template #cell-discovered="{ row: r }">
-              {{ r.timeline!.discovered_on ?? 'not stated' }}
+              {{ r.timeline!.discovered_on ? stamps.day(r.timeline!.discovered_on) : 'not stated' }}
             </template>
             <template #cell-disclosed="{ row: r }">
-              {{ r.timeline!.disclosed_on ?? '—' }}
+              {{ r.timeline!.disclosed_on ? stamps.day(r.timeline!.disclosed_on) : '—' }}
               <TerminalCaveatMark
                 v-if="r.timeline!.disclosed_basis === 'first_listed'"
                 :name="`How the disclosure date of ${r.title} was read`"
@@ -167,7 +175,11 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
             :row-key="(n) => n.entity_key"
             row-header="title"
             align="top"
+            stack
           >
+            <template #cell-listed_on="{ row: n }">
+              <time :datetime="n.listed_on">{{ stamps.day(n.listed_on) }}</time>
+            </template>
             <template #cell-provider="{ row: n }">{{ labName(n.provider) }}</template>
             <template #cell-title="{ row: n }">
               <a

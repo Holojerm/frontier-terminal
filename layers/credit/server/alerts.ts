@@ -25,6 +25,7 @@ import {
   type Provider,
 } from '#layers/core/server/utils/contracts'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { dayStamp, monthYear } from '#layers/core/shared/utils/terminal-format'
 import { ISSUER_BY_CIK } from './issuers'
 import {
   bucketOf,
@@ -76,13 +77,6 @@ function ratingChanges(prev: Offering, next: Offering): string[] {
   }
   return out
 }
-
-const monthYear = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 export interface NewIssueAlert {
   change: ChangeRow
@@ -203,10 +197,10 @@ export async function newIssueAlert(
       m.net !== null
         ? ` Other issuers rated like it moved from ${m.market_before}bp to ${m.market_after}bp over the same dates, so net of the market the move is ${m.net}bp.`
         : ''
-    return `At ${m.tenor} years its spread over Treasuries was ${m.after}bp, against ${m.before}bp on ${prev.trade_date}.${market}`
+    return `At ${m.tenor} years its spread over Treasuries was ${m.after}bp, against ${m.before}bp on ${dayStamp(prev.trade_date)}.${market}`
   })
   const explanation = [
-    `${name} (CIK ${next.cik}) priced notes on ${next.trade_date}, per its pricing term sheet (accession ${next.accession_no}).`,
+    `${name} (CIK ${next.cik}) priced notes on ${dayStamp(next.trade_date)}, per its pricing term sheet (accession ${next.accession_no}).`,
     ...spreadLines,
     moves.length === 0 ? 'The two deals have no tranches near 5 or 10 years to compare.' : '',
     changes.length ? `Ratings printed on the two term sheets: ${changes.join('; ')}.` : '',

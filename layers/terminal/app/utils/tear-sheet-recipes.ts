@@ -129,7 +129,7 @@ function agentFigures(
         value: count(week.total),
         delta: ch === null ? null : `${pctLabel(ch)} on the week before`,
         lines: [
-          `Week of ${week.week}${week.partial ? `, ${week.days} of 7 days on record` : ''}.${
+          `Week of ${dayStamp(week.week)}${week.partial ? `, ${week.days} of 7 days on record` : ''}.${
             week.retrospective ? ' Counted later, from the pull requests that still existed.' : ''
           }`,
         ],
@@ -162,6 +162,9 @@ function powerFigure(
         )
   }
   const shared = row.shared ? `, ${count(row.shared)} shared with another lab` : ''
+  const owned = row.by_owner
+    ? ` ${count(row.by_owner)} counted because ${display} owns ${row.by_owner === 1 ? 'it' : 'them'}, with ${display} named as a user only at #speculative.`
+    : ''
   const largest = row.names.slice(0, 3).join(', ')
   const asOf = data.snapshot ? ` Epoch’s data of ${data.snapshot}.` : ''
   const ref = data.source ? cite(data.source, data.source.label) : null
@@ -181,7 +184,7 @@ function powerFigure(
     value: `${count(Math.round(row.mw))} MW`,
     delta: null,
     lines: [
-      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.`,
+      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.${owned}`,
       `Largest: ${largest}.${asOf}`,
     ],
     gap: null,
@@ -238,7 +241,10 @@ export function buildRecipeSections(
         median: compactUsd(c.median),
         range: `${compactUsd(c.p25)}–${compactUsd(c.p75)}`,
         bands: `${count(c.n)}${c.key === 'all' ? ` of ${count(b.roles_on_board)}` : ''}`,
-        change: ch === null ? `First read ${b.date}` : `${pctLabel(ch)} since ${c.previous!.date}`,
+        change:
+          ch === null
+            ? `First read ${dayStamp(b.date)}`
+            : `${pctLabel(ch)} since ${dayStamp(c.previous!.date)}`,
         ref,
       }
     })

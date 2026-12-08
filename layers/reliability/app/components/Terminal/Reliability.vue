@@ -128,7 +128,7 @@ const buildingReason = computed(() => {
   const through = b.rolled_through
     ? `Covered through ${at(b.rolled_through)}`
     : 'Nothing counted yet'
-  const from = b.started ? `, from ${b.started}` : ''
+  const from = b.started ? `, from ${stamps.day(b.started)}` : ''
   return `${through}${from}. History fills in within a run or two of a deploy. Gaps and late periods show once the count reaches the present.`
 })
 
@@ -155,7 +155,8 @@ const code = 'font-mono text-highlighted'
         <p class="max-w-3xl text-muted">
           A good check is one where the source answered. Worst first.
           <template v-if="data.sources.first_day">
-            Counted from <time :datetime="data.sources.first_day">{{ data.sources.first_day }}</time
+            Counted from
+            <time :datetime="data.sources.first_day">{{ stamps.day(data.sources.first_day) }}</time
             ><template v-if="data.sources.rolled_through">
               through
               <time :datetime="data.sources.rolled_through">{{
@@ -444,7 +445,9 @@ const code = 'font-mono text-highlighted'
           {{ data.corrections.count === 1 ? 'correction' : 'corrections' }} so far.
           <template v-if="data.corrections.latest">
             The latest, on
-            <time :datetime="data.corrections.latest.on">{{ data.corrections.latest.on }}</time>
+            <time :datetime="data.corrections.latest.on">{{
+              stamps.day(data.corrections.latest.on)
+            }}</time>
             ({{ data.corrections.latest.area }}): {{ data.corrections.latest.what }}
           </template>
           {{ ' ' }}<NuxtLink :to="data.corrections.url" :class="link">Every correction</NuxtLink>.

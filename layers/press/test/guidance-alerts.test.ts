@@ -220,7 +220,7 @@ describe('a check against a 10-Q or 10-K', () => {
     const a = checkAlert(ytd!, OCT, META_Q3, baseline)!
     expect(a.alert.severity).toBe('notable')
     expect(a.alert.headline).toBe(
-      'Meta’s capex runs below its $135B–$145B guidance for 2026: $85.8B through 2026-09-30 leaves $49.2B–$59.2B for the rest of the year',
+      'Meta’s capex runs below its $135B–$145B guidance for 2026: $85.8B through Sep 30, 2026 leaves $49.2B–$59.2B for the rest of the year',
     )
     expect(a.alert.explanation).toContain(
       'At the pace so far the year comes to $114B, below the range.',
@@ -242,12 +242,12 @@ describe('a check against a 10-Q or 10-K', () => {
     const inside = checkAlert(ytd!, { ...OCT, low: 110e9, high: 120e9 }, META_Q3, baseline)!
     expect(inside.alert.severity).toBe('info')
     expect(inside.alert.headline).toBe(
-      'Meta’s capex is on pace for its $110B–$120B guidance for 2026: $85.8B through 2026-09-30 leaves $24.2B–$34.2B for the rest of the year',
+      'Meta’s capex is on pace for its $110B–$120B guidance for 2026: $85.8B through Sep 30, 2026 leaves $24.2B–$34.2B for the rest of the year',
     )
     const past = checkAlert(ytd!, { ...OCT, low: 80e9, high: 85e9 }, META_Q3, baseline)!
     expect(past.alert.severity).toBe('notable')
     expect(past.alert.headline).toBe(
-      'Meta’s capex of $85.8B through 2026-09-30 already passes its $80.0B–$85.0B guidance for 2026',
+      'Meta’s capex of $85.8B through Sep 30, 2026 already passes its $80.0B–$85.0B guidance for 2026',
     )
   })
 
@@ -461,7 +461,7 @@ describe('runFiledFacts and the guidance rule', () => {
       ],
       [
         'notable',
-        'Meta’s capex runs below its $135B–$145B guidance for 2026: $85.8B through 2026-09-30 leaves $49.2B–$59.2B for the rest of the year',
+        'Meta’s capex runs below its $135B–$145B guidance for 2026: $85.8B through Sep 30, 2026 leaves $49.2B–$59.2B for the rest of the year',
       ],
     ])
     expect(second.alerts).toBeGreaterThanOrEqual(2)

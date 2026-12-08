@@ -63,7 +63,8 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
       :series="chart.series"
       :format="count"
       :x-label="dayLabel"
-      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.date(chart.x[0] ?? '')} to ${stamps.date(chart.x.at(-1) ?? '')}`"
+      :point-label="stamps.day"
+      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0] ?? '')} to ${stamps.day(chart.x.at(-1) ?? '')}`"
     />
 
     <div class="grid gap-3 @2xl:grid-cols-2 @6xl:grid-cols-4">
@@ -82,7 +83,7 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
             <template v-if="clusterOf(p)!.then !== null">
               ·
               <span class="font-mono">{{ signed(clusterOf(p)!.now - clusterOf(p)!.then!) }}</span>
-              since {{ clusterOf(p)!.then_at }}
+              since {{ stamps.day(clusterOf(p)!.then_at!) }}
             </template>
           </span>
         </template>

@@ -26,6 +26,9 @@ const priorFrom = (p: IncidentProviderView) =>
 const priorPartial = (p: IncidentProviderView) =>
   p.coverage_from !== null && p.coverage_from > priorFrom(p)
 
+// A count a reader would take for the whole company, named where it is narrower.
+const SCOPE: Partial<Record<LabId, string>> = { google: 'Gemini and Vertex AI only' }
+
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab', class: 'whitespace-nowrap' },
   { key: 'last', label: `Last ${props.incidents.window_days}d`, numeric: true },
@@ -45,6 +48,10 @@ const columns = computed<TableColumn[]>(() => [
     :gap="(p) => p.feed !== 'ok'"
     stack
   >
+    <template #cell-display="{ row: p }">
+      {{ p.display }}
+      <span v-if="SCOPE[p.provider]" class="block text-xs text-muted">{{ SCOPE[p.provider] }}</span>
+    </template>
     <template #cell-last="{ row: p }">
       <span class="text-highlighted">{{ p.last_window }}</span>
       <!-- Each lab counts back from its own feed's last read; one that lags

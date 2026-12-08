@@ -29,7 +29,7 @@ const rowsOf = (p: ParentsData['parents'][number]) =>
     key: `${f.key}|${f.date}`,
     label: f.label,
     period:
-      f.span === 'instant' ? `at ${stamps.date(f.date)}` : `${f.span} to ${stamps.date(f.date)}`,
+      f.span === 'instant' ? `at ${stamps.day(f.date)}` : `${f.span} to ${stamps.day(f.date)}`,
     value: value(f),
   }))
 </script>

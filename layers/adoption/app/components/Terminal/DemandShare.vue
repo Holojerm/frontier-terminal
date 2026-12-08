@@ -31,9 +31,9 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
 
     <template v-else>
       <p v-if="window" class="text-xs text-muted">
-        {{ stamps.date(window.from) }} → {{ stamps.date(window.to) }}
+        {{ stamps.day(window.from) }} → {{ stamps.day(window.to) }}
         <template v-if="prior">
-          · Δ vs {{ stamps.date(prior.from) }} → {{ stamps.date(prior.to) }}</template
+          · Δ vs {{ stamps.day(prior.from) }} → {{ stamps.day(prior.to) }}</template
         >
         <template v-else> · no earlier window yet</template>
       </p>

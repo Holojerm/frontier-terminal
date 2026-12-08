@@ -13,7 +13,7 @@ definePageMeta({
     priority: '0.4',
     title: 'License',
     summary:
-      'Our data from the last 90 days is CC BY 4.0. Older data is CC BY-NC 4.0, free for non-commercial use. Anything published before 2026-11-04 stays CC BY 4.0. The code is MIT, and the underlying facts belong to their publishers.',
+      'Our data from the last 90 days is CC BY 4.0. Older data is CC BY-NC 4.0, free for non-commercial use. Anything published before Nov 4, 2026, stays CC BY 4.0. The code is MIT, and the underlying facts belong to their publishers.',
   },
 })
 
@@ -106,11 +106,14 @@ useSeo({
       </div>
     </TerminalPanel>
 
-    <TerminalPanel id="change" :title="`Data we published before ${LICENSE_SPLIT_EFFECTIVE}`">
+    <TerminalPanel
+      id="change"
+      :title="`Data we published before ${dayStamp(LICENSE_SPLIT_EFFECTIVE)}`"
+    >
       <div class="max-w-2xl space-y-3 text-default">
         <p>
-          Before {{ LICENSE_SPLIT_EFFECTIVE }} all of our data was {{ DATA_LICENSE.short }}. The age
-          split applies to data we publish from that day on.
+          Before {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }} all of our data was
+          {{ DATA_LICENSE.short }}. The age split applies to data we publish from that day on.
         </p>
         <p>
           Anything we published before then stays {{ DATA_LICENSE.short }}, however old it gets.

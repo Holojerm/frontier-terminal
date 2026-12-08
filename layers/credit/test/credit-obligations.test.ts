@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
 import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
 import { offBalanceSeverity } from '../server/obligation-alerts'
-import { obligationSeries, type ObligationRow } from '../server/obligation-series'
+import { latestPoint, obligationSeries, type ObligationRow } from '../server/obligation-series'
 import { feedsDue, periodicFilings, runObligationReads } from '../server/obligations'
 import { classify, parseObligations } from '../server/parse/obligations'
 import { ok } from '#layers/core/test/pipeline/harness'
@@ -58,7 +58,49 @@ describe('the obligations a filing states', () => {
       'meta:UnrecordedUnconditionalPurchaseObligationResidualValueGuaranteeMaximum',
     )
     expect(rvg.dims).toContain('meta:TheVenturesMember')
-    expect(rvg.quote).toBe('Maximum residual value guarantees 41,493 28,091')
+    expect(rvg.quote).toBe(
+      'The following table summarizes our maximum exposure to loss in the unconsolidated data center ventures (in millions): … Maximum residual value guarantees 41,493 28,091',
+    )
+  })
+
+  it('quotes Meta’s ventures total with the words above its table and the rows it adds up', () => {
+    const doc = read('meta-10q-2026-09-30.html', '1326801')
+    const total = doc.facts.find((f) => f.kind === 'vie-exposure' && f.value === 68_404_000_000)!
+    // The $68.4 billion is the most Meta could lose in the data-center ventures, as its table
+    // says; the $6.75 billion two rows down is its other VIEs.
+    expect(total.dims).toContain('meta:TheVenturesMember')
+    expect(total.quote).toBe(
+      'The following table summarizes our maximum exposure to loss in the unconsolidated data center ventures (in millions): … September 30, 2026 December 31, 2025; Carrying value of equity investments $ 4,732 $ 1,826; Lease commitments 18,476 12,311; Future funding commitments 3,703 3,724; Maximum residual value guarantees 41,493 28,091; Total $ 68,404 $ 45,952',
+    )
+    const other = doc.facts.find((f) => f.kind === 'vie-exposure' && f.value === 6_750_000_000)!
+    expect(other.quote).toMatch(/^As of September 30, 2026 and December 31, 2025, our maximum/)
+  })
+
+  it('files Broadcom’s Backstop as a backstop, though tagged with the guarantee concept', () => {
+    const doc = read('broadcom-10q-2026-08-02.html', '1730168')
+    expect(doc.period_end).toBe('2026-08-02')
+    expect(doc.facts).toEqual([
+      {
+        kind: 'credit-backstop',
+        concept: 'us-gaap:GuaranteeObligationsMaximumExposure',
+        dims: '',
+        as_of: '2026-08-02',
+        value: 29_000_000_000,
+        quote:
+          'Our maximum potential liability under the Backstop upon the deployment of all AI racks, on an undiscounted basis, was approximately $29 billion.',
+      },
+    ])
+    // Only the figure's own sentence counts: a guarantee after a sentence about a backstop
+    // stays a guarantee.
+    expect(
+      classify(
+        'us-gaap:GuaranteeObligationsMaximumExposure',
+        [],
+        'We entered into a backstop agreement. Our maximum potential payments under these guarantees were $2 billion.',
+        undefined,
+        'Our maximum potential payments under these guarantees were $2 billion.',
+      ),
+    ).toBe('guarantee')
   })
 
   it('reads Alphabet’s backstops, the credit derivatives they are booked as, and its guarantees', () => {
@@ -74,8 +116,16 @@ describe('the obligations a filing states', () => {
     ])
     const crux = doc.facts.find((f) => f.dims.includes('CruxAI'))!
     expect(crux.quote).toContain('Crux AI joint venture')
-    const notional = doc.facts.find((f) => f.concept === 'us-gaap:DerivativeNotionalAmount')!
+    const notional = doc.facts.find(
+      (f) => f.concept === 'us-gaap:DerivativeNotionalAmount' && f.as_of === '2026-09-30',
+    )!
     expect(notional.dims).toContain('us-gaap:CreditRiskContractMember')
+    // The filing's risk factors say what the $48.0 billion is: "Of these obligations, $48.0
+    // billion is executed with third-party data center providers, which are accounted for as
+    // credit derivatives." So it stays a backstop, quoted with its table's heading.
+    expect(notional.quote).toBe(
+      'The gross notional amounts of outstanding derivative instruments were as follows (in millions): … Credit derivatives $ 16,940 $ 48,012',
+    )
   })
 
   it('reads a credit-risk notional as a backstop only in a filing that says it books backstops so', () => {
@@ -104,12 +154,12 @@ describe('the obligations a filing states', () => {
     expect(sb.quote).toContain('capped at a total of $105 billion')
   })
 
-  it('reads Amazon’s commitments-table row, cells spaced', () => {
+  it('reads Amazon’s commitments-table row, cells spaced, under its table’s heading', () => {
     const doc = read('amazon-10q-2026-09-30.html', '1018724')
     expect(doc.facts).toHaveLength(1)
     expect(doc.facts[0]).toMatchObject({ kind: 'lease-not-commenced', value: 164_922_000_000 })
     expect(doc.facts[0]!.quote).toBe(
-      'Leases not yet commenced 2,590 12,448 11,477 12,193 11,385 114,829 164,922',
+      'The following summarizes our principal contractual commitments, excluding open orders for purchases that support normal operations and are generally cancellable, as of September 30, 2026 (in millions): … Leases not yet commenced 2,590 12,448 11,477 12,193 11,385 114,829 164,922',
     )
   })
 
@@ -230,6 +280,76 @@ describe('the series and the rule', () => {
     ])
   })
 
+  /** A filing's facts as the reader stores them. */
+  const stored = (
+    doc: ReturnType<typeof read>,
+    f: { ticker: string; accession_no: string; filed: string },
+  ) =>
+    doc.facts.map((o) =>
+      row({
+        ...f,
+        id: `${f.accession_no}|${o.concept ?? 'text'}|${o.dims}|${o.as_of}`,
+        kind: o.kind,
+        concept: o.concept,
+        dims: o.dims,
+        as_of: o.as_of,
+        value: o.value,
+        quote: o.quote,
+        period_end: doc.period_end,
+      }),
+    )
+
+  it('takes a date from the filing whose period covers it over one that named it in advance', () => {
+    // Meta's June 2026 10-Q stated a residual value guarantee as of September 30, after its
+    // period; the September 10-Q states $41,493 million for that date as its own.
+    const q3 = stored(read('meta-10q-2026-09-30.html', '1326801'), {
+      ticker: 'META',
+      accession_no: '0001628280-26-066773',
+      filed: '2026-10-29',
+    })
+    const q2 = row({
+      accession_no: '0001628280-26-050705',
+      filed: '2026-07-30',
+      as_of: '2026-09-30',
+      period_end: '2026-06-30',
+      value: 13e9,
+    })
+    const series = obligationSeries([q2, ...q3]).get('META|residual-value-guarantee')!
+    expect(series.map((p) => [p.as_of, p.value, p.after_period])).toEqual([
+      ['2025-12-31', 28_091e6, false],
+      ['2026-09-30', 41_493e6, false],
+    ])
+    expect(latestPoint(series)!.rows[0]!.accession_no).toBe('0001628280-26-066773')
+  })
+
+  it('keeps Microsoft’s one figure on two members once', () => {
+    const rows = stored(read('microsoft-10q-2026-09-30.html', '789019'), {
+      ticker: 'MSFT',
+      accession_no: '0001193125-26-436133',
+      filed: '2026-10-29',
+    })
+    expect(rows).toHaveLength(2)
+    const [point] = obligationSeries(rows).get('MSFT|lease-not-commenced')!
+    expect(point!.rows).toHaveLength(1)
+    expect(point!.value).toBe(364_600_000_000)
+  })
+
+  it('reads a backstop stored as a guarantee as the backstop it is', () => {
+    const rows = stored(read('broadcom-10q-2026-08-02.html', '1730168'), {
+      ticker: 'AVGO',
+      accession_no: '0001730168-26-000080',
+      filed: '2026-09-10',
+    }).map((r) => ({ ...r, kind: 'guarantee' }))
+    const series = obligationSeries(rows)
+    expect([...series.keys()]).toEqual(['AVGO|credit-backstop'])
+    expect(series.get('AVGO|credit-backstop')![0]!.value).toBe(29e9)
+    expect(
+      obligationSeries([row({ kind: 'guarantee', quote: 'guarantees of $3.5 billion' })]).has(
+        'META|guarantee',
+      ),
+    ).toBe(true)
+  })
+
   it('tiers a rise: half again and $10 billion is notable, double and $50 billion critical', () => {
     expect(offBalanceSeverity(3.5e9, 108.5e9)).toBe('critical')
     expect(offBalanceSeverity(85.2e9, 130.5e9)).toBe('notable')
@@ -279,7 +399,7 @@ describe('the obligations reader', () => {
     const [alert] = await db.select().from(schema.alerts)
     expect(alert).toMatchObject({ rule: 'off-balance-floor', severity: 'critical' })
     expect(alert!.headline).toBe(
-      'NVIDIA’s maximum exposure under guarantees rose to $108.5 billion, from $3.5 billion on January 25, 2026',
+      'NVIDIA’s maximum exposure under guarantees rose to $108.5 billion, from $3.5 billion on Jan 25, 2026',
     )
     expect(alert!.explanation).toContain('accession 0001045810-26-000075')
     const [change] = await db.select().from(schema.changes)

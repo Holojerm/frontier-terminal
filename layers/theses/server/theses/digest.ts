@@ -8,15 +8,13 @@
 
 import type { ClaimStatusChange, RecipeRun } from '#server/db/schema'
 import { NPM_CONTROL_RECIPES } from '#layers/adoption/server/recipes/npm-downloads'
+import { absoluteStamp } from '#layers/core/shared/utils/terminal-format'
 import { THESES } from './registry'
 import { presentation } from './signals'
 
 export const DIGEST_DAYS = 7
 
-function formatDigestTime(d: Date): string {
-  const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-  return `${date}, ${d.toISOString().slice(11, 16)} UTC`
-}
+const formatDigestTime = (d: Date) => absoluteStamp(d.toISOString())
 
 const TONE = { broken: 'bad', weakening: 'warn', holding: 'good', unresolved: 'idle' } as const
 

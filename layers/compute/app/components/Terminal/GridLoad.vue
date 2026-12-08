@@ -19,7 +19,7 @@ const columns: TableColumn[] = [
   { key: 'month', label: 'Month' },
   { key: 'load', label: 'Average load', numeric: true },
   { key: 'yoy', label: 'vs a year before', numeric: true },
-  { key: 'source', label: 'Source' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 
 const rows = computed(() =>
@@ -59,10 +59,10 @@ const charts = computed(() =>
 
 const siteColumns: TableColumn[] = [
   { key: 'site', label: 'Site' },
-  { key: 'labs', label: 'Labs' },
+  { key: 'labs', label: 'Labs', stack: 'inline' },
   { key: 'area', label: 'Grid' },
-  { key: 'basis', label: 'Placed by', class: 'min-w-64' },
-  { key: 'source', label: 'Source' },
+  { key: 'basis', label: 'Placed by', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const sites = computed(() =>
   props.data.areas
@@ -99,6 +99,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
         :rows="rows"
         :row-key="(r) => r.key"
         nested
+        stack
       >
         <template #cell-source="{ row }">
           <TerminalProvenanceTag
@@ -138,6 +139,7 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
         :row-key="(r) => r.key"
         align="top"
         nested
+        stack
       >
         <template #cell-basis="{ row }">
           <p class="text-default">{{ row.basis }}</p>

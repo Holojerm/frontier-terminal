@@ -95,6 +95,16 @@ const AFTER_S1A_STATED = headline(
   'Anthropic Q3 2026 Revenue Jumps 47% to $16.96 Billion as Loss Narrows Ahead of IPO',
   { period: '2026-Q3' },
 )
+const Q2 = headline(
+  '2026-08-15T15:45:00.000Z',
+  11.5e9,
+  'Anthropic revenue jumps to over $11.5 billion in Q2: report',
+)
+const UNNAMED = headline(
+  '2026-05-21T03:15:00.000Z',
+  10.9e9,
+  'Anthropic nears first operating profit as Claude AI drives revenue surge past $10.9 billion',
+)
 const OPENAI = headline('2026-11-11T13:30:00.000Z', 10e9, 'OpenAI revenue rises to $10 billion', {
   lab: 'openai',
 })
@@ -107,7 +117,7 @@ describe('periods', () => {
     expect(spanLabel('2025-07-01', '2025-12-31')).toBe('Second half of 2025')
     expect(spanLabel('2026-01-01', '2026-09-30')).toBe('First nine months of 2026')
     // Oracle's fiscal year: not a calendar span.
-    expect(spanLabel('2025-06-01', '2026-05-31')).toBe('2025-06-01 to 2026-05-31')
+    expect(spanLabel('2025-06-01', '2026-05-31')).toBe('Jun 1, 2025 to May 31, 2026')
   })
 
   it('reads the span a headline’s period names', () => {
@@ -198,15 +208,38 @@ describe('scoring a report', () => {
     expect(score(AFTER_S1A_STATED)).toMatchObject({ state: 'restated', matched_by: 'stated' })
   })
 
-  it('leaves a figure nothing filed is within 5% of open, with the nearest shown', () => {
-    const r = score(H1_PRIOR)
+  it('leaves a figure nothing filed is within 5% of open, with the same period shown', () => {
+    // Made up: no outlet reported this.
+    const low = headline(
+      '2026-10-20T12:00:00.000Z',
+      14e9,
+      'Anthropic’s first-half revenue hit $14 billion',
+    )
+    const r = score(low)
     expect(r).toMatchObject({
       state: 'open',
       matched_by: null,
-      filed_label: 'First half of 2025',
+      period_kind: 'half',
+      filed_label: 'First half of 2026',
       lead_days: null,
     })
-    expect(r.error_pct).toBeCloseTo(-5.42, 2)
+    expect(r.error_pct).toBeCloseTo(-14.04, 2)
+  })
+
+  it('never compares a quarter with the half-year that holds it', () => {
+    expect(score(Q2)).toMatchObject({
+      state: 'mismatch',
+      period_kind: 'quarter',
+      filed_label: 'First half of 2026',
+      filed_val: 16286e6,
+      error_pct: null,
+      lead_days: null,
+    })
+    expect(scoreReport(Q2, figures).filed).toBeNull()
+  })
+
+  it('gives no gap for a figure that names no period', () => {
+    expect(score(UNNAMED)).toMatchObject({ state: 'open', filed_label: null, error_pct: null })
   })
 
   it('calls a named period more than 5% off a miss, and a period nobody filed open', () => {
@@ -385,7 +418,7 @@ describe('the payload', () => {
   }
 
   it('scores an issuer’s reports and leaves the other labs waiting', async () => {
-    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, AFTER_S1, OPENAI])
+    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, Q2, AFTER_S1, OPENAI])
 
     const data = await queryGroundTruth(db, ctx())
     expect(data.tolerance_pct).toBe(5)
@@ -395,8 +428,16 @@ describe('the payload', () => {
       ['anthropic', '2025', 1],
     ])
     expect(data.resolutions[0]!.filed.filing_url).toContain('000162828026068676')
-    expect(data.open.map((r) => r.amount)).toEqual([1.1e9])
-    expect(data.tally).toMatchObject({ periods: 3, reports: 4, restated: 1, open: 1, held: 0 })
+    // The year-ago $1.1 billion in H1's headline is no report of its own.
+    expect(data.open.map((r) => [r.amount, r.state])).toEqual([[11.5e9, 'mismatch']])
+    expect(data.tally).toMatchObject({
+      periods: 3,
+      reports: 4,
+      restated: 1,
+      open: 0,
+      mismatched: 1,
+      held: 0,
+    })
     expect(data.waiting).toEqual([
       expect.objectContaining({ lab: 'openai', metric: 'revenue', reason: 'no-filing' }),
     ])
@@ -405,11 +446,17 @@ describe('the payload', () => {
   })
 
   it('scores one lab alone when given a lab, tallies included', async () => {
-    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, AFTER_S1, OPENAI])
+    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, Q2, AFTER_S1, OPENAI])
 
     const anthropic = await queryGroundTruth(db, ctx(), 'anthropic')
     expect(anthropic.resolutions.map((r) => r.lab)).toEqual(['anthropic', 'anthropic', 'anthropic'])
-    expect(anthropic.tally).toMatchObject({ periods: 3, reports: 4, restated: 1, open: 1 })
+    expect(anthropic.tally).toMatchObject({
+      periods: 3,
+      reports: 4,
+      restated: 1,
+      open: 0,
+      mismatched: 1,
+    })
     expect(anthropic.waiting).toEqual([])
 
     const other = await queryGroundTruth(db, ctx(), 'openai')

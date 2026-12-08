@@ -13,6 +13,7 @@ import { and, count, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { effectiveClassMap } from '#layers/pricing/server/pipeline/class-map'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 
 /** Alerts before posting went live are history, not news. */
 export const SOCIAL_EPOCH = '2026-11-02T00:00:00.000Z'
@@ -196,11 +197,7 @@ export function composeWeeklyDigest(
   origin: string,
 ): SocialBody | null {
   if (!digest.total && !digest.criticals.length && !digest.notable) return null
-  const day = digest.weekTo.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+  const day = dayStamp(utcDay(digest.weekTo))
   const axes = AXIS_LABELS.filter(([key]) => digest.counts[key] > 0)
     .map(([key, label]) => `${label} ${digest.counts[key]}`)
     .join(' · ')

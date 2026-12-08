@@ -20,12 +20,13 @@ const clock = (ms: number) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
 
+// On a phone both tables stack; a quote runs unlabelled under the row.
 const columns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'call', label: 'Call', class: 'whitespace-nowrap' },
   { key: 'what', label: 'Guided' },
   { key: 'guided', label: 'Figure', numeric: true },
-  { key: 'quote', label: 'What was said', class: 'min-w-64' },
+  { key: 'quote', label: 'What was said', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
   { key: 'actual', label: 'Filed', numeric: true },
   { key: 'result', label: 'Result' },
 ]
@@ -34,7 +35,7 @@ const coverageColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'read', label: 'Documents read', numeric: true },
   { key: 'statements', label: 'Figures', numeric: true },
-  { key: 'gap', label: 'What we can’t read', class: 'min-w-64' },
+  { key: 'gap', label: 'What we can’t read', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
 ]
 
 const rowKey = (s: CallStatement) => s.id
@@ -81,6 +82,7 @@ const stamps = useStamps()
           :row-key="rowKey"
           align="top"
           nested
+          stack
         >
           <template #cell-company="{ row }">{{ row.company }}</template>
           <template #cell-call="{ row }">
@@ -90,7 +92,7 @@ const stamps = useStamps()
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-primary"
             >
-              <time :datetime="row.call_date">{{ stamps.date(row.call_date) }}</time>
+              <time :datetime="row.call_date">{{ stamps.day(row.call_date) }}</time>
             </a>
             <span class="block text-xs text-muted">{{ row.call_period }}</span>
           </template>
@@ -126,7 +128,7 @@ const stamps = useStamps()
                 >{{ callValue(row.actual.value, row.unit) }}</a
               >
               <span class="block font-sans text-xs text-muted"
-                >{{ row.actual.form }}, {{ row.actual.filed }}</span
+                >{{ row.actual.form }}, {{ stamps.day(row.actual.filed) }}</span
               >
             </template>
             <span v-else class="text-muted">—</span>
@@ -154,6 +156,7 @@ const stamps = useStamps()
             :row-key="coverageKey"
             align="top"
             nested
+            stack
           >
             <template #cell-company="{ row }">
               <a

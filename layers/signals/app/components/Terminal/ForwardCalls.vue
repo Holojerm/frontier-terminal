@@ -38,7 +38,7 @@ function inputValue(i: ForwardInput): string {
 }
 
 const recorded = (c: ForwardCallView) =>
-  c.recorded.length > 10 ? stamps.dated(c.recorded) : stamps.date(c.recorded)
+  c.recorded.length > 10 ? stamps.absolute(c.recorded) : stamps.day(c.recorded)
 
 const calls = computed(() => props.calls)
 </script>
@@ -58,7 +58,7 @@ const calls = computed(() => props.calls)
       <p class="text-xs text-muted">
         {{ RULE[c.rule] }}, {{ recorded(c) }}.
         <template v-if="c.actual">
-          Filed {{ stamps.date(c.actual.filed) }} ({{ c.actual.form }}):
+          Filed {{ stamps.day(c.actual.filed) }} ({{ c.actual.form }}):
           <a :href="c.actual.filing_url" class="underline" target="_blank" rel="noopener">{{
             figures.usd(c.actual.value)
           }}</a
@@ -100,7 +100,7 @@ const calls = computed(() => props.calls)
               rel="noopener"
               >{{ inputValue(i) }}</a
             ><template v-else>{{ inputValue(i) }}</template>
-            <template v-if="i.as_of">, {{ stamps.date(i.as_of.slice(0, 10)) }}</template>
+            <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
           </li>
         </ul>
       </TerminalExpand>

@@ -34,7 +34,7 @@ const siteColumns: TableColumn[] = [
   { key: 'h100', label: 'H100e', numeric: true },
   { key: 'owner', label: 'Owner' },
   { key: 'users', label: 'Users' },
-  { key: 'country', label: 'Country' },
+  { key: 'country', label: 'Country', stack: 'inline', class: 'max-sm:text-muted' },
 ]
 const sites = computed(() =>
   (power.value?.site_list ?? []).map((s) => ({
@@ -59,7 +59,7 @@ const sites = computed(() =>
       v-if="power?.snapshot"
       id="power"
       title="Data-center power per lab"
-      note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user."
+      note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user, or the owner when the user is speculative."
     >
       <TerminalDataCenterPower :data="power" />
     </TerminalPanel>
@@ -113,6 +113,7 @@ const sites = computed(() =>
         :row-key="(s) => s.name"
         nested
         flow
+        stack
       />
       <template #foot>
         <TerminalSources :sources="power.source ? [power.source] : []">

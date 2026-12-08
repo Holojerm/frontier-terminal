@@ -4,6 +4,9 @@
 // A printed page has no tooltips or popovers, so every gap carries its reason as text and
 // every citation is a numbered footnote with the URL spelled out.
 
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { SITE_STYLE } from '#layers/core/shared/utils/terminal-format'
+
 /** How many alerts the sheet lists: enough to show what moved, few enough to fit the page. */
 export const SHEET_ALERTS = 5
 /** How many revenue periods: the newest filing usually reports a quarter and its year to date. */
@@ -189,17 +192,9 @@ export function shortUrl(url: string, max = 56): string {
   return clip(`${host}/…/${last}`)
 }
 
-/**
- * 'Nov 4 2026 18:00Z': a fetch time a printed page can carry without its year
- * being dropped. The reader's zone, clock and date form, as every page reads.
- */
-export function shortStamp(iso: string, style: StampStyle = UTC_STYLE): string {
-  return datedStamp(iso, style)
-}
+const day = (iso: string) => dayStamp(iso)
 
-const day = (iso: string) => iso.slice(0, 10)
-
-/** The newest change on a price row: 'Listed 2026-09-22', 'In $3.00 → $2.00 (−33.3%) on 2026-10-07'. */
+/** The newest change on a price row: 'Listed Sep 22, 2026', 'In $3.00 → $2.00 (−33.3%) on Oct 7, 2026'. */
 export function priceChangeLabel(delta: PriceDeltaView | null): string {
   if (delta === null) return 'None on record'
   const on = day(delta.detected_at)
@@ -220,8 +215,8 @@ export function exposureValue(series: Pick<ExposureSeries, 'unit'>, v: number): 
 
 /** The span an exposure value covers: a balance date, a quarter, or a longer flow. */
 export function exposurePeriod(p: Pick<ExposurePoint, 'months' | 'end'>): string {
-  if (p.months === null) return `at ${p.end}`
-  return p.months === 3 ? `quarter to ${p.end}` : `${p.months} months to ${p.end}`
+  if (p.months === null) return `at ${day(p.end)}`
+  return p.months === 3 ? `quarter to ${day(p.end)}` : `${p.months} months to ${day(p.end)}`
 }
 
 /** Whose revenue the lines are, when it isn't the lab's own filing. */
@@ -265,7 +260,7 @@ function truthSummary(t: SheetTruthInput, display: string): string[] {
 export function buildTearSheet(
   lab: LabId,
   input: TearSheetInputs,
-  style: StampStyle = UTC_STYLE,
+  style: StampStyle = SITE_STYLE,
 ): TearSheet {
   // The sheet's spend payload is slimmed for print; the panels read it, not the summary.
   const s = summarizeLab(lab, { ...input, spend: null })
@@ -302,7 +297,7 @@ export function buildTearSheet(
         output: '',
         change: '',
         gap: {
-          title: row ? 'No published price' : 'Not mapped',
+          title: row ? EMPTY.notPublished : EMPTY.notCovered,
           reason: cell?.gap ?? null,
         },
         ref: row ? cite(priceCitation(row), `${s.display} pricing`) : null,
@@ -323,10 +318,10 @@ export function buildTearSheet(
   const rv = s.revenue.view
   const revenueLines: SheetLine[] = (rv?.periods ?? []).slice(0, SHEET_PERIODS).map((p) => ({
     key: p.entity_key,
-    label: `${p.form} filed ${p.filed}`,
-    period: `${periodLabel(p.days)} to ${p.end}${p.unaudited ? ', unaudited' : ''}`,
+    label: `${p.form} filed ${day(p.filed)}`,
+    period: `${periodLabel(p.days)} to ${day(p.end)}${p.unaudited ? ', unaudited' : ''}`,
     value: compactUsd(p.val),
-    ref: cite(p, `${p.form} filed ${p.filed}`),
+    ref: cite(p, `${p.form} filed ${day(p.filed)}`),
   }))
   const revenueGap: SheetGap | null = revenueLines.length
     ? null
@@ -339,7 +334,7 @@ export function buildTearSheet(
               : 'We know the filer. We haven’t read revenue from its tagged data yet.',
         }
       : {
-          title: 'None filed',
+          title: EMPTY.notCovered,
           reason:
             'No SEC filing reports this lab’s revenue. We don’t use run-rates from press reports.',
         }
@@ -354,7 +349,7 @@ export function buildTearSheet(
         label: `${x.filer}: ${x.label}`,
         period: exposurePeriod(p),
         value: exposureValue(x, p.value),
-        ref: cite(p, `${x.ticker} ${p.form} filed ${p.filed}`),
+        ref: cite(p, `${x.ticker} ${p.form} filed ${day(p.filed)}`),
       }
     })
   const exposureGaps: SheetGap[] = (exposure?.gaps ?? [])
@@ -369,9 +364,11 @@ export function buildTearSheet(
     reports: r.reports,
     median: preciseUsd(r.median),
     error: signedPercent(r.error_pct),
-    ref: cite(r.filed, `${r.filed.form} filed ${r.filed.first_filed}`),
+    ref: cite(r.filed, `${r.filed.form} filed ${day(r.filed.first_filed)}`),
   }))
-  const stored = ti ? ti.tally.reports + ti.tally.open + ti.deals.reports + ti.waiting : 0
+  const stored = ti
+    ? ti.tally.reports + ti.tally.open + ti.tally.mismatched + ti.deals.reports + ti.waiting
+    : 0
   const truth = {
     summary: ti && stored ? truthSummary(ti, s.display) : [],
     lines: truthLines,
@@ -424,9 +421,9 @@ export function buildTearSheet(
           delta:
             d.delta_pp === null || !prior
               ? null
-              : `${ppLabel(d.delta_pp)} on ${prior.from} to ${prior.to}`,
+              : `${ppLabel(d.delta_pp)} on ${day(prior.from)} to ${day(prior.to)}`,
           lines: [
-            `Every provider’s tokens counted, ${window ? `${window.from} to ${window.to}` : 'last 7 days'}.`,
+            `Every provider’s tokens counted, ${window ? `${day(window.from)} to ${day(window.to)}` : 'last 7 days'}.`,
           ],
           gap: null,
           ref: cite(rankings.provenance, 'OpenRouter rankings'),
@@ -497,7 +494,7 @@ export function buildTearSheet(
           lines: [
             i.open.length ? `${i.open.length} open now.` : 'None open now.',
             ...(i.window_to
-              ? [`Counted to ${shortStamp(i.window_to, style)}, our last read of the feed.`]
+              ? [`Counted to ${absoluteStamp(i.window_to, style)}, our last read of the feed.`]
               : []),
           ],
           gap: null,

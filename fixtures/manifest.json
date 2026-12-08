@@ -2516,6 +2516,26 @@
       "trim": "units.USD cut to the facts for periods ending from 2024-12-01; description dropped"
     },
     {
+      "path": "fixtures/calls/intc-revenue-companyconcept.json",
+      "source_id": "call-edgar-companyconcept",
+      "source_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000050863/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+      "fetched_at": "2026-12-08T03:27:14Z",
+      "http_status": 200,
+      "raw_bytes": 17115,
+      "trim": "units.USD cut to the facts for periods ending from 2023-12-01; description dropped",
+      "note": "Intel's filed revenue scale, against which the forward-call rule rejects the misread $2 billion 2030 figure."
+    },
+    {
+      "path": "fixtures/calls/forward-calls-2026-12-07.json",
+      "source_id": "frontierterm-signals",
+      "source_url": "https://frontierterm.com/api/signals",
+      "fetched_at": "2026-12-08T03:20:00Z",
+      "http_status": 200,
+      "raw_bytes": 0,
+      "trim": "forward_calls only, each without its unit, actual and per-method score fields (none had settled); plus two statements from https://frontierterm.com/api/call-guidance?ticker=INTC and ?ticker=GEV, cut to the fields a filed_guidance row needs",
+      "note": "Our own output, captured for the 2026-12-07 audit of /signals: Intel's 2030 call and the duplicate calls on one company, metric and period."
+    },
+    {
       "path": "fixtures/calls/amd-q3-2026-release-outlook.htm",
       "source_id": "call-edgar-exhibit",
       "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
@@ -2549,7 +2569,7 @@
       "fetched_at": "2026-11-21T08:30:00Z",
       "http_status": 200,
       "raw_bytes": 0,
-      "trim": "per call (Meta, Qualcomm, NVIDIA, Dell, Super Micro, Ciena, CoreWeave, Microsoft) only its guidance sentences and the one before each, as the reader cut them; each call's own URL is in the file",
+      "trim": "per call (Meta, Qualcomm, NVIDIA, Dell, Super Micro, Ciena, CoreWeave, Microsoft) only its guidance sentences and the one before each, as the reader cut them; each call's own URL is in the file. Intel's Q4 2022 prepared remarks (fetched 2026-12-08) add the one sentence the reader misread as $2 billion of 2030 revenue, and the one before it",
       "note": "Excerpts of company-posted transcripts and remarks (LSEG, FactSet and S&P files among them), never a whole transcript."
     },
     {
@@ -3164,20 +3184,20 @@
       "path": "fixtures/credit/obligations/meta-10q-2026-09-30.html",
       "source_id": "credit-periodic-0001628280-26-066773",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm",
-      "fetched_at": "2026-11-29T15:44:14Z",
+      "fetched_at": "2026-12-08T03:30:12Z",
       "http_status": 200,
       "raw_bytes": 1826160,
-      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1826160 -> 46897 bytes; the obligations parser reads the same rows from the whole document",
+      "trim": "the blocks that state an obligation or say a lease will commence and the block of words before each; for a table row also the whole row, the rows above it and the words above its table; the dei facts, and the contexts and units the kept facts use. Re-trimmed from a fresh fetch of the same document; 1826160 -> 34034 bytes; the obligations parser reads the same rows and quotes from the whole document",
       "note": "Meta’s 10-Q for the quarter ended 2026-09-30: $355.73 billion of leases not yet commenced on the generic concept, the maximum residual value guarantees to the data-center ventures ($41,493 million) and its maximum loss in them ($68,404 million)."
     },
     {
       "path": "fixtures/credit/obligations/alphabet-10q-2026-09-30.html",
       "source_id": "credit-periodic-0001652044-26-000084",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm",
-      "fetched_at": "2026-11-29T15:44:03Z",
+      "fetched_at": "2026-12-08T03:30:12Z",
       "http_status": 200,
       "raw_bytes": 2530714,
-      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 2530714 -> 84618 bytes; the obligations parser reads the same rows from the whole document",
+      "trim": "the blocks that state an obligation or say a lease will commence and the block of words before each; for a table row also the whole row, the rows above it and the words above its table; the dei facts, and the contexts and units the kept facts use. Re-trimmed from a fresh fetch of the same document; 2530714 -> 55522 bytes; the obligations parser reads the same rows and quotes from the whole document",
       "note": "Alphabet’s 10-Q for the quarter ended 2026-09-30: $130.5 billion of leases not yet commenced on a member, the $10.0 billion Crux AI backstop commitment, the credit derivatives’ notional ($48,012 million), and two guarantee members."
     },
     {
@@ -3194,20 +3214,20 @@
       "path": "fixtures/credit/obligations/nvidia-10q-2026-07-26.html",
       "source_id": "credit-periodic-0001045810-26-000075",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm",
-      "fetched_at": "2026-11-29T15:44:23Z",
+      "fetched_at": "2026-12-08T03:30:12Z",
       "http_status": 200,
       "raw_bytes": 1517157,
-      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1517157 -> 92145 bytes; the obligations parser reads the same rows from the whole document",
+      "trim": "the blocks that state an obligation or say a lease will commence and the block of words before each; for a table row also the whole row, the rows above it and the words above its table; the dei facts, and the contexts and units the kept facts use. Re-trimmed from a fresh fetch of the same document; 1517157 -> 98626 bytes; the obligations parser reads the same rows and quotes from the whole document",
       "note": "NVIDIA’s 10-Q for the quarter ended 2026-07-26: guarantees of $108.5 billion in total, $105 billion of them the SB Energy guarantees entered in August 2026 (also tagged as a subsequent event), and data-center leases not commenced for itself ($25 billion) and for third parties ($20 billion)."
     },
     {
       "path": "fixtures/credit/obligations/amazon-10q-2026-09-30.html",
       "source_id": "credit-periodic-0001018724-26-000040",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
-      "fetched_at": "2026-11-29T15:43:21Z",
+      "fetched_at": "2026-12-08T03:29:05Z",
       "http_status": 200,
       "raw_bytes": 1646115,
-      "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1646115 -> 23066 bytes; the obligations parser reads the same rows from the whole document",
+      "trim": "the blocks that state an obligation or say a lease will commence and the block of words before each; for a table row also the whole row, the rows above it and the words above its table; the dei facts, and the contexts and units the kept facts use. Re-trimmed from a fresh fetch of the same document; 1646115 -> 46753 bytes; the obligations parser reads the same rows and quotes from the whole document",
       "note": "Amazon’s 10-Q for the quarter ended 2026-09-30: leases not yet commenced ($164,922 million) as a row of its commitments table, on a member."
     },
     {
@@ -3239,6 +3259,16 @@
       "raw_bytes": 1711224,
       "trim": "only the blocks that state an obligation or say a lease will commence, the block of words before each, the dei facts, and the contexts they use kept, 1711224 -> 58368 bytes; the obligations parser reads the same rows from the whole document",
       "note": "Core Scientific’s 10-Q for the quarter ended 2026-09-30: it is the lessor, so its CoreWeave leases not yet commenced are payments it will receive, and the reader takes none."
+    },
+    {
+      "path": "fixtures/credit/obligations/broadcom-10q-2026-08-02.html",
+      "source_id": "credit-periodic-0001730168-26-000080",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm",
+      "fetched_at": "2026-12-08T03:24:09Z",
+      "http_status": 200,
+      "raw_bytes": 1729920,
+      "trim": "the blocks that state an obligation or say a lease will commence and the block of words before each; for a table row also the whole row, the rows above it and the words above its table; the dei facts, and the contexts and units the kept facts use. Re-trimmed from a fresh fetch of the same document; 1729920 -> 30543 bytes; the obligations parser reads the same rows and quotes from the whole document",
+      "note": "Broadcom’s 10-Q for the quarter ended 2026-08-02: the most it could pay under the Backstop of a customer’s AI-rack leases, about $29 billion, tagged with the generic us-gaap:GuaranteeObligationsMaximumExposure."
     },
     {
       "path": "fixtures/credit/obligations/nvidia-submissions.json",

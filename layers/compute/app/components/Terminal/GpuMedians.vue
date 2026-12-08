@@ -11,7 +11,7 @@ const columns: TableColumn[] = [
   { key: 'provider_name', label: 'Provider' },
   { key: 'price', label: '$ per GPU-hour', numeric: true },
   { key: 'rows', label: 'Rows counted', numeric: true },
-  { key: 'source', label: 'Read from', keep: true },
+  { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ]
 </script>
 
@@ -35,6 +35,7 @@ const columns: TableColumn[] = [
           :rows="m.providers"
           :row-key="(p) => p.provider"
           nested
+          stack
         >
           <template #cell-price="{ row: p }">
             <span :title="exactUsd(p.usd_per_gpu_hour)">{{ gpuHour(p.usd_per_gpu_hour) }}</span>

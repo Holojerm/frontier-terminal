@@ -33,7 +33,7 @@ useSeo({
         <p>
           A free, public, read-only terminal of fundamentals on the frontier AI labs, for analysts
           who cover AI infrastructure. We track OpenAI, Anthropic, Google, xAI, Meta, Mistral,
-          DeepSeek, Alibaba’s Qwen, and Moonshot AI’s Kimi.
+          DeepSeek, Alibaba, and Moonshot AI.
         </p>
         <p>
           For each lab we follow API prices, hiring (including the roles that build data centers and
@@ -51,7 +51,7 @@ useSeo({
           Most of these labs are still private, so hiring, prices, and usage are the best data there
           is on them. We check EDGAR for each lab’s first public filing. Anthropic has filed an S-1
           and its final prospectus, and its revenue panel reads from them. A lab that hasn’t filed
-          shows “None filed” instead of a run-rate from the press.
+          shows “Not covered” instead of a run-rate from the press.
         </p>
         <p>
           We check every source on a schedule, keep a copy of each page we read, and record what
@@ -98,9 +98,9 @@ useSeo({
     <TerminalPanel id="provenance" title="The provenance rule">
       <div class="max-w-2xl space-y-3 text-default">
         <p>
-          Every number links to the page we read it from and shows when we read it, in your time
-          zone (the settings menu switches it to UTC or any other). If we can’t fetch it again, we
-          don’t store it.
+          Every number links to the page we read it from and shows when we read it, in New York time
+          (the settings menu switches it to your own zone, UTC or any other). If we can’t fetch it
+          again, we don’t store it.
         </p>
         <p>
           When a source publishes no figure, the page says so. Meta has no public hiring feed, and

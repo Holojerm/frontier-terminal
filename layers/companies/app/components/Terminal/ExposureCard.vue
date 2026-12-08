@@ -37,10 +37,10 @@ const chartSeries = computed(() =>
 
 const period = (p: ExposurePoint) =>
   p.months === null
-    ? `at ${stamps.date(p.end)}`
+    ? `at ${stamps.day(p.end)}`
     : p.months === 3
-      ? `quarter to ${stamps.date(p.end)}`
-      : `${p.months} months to ${stamps.date(p.end)}`
+      ? `quarter to ${stamps.day(p.end)}`
+      : `${p.months} months to ${stamps.day(p.end)}`
 
 const latest = computed(() =>
   props.series
@@ -126,7 +126,8 @@ const stamps = useStamps()
       :format="fmt"
       :y-max="yMax"
       :x-label="monthTick"
-      :title="`${title}: ${chartSeries.map((s) => s.label).join(', ')}, ${series[0]?.kind === 'flow' ? 'per quarter' : 'at each period end'}, ${monthTick(x[0]!)} to ${monthTick(x.at(-1)!)}`"
+      :point-label="stamps.day"
+      :title="`${title}: ${chartSeries.map((s) => s.label).join(', ')}, ${series[0]?.kind === 'flow' ? 'per quarter' : 'at each period end'}, ${stamps.day(x[0]!)} to ${stamps.day(x.at(-1)!)}`"
     />
 
     <TerminalExpand show="Every period, with its filing" hide="Hide the table">
@@ -153,7 +154,7 @@ const stamps = useStamps()
             target="_blank"
             rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-default"
-            >{{ r.filing.form }} {{ stamps.date(r.filing.filed) }}</a
+            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
           >
         </template>
       </TerminalTable>
@@ -171,15 +172,15 @@ const stamps = useStamps()
             {{ s.label }},
             {{
               r.start
-                ? `${stamps.date(r.start)} to ${stamps.date(r.end)}`
-                : `at ${stamps.date(r.end)}`
+                ? `${stamps.day(r.start)} to ${stamps.day(r.end)}`
+                : `at ${stamps.day(r.end)}`
             }}: <span class="font-mono">{{ fmt(r.value) }}</span> in the
             <a
               :href="r.filing_url"
               target="_blank"
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-default"
-              >{{ r.form }} filed {{ stamps.date(r.filed) }}</a
+              >{{ r.form }} filed {{ stamps.day(r.filed) }}</a
             >
           </li>
         </ul>
