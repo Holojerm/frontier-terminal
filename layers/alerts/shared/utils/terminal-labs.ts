@@ -19,15 +19,16 @@ export type AlertAxis =
   | 'compute'
   | 'credit'
 
+// The nav's names (layers/terminal/app/utils/site-nav.ts) where an axis has one page.
 export const AXIS_DISPLAY: Record<AlertAxis, string> = {
-  pricing: 'Prices',
+  pricing: 'API prices',
   hiring: 'Hiring',
-  sec: 'SEC',
+  sec: 'SEC filings',
   revenue: 'Revenue',
   incidents: 'Incidents',
-  disclosures: 'Disclosures',
+  disclosures: 'Safety disclosures',
   demand: 'Demand',
-  exposure: 'Exposure',
+  exposure: 'Hyperscalers',
   compute: 'Compute',
   credit: 'Credit',
 }
