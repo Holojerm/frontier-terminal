@@ -1,0 +1,600 @@
+{
+ "_note": "Production alerts and the change rows they cite, read 2026-12-07 from https://frontierterm.com/api/alerts/<id>. The alert rows are verbatim. Each change row is rebuilt from the permalink's field table (every top-level field, before and after; nested fields such as a GPU median's per-provider reads are left out), since the API prints fields, not the stored JSON.",
+ "alerts": [
+  {
+   "id": "4a550c417adc71a517747fd68ef823fc8a94c6e51254709d61e6f9aaf08ed744",
+   "severity": "critical",
+   "headline": "NVIDIA CORP will file its 10-Q late: NT 10-Q (2026-12-04)",
+   "explanation": "Accession 0001045810-26-000095: form NT 10-Q filed 2026-12-04 by whitelisted CIK 0001045810 (NVIDIA CORP). NT 10-Q is Form 12b-25, the notice that the 10-Q will not be filed by its deadline; it gives the filer 5 more calendar days, and its Part III states the reason. A late-filing notice on a whitelisted filer always alerts \u2014 the late-filing-floor rule, no model in the loop.",
+   "rule": "late-filing-floor",
+   "created_at": "2026-12-04T22:01:09.028Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-12-04T22:01:09.028Z",
+   "change_ids": [
+    "6a9f07a7e88a0a94c78ea37854010248768387ea2ecd34d3a2d5e909d45c1639"
+   ]
+  },
+  {
+   "id": "b8c0b885447817b0d9611b3b203a3a3f006704f46083073d5580a61690963094",
+   "severity": "notable",
+   "headline": "SPACE EXPLORATION TECHNOLOGIES CORP files 8-K: \"2.03 Creation of a Direct Financial Obligation\"",
+   "explanation": "SPACE EXPLORATION TECHNOLOGIES CORP, a filer this terminal tracks, filed an 8-K whose only item is \"2.03 Creation of a Direct Financial Obligation\". That item means the company has taken on a new direct financial obligation, such as debt or a similar commitment. This bears on the capital structure and funding capacity of a tracked company in the AI-infrastructure complex. The filing text should be read for the obligation's size and terms.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-04T21:30:48.009Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001181412.json",
+   "fetched_at": "2026-12-04T21:30:48.009Z",
+   "change_ids": [
+    "c435fdec5cbd280dedc9be3d459df5ccb6426461ce9d2814ad02b945bc062acb"
+   ]
+  },
+  {
+   "id": "3958b1cb9b22d3259463dc96d73c6c63c5adad3cf556f6867c563970b1c16621",
+   "severity": "info",
+   "headline": "Alibaba drops qwen4-35b-a3b from its pricing page, last priced at 0.06 input and 0.48 output per MTok",
+   "explanation": "The alibaba pricing page no longer lists qwen4-35b-a3b, and no other Alibaba page the terminal reads lists it. Its last listed price was 0.06 per MTok input and 0.48 per MTok output, USD, on the standard tier, with the Singapore (International) region noted. If the price matrix tracks this model, the cell needs a successor and Alibaba's low-end price point is gone; if not, this is a catalog trim.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-04T04:30:37.009Z",
+   "source_url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+   "fetched_at": "2026-12-04T04:30:37.009Z",
+   "change_ids": [
+    "451b9a8a05898cd8e96702303183b5b295038806a8e861527328db79ef96389e"
+   ]
+  },
+  {
+   "id": "c90e8745844c5f9251322958225b29167f4759c39ea5604d3dfd91f61e1ef45a",
+   "severity": "notable",
+   "headline": "Alibaba adds a priced qwen4-35b-a3b SKU at 0.06 input and 0.48 output per MTok",
+   "explanation": "Alibaba's model-pricing page now lists qwen4-35b-a3b with no tier set, priced at 0.06 per MTok input and 0.48 per MTok output in USD. The row's notes read Qwen-Max, Singapore (International), and no cached-input price is given. A new priced SKU from Alibaba adds a low-cost data point to the competitive price matrix.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-04T03:00:54.290Z",
+   "source_url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+   "fetched_at": "2026-12-04T03:00:54.290Z",
+   "change_ids": [
+    "f8f6b038c9c959eaca96a3f481c2846e9f05c9da93ebf212fce10e7890f3f955"
+   ]
+  },
+  {
+   "id": "3f36c75558971088c3dca19efab5ed90aef44c5e58910ab1989c33f5ae54e7e9",
+   "severity": "notable",
+   "headline": "Alibaba lists a new model, qwen4-35b-a3b \u2014 $0.06 in / $0.48 out per MTok",
+   "explanation": "qwen4-35b-a3b appears for the first time in Alibaba's catalog (https://www.alibabacloud.com/help/en/model-studio/model-pricing), listed as standard. A model no catalog has listed before always alerts \u2014 the model-floor rule, no model in the loop.",
+   "rule": "model-floor",
+   "created_at": "2026-12-04T03:00:54.290Z",
+   "source_url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+   "fetched_at": "2026-12-04T03:00:54.290Z",
+   "change_ids": [
+    "f8f6b038c9c959eaca96a3f481c2846e9f05c9da93ebf212fce10e7890f3f955"
+   ]
+  },
+  {
+   "id": "d799cc8e09284cd38c65c6266cd63b33be82e32b222c61d2a448f15dbe820dad",
+   "severity": "notable",
+   "headline": "Google adds standard-tier prices for gemini-4-live and gemini-4-live-translate",
+   "explanation": "Google's pricing page now lists two new standard-tier SKUs. gemini-4-live is priced at input 0.75 and output 4.5 per MTok for text, with audio at $3.00 or $0.005/min input and $12.00 or $0.018/min output. gemini-4-live-translate is priced at input 3.5 and output 21 per MTok, with audio at $0.0053/min input and $0.0315/min output. Both widen Google's priced real-time and audio API lineup.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-02T17:15:22.822Z",
+   "source_url": "https://aistudio.google.com/docs/pricing.md",
+   "fetched_at": "2026-12-02T17:15:22.822Z",
+   "change_ids": [
+    "e3949a445d1b27234f64b73124603576ba4cb2a9d4de36053d109cd4352212ad",
+    "eca8addbec70b6cbc7be11e8f633a731dfd09955a39082c957bdfe9c27422755"
+   ]
+  },
+  {
+   "id": "7fa9248927e17697de88e7fccd5a81ff5af560b765d974da2994bbc8cc361a57",
+   "severity": "notable",
+   "headline": "Google lists a new model, gemini-4-live \u2014 $0.75 in / $4.50 out per MTok",
+   "explanation": "gemini-4-live appears for the first time in Google's catalog (https://aistudio.google.com/docs/pricing.md), listed as standard. A model no catalog has listed before always alerts \u2014 the model-floor rule, no model in the loop.",
+   "rule": "model-floor",
+   "created_at": "2026-12-02T17:15:22.822Z",
+   "source_url": "https://aistudio.google.com/docs/pricing.md",
+   "fetched_at": "2026-12-02T17:15:22.822Z",
+   "change_ids": [
+    "eca8addbec70b6cbc7be11e8f633a731dfd09955a39082c957bdfe9c27422755"
+   ]
+  },
+  {
+   "id": "3ac934d9ca310c01561f78e2f0d269999685ede2bc847ce24ced5d04dbc04259",
+   "severity": "notable",
+   "headline": "Google lists a new model, gemini-4-live-translate \u2014 $3.50 in / $21.00 out per MTok",
+   "explanation": "gemini-4-live-translate appears for the first time in Google's catalog (https://aistudio.google.com/docs/pricing.md), listed as standard. A model no catalog has listed before always alerts \u2014 the model-floor rule, no model in the loop.",
+   "rule": "model-floor",
+   "created_at": "2026-12-02T17:15:22.822Z",
+   "source_url": "https://aistudio.google.com/docs/pricing.md",
+   "fetched_at": "2026-12-02T17:15:22.822Z",
+   "change_ids": [
+    "e3949a445d1b27234f64b73124603576ba4cb2a9d4de36053d109cd4352212ad"
+   ]
+  },
+  {
+   "id": "e604cfa3a2cba34af2a4ab785bd334b6b2fa3a6ed3a6468459201ae4678862fc",
+   "severity": "notable",
+   "headline": "Epoch AI adds a 105 MW data center in China: China Unicom Hohhot",
+   "explanation": "Epoch AI\u2019s data-center dataset of 2026-12-02 lists China Unicom Hohhot in China at 105 MW of current power, and its read of 2026-12-01 did not. Owner: China Unicom #confident. Epoch AI\u2019s estimates (CC BY 4.0): 80% of power estimates fall within a factor of 1.4, and a change can be a revised estimate as much as a build. Rule-based: a site of 100 MW or more that the earlier snapshot didn\u2019t have, and no removed site of about the same power (a rename). No model in the loop.",
+   "rule": "datacenter-floor",
+   "created_at": "2026-12-02T01:05:50.001Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-12-02T01:04:42.902Z",
+   "change_ids": [
+    "2b4113fde475cb5cd6adea9a188d74164ca3a2244a3bb80443b17251a11cea49"
+   ]
+  },
+  {
+   "id": "c6a29b4e24ff5b38d940f98c9b2ed52170af64afd48e558862a4bf3258f640df",
+   "severity": "notable",
+   "headline": "Marvell\u2019s 10-Q, filed 2026-12-01, names Nvidia and Customer A in 2 new passages",
+   "explanation": "Marvell\u2019s 10-Q, filed 2026-12-01 (accession 0001835632-26-000034), says Marvell issued shares or warrants to Nvidia (2M shares, $2.00B), and a customer it doesn\u2019t name (Customer A) (22% of revenue, 18% of revenue). \u201cOn March 31, 2026, we issued and sold to NVIDIA 2,000,000 shares of our Series A Convertible Preferred Stock for an aggregate purchase price of $2.0 billion in cash.\u201d \u201cThree Months EndedNine Months EndedOctober 31,2026November 1,2025October 31,2026November 1,2025Direct Customer:Customer A22%11%18%14%\u201d The judge found each passage in the filing, and the Worker checked it word for word against the stored copy, with every figure written in the quote. Rule-based: one alert per filing from the last 14 days with a tie or figure the company\u2019s earlier rows didn\u2019t state. A figure for a tracked lab or cloud makes it notable.",
+   "rule": "supplier-passage-floor",
+   "created_at": "2026-12-02T00:51:22.573Z",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
+   "fetched_at": "2026-12-02T00:48:23.213Z",
+   "change_ids": [
+    "fc5e58186a3d45c9db0e9160abeb2060e0c578b573616a530b4254a24107462c"
+   ]
+  },
+  {
+   "id": "b6f94b3cbc5ec7505a7daf08e623ad14266ff33db87e0a2ce96e36c00f679326",
+   "severity": "notable",
+   "headline": "OpenAI raises gpt-5.6-sol standard prices: input from 4 to 5 and output from 20 to 30 USD per MTok",
+   "explanation": "OpenAI's model page for gpt-5.6-sol (tier null, so the standard price) now lists input at 5 USD per MTok, up from 4, and output at 30 USD per MTok, up from 20. Cached input also rises from 0.4 to 0.5. The context window (1,050,000) and notes are unchanged. A list-price increase rather than a cut points to OpenAI testing pricing power or rationing capacity on this SKU. That bears on API revenue per token and on the like-for-like price comparison against rival labs.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-01T12:01:45.020Z",
+   "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol.md",
+   "fetched_at": "2026-12-01T12:01:45.020Z",
+   "change_ids": [
+    "3aa856237eb99dd824dc8622e33a9e52e9625bb4c4afd497397887d7f7cdd6b7"
+   ]
+  },
+  {
+   "id": "d45e67c841601886e08a7ee3cedef607ada769d5a40275fe17805f24293e7885",
+   "severity": "notable",
+   "headline": "OpenAI raises gpt-5.6-sol standard prices: input from 4 to 5 and output from 20 to 30 USD per MTok",
+   "explanation": "OpenAI's pricing page raises gpt-5.6-sol prices on the standard row and on every other tier the terminal tracks for it, with no cut anywhere. Standard input moves from 4 to 5, output from 20 to 30, and cached input from 0.4 to 0.5 USD per MTok. Other tiers move as follows: long_context input 8 to 10 and output 30 to 45; fast input 8 to 10 and output 40 to 60; fast_long_context input 16 to 20 and output 60 to 90; batch and flex input 2 to 2.5 and output 10 to 15; batch_long_context and flex_long_context input 4 to 5 and output 15 to 22.5. Output prices rise more steeply than input prices throughout. A broad list-price increase on an OpenAI model is a pricing-power and monetization signal for the analyst. It could also reflect a capacity or cost signal. The records do not say which.",
+   "rule": "agent-judge",
+   "created_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z",
+   "change_ids": [
+    "054e459785207e49e70952bf00695fc3939eb9b80eeced1dad38ec46fcff7552",
+    "0725388fa153dbacd249f65750956f96d932f950b0e93abd02b5f68d8b4ea2fb",
+    "0b16711c14063d31121f7b1e54bdfe6b1b2dc3346246a5babed753b2cb75e41e",
+    "5ef51ff1b75eb7e69c054fa0e4658efb9ff6eb4938613bf1e3d6b624667bae83",
+    "835d0d76aa9bb76655cac5bafb3ee683e110b5dcfc9d76e7cc27b757bcd39d2c",
+    "8ec490078a0b95c93b9419ac2059d9edb402e3467c8fa85fd3a5bd1f8bae094b",
+    "9b0cee7c98e0e394b75cb422ec4393dcbc0ec7f865fd48203e674a3e9a61d2d9",
+    "ead081776ba024089fcf80bf93f1224ef17f9686e1f8ea9c4432c6be104103d5"
+   ]
+  },
+  {
+   "id": "abb9741b4df92329a667b512b6ac4d32f7419d17ddcb935db24772d55a92c88e",
+   "severity": "notable",
+   "headline": "Epoch AI raises Google Red Oak to 154 MW from 77 MW (100%)",
+   "explanation": "Epoch AI\u2019s dataset put Google Red Oak in United States at 77 MW of current power on 2026-11-30 and 154 MW on 2026-12-01 (100%). Owner: Google #confident. Epoch AI\u2019s estimates (CC BY 4.0): 80% of power estimates fall within a factor of 1.4, and a change can be a revised estimate as much as a build. Rule-based: current power moving 25% and 50 MW or more between two snapshots. No model in the loop.",
+   "rule": "datacenter-floor",
+   "created_at": "2026-12-01T06:04:16.086Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-12-01T06:03:03.470Z",
+   "change_ids": [
+    "80642921684c2ac9fde5415a88d8d55bccf2eb91746b87dee762c8ce6d87f6c7"
+   ]
+  },
+  {
+   "id": "51af3646070b90741bde3a40383cff2715d1b967a3b1ca54ce37bccf49005591",
+   "severity": "notable",
+   "headline": "B200 rental median rises 7.8% in 7 days, to $9.6415 per GPU-hour from $8.945",
+   "explanation": "The equal-weight median on-demand B200 price was $8.945 per GPU-hour on 2026-11-23 and $9.6415 per GPU-hour on 2026-11-30 (+7.8%). It counts the 6 providers priced on both reads (CoreWeave, Lambda, Nebius, Oracle Cloud, Together AI, Verda), each at the median of its own B200 configurations. Only the 9 configurations a provider listed both times count, so a new region or SKU doesn\u2019t move it. Moved: CoreWeave $8.60 to $14.38 (+67.2%), Verda $9.747 to $9.993 (+2.5%). These are list prices. Reserved and negotiated prices are lower. Rule-based: a move of 5% or more in 7 days is notable, 15% or more is critical. No model in the loop.",
+   "rule": "gpu-median-floor",
+   "created_at": "2026-11-30T23:02:14.937Z",
+   "source_url": "https://www.coreweave.com/pricing",
+   "fetched_at": "2026-11-30T23:01:51.259Z",
+   "change_ids": [
+    "3b54fbbac727043b12318ba557b9707304492e95d6f3c6307b7a0bc1570e9a87"
+   ]
+  },
+  {
+   "id": "6ea25cc1ff343d3c108cf7be3b086c8f2451b62cd3ffe1cca65c7e0ba147662c",
+   "severity": "notable",
+   "headline": "Epoch AI raises Colossus 2 to 1246 MW from 946 MW (32%)",
+   "explanation": "Epoch AI\u2019s dataset put Colossus 2 in United States at 946 MW of current power on 2026-11-23 and 1246 MW on 2026-11-28 (31.7%). Owner: SpaceXAI #confident. Users: Anthropic #confident, Cursor #confident, SpaceXAI #confident, Reflection #confident. Epoch AI\u2019s estimates (CC BY 4.0): 80% of power estimates fall within a factor of 1.4, and a change can be a revised estimate as much as a build. Rule-based: current power moving 25% and 50 MW or more between two snapshots. No model in the loop.",
+   "rule": "datacenter-floor",
+   "created_at": "2026-11-28T00:05:31.869Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-11-28T00:04:15.967Z",
+   "change_ids": [
+    "b2bc13454c56eb9a1d387b998b15072a9f64440873a955f545f008fb08775b1f"
+   ]
+  },
+  {
+   "id": "48e991352f03ff585f021a2e9e4964bb353668b6db4eb64080c59462c2c58832",
+   "severity": "notable",
+   "headline": "NVIDIA CORP files an 8-K citing \"5.02 Departure or Appointment of Directors or Certain Officers\" and \"9.01 Financial Statements and Exhibits\"",
+   "explanation": "NVIDIA CORP's Form 8-K, filed 2026-11-23, cites \"5.02 Departure or Appointment of Directors or Certain Officers\" alongside \"9.01 Financial Statements and Exhibits\", signaling a change among the company's directors or officers.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-23T14:00:45.469Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-23T14:00:45.469Z",
+   "change_ids": [
+    "ec4c2de9aa9594e3d8ed52bac69d9c248e7196718a65d7fb6673eba5080cf106"
+   ]
+  },
+  {
+   "id": "bf88d83897f68bbaf2034277943d1899835eab12afe92b8f71672560b77c3d12",
+   "severity": "notable",
+   "headline": "NVIDIA CORP files an 8-K with items \"2.02 Results of Operations and Financial Condition\" and \"9.01 Financial Statements and Exhibits\"",
+   "explanation": "NVIDIA CORP (CIK 0001045810) filed an 8-K dated 2026-11-17 (accession 0001045810-26-000088) under items \"2.02 Results of Operations and Financial Condition\" and \"9.01 Financial Statements and Exhibits\", disclosing results of operations relevant to the AI-infrastructure capex backdrop the frontier labs' compute buildout depends on.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-17T21:31:11.667Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-17T21:31:11.667Z",
+   "change_ids": [
+    "8907949e2a6a81a1abfee56cc0b72847bbea21dfcc9370cb08ce891f1ac7dd64"
+   ]
+  },
+  {
+   "id": "11fb111de6108d4233bdce2878005c0c7b91c1f89c22ebcf7903fd388260450c",
+   "severity": "notable",
+   "headline": "NVIDIA CORP files an 8-K citing Item 5.02 Departure or Appointment of Directors or Certain Officers and Item 9.01 Financial Statements and Exhibits",
+   "explanation": "NVIDIA CORP's 8-K, filed 2026-11-12, reports a change under Item 5.02 Departure or Appointment of Directors or Certain Officers, together with Item 9.01 Financial Statements and Exhibits; the filing does not state which director or officer is involved.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-12T14:01:16.410Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-12T14:01:16.410Z",
+   "change_ids": [
+    "05aa194135cd76c0810df07dc96b3441e3a960eb9d676cc22b6293a7c8238c86"
+   ]
+  },
+  {
+   "id": "a0672659b5a6aaa026ce8e646a7d7afb1ad8997dc957556dde3c8489e80b6723",
+   "severity": "notable",
+   "headline": "SPACE EXPLORATION TECHNOLOGIES CORP files Form 8-K",
+   "explanation": "SPACE EXPLORATION TECHNOLOGIES CORP (CIK 0001181412) filed Form 8-K, accession number 0001628280-26-071689, dated 2026-11-06.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-06T21:30:55.489Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001181412.json",
+   "fetched_at": "2026-11-06T21:30:55.489Z",
+   "change_ids": [
+    "c376937b261e78ca221f241026d97de2f899476a3c0008bf58d2c174c01120c4"
+   ]
+  },
+  {
+   "id": "e2a24fb879400bedf4d5e15d985b61e67608777279bf731811ffe366c854ba9e",
+   "severity": "notable",
+   "headline": "Meta Platforms, Inc. files Form 8-K",
+   "explanation": "Meta Platforms, Inc. filed Form 8-K (accession no. 0001193125-26-450074) dated 2026-11-05, newly reported to the SEC.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-05T22:01:06.163Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001326801.json",
+   "fetched_at": "2026-11-05T22:01:06.163Z",
+   "change_ids": [
+    "22878c2dda110173c05509e1c990b379a7021469be54390ca3e7f343355d95d6"
+   ]
+  },
+  {
+   "id": "c4382b0a35544019f81cf6d9c47f1ad54dc0bcbef6cd3314d4539db294d4ed9a",
+   "severity": "notable",
+   "headline": "Alphabet Inc. files Form 8-K",
+   "explanation": "Alphabet Inc. filed Form 8-K (accession no. 0001193125-26-449835) dated 2026-11-05, newly reported to the SEC.",
+   "rule": "agent-judge",
+   "created_at": "2026-11-05T21:31:04.222Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001652044.json",
+   "fetched_at": "2026-11-05T21:31:04.222Z",
+   "change_ids": [
+    "ed8661228222c808715624e35f743dc5ad35a788b49f7f318df01c1149d9f076"
+   ]
+  }
+ ],
+ "changes": [
+  {
+   "id": "054e459785207e49e70952bf00695fc3939eb9b80eeced1dad38ec46fcff7552",
+   "entity_key": "model:openai:gpt-5.6-sol:fast",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.8, \"currency\": \"USD\", \"input_per_mtok\": 8, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 40, \"provider\": \"openai\", \"tier\": \"fast\"}",
+   "after_json": "{\"cached_input_per_mtok\": 1, \"currency\": \"USD\", \"input_per_mtok\": 10, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 60, \"provider\": \"openai\", \"tier\": \"fast\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "05aa194135cd76c0810df07dc96b3441e3a960eb9d676cc22b6293a7c8238c86",
+   "entity_key": "filing:0001045810-26-000082",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001045810-26-000082\", \"ciks\": [\"0001045810\"], \"display_names\": [\"NVIDIA CORP\"], \"file_date\": \"2026-11-12\", \"form\": \"8-K\", \"items\": [\"5.02 Departure or Appointment of Directors or Certain Officers\", \"9.01 Financial Statements and Exhibits\"], \"whitelist_cik\": \"0001045810\"}",
+   "detected_at": "2026-11-12T14:01:16.410Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-12T14:01:16.410Z"
+  },
+  {
+   "id": "0725388fa153dbacd249f65750956f96d932f950b0e93abd02b5f68d8b4ea2fb",
+   "entity_key": "model:openai:gpt-5.6-sol:batch",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.2, \"currency\": \"USD\", \"input_per_mtok\": 2, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 10, \"provider\": \"openai\", \"tier\": \"batch\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.25, \"currency\": \"USD\", \"input_per_mtok\": 2.5, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 15, \"provider\": \"openai\", \"tier\": \"batch\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "0b16711c14063d31121f7b1e54bdfe6b1b2dc3346246a5babed753b2cb75e41e",
+   "entity_key": "model:openai:gpt-5.6-sol:batch_long_context",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.4, \"currency\": \"USD\", \"input_per_mtok\": 4, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 15, \"provider\": \"openai\", \"tier\": \"batch_long_context\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.5, \"currency\": \"USD\", \"input_per_mtok\": 5, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 22.5, \"provider\": \"openai\", \"tier\": \"batch_long_context\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "22878c2dda110173c05509e1c990b379a7021469be54390ca3e7f343355d95d6",
+   "entity_key": "filing:0001193125-26-450074",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001193125-26-450074\", \"ciks\": [\"0001326801\"], \"display_names\": [\"Meta Platforms, Inc.\"], \"file_date\": \"2026-11-05\", \"form\": \"8-K\", \"whitelist_cik\": \"0001326801\"}",
+   "detected_at": "2026-11-05T22:01:06.163Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001326801.json",
+   "fetched_at": "2026-11-05T22:01:06.163Z"
+  },
+  {
+   "id": "2b4113fde475cb5cd6adea9a188d74164ca3a2244a3bb80443b17251a11cea49",
+   "entity_key": "data_center:China Unicom Hohhot",
+   "entity_type": "data_center",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"as_of\": \"2026-12-02\", \"h100e\": 70977, \"owner\": \"China Unicom #confident\", \"power_mw\": 105, \"site\": \"China Unicom Hohhot\", \"summary\": \"China Unicom Hohhot data center \\u00b7 105 MW \\u00b7 2026-12-02\", \"users\": \"\"}",
+   "detected_at": "2026-12-02T01:05:50.001Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-12-02T01:04:42.902Z"
+  },
+  {
+   "id": "3aa856237eb99dd824dc8622e33a9e52e9625bb4c4afd497397887d7f7cdd6b7",
+   "entity_key": "model:openai:gpt-5.6-sol",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.4, \"context_window\": \"1,050,000\", \"currency\": \"USD\", \"input_per_mtok\": 4, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"Feb 16, 2026 knowledge cutoff\", \"output_per_mtok\": 20, \"provider\": \"openai\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.5, \"context_window\": \"1,050,000\", \"currency\": \"USD\", \"input_per_mtok\": 5, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"Feb 16, 2026 knowledge cutoff\", \"output_per_mtok\": 30, \"provider\": \"openai\"}",
+   "detected_at": "2026-12-01T12:01:45.020Z",
+   "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol.md",
+   "fetched_at": "2026-12-01T12:01:45.020Z"
+  },
+  {
+   "id": "3b54fbbac727043b12318ba557b9707304492e95d6f3c6307b7a0bc1570e9a87",
+   "entity_key": "gpu_price:median:B200",
+   "entity_type": "gpu_price",
+   "provider": "other",
+   "change_type": "modified",
+   "before_json": "{\"as_of\": \"2026-11-23\", \"gpu\": \"B200\", \"median\": 8.945, \"providers\": \"coreweave, lambda, nebius, oracle, together, verda\"}",
+   "after_json": "{\"as_of\": \"2026-11-30\", \"gpu\": \"B200\", \"median\": 9.6415, \"pct_change\": 7.79, \"providers\": \"coreweave, lambda, nebius, oracle, together, verda\"}",
+   "detected_at": "2026-11-30T23:02:14.937Z",
+   "source_url": "https://www.coreweave.com/pricing",
+   "fetched_at": "2026-11-30T23:01:51.259Z"
+  },
+  {
+   "id": "451b9a8a05898cd8e96702303183b5b295038806a8e861527328db79ef96389e",
+   "entity_key": "model:alibaba:qwen4-35b-a3b",
+   "entity_type": "model",
+   "provider": "alibaba",
+   "change_type": "removed",
+   "before_json": "{\"currency\": \"USD\", \"input_per_mtok\": 0.06, \"model_slug\": \"qwen4-35b-a3b\", \"notes\": \"Qwen-Max, Singapore (International); input tokens per request 0<Token\\u22641M\", \"output_per_mtok\": 0.48, \"provider\": \"alibaba\"}",
+   "after_json": null,
+   "detected_at": "2026-12-04T04:30:37.009Z",
+   "source_url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+   "fetched_at": "2026-12-04T04:30:37.009Z"
+  },
+  {
+   "id": "5ef51ff1b75eb7e69c054fa0e4658efb9ff6eb4938613bf1e3d6b624667bae83",
+   "entity_key": "model:openai:gpt-5.6-sol:flex_long_context",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.4, \"currency\": \"USD\", \"input_per_mtok\": 4, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 15, \"provider\": \"openai\", \"tier\": \"flex_long_context\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.5, \"currency\": \"USD\", \"input_per_mtok\": 5, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 22.5, \"provider\": \"openai\", \"tier\": \"flex_long_context\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "6a9f07a7e88a0a94c78ea37854010248768387ea2ecd34d3a2d5e909d45c1639",
+   "entity_key": "filing:0001045810-26-000095",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001045810-26-000095\", \"ciks\": [\"0001045810\"], \"display_names\": [\"NVIDIA CORP\"], \"file_date\": \"2026-12-04\", \"form\": \"NT 10-Q\", \"whitelist_cik\": \"0001045810\"}",
+   "detected_at": "2026-12-04T22:01:09.028Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-12-04T22:01:09.028Z"
+  },
+  {
+   "id": "80642921684c2ac9fde5415a88d8d55bccf2eb91746b87dee762c8ce6d87f6c7",
+   "entity_key": "data_center:Google Red Oak",
+   "entity_type": "data_center",
+   "provider": "other",
+   "change_type": "modified",
+   "before_json": "{\"as_of\": \"2026-11-30\", \"power_mw\": 77, \"site\": \"Google Red Oak\", \"summary\": \"Google Red Oak data center \\u00b7 77 MW \\u00b7 2026-11-30\"}",
+   "after_json": "{\"as_of\": \"2026-12-01\", \"h100e\": 279434, \"owner\": \"Google #confident\", \"pct_change\": 100, \"power_mw\": 154, \"site\": \"Google Red Oak\", \"summary\": \"Google Red Oak data center \\u00b7 154 MW \\u00b7 2026-12-01\", \"users\": \"\"}",
+   "detected_at": "2026-12-01T06:04:16.086Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-12-01T06:03:03.470Z"
+  },
+  {
+   "id": "835d0d76aa9bb76655cac5bafb3ee683e110b5dcfc9d76e7cc27b757bcd39d2c",
+   "entity_key": "model:openai:gpt-5.6-sol",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.4, \"currency\": \"USD\", \"input_per_mtok\": 4, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 20, \"provider\": \"openai\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.5, \"currency\": \"USD\", \"input_per_mtok\": 5, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 30, \"provider\": \"openai\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "8907949e2a6a81a1abfee56cc0b72847bbea21dfcc9370cb08ce891f1ac7dd64",
+   "entity_key": "filing:0001045810-26-000088",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001045810-26-000088\", \"ciks\": [\"0001045810\"], \"display_names\": [\"NVIDIA CORP\"], \"file_date\": \"2026-11-17\", \"form\": \"8-K\", \"items\": [\"2.02 Results of Operations and Financial Condition\", \"9.01 Financial Statements and Exhibits\"], \"whitelist_cik\": \"0001045810\"}",
+   "detected_at": "2026-11-17T21:31:11.667Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-17T21:31:11.667Z"
+  },
+  {
+   "id": "8ec490078a0b95c93b9419ac2059d9edb402e3467c8fa85fd3a5bd1f8bae094b",
+   "entity_key": "model:openai:gpt-5.6-sol:long_context",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.8, \"currency\": \"USD\", \"input_per_mtok\": 8, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 30, \"provider\": \"openai\", \"tier\": \"long_context\"}",
+   "after_json": "{\"cached_input_per_mtok\": 1, \"currency\": \"USD\", \"input_per_mtok\": 10, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 45, \"provider\": \"openai\", \"tier\": \"long_context\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "9b0cee7c98e0e394b75cb422ec4393dcbc0ec7f865fd48203e674a3e9a61d2d9",
+   "entity_key": "model:openai:gpt-5.6-sol:flex",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 0.2, \"currency\": \"USD\", \"input_per_mtok\": 2, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 10, \"provider\": \"openai\", \"tier\": \"flex\"}",
+   "after_json": "{\"cached_input_per_mtok\": 0.25, \"currency\": \"USD\", \"input_per_mtok\": 2.5, \"model_slug\": \"gpt-5.6-sol\", \"output_per_mtok\": 15, \"provider\": \"openai\", \"tier\": \"flex\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "b2bc13454c56eb9a1d387b998b15072a9f64440873a955f545f008fb08775b1f",
+   "entity_key": "data_center:Colossus 2",
+   "entity_type": "data_center",
+   "provider": "other",
+   "change_type": "modified",
+   "before_json": "{\"as_of\": \"2026-11-23\", \"power_mw\": 946, \"site\": \"Colossus 2\", \"summary\": \"Colossus 2 data center \\u00b7 946 MW \\u00b7 2026-11-23\"}",
+   "after_json": "{\"as_of\": \"2026-11-28\", \"h100e\": 1475493, \"owner\": \"SpaceXAI #confident\", \"pct_change\": 31.71, \"power_mw\": 1246, \"site\": \"Colossus 2\", \"summary\": \"Colossus 2 data center \\u00b7 1246 MW \\u00b7 2026-11-28\", \"users\": \"Anthropic #confident, Cursor #confident, SpaceXAI #confident, Reflection #confident\"}",
+   "detected_at": "2026-11-28T00:05:31.869Z",
+   "source_url": "https://epoch.ai/data/data_centers/data_centers.csv",
+   "fetched_at": "2026-11-28T00:04:15.967Z"
+  },
+  {
+   "id": "c376937b261e78ca221f241026d97de2f899476a3c0008bf58d2c174c01120c4",
+   "entity_key": "filing:0001628280-26-071689",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001628280-26-071689\", \"ciks\": [\"0001181412\"], \"display_names\": [\"SPACE EXPLORATION TECHNOLOGIES CORP\"], \"file_date\": \"2026-11-06\", \"form\": \"8-K\", \"whitelist_cik\": \"0001181412\"}",
+   "detected_at": "2026-11-06T21:30:55.489Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001181412.json",
+   "fetched_at": "2026-11-06T21:30:55.489Z"
+  },
+  {
+   "id": "c435fdec5cbd280dedc9be3d459df5ccb6426461ce9d2814ad02b945bc062acb",
+   "entity_key": "filing:0001628280-26-077444",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001628280-26-077444\", \"ciks\": [\"0001181412\"], \"display_names\": [\"SPACE EXPLORATION TECHNOLOGIES CORP\"], \"file_date\": \"2026-12-04\", \"form\": \"8-K\", \"items\": [\"2.03 Creation of a Direct Financial Obligation\"], \"whitelist_cik\": \"0001181412\"}",
+   "detected_at": "2026-12-04T21:30:48.009Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001181412.json",
+   "fetched_at": "2026-12-04T21:30:48.009Z"
+  },
+  {
+   "id": "e3949a445d1b27234f64b73124603576ba4cb2a9d4de36053d109cd4352212ad",
+   "entity_key": "model:google:gemini-4-live-translate:standard",
+   "entity_type": "model",
+   "provider": "google",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"currency\": \"USD\", \"input_per_mtok\": 3.5, \"model_slug\": \"gemini-4-live-translate\", \"notes\": \"input: $3.50 or $0.0053/min (audio); output: $21.00 or $0.0315/min (audio)\", \"output_per_mtok\": 21, \"provider\": \"google\", \"tier\": \"standard\"}",
+   "detected_at": "2026-12-02T17:15:22.822Z",
+   "source_url": "https://aistudio.google.com/docs/pricing.md",
+   "fetched_at": "2026-12-02T17:15:22.822Z"
+  },
+  {
+   "id": "ead081776ba024089fcf80bf93f1224ef17f9686e1f8ea9c4432c6be104103d5",
+   "entity_key": "model:openai:gpt-5.6-sol:fast_long_context",
+   "entity_type": "model",
+   "provider": "openai",
+   "change_type": "modified",
+   "before_json": "{\"cached_input_per_mtok\": 1.6, \"currency\": \"USD\", \"input_per_mtok\": 16, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 60, \"provider\": \"openai\", \"tier\": \"fast_long_context\"}",
+   "after_json": "{\"cached_input_per_mtok\": 2, \"currency\": \"USD\", \"input_per_mtok\": 20, \"model_slug\": \"gpt-5.6-sol\", \"notes\": \"long context\", \"output_per_mtok\": 90, \"provider\": \"openai\", \"tier\": \"fast_long_context\"}",
+   "detected_at": "2026-12-01T10:30:32.775Z",
+   "source_url": "https://developers.openai.com/api/docs/pricing.md",
+   "fetched_at": "2026-12-01T10:30:32.775Z"
+  },
+  {
+   "id": "ec4c2de9aa9594e3d8ed52bac69d9c248e7196718a65d7fb6673eba5080cf106",
+   "entity_key": "filing:0001045810-26-000090",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001045810-26-000090\", \"ciks\": [\"0001045810\"], \"display_names\": [\"NVIDIA CORP\"], \"file_date\": \"2026-11-23\", \"form\": \"8-K\", \"items\": [\"5.02 Departure or Appointment of Directors or Certain Officers\", \"9.01 Financial Statements and Exhibits\"], \"whitelist_cik\": \"0001045810\"}",
+   "detected_at": "2026-11-23T14:00:45.469Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+   "fetched_at": "2026-11-23T14:00:45.469Z"
+  },
+  {
+   "id": "eca8addbec70b6cbc7be11e8f633a731dfd09955a39082c957bdfe9c27422755",
+   "entity_key": "model:google:gemini-4-live:standard",
+   "entity_type": "model",
+   "provider": "google",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"currency\": \"USD\", \"input_per_mtok\": 0.75, \"model_slug\": \"gemini-4-live\", \"notes\": \"input: $0.75 (text) | $3.00 or $0.005/min (audio) | $1.00 or $0.002/min (image/video); output: $4.50 (text) | $12.00 or $0.018/min (audio)\", \"output_per_mtok\": 4.5, \"provider\": \"google\", \"tier\": \"standard\"}",
+   "detected_at": "2026-12-02T17:15:22.822Z",
+   "source_url": "https://aistudio.google.com/docs/pricing.md",
+   "fetched_at": "2026-12-02T17:15:22.822Z"
+  },
+  {
+   "id": "ed8661228222c808715624e35f743dc5ad35a788b49f7f318df01c1149d9f076",
+   "entity_key": "filing:0001193125-26-449835",
+   "entity_type": "filing",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001193125-26-449835\", \"ciks\": [\"0001652044\"], \"display_names\": [\"Alphabet Inc.\"], \"file_date\": \"2026-11-05\", \"form\": \"8-K\", \"whitelist_cik\": \"0001652044\"}",
+   "detected_at": "2026-11-05T21:31:04.222Z",
+   "source_url": "https://data.sec.gov/submissions/CIK0001652044.json",
+   "fetched_at": "2026-11-05T21:31:04.222Z"
+  },
+  {
+   "id": "f8f6b038c9c959eaca96a3f481c2846e9f05c9da93ebf212fce10e7890f3f955",
+   "entity_key": "model:alibaba:qwen4-35b-a3b",
+   "entity_type": "model",
+   "provider": "alibaba",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"currency\": \"USD\", \"input_per_mtok\": 0.06, \"model_slug\": \"qwen4-35b-a3b\", \"notes\": \"Qwen-Max, Singapore (International); input tokens per request 0<Token\\u22641M\", \"output_per_mtok\": 0.48, \"provider\": \"alibaba\"}",
+   "detected_at": "2026-12-04T03:00:54.290Z",
+   "source_url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+   "fetched_at": "2026-12-04T03:00:54.290Z"
+  },
+  {
+   "id": "fc5e58186a3d45c9db0e9160abeb2060e0c578b573616a530b4254a24107462c",
+   "entity_key": "supplier_passage:mrvl",
+   "entity_type": "supplier_passage",
+   "provider": "other",
+   "change_type": "added",
+   "before_json": null,
+   "after_json": "{\"accession_no\": \"0001835632-26-000034\", \"company\": \"Marvell\", \"counterparties\": \"Nvidia, Customer A\", \"counterparty\": \"Nvidia\", \"figures\": \"2M shares, $2.00B\", \"filed\": \"2026-12-01\", \"form\": \"10-Q\", \"passages\": 2, \"period\": \"quarter ended October 31, 2026\", \"quote\": \"On March 31, 2026, we issued and sold to NVIDIA 2,000,000 shares of our Series A Convertible Preferred Stock for an aggregate purchase price of $2.0 billion in cash.\", \"relation\": \"investor\", \"summary\": \"Marvell \\u00b7 10-Q \\u00b7 2026-12-01 \\u00b7 Nvidia and Customer A \\u00b7 2 new passages\", \"ticker\": \"MRVL\"}",
+   "detected_at": "2026-12-02T00:51:22.573Z",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
+   "fetched_at": "2026-12-02T00:48:23.213Z"
+  }
+ ]
+}

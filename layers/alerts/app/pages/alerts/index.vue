@@ -35,7 +35,15 @@ function pick<T extends string>(value: unknown, allowed: readonly T[]): T | unde
 const level = computed<Level>(() => pick(route.query.tier, LEVELS) ?? 'alert')
 const lab = computed(() => pick(route.query.lab, LABS))
 const topic = computed(() => pick(route.query.topic, ALERT_AXES))
-const filtered = computed(() => Boolean(lab.value || topic.value || level.value !== 'alert'))
+// No select for it: ?company=NVDA is a link a company's rows carry (the API's `company`).
+const company = computed(() =>
+  typeof route.query.company === 'string' && /^[A-Za-z][A-Za-z.]{0,9}$/.test(route.query.company)
+    ? route.query.company.toUpperCase()
+    : undefined,
+)
+const filtered = computed(() =>
+  Boolean(lab.value || topic.value || company.value || level.value !== 'alert'),
+)
 
 /** A select's "everything" value drops the parameter, so the unfiltered page keeps its plain URL. */
 function filterModel(name: 'tier' | 'lab' | 'topic', current: () => string, everything: string) {
@@ -70,12 +78,14 @@ const alertQuery = computed(() => ({
   tier: level.value,
   lab: lab.value,
   topic: topic.value,
+  company: company.value,
   limit: PAGE,
 }))
 const minorQuery = computed(() => ({
   tier: 'info',
   lab: lab.value,
   topic: topic.value,
+  company: company.value,
   limit: PAGE,
 }))
 

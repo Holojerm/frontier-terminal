@@ -10,6 +10,7 @@ import {
   type ChangeRow,
 } from '#layers/core/server/utils/contracts'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { canonicalModelId, canonicalModelSlug } from '#layers/pricing/shared/utils/model-identity'
 import { MODEL_FLOOR_RULE } from '#layers/core/server/utils/terminal-asof'
 
 // The model-floor rule: a model slug no vendor catalog in the store has listed
@@ -24,6 +25,10 @@ import { MODEL_FLOOR_RULE } from '#layers/core/server/utils/terminal-asof'
 // relisted slug never alerts twice. A delisted slug also leaves the catalog rows,
 // so the change log is read too; otherwise a model listed before this rule
 // existed would be announced as new when it came back.
+//
+// Slugs compare in canonical form (model-identity.ts), so a page printing the API
+// resource name (`models/genie-4`) is the same model as one printing `genie-4`, and
+// a vendor moving its pricing page to a new URL announces nothing.
 
 /** A slug as vendors write them. Anything else is a parser reading a table
  * cell as a name; the judge still sees the row, but no launch is announced. */
@@ -48,10 +53,11 @@ export function addedModels(changes: readonly ChangeRow[]): SlugChanges[] {
       source_url: change.source_url,
       fetched_at: change.fetched_at,
     })
-    const key = `${row.provider}:${row.model_slug}`
+    const slug = canonicalModelSlug(row.model_slug)
+    const key = `${row.provider}:${slug}`
     const group = bySlug.get(key) ?? {
       provider: row.provider,
-      slug: row.model_slug,
+      slug,
       changes: [],
       rows: [],
     }
@@ -92,7 +98,7 @@ async function knownSlugs(
   for (const row of rows) {
     if (row.source_id === sourceId && addedKeys.has(row.entity_key)) continue
     const slug = (JSON.parse(row.payload) as { model_slug?: unknown }).model_slug
-    if (typeof slug === 'string') known.add(`${row.provider}:${slug}`)
+    if (typeof slug === 'string') known.add(canonicalModelId(row.provider, slug))
   }
   return known
 }
@@ -117,7 +123,7 @@ async function everAdded(
         lt(tables.changes.detected_at, before),
       ),
     )
-  return new Set(rows.flatMap((r) => (r.slug ? [`${r.provider}:${r.slug}`] : [])))
+  return new Set(rows.flatMap((r) => (r.slug ? [canonicalModelId(r.provider, r.slug)] : [])))
 }
 
 const usd = (n: number) => `$${n.toFixed(2)}`
