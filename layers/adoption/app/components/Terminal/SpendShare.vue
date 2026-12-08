@@ -30,7 +30,8 @@ const priced = (p: SpendProviderView) => p.priced_tokens > 0
 
 // Below this much of a lab's tokens priced, its dollar share undercounts it: say so beside it.
 const FULLY_PRICED = 0.9
-const partly = (p: SpendProviderView) => priced(p) && p.coverage !== null && p.coverage < FULLY_PRICED
+const partly = (p: SpendProviderView) =>
+  priced(p) && p.coverage !== null && p.coverage < FULLY_PRICED
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab' },

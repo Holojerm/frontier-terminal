@@ -42,9 +42,7 @@ export function regionShares(shares: readonly ProviderShare[]): RegionShare[] {
     // A lab below OpenRouter's top-50 cut has a null share and adds nothing; the region is
     // null only when no member was measured.
     const sum = (f: (s: ProviderShare) => number | null) =>
-      members.every((s) => f(s) === null)
-        ? null
-        : members.reduce((acc, s) => acc + (f(s) ?? 0), 0)
+      members.every((s) => f(s) === null) ? null : members.reduce((acc, s) => acc + (f(s) ?? 0), 0)
     const share = sum((s) => s.share)
     const prior_share = sum((s) => s.prior_share)
     return {

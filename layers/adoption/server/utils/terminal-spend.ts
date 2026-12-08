@@ -141,11 +141,11 @@ export function matchSku(
 
 function best(candidates: SkuPrice[]): SkuPrice | null {
   candidates.sort(
-      (a, b) =>
-        Number(priced(b)) - Number(priced(a)) ||
-        Number(isStandard(b)) - Number(isStandard(a)) ||
-        Number(a.effective_from !== null) - Number(b.effective_from !== null) ||
-        byString(a.entity_key, b.entity_key),
+    (a, b) =>
+      Number(priced(b)) - Number(priced(a)) ||
+      Number(isStandard(b)) - Number(isStandard(a)) ||
+      Number(a.effective_from !== null) - Number(b.effective_from !== null) ||
+      byString(a.entity_key, b.entity_key),
   )
   return candidates[0] ?? null
 }

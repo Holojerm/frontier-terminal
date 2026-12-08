@@ -174,7 +174,10 @@ export function detailRows(detail: unknown): DetailRow[] {
   if (Array.isArray(d.below_cut) && d.below_cut.length) {
     rows.push({
       label: BELOW_CUT,
-      value: d.below_cut.filter((id) => typeof id === 'string').map(companyName).join(', '),
+      value: d.below_cut
+        .filter((id) => typeof id === 'string')
+        .map(companyName)
+        .join(', '),
     })
   }
   rows.push(...capacityRows(d), ...computeRows(d))
