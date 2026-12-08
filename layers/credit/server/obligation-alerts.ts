@@ -12,7 +12,7 @@
 // read of a company's history is a quiet baseline. Ids hash the filing and kind, so a
 // re-run writes nothing twice.
 
-import { and, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import {
@@ -24,7 +24,7 @@ import {
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { FRESH_DAYS } from './alerts'
 import { ISSUER_BY_CIK } from './issuers'
-import { obligationSeries, type ObligationRow } from './obligation-series'
+import { obligationKind, obligationSeries, type ObligationRow } from './obligation-series'
 import { OBLIGATION_KIND_PHRASES } from '../shared/utils/obligation-kinds'
 
 export const OFF_BALANCE_RULE = 'off-balance-floor' as const
@@ -74,17 +74,15 @@ export async function offBalanceAlerts(
   if (!first) return []
   const freshFrom = new Date(now.getTime() - FRESH_DAYS * 86_400_000).toISOString().slice(0, 10)
   if (first.filed < freshFrom) return []
-  const kinds = [...new Set(own.filter((r) => r.as_of === r.period_end).map((r) => r.kind))]
+  const kinds = [
+    ...new Set(own.filter((r) => r.as_of === r.period_end).map((r) => obligationKind(r))),
+  ]
   if (kinds.length === 0) return []
+  // Every kind of the company's: a stored row's kind can differ from the one it is read as.
   const all = await db
     .select()
     .from(tables.offBalanceObligations)
-    .where(
-      and(
-        eq(tables.offBalanceObligations.ticker, first.ticker),
-        inArray(tables.offBalanceObligations.kind, kinds),
-      ),
-    )
+    .where(eq(tables.offBalanceObligations.ticker, first.ticker))
   const series = obligationSeries(all)
   const out: OffBalanceAlert[] = []
   for (const kind of kinds) {
@@ -96,7 +94,7 @@ export async function offBalanceAlerts(
     if (!next || !prev || next.rows[0]!.accession_no !== accession_no) continue
     const severity = offBalanceSeverity(prev.value, next.value)
     if (!severity) continue
-    out.push(build(kind as ObligationKind, severity, prev.rows[0]!, next.rows[0]!, prev, next))
+    out.push(build(kind, severity, prev.rows[0]!, next.rows[0]!, prev, next))
   }
   return out
 }

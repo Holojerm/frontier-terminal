@@ -30,7 +30,9 @@ import { isoDate } from './md-table'
 //
 // Honesty rules, in order of precedence:
 //   1. A slug is only ever the verbatim text of a <code> element (HTML) or a backtick span in
-//      the heading's left column (Markdoc).
+//      the heading's left column (Markdoc), less the API's `models/` resource prefix: on
+//      2026-11-19 the page printed `models/genie-4` for a day, then `genie-4`, and the two
+//      spellings keyed two SKUs.
 //   2. A price is only ever a `$` amount printed in the cell; a cell that prints no per-token
 //      amount yields null and a note carrying its text.
 //   3. A section or table whose structure is not recognised is reported in `skipped`, never
@@ -344,6 +346,9 @@ function tableRows(tier: string | null, cells: Map<PriceField, ParsedCell>): Row
 /** In page order: a tier heading or tab (null when a tab closes), or a table. */
 type Part = { tier: string | null } | { table: Table }
 
+/** A printed model code as the model id: `models/genie-4` is the resource name of `genie-4`. */
+const apiModelId = (code: string) => code.trim().replace(/^models\//, '')
+
 /** One model section, or the reason it cannot be priced. */
 type Section = { id: string; skip: string } | { id: string; slugs: string[]; parts: Part[] }
 
@@ -356,7 +361,9 @@ function htmlSections(html: string): Section[] {
     const body = html.slice(head.index!, heads[i + 1]?.index ?? html.length)
     const firstTable = body.indexOf('<table')
     if (firstTable === -1) return { id, skip: 'no pricing table' }
-    const slugs = [...body.slice(0, firstTable).matchAll(CODE)].map((m) => m[1]!.trim())
+    const slugs = [
+      ...new Set([...body.slice(0, firstTable).matchAll(CODE)].map((m) => apiModelId(m[1]!))),
+    ]
     if (slugs.length === 0) return { id, skip: 'no <code> model id under the heading' }
     const parts = [...body.matchAll(H3_OR_TABLE)].map((m): Part =>
       m[0].startsWith('<h3') ? { tier: text(m[1]!).toLowerCase() } : { table: htmlTable(m[0]) },
@@ -384,7 +391,7 @@ function markdownSections(md: string): Section[] {
     const body = md.slice(head.index!, heads[i + 1]?.index ?? md.length)
     if (!body.includes('{% table %}')) return { id, skip: 'no pricing table' }
     const codes = markdownCodeBlock(body)
-    const slugs = [...new Set([...codes.matchAll(MD_CODE)].map((m) => m[1]!.trim()))]
+    const slugs = [...new Set([...codes.matchAll(MD_CODE)].map((m) => apiModelId(m[1]!)))]
     if (slugs.length === 0) return { id, skip: 'no `code` model id under the heading' }
     const parts = [...body.matchAll(MD_TAB_OR_TABLE)].map((m): Part => {
       if (m[1] !== undefined) return { tier: m[1].toLowerCase() }

@@ -8,6 +8,9 @@ export type ReportedMetric =
   | 'funding_total'
 export type ReportedBasis = 'reported' | 'sought' | 'projected'
 
+/** What a revenue figure covers. A run rate is a month or week of revenue scaled to a year. */
+export type RevenuePeriodKind = 'month' | 'quarter' | 'half' | 'nine-month' | 'annual' | 'run-rate'
+
 /** One figure one headline states, at its earliest copy. */
 export interface ReportedHeadline extends Prov {
   lab: LabId
@@ -39,13 +42,37 @@ export interface ReportedQuarter {
   reports: number
 }
 
-/** One lab's figures for one metric and currency, basis `reported` only. */
+/** The reports in the days up to a series' newest one. */
+export interface ReportedRecent {
+  /** RECENT_DAYS before `to`. */
+  from: string
+  /** The newest report's published_at. */
+  to: string
+  median: number
+  low: number
+  high: number
+  /** Distinct headlines. */
+  reports: number
+}
+
+/**
+ * One lab's figures for one metric, currency and kind of period, basis `reported` only.
+ * Revenue is split by the period its headlines name: a quarter's revenue and a
+ * half-year's never share a median.
+ */
 export interface ReportedSeries {
   lab: LabId
   metric: ReportedMetric
   currency: 'USD' | 'EUR'
+  /** For revenue, the kind of period its reports cover, or null when they don't say. Null for every other metric. */
+  period_kind: RevenuePeriodKind | null
+  /** The median of the reports in the RECENT_DAYS up to the newest. Null for revenue whose period isn't stated. */
+  recent: ReportedRecent | null
+  /** The newest report, from any outlet. */
   latest: ReportedHeadline
-  /** Newest first. */
+  /** Every report in the series. */
+  reports: number
+  /** Newest first. Empty for revenue whose period isn't stated. */
   quarters: ReportedQuarter[]
 }
 

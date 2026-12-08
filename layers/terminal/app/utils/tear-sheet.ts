@@ -371,7 +371,9 @@ export function buildTearSheet(
     error: signedPercent(r.error_pct),
     ref: cite(r.filed, `${r.filed.form} filed ${r.filed.first_filed}`),
   }))
-  const stored = ti ? ti.tally.reports + ti.tally.open + ti.deals.reports + ti.waiting : 0
+  const stored = ti
+    ? ti.tally.reports + ti.tally.open + ti.tally.mismatched + ti.deals.reports + ti.waiting
+    : 0
   const truth = {
     summary: ti && stored ? truthSummary(ti, s.display) : [],
     lines: truthLines,

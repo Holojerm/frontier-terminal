@@ -4,6 +4,13 @@
 // the rules in forward-rules.ts record more on the daily signals run. Either
 // way a call is inserted once and never edited, and its scores are inserted
 // once, the first time a filing after the call settles its period.
+//
+// One call stands per target (company, metric, period) and line of calls: the
+// first recorded. The hand registry stood in for the guidance rule before it
+// began (forward-rules.ts RULES_FROM), so the two are one line; the prints rule,
+// built on outside data, is its own. A later call on a held target is not
+// recorded, and one stored before this rule held is left out on read, so it is
+// neither shown nor scored.
 
 import * as tables from '#server/db/schema'
 import {
@@ -14,6 +21,7 @@ import {
   type Filed,
 } from '../../../companies/server/calls/actuals'
 import { conceptFacts } from '../../../companies/server/calls/ingest'
+import { daysBetween } from '../../../companies/server/calls/periods'
 import { filingUrl } from '../../../companies/server/exposure/series'
 import { REGISTERED_CALLS } from './forward-calls-registered'
 import { conceptsOf, forwardFiler } from './forward-filers'
@@ -68,7 +76,65 @@ function callOf(row: typeof tables.forwardCalls.$inferSelect): ForwardCall {
   }
 }
 
-/** Inserts the calls not held yet and returns how many were new. A held id keeps its first row. */
+/**
+ * A guided period ending more than this after the call is a long-range target
+ * or a misread, not a forecast. Of the 1,056 USD revenue, capex and backlog
+ * statements held on 2026-12-07, 1,050 end within two years of their call; the
+ * six beyond are multi-year targets (GE Vernova's 2028, Qualcomm's FY2029) and
+ * Intel's misread 2030.
+ */
+export const GUIDANCE_HORIZON_DAYS = 731
+
+/** The guidance call a rule-recorded call rests on, from its inputs. */
+const guidedOn = (c: Pick<ForwardCall, 'inputs'>): string | null =>
+  c.inputs.find((i) => i.label === 'Guidance, low')?.as_of ?? null
+
+/** Whether a guidance-bias call targets a period too far past its guidance call to be a forecast. */
+export function beyondHorizon(c: Pick<ForwardCall, 'rule' | 'inputs' | 'period'>): boolean {
+  if (c.rule !== 'guidance-bias') return false
+  const on = guidedOn(c)
+  return on !== null && daysBetween(on.slice(0, 10), c.period.end) > GUIDANCE_HORIZON_DAYS
+}
+
+/** The target and line of calls a call belongs to; one call stands per key. */
+export const callKey = (c: Pick<ForwardCall, 'rule' | 'ticker' | 'metric' | 'period'>): string =>
+  [
+    c.ticker,
+    c.metric,
+    c.period.start,
+    c.period.end,
+    c.rule === 'prints-ratio' ? 'prints' : 'guidance',
+  ].join('|')
+
+/**
+ * The first call per key, without those beyond the horizon. Calls recorded in
+ * the same run tie; the one resting on the newest input stands, which the ids
+ * order: a later guidance call's date, a fuller print window (d20, then month).
+ */
+export function firstCalls<C extends ForwardCall>(calls: readonly C[]): C[] {
+  const best = new Map<string, C>()
+  for (const c of calls) {
+    if (beyondHorizon(c)) continue
+    const key = callKey(c)
+    const held = best.get(key)
+    if (!held || c.recorded < held.recorded || (c.recorded === held.recorded && c.id > held.id))
+      best.set(key, c)
+  }
+  const keep = new Set(best.values())
+  return calls.filter((c) => keep.has(c))
+}
+
+/** Every call held: the rows, and any registered call the daily run hasn't copied in yet. */
+async function heldCalls(db: PipelineDb): Promise<{ calls: ForwardCall[]; stored: Set<string> }> {
+  const rows = (await db.select().from(tables.forwardCalls)).map(callOf)
+  const stored = new Set(rows.map((r) => r.id))
+  return { calls: [...FORWARD_CALLS.filter((c) => !stored.has(c.id)), ...rows], stored }
+}
+
+/**
+ * Inserts the calls not held yet and returns how many were new. A held id keeps
+ * its first row, and a call on a target its line already holds isn't written.
+ */
 export async function recordCalls(
   db: PipelineDb,
   calls: readonly ForwardCall[],
@@ -76,11 +142,14 @@ export async function recordCalls(
   now: Date,
 ): Promise<number> {
   if (!calls.length) return 0
-  const held = new Set(
-    (await db.select({ id: tables.forwardCalls.id }).from(tables.forwardCalls)).map((r) => r.id),
+  const held = await heldCalls(db)
+  const ids = new Set(held.calls.map((c) => c.id))
+  const offered = [...new Map(calls.map((c) => [c.id, c])).values()]
+  const standing = new Set(
+    firstCalls([...held.calls, ...offered.filter((c) => !ids.has(c.id))]).map((c) => c.id),
   )
-  const fresh = calls
-    .filter((c) => !held.has(c.id))
+  const fresh = offered
+    .filter((c) => !held.stored.has(c.id) && standing.has(c.id))
     .map((c) => callRow(c, appUrl, now.toISOString()))
   await runStatements(
     db,
@@ -91,11 +160,9 @@ export async function recordCalls(
   return fresh.length
 }
 
-/** Every call: the rows held, and any registered call the daily run hasn't copied in yet. */
+/** Every call that stands: the first per key of the rows and registered calls held. */
 export async function allCalls(db: PipelineDb): Promise<ForwardCall[]> {
-  const rows = (await db.select().from(tables.forwardCalls)).map(callOf)
-  const ids = new Set(rows.map((r) => r.id))
-  return [...FORWARD_CALLS.filter((c) => !ids.has(c.id)), ...rows]
+  return firstCalls((await heldCalls(db)).calls)
 }
 
 /** The call's range: the lowest to the highest non-control estimate. */

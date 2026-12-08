@@ -2,6 +2,7 @@
 // moved. An alert row stores only a headline and the change ids it cites, so all three are
 // read off the cited rows, never the prose; rows that did not resolve read as "—".
 
+import { LAB_DISPLAY } from '../../../core/shared/utils/lab-names'
 import { pctChange, pctLabel, readableEdgarNames } from '../../../core/shared/utils/terminal-format'
 import type { AlertView, ChangeView } from '../types/alerts'
 import type { ProviderId } from '../../../core/shared/types/common'
@@ -108,9 +109,37 @@ export function entityTypesOf(axis: AlertAxis): ChangeView['entity_type'][] {
   )
 }
 
-/** Distinct labs across the cited rows, in first-cited order. */
+/**
+ * Distinct labs across the cited rows, in first-cited order. A provider-'other' row
+ * counts as the labs it is attributed to (ChangeView.labs: SpaceX's filing is xAI's),
+ * and as 'other' only when it is attributed to none.
+ */
 export function alertLabs(alert: Pick<AlertView, 'changes'>): ProviderId[] {
-  return [...new Set(alert.changes.map((c) => c.provider))]
+  return [
+    ...new Set(
+      alert.changes.flatMap((c): ProviderId[] =>
+        c.provider === 'other' && c.labs?.length ? c.labs : [c.provider],
+      ),
+    ),
+  ]
+}
+
+/** Distinct listed companies (tickers) across the cited rows, in first-cited order. */
+export function alertCompanies(alert: Pick<AlertView, 'changes'>): string[] {
+  return [...new Set(alert.changes.flatMap((c) => (c.company ? [c.company] : [])))]
+}
+
+/**
+ * The Lab column: the labs, with a company's ticker where a row is no lab's
+ * (NVDA's 10-Q), and "Other" only for what names neither (a GPU rental median).
+ */
+export function alertLabLabel(alert: Pick<AlertView, 'changes'>): string | null {
+  const labs = alertLabs(alert)
+  if (labs.length === 0) return null
+  const named = labs.filter((l) => l !== 'other').map((l) => LAB_DISPLAY[l])
+  if (!labs.includes('other')) return named.join(', ')
+  const companies = alertCompanies(alert)
+  return [...named, ...(companies.length ? companies : [LAB_DISPLAY.other])].join(', ')
 }
 
 /**
