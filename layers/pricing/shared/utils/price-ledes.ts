@@ -8,6 +8,20 @@ const isPriced = (p: PricePoint) =>
 const samePrice = (a: PricePoint, b: PricePoint) =>
   a.input_per_mtok === b.input_per_mtok && a.output_per_mtok === b.output_per_mtok
 
+/**
+ * The removal that delisted a SKU: the first one after its last priced observation. A
+ * second catalog page logging the same removal a day later doesn't move the date.
+ */
+export function delisting(h: PriceHistoryData): PricePoint | null {
+  if (!h.removed) return null
+  const last = h.points.findLast(isPriced)
+  return (
+    h.points.find((p) => p.kind === 'removed' && (!last || p.at > last.at)) ??
+    h.points.findLast((p) => p.kind === 'removed') ??
+    null
+  )
+}
+
 export function skuLede(h: PriceHistoryData): string | null {
   const priced = h.points.filter(isPriced)
   const last = priced[priced.length - 1]
@@ -18,8 +32,8 @@ export function skuLede(h: PriceHistoryData): string | null {
   const lab = labName(h.provider)
   const name = `${h.model_slug}${h.tier ? ` (${h.tier})` : ''}`
 
-  const removed = h.points.findLast((p) => p.kind === 'removed')
-  if (h.removed && removed) {
+  const removed = delisting(h)
+  if (removed) {
     return `${lab} delisted ${name} on ${longDate(removed.at)}. Its last listed price was ${price}.`
   }
 

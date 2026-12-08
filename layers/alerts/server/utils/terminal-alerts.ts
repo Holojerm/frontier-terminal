@@ -146,7 +146,10 @@ function summarize(entityType: string, payload: Json | null): string {
     const parts = [
       str(payload.title) ?? '?',
       str(payload.impact),
-      payload.resolved_at === null ? 'open' : str(payload.status),
+      payload.resolved_at === null &&
+      isIncidentOpen({ resolved_at: null, status: str(payload.status) })
+        ? 'open'
+        : str(payload.status),
     ]
     return parts.filter((p): p is string => Boolean(p)).join(' · ')
   }

@@ -99,14 +99,24 @@ const priced = computed(() =>
   ),
 )
 
+// A delisted SKU's last price holds until the delisting, which the chart marks.
+const delisted = computed(() => (history.value ? delisting(history.value) : null))
+
 const chart = computed(() => {
-  const pts = priced.value
+  const end = delisted.value
+  const last = priced.value.at(-1)
+  const pts =
+    end && last && end.at > last.at ? [...priced.value, { ...last, at: end.at }] : priced.value
   const series = [
     { id: 'input', label: 'input', values: pts.map((p) => p.input_per_mtok) },
     { id: 'output', label: 'output', values: pts.map((p) => p.output_per_mtok) },
     { id: 'cached', label: 'cached input', values: pts.map((p) => p.cached_input_per_mtok) },
   ].filter((s) => s.values.some((v) => v !== null))
-  return { x: pts.map((p) => p.at), series }
+  return {
+    x: pts.map((p) => p.at),
+    series,
+    mark: end ? { at: end.at, label: `delisted ${stamps.day(end.at)}` } : undefined,
+  }
 })
 
 const archivedCount = computed(() => points.value.filter((p) => p.basis === 'archived').length)
@@ -162,6 +172,7 @@ const POINT_COLUMNS: TableColumn[] = [
           v-if="chart.series.length && chart.x.length > 1"
           :x="chart.x"
           :series="chart.series"
+          :mark="chart.mark"
           step
           :format="money"
           :x-label="xLabel"

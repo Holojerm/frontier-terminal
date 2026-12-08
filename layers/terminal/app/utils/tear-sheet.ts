@@ -162,7 +162,7 @@ export function truthInput(d: GroundTruthData): SheetTruthInput {
     tolerance_pct: d.tolerance_pct,
     tally: d.tally,
     deals: d.deals.tally,
-    waiting: d.waiting.reduce((n, w) => n + w.reports, 0),
+    waiting: waitingReports(d.waiting),
     resolutions: d.resolutions
       .slice(0, SHEET_PERIODS)
       .map((r) => ({ ...r, reports: r.reports.length })),
@@ -256,17 +256,8 @@ function truthSummary(t: SheetTruthInput, display: string): string[] {
       `${plural(r.missed, 'report')} named a period and missed by more than ${t.tolerance_pct}%.`,
     )
   }
-  const d = t.deals
-  if (d.reports) {
-    lines.push(
-      `${plural(d.reports, 'report')} stated a deal’s size. ${count(d.scored)} could be checked against a later filing, and ${count(d.scored - d.missed)} came within ${t.tolerance_pct}%.`,
-    )
-  }
-  if (t.waiting) {
-    lines.push(
-      `${plural(t.waiting, 'more report')} state a figure no filing we read can score yet.`,
-    )
-  }
+  if (t.deals.reports) lines.push(dealTallyText(t.deals, t.tolerance_pct))
+  if (t.waiting) lines.push(waitingText(t.waiting))
   return lines
 }
 
@@ -462,14 +453,19 @@ export function buildTearSheet(
       ? {
           label: 'Open roles',
           value: count(h.now),
-          delta: h.delta === null ? null : `${signed(h.delta)} in ${h.days} days`,
+          delta:
+            h.delta === null
+              ? null
+              : hiringChangeLabel({ ...h, delta: h.delta, days: h.days! }, 'long'),
           lines: [
             ...(cluster
               ? [
-                  `${cluster.label}: ${count(cluster.now)}${
-                    cluster.then === null
-                      ? ', no earlier count.'
-                      : `, ${signed(cluster.now - cluster.then)} in ${h.days} days.`
+                  `${cluster.label}: ${clusterCount(cluster)}${
+                    cluster.departments.length === 0
+                      ? ' on this board.'
+                      : cluster.then === null
+                        ? ', no earlier count.'
+                        : `, ${hiringChangeLabel({ delta: cluster.now - cluster.then, days: h.days!, since: h.since }, 'long')}.`
                   }`,
                 ]
               : []),

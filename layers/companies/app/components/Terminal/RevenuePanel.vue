@@ -83,7 +83,7 @@ const stamps = useStamps()
         v-for="p in reported"
         :id="`revenue-${p.provider}`"
         :key="p.provider"
-        :title="p.display"
+        :title="revenueOwner(p).title"
         :sources="p.sources"
       >
         <template #meta>

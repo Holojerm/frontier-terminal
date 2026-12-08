@@ -160,6 +160,8 @@ function spendFigure(
   }
 }
 
+const plural = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`
+
 function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId, cite: Cite) {
   const label = 'Probes rate limited or failed'
   if (!probes) return gapFigure(label, 'No probe data yet')
@@ -177,23 +179,28 @@ function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId
         : 'A reading needs one complete UTC day of probes. The first probes are in.',
     )
   }
-  if (d.strained_share === null) return gapFigure(`${label}, ${d.day}`, 'No probe counted', null)
+  // The trailing window the lab page's probe table reads, so the two print one figure;
+  // the newest complete day is its citation.
+  const w = row.window
+  const span = w ? `last ${plural(w.days, 'day')}` : d.day
+  if (!w || w.strained_share === null)
+    return gapFigure(`${label}, ${span}`, 'No probe counted', null)
   const model = d.model.slice(d.model.indexOf('/') + 1)
   const speeds =
-    d.peak_tps !== null && d.offpeak_tps !== null
+    w.peak_tps !== null && w.offpeak_tps !== null
       ? [
-          `${grouped(d.peak_tps, 1)} tokens/s in working hours, ${grouped(d.offpeak_tps, 1)} at night${row.hours ? ` (${row.hours})` : ''}.`,
+          `${grouped(w.peak_tps, 1)} tokens/s in working hours, ${grouped(w.offpeak_tps, 1)} at night${row.hours ? ` (${row.hours})` : ''}.`,
         ]
       : []
   return {
-    label: `${label}, ${d.day}`,
-    value: sharePct(d.strained_share),
+    label: `${label}, ${span}`,
+    value: sharePct(w.strained_share),
     delta:
-      d.peak_to_offpeak === null
+      w.peak_to_offpeak === null
         ? null
-        : `${pctLabel((d.peak_to_offpeak - 1) * 100)} peak speed vs off-peak`,
+        : `${pctLabel((w.peak_to_offpeak - 1) * 100)} peak speed vs off-peak`,
     lines: [
-      `${count(d.probes)} hourly probes of ${model}: ${count(d.rate_limited)} rate limited, ${count(d.failed)} failed.`,
+      `${count(w.probes)} hourly probes of ${model}: ${count(w.rate_limited)} rate limited, ${count(w.failed)} failed.`,
       ...speeds,
     ],
     gap: null,

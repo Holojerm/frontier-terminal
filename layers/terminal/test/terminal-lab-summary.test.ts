@@ -47,6 +47,8 @@ describe('summarizeLab', () => {
     expect(s.hiring.now).toBe(39)
     expect(s.hiring.delta).toBe(-3)
     expect(s.hiring.days).toBe(1)
+    // One day of a 30-day window: the change is since the series began, not over 30 days.
+    expect(s.hiring.since).toBe('2026-09-19')
   })
 
   it('is null, not zero, for a board with no feed', () => {

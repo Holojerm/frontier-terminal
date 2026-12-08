@@ -11,7 +11,7 @@ export function registerListedTools({ server, deps }: McpKit): void {
     {
       title: 'Listed companies: every ticker the site ties to a lab, in one list',
       description:
-        'One row per listed company named by the dependency graph (get_dependencies), the suppliers table (get_suppliers) or the power table (the Compute page, /api/power-sites). ' +
+        'One row per listed company named by the dependency graph (get_dependencies), the suppliers table (get_suppliers) or the power table (the Power page, /api/power-sites). ' +
         'A company carries lab (the tracked lab it is or owns), labs (tracked labs a filing names with it: an edge on the graph or a passage in its own filing), ' +
         'site_labs (tracked labs Epoch AI credits with a data-center site the company powers or hosts: a tie by site and by Epoch’s estimate, weaker than labs) and ties, one per table that names it. ' +
         'A graph tie has sells_to, funds and figures (how many filed figures its edges carry). A suppliers tie has layer, named (the counterparties its filings name, by relation), ' +

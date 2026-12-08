@@ -31,6 +31,8 @@ const props = withDefaults(
     heading?: string
     /** A dashed level across the plot, labelled: a claim's kill line. */
     rule?: { value: number; label: string }
+    /** A dashed vertical line at one of `x`, labelled: the day a SKU was delisted. */
+    mark?: { at: string; label: string }
     /** A top for the y-axis shared across a grid of charts, so their heights compare. */
     yMax?: number
     /** Drawing height in px; small multiples draw shorter. */
@@ -124,6 +126,11 @@ const xAt = (i: number): number => {
 const yAt = (v: number): number =>
   PAD.value.t +
   (1 - (v - yMin.value) / (yMax.value - yMin.value)) * (H.value - PAD.value.t - PAD.value.b)
+
+const markX = computed(() => {
+  const i = props.mark ? xs.value.indexOf(props.mark.at) : -1
+  return i < 0 ? null : xAt(i)
+})
 
 const yTicks = computed(() =>
   [0, 0.25, 0.5, 0.75, 1].map((f) => yMin.value + f * (yMax.value - yMin.value)),
@@ -301,6 +308,30 @@ const readout = computed(() => {
             paint-order="stroke"
           >
             {{ rule.label }}
+          </text>
+        </g>
+
+        <!-- The mark: dashed and named, like the rule, so it never reads by color alone. -->
+        <g v-if="mark && markX !== null" class="stroke-(--ui-text-muted) fill-(--ui-text-muted)">
+          <line
+            :x1="markX"
+            :x2="markX"
+            :y1="PAD.t"
+            :y2="H - PAD.b"
+            stroke-width="1.5"
+            stroke-dasharray="6 4"
+          />
+          <text
+            :x="markX - 4"
+            :y="PAD.t + 12"
+            text-anchor="end"
+            font-size="12"
+            class="stroke-(--ui-bg)"
+            stroke-width="4"
+            stroke-linejoin="round"
+            paint-order="stroke"
+          >
+            {{ mark.label }}
           </text>
         </g>
 

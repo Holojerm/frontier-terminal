@@ -524,8 +524,9 @@ describe('tear sheet fundamentals', () => {
     expect(sheet.truth.summary).toEqual([
       '30 press reports stated Anthropic’s revenue before a filing printed it, across 1 filed figure.',
       'The median report was 0.9% off, and the first report came a median 19 days before the filing.',
-      '34 reports stated a deal’s size. 5 could be checked against a later filing, and 0 came within 5%.',
-      '8 more reports state a figure no filing we read can score yet.',
+      // The lab page's own sentences (truth-lines.ts), so the two print the same counts.
+      '34 press reports stated the size of a deal as fact. 5 could be checked against a figure filed later, and 0 were within 5%.',
+      '8 reports of revenue, valuation or funding wait for a filing that can check them.',
     ])
   })
 

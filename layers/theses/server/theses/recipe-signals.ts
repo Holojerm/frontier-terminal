@@ -157,6 +157,7 @@ export async function readRecipeSignal(db: PipelineDb, spec: RecipeSpec): Promis
           value: p.base && (p.value + 1) * p.base.value,
           base_date: p.base.date,
           base_value: p.base.value,
+          ...(spec.level && { level_unit: spec.level.unit, level_of: spec.level.of }),
           rivals: Object.fromEntries(
             rivals.map(([r, g]) => [
               RECIPES.find((x) => x.id === r)?.company ?? r,
