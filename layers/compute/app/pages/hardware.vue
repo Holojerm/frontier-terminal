@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The hardware layer: Taiwan's monthly prints and Korea's chip exports
-// (layers/compute/shared/utils/prints.ts), then the chip and hardware suppliers. The
-// compute-rental and hosting suppliers stay on /dependencies beside the graph.
+// (layers/compute/shared/utils/prints.ts), then MLPerf speeds round over round. The
+// chip and hardware suppliers' filed ties are on /dependencies, beside every other ticker.
 
 definePageMeta({
   publicPage: {
@@ -9,19 +9,28 @@ definePageMeta({
     priority: '0.7',
     title: 'Hardware',
     summary:
-      'The monthly revenue of TSMC and the Taiwan server, networking and power makers as first printed, with each revision, Korea’s chip exports for the first 10 and 20 days and the whole month, Korea’s HS 8542 integrated-circuit exports since 2013 from UN Comtrade, the quoted ties naming who each company builds for, and the chip, memory, networking, server and cooling companies whose own SEC filings tie them to a lab or a cloud, each with its source page.',
+      'The monthly revenue of TSMC and the Taiwan server, networking and power makers as first printed, with each revision, Korea’s chip exports for the first 10 and 20 days and the whole month, Korea’s HS 8542 integrated-circuit exports since 2013 from UN Comtrade, the quoted ties naming who each company builds for, and MLPerf Inference tokens per second per accelerator in each round we hold, each with its source page.',
   },
 })
 
-const [{ data: prints, error }, { data: suppliers }] = await Promise.all([
+// The suppliers table moved to /dependencies; a fragment never reaches the server.
+const route = useRoute()
+onMounted(() => {
+  if (route.hash === '#suppliers') navigateTo('/dependencies#suppliers', { replace: true })
+})
+
+const [{ data: prints, error }, { data: rounds }] = await Promise.all([
   useFetch<PrintsData>('/api/prints'),
-  useFetch<SuppliersData>('/api/suppliers'),
+  // Only the MLPerf rounds ride in the page payload.
+  useFetch('/api/utilization', {
+    transform: (d: UtilizationData) => d.benchmark_rounds,
+  }),
 ])
 
 useSeo({
-  title: 'TSMC and Taiwan AI server monthly revenue, Korea chip exports, and AI hardware suppliers',
+  title: 'TSMC and Taiwan AI server monthly revenue, Korea chip exports, and MLPerf speeds',
   description:
-    'Monthly revenue of TSMC and the Taiwan server and component makers as first printed, Korea’s chip exports, and the hardware suppliers whose filings name a lab.',
+    'Monthly revenue of TSMC and the Taiwan server and component makers as first printed, Korea’s chip exports, and MLPerf Inference speeds round over round.',
   dateModified: prints.value?.as_of,
 })
 </script>
@@ -29,7 +38,7 @@ useSeo({
 <template>
   <TerminalPage
     title="Hardware"
-    lede="What the foundry and the server builders bill each month, and which chip and hardware makers name a lab in their filings."
+    lede="What the foundry and the server builders bill each month, and how fast each chip runs the MLPerf benchmarks."
     :as-of="prints?.as_of"
     :error="Boolean(error)"
     error-title="Hardware prints didn’t load"
@@ -44,12 +53,20 @@ useSeo({
       <TerminalHardwarePrints :data="prints" />
     </TerminalPanel>
 
-    <TerminalSuppliers
-      v-if="suppliers?.rows.length"
-      id="suppliers"
-      title="Hardware suppliers"
-      :data="suppliers"
-      :layers="HARDWARE_LAYERS"
-    />
+    <TerminalPanel
+      v-if="rounds"
+      id="benchmark-rounds"
+      title="Benchmark speed, round over round"
+      note="MLPerf Inference tokens per second per accelerator."
+    >
+      <TerminalBenchmarkRounds :rounds="rounds" />
+    </TerminalPanel>
+
+    <p class="text-sm">
+      The chip and hardware makers whose filings name a lab are in
+      <NuxtLink to="/dependencies#suppliers" class="text-primary underline underline-offset-2"
+        >Dependencies</NuxtLink
+      >, with every other listed company.
+    </p>
   </TerminalPage>
 </template>

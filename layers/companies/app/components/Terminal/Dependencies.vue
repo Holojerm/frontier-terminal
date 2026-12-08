@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The tables under the graph carry every figure with its period and filing, so nothing is
-// only in the picture.
+// The listed-companies table first (the `listed` slot), then the graph. The tables under
+// the graph carry every figure with its period and filing, so nothing is only in the picture.
 
 import { type DependenciesData } from '../../../shared/utils/terminal-dependencies'
 
@@ -60,6 +60,16 @@ const edgeViews = computed(() =>
       faded: active.value !== null && e.from !== active.value && e.to !== active.value,
     }
   }),
+)
+
+// A counterparty that isn't a tracked lab is named on the graph, so say what it is.
+const VENTURE_NOTE: Readonly<Record<string, string>> = {
+  'crux-ai': 'Crux AI is a joint venture that Alphabet’s 10-Q names as a related party.',
+}
+const ventureNotes = computed(() =>
+  props.graph.nodes.flatMap((n) =>
+    n.kind === 'venture' && VENTURE_NOTE[n.id] ? [VENTURE_NOTE[n.id]!] : [],
+  ),
 )
 
 const summary = computed(
@@ -132,10 +142,12 @@ const sizeRows = computed(() =>
 </script>
 
 <template>
+  <slot name="listed" />
+
   <TerminalPanel
     id="graph"
     title="Who buys from whom, and who funds whom"
-    note="Filed figures only. Deals reported in the press aren’t drawn. Not investment advice."
+    note="Filed figures only. Deals reported in the press aren’t drawn."
     :more="{ label: 'Every series behind these figures', to: '/exposure' }"
   >
     <TerminalGap
@@ -296,8 +308,8 @@ const sizeRows = computed(() =>
         </li>
       </ul>
       <p class="text-xs text-muted">
-        Circle area follows the figure under its name. Line width follows the figure on the line.
-        Compare widths only between lines with the same words.
+        Compare line widths only between lines with the same words.
+        <template v-for="n in ventureNotes" :key="n">{{ n }} </template>
       </p>
     </template>
   </TerminalPanel>
@@ -404,21 +416,5 @@ const sizeRows = computed(() =>
     </TerminalTable>
   </TerminalPanel>
 
-  <slot name="listed" />
-
   <slot name="suppliers" />
-
-  <TerminalPanel
-    id="not-drawn"
-    title="What isn’t drawn"
-    note="A line needs a filing that names the other company. These are the lines and sizes you might look for that no filing we read gives."
-  >
-    <TerminalGap v-for="g in graph.gaps" :key="g.id" :title="g.title" :reason="g.reason" />
-    <p v-if="graph.unplaced.length" class="text-xs text-muted">
-      {{ graph.unplaced.length }} more
-      {{ graph.unplaced.length === 1 ? 'figure is' : 'figures are' }} tagged on a lab and not placed
-      on a line yet: {{ graph.unplaced.map((u) => u.label).join(', ') }}.
-      <NuxtLink to="/exposure" class="underline underline-offset-2">See them on Exposure</NuxtLink>.
-    </p>
-  </TerminalPanel>
 </template>

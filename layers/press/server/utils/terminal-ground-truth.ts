@@ -567,7 +567,8 @@ export async function queryGroundTruth(
   return {
     tolerance_pct: TOLERANCE_PCT,
     deals: {
-      reports: deals.slice(0, DEAL_LIMIT),
+      // Every scored report, so the page can list the hits its scorecard counts.
+      reports: dealRows(deals),
       tally: dealTally(deals),
       measures: dealMeasures(),
       // A headline waiting for its deal reading has no lab yet, so one lab's view counts none.

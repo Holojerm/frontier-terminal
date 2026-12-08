@@ -70,7 +70,7 @@ describe('the domain table', () => {
     ).toEqual([])
     expect(DOMAIN_LAYERS.core.uses).toEqual([])
     expect(DOMAIN_LAYERS.companies.uses).toEqual(['core'])
-    expect(DOMAIN_LAYERS.compute.uses).toEqual(['core', 'companies'])
+    expect(DOMAIN_LAYERS.compute.uses).toEqual(['core'])
     expect(DOMAIN_LAYERS.pricing.uses).toEqual(['core'])
     expect(DOMAIN_LAYERS.talent.uses).toEqual(['core'])
     expect(DOMAIN_LAYERS.reliability.uses).toEqual(['core', 'pricing'])

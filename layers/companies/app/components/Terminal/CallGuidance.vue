@@ -1,17 +1,30 @@
 <script setup lang="ts">
+// The all-companies payload comes from the page, whose scorecard reads the same
+// tally: one request per view, not two (an SSR fetch spends the visitor's rate
+// limit). Picking a company fetches that company alone, in the browser.
+
+const props = defineProps<{ all: CallGuidanceData | null; allError?: boolean }>()
+
 const ALL = 'All companies'
 const ticker = ref<string>(ALL)
-const query = computed(() => (ticker.value === ALL ? {} : { ticker: ticker.value }))
-const { data, error } = await useFetch<CallGuidanceData>('/api/call-guidance', { query })
+const picked = computed(() => (ticker.value === ALL ? undefined : ticker.value))
+const {
+  data: one,
+  error: oneError,
+  execute,
+} = useFetch<CallGuidanceData>('/api/call-guidance', {
+  query: computed(() => ({ ticker: picked.value })),
+  immediate: false,
+  server: false,
+  watch: false,
+})
+watch(picked, (t) => {
+  if (t) void execute()
+})
 
-const companies = ref<string[]>([])
-watch(
-  data,
-  (d) => {
-    if (d && !d.ticker) companies.value = [ALL, ...d.companies.map((c) => c.ticker)]
-  },
-  { immediate: true },
-)
+const data = computed(() => (picked.value ? one.value : props.all))
+const error = computed(() => (picked.value ? Boolean(oneError.value) : props.allError))
+const companies = computed(() => [ALL, ...(props.all?.companies.map((c) => c.ticker) ?? [])])
 
 const pct = (n: number) => `${grouped(n, Number.isInteger(n) ? 0 : 1)}%`
 
@@ -66,9 +79,10 @@ const stamps = useStamps()
       />
 
       <template v-else-if="data">
-        <p class="max-w-2xl text-sm text-muted">
-          {{ data.tally.scored }} of {{ data.tally.statements }} figures scored:
-          {{ data.tally.met }} met, {{ data.tally.above }} above, {{ data.tally.below }} below.
+        <p v-if="picked" class="max-w-2xl text-sm text-muted">
+          {{ grouped(data.tally.scored) }} of {{ grouped(data.tally.statements) }} figures scored:
+          {{ grouped(data.tally.met) }} met, {{ grouped(data.tally.above) }} above,
+          {{ grouped(data.tally.below) }} below.
           <template v-if="data.tally.median_abs_error !== null"
             >Median miss on dollar figures {{ pct(data.tally.median_abs_error * 100) }}.</template
           >

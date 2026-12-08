@@ -55,8 +55,7 @@ export const DOMAIN_LAYERS = {
     ],
   },
   compute: {
-    // Its /hardware page lists the hardware suppliers (companies' suppliers table).
-    uses: ['core', 'companies'],
+    uses: ['core'],
     public: [
       // Its queries and its recipes, which the utilization query, the theses and the signals read.
       'server/utils/',

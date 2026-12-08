@@ -1,49 +1,11 @@
 <script setup lang="ts">
-// Press reports of a deal's size against what the other company filed: every
-// labeled report with its result, then the filed figures a deal can be held
-// to. A report no filed figure settles is listed with the reason, never scored.
+// Press reports of a deal's size against what the other company filed: the
+// scored reports first, the rest behind a toggle with the reason none settles
+// them. The filed figures a deal is held to are on /exposure.
 
 import type { GroundTruthDeals } from '../../../shared/types/ground-truth'
 
-const props = defineProps<{ deals: GroundTruthDeals; tolerancePct: number }>()
-const stamps = useStamps()
-// A filed period label (`at 2026-09-30`, `filed 2026-10-30`) is part of an alert's identity on the
-// server, so it stays as stored there and reads here.
-const readable = (label: string) => label.replace(/\d{4}-\d\d-\d\d/g, (d) => stamps.day(d))
-
-const METRIC_LABEL: Record<DealMetric, string> = {
-  commitment: 'Compute or cloud contract',
-  investment: 'Investment in the lab',
-  financing: 'Loan or credit line',
-  commitment_total: 'All of the lab’s commitments',
-}
-
-const resultText = (d: GroundTruthDeal) => {
-  switch (d.state) {
-    case 'matched':
-      return `Matched, ${signedPercent(d.error_pct!)}`
-    case 'missed':
-      return `Missed, ${signedPercent(d.error_pct!)}`
-    case 'restated':
-      return 'Already filed, not scored'
-    case 'open':
-      return 'Not filed yet'
-    default:
-      return 'No filed figure settles it'
-  }
-}
-
-const filedText = (d: GroundTruthDeal) =>
-  d.filed
-    ? `${d.filed.label}, ${readable(d.filed.period)}: ${roundBillions(d.filed.value)}. ${d.filed.filer} ${d.filed.form}, filed ${stamps.day(d.filed.first_filed)}.`
-    : ''
-
-const compareText = (m: GroundTruthDealMeasure) =>
-  m.compares === 'added'
-    ? 'Scored against the amount added in the quarter the report was published.'
-    : m.compares === 'total'
-      ? 'Scored against the first balance dated on or after the report.'
-      : m.why
+const props = defineProps<{ deals: GroundTruthDeals }>()
 
 const emptyReason = computed(() =>
   props.deals.unread
@@ -51,31 +13,10 @@ const emptyReason = computed(() =>
     : 'No stored headline states a deal’s size as fact.',
 )
 
-// On a phone both tables stack; a long passage runs unlabelled under the row.
-const columns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
-  { key: 'lab', label: 'Lab', stack: 'inline' },
-  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
-  { key: 'amount', label: 'Amount', numeric: true },
-  { key: 'with', label: 'With' },
-  { key: 'result', label: 'Result', class: 'min-w-64 max-sm:min-w-0' },
-]
-
-const measureColumns: TableColumn[] = [
-  { key: 'lab', label: 'Lab' },
-  { key: 'filer', label: 'Filed by', stack: 'inline' },
-  { key: 'deal', label: 'Kind of deal', stack: 'inline' },
-  { key: 'label', label: 'Filed figure' },
-  {
-    key: 'how',
-    label: 'How a report is checked',
-    class: 'min-w-64 max-sm:min-w-0',
-    stack: 'inline',
-  },
-]
-
-const dealKey = (d: GroundTruthDeal) => `${d.url}|${d.metric}|${d.amount_text}|${d.counterparty}`
-const measureKey = (m: GroundTruthDealMeasure) => `${m.lab}|${m.filer}|${m.metric}`
+const isScored = (d: GroundTruthDeal) => d.state === 'matched' || d.state === 'missed'
+const scoredRows = computed(() => props.deals.reports.filter(isScored))
+const otherRows = computed(() => props.deals.reports.filter((d) => !isScored(d)))
+const unscoredCount = computed(() => props.deals.tally.reports - props.deals.tally.scored)
 </script>
 
 <template>
@@ -85,62 +26,37 @@ const measureKey = (m: GroundTruthDealMeasure) => `${m.lab}|${m.filer}|${m.metri
     note="The size of a compute, investment or financing deal as a headline stated it, against the figure the other company filed. A positive error means the press was high."
     :more="{ label: 'Every filed figure on a lab', to: '/exposure' }"
   >
-    <div class="space-y-4">
-      <TerminalTable
-        v-if="deals.reports.length"
-        caption="Each press report of a deal’s size, with the filed figure it was checked against or the reason none settles it"
-        :columns="columns"
-        :rows="deals.reports"
-        :row-key="dealKey"
-        row-header="title"
-        align="top"
-        nested
-        stack
-      >
-        <template #cell-when="{ row }">
-          <TerminalStamp :at="row.published_at" />
-        </template>
-        <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-title="{ row }">
-          <TerminalPressReportCell :report="row" />
-        </template>
-        <template #cell-amount="{ row }">{{ row.amount_text }}</template>
-        <template #cell-with="{ row }">
-          {{ row.counterparty ?? 'All suppliers' }}
-          <span class="block text-xs text-muted">{{ METRIC_LABEL[row.metric] }}</span>
-        </template>
-        <template #cell-result="{ row }">
-          {{ resultText(row) }}
-          <span v-if="row.filed" class="block text-xs text-muted">
-            {{ filedText(row) }}
-            <a
-              :href="row.filed.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="underline underline-offset-2 hover:text-primary"
-              >Filing</a
-            >
-          </span>
-          <span v-else-if="row.why" class="block text-xs text-muted">{{ row.why }}</span>
-        </template>
-      </TerminalTable>
-      <TerminalGap v-else title="No deal report to check yet." :reason="emptyReason" />
+    <div class="space-y-3">
+      <TerminalGap
+        v-if="!deals.reports.length"
+        title="No deal report to check yet."
+        :reason="emptyReason"
+      />
+      <template v-else>
+        <TerminalGroundTruthDealTable
+          v-if="scoredRows.length"
+          caption="Each press report of a deal’s size that a filed figure settles, with the result"
+          :rows="scoredRows"
+        />
+        <p v-else class="text-sm text-default">No filed figure settles a deal report yet.</p>
 
-      <TerminalTable
-        caption="The filed figures a deal report can be checked against, and how each is compared"
-        :columns="measureColumns"
-        :rows="deals.measures"
-        :row-key="measureKey"
-        align="top"
-        nested
-        stack
-      >
-        <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-filer="{ row }">{{ row.filer }}</template>
-        <template #cell-deal="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
-        <template #cell-label="{ row }">{{ row.label }}</template>
-        <template #cell-how="{ row }">{{ compareText(row) }}</template>
-      </TerminalTable>
+        <TerminalExpand
+          v-if="otherRows.length"
+          :show="`Show ${grouped(unscoredCount)} unscored reports`"
+          hide="Hide the unscored reports"
+        >
+          <p class="mb-2 max-w-2xl text-xs text-muted">
+            We read the filings of Microsoft, Alphabet, Amazon, Meta and Oracle.
+            <template v-if="otherRows.length < unscoredCount"
+              >The newest {{ grouped(otherRows.length) }} are listed.</template
+            >
+          </p>
+          <TerminalGroundTruthDealTable
+            caption="Press reports of a deal’s size that no filed figure settles yet, with the reason"
+            :rows="otherRows"
+          />
+        </TerminalExpand>
+      </template>
     </div>
   </TerminalPanel>
 </template>
