@@ -123,6 +123,32 @@ describe('one event, one alert', () => {
     expect(await withoutJudgeRepeats(db, [critical], cited)).toEqual([critical])
   })
 
+  it('stores one of two judge alerts in a batch that cite the same changes, the higher ranked', async () => {
+    await db.delete(schema.alertCites)
+    await db.delete(schema.alerts)
+    const a = RECORDED.alerts.find((x) => x.id!.startsWith('c90e8745'))!
+    const reading = (severity: 'info' | 'notable', headline: string) => ({
+      severity,
+      headline,
+      explanation: a.explanation,
+      change_ids: a.change_ids,
+    })
+    const minor = reading('info', 'A minor reading')
+    const major = reading('notable', a.headline)
+    const cited = RECORDED.changes as ChangeRow[]
+    expect(await withoutJudgeRepeats(db, [minor, major], cited)).toEqual([major])
+    // Citing one change the other doesn't makes it its own event: both store.
+    const narrower = { ...minor, change_ids: a.change_ids.slice(0, 1) }
+    const other = RECORDED.alerts.find(
+      (x) => !x.change_ids.some((id) => a.change_ids.includes(id)),
+    )!
+    const wider = { ...major, change_ids: [...a.change_ids, other.change_ids[0]!] }
+    expect(await withoutJudgeRepeats(db, [narrower, wider], cited)).toEqual([wider])
+    expect(
+      await withoutJudgeRepeats(db, [minor, { ...major, change_ids: other.change_ids }], cited),
+    ).toHaveLength(2)
+  })
+
   it('never folds a day’s alerts into the weekly hiring roll-up', () => {
     const cites = [{ entity_key: 'job:xai:1', change_type: 'removed' }]
     const at = '2026-12-07T09:01:18.964Z'
