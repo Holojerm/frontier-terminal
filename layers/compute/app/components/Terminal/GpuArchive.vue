@@ -1,30 +1,14 @@
 <script setup lang="ts">
-// GPU rental prices before our first live read: weekly medians over the Internet
-// Archive's copies, per GPU, then each provider's reach and copies. The method is
-// on /data; the panel only credits the Archive, which its terms ask for.
+// What stands behind the archived GPU prices: each provider's reach and every copy
+// read. The weekly median itself is drawn on GpuHistory's price chart, ahead of the
+// live line. The method is on /data; the panel only credits the Archive, which its
+// terms ask for.
 
 import type { GpuArchiveView } from '../../../shared/types/gpu-prices'
 
 const props = defineProps<{ archived: GpuArchiveView }>()
 
 const stamps = useStamps()
-const monthYear = (x: string) => x.slice(0, 7)
-const drawable = (values: (number | null)[]) => values.filter((v) => v !== null).length > 1
-const first = computed(() => props.archived.dates[0] ?? '')
-const last = computed(() => props.archived.dates.at(-1) ?? '')
-
-const charts = computed(() =>
-  props.archived.gpus
-    .filter((g) => drawable(g.median))
-    .map((g) => {
-      const counted = g.providers.filter((n) => n > 0)
-      return {
-        gpu: g.gpu,
-        series: [{ id: 'median', label: 'Median', values: g.median }],
-        providers: counted.length ? `${Math.min(...counted)} to ${Math.max(...counted)}` : '0',
-      }
-    }),
-)
 
 const reachColumns: TableColumn[] = [
   { key: 'provider', label: 'Provider' },
@@ -60,37 +44,6 @@ const copies = computed(() =>
 
 <template>
   <div class="space-y-3">
-    <div v-if="charts.length" class="grid gap-3 lg:grid-cols-2">
-      <TerminalCard v-for="c in charts" :id="`gpu-archived-${c.gpu}`" :key="c.gpu" :title="c.gpu">
-        <template #meta>
-          <span>Median of {{ c.providers }} providers a week</span>
-        </template>
-        <TerminalLineChart
-          :gap-note="false"
-          :tools="false"
-          :x="archived.dates"
-          :series="c.series"
-          :format="gpuHour"
-          :x-label="monthYear"
-          step
-          :title="`Weekly median on-demand ${c.gpu} price per GPU-hour, ${dayLabel(first)} to ${dayLabel(last)}`"
-        />
-      </TerminalCard>
-    </div>
-    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-      <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
-      <TerminalChartTools
-        class="ml-auto"
-        :title="'Weekly median on-demand price per GPU-hour, archived'"
-        :tables="[
-          {
-            x: archived.dates,
-            series: charts.map((c) => ({ label: c.gpu, values: c.series[0]!.values })),
-          },
-        ]"
-      />
-    </div>
-
     <TerminalTable
       caption="How far back each provider’s archived GPU prices reach"
       :columns="reachColumns"
