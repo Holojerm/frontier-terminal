@@ -80,6 +80,9 @@ const leftOut = computed(() => {
     t.open
       ? `${plural(t.open, 'report')} ${t.open === 1 ? 'isn’t' : 'aren’t'} within ${props.truth.tolerance_pct}% of any filed figure.`
       : '',
+    t.mismatched
+      ? `${plural(t.mismatched, 'report')} ${t.mismatched === 1 ? 'covers' : 'cover'} a different period than the filings print (a quarter where they print a half-year), so ${t.mismatched === 1 ? 'it isn’t' : 'they aren’t'} scored.`
+      : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -160,7 +163,7 @@ const openColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
   { key: 'title', label: 'Headline', class: 'min-w-64' },
   { key: 'amount', label: 'Amount', numeric: true },
-  { key: 'against', label: 'Nearest filed figure' },
+  { key: 'against', label: 'Filed figure' },
   { key: 'error', label: 'Gap', numeric: true },
 ]
 
@@ -299,10 +302,10 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       v-if="truth.open.length"
       id="open"
       title="Reports no filed figure settles"
-      :note="`Revenue reports for a lab that has filed, more than ${truth.tolerance_pct}% from every filed figure. A later filing can still settle one.`"
+      :note="`Revenue reports for a lab that has filed, more than ${truth.tolerance_pct}% from every filed figure, or for a period no filing prints. A later filing can still settle one.`"
     >
       <TerminalTable
-        caption="Revenue reports that match no filed figure, each with the nearest one and the gap"
+        caption="Revenue reports that match no filed figure, each with the filed figure for the same period and the gap"
         :columns="openColumns"
         :rows="truth.open"
         :row-key="reportKey"
@@ -322,10 +325,13 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           <template v-if="row.filed_label && row.filed_val !== null">
             {{ row.filed_label }}, {{ precise(row.filed_val) }}
           </template>
-          <span v-else class="text-muted">None filed for that period</span>
+          <span v-else class="text-muted">{{
+            row.period_kind ? 'None filed for that period' : 'No period named'
+          }}</span>
         </template>
         <template #cell-error="{ row }">
           <template v-if="row.error_pct !== null">{{ signedPercent(row.error_pct) }}</template>
+          <span v-else-if="row.state === 'mismatch'" class="text-muted">Different period</span>
           <span v-else class="text-muted">—</span>
         </template>
       </TerminalTable>

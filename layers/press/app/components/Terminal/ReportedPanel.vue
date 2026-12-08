@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Reported figures on /revenue: what press headlines say each private lab
 // earns, is worth and has raised. Kept apart from the filed figures above it:
-// the newest report and a median per quarter for figures given as fact, then
-// every recent headline, talks and forecasts included.
+// for figures given as fact, the median of the last 30 days of reports and the
+// newest report, revenue split by the period it covers; then every recent
+// headline, talks and forecasts included.
 
 import type { ReportedData } from '../../../shared/types/reported'
 
@@ -32,13 +33,27 @@ const money = (amount: number, currency: 'USD' | 'EUR') =>
 const figureLabel = (h: Pick<ReportedHeadline, 'metric' | 'period'>) =>
   h.period ? `${METRIC_LABEL[h.metric]}, ${h.period}` : METRIC_LABEL[h.metric]
 
+const KIND_LABEL: Record<RevenuePeriodKind, string> = {
+  month: 'month',
+  quarter: 'quarter',
+  half: 'half-year',
+  'nine-month': 'nine months',
+  annual: 'year',
+  'run-rate': 'run rate',
+}
+
+const seriesFigure = (s: ReportedSeries) =>
+  s.metric === 'revenue'
+    ? `Revenue, ${s.period_kind ? KIND_LABEL[s.period_kind] : 'period not stated'}`
+    : METRIC_LABEL[s.metric]
+
 const seriesColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
   { key: 'figure', label: 'Figure' },
+  { key: 'median', label: 'Median', numeric: true, hint: '30 days to the latest' },
+  { key: 'reports', label: 'Reports', numeric: true, hint: 'in those 30 days' },
   { key: 'latest', label: 'Latest report', numeric: true },
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'median', label: 'Quarter median', numeric: true, hint: 'by report date' },
-  { key: 'reports', label: 'Reports', numeric: true },
 ]
 
 const recentColumns: TableColumn[] = [
@@ -50,16 +65,13 @@ const recentColumns: TableColumn[] = [
   { key: 'title', label: 'Headline' },
 ]
 
-const seriesKey = (s: ReportedSeries) => `${s.lab}|${s.metric}|${s.currency}`
+const seriesKey = (s: ReportedSeries) => `${s.lab}|${s.metric}|${s.currency}|${s.period_kind}`
 const headlineKey = (h: ReportedHeadline) => `${h.url}|${h.metric}|${h.basis}|${h.amount_text}`
 
-const quarterText = (s: ReportedSeries) => {
-  const q = s.quarters[0]
-  if (!q) return ''
-  const range =
-    q.reports > 1 ? ` (${money(q.low, s.currency)} to ${money(q.high, s.currency)})` : ''
-  return `${q.quarter}: ${money(q.median, s.currency)}${range}`
-}
+const rangeText = (s: ReportedSeries) =>
+  s.recent && s.recent.low !== s.recent.high
+    ? `${money(s.recent.low, s.currency)} to ${money(s.recent.high, s.currency)}`
+    : ''
 
 const status = computed(() => {
   const c = props.reported.coverage
@@ -92,20 +104,29 @@ const caveats = [
 
     <template v-if="reported.series.length">
       <TerminalTable
-        caption="Each lab’s newest reported figure, and the median of what was reported in the newest quarter with a report"
+        caption="Each lab’s reported figures: the median of the reports in the 30 days up to the newest one, and the newest report"
         :columns="seriesColumns"
         :rows="reported.series"
         :row-key="seriesKey"
         nested
       >
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
+        <template #cell-figure="{ row }">{{ seriesFigure(row) }}</template>
+        <template #cell-median="{ row }">
+          <template v-if="row.recent">
+            {{ money(row.recent.median, row.currency) }}
+            <span v-if="rangeText(row)" class="block text-xs text-muted">{{ rangeText(row) }}</span>
+          </template>
+          <span v-else class="text-muted">—</span>
+        </template>
+        <template #cell-reports="{ row }">
+          <template v-if="row.recent">{{ row.recent.reports }}</template>
+          <span v-else class="text-muted">—</span>
+        </template>
         <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
         <template #cell-when="{ row }">
           <TerminalPressReportCell :report="row.latest" stamp />
         </template>
-        <template #cell-median="{ row }">{{ quarterText(row) }}</template>
-        <template #cell-reports="{ row }">{{ row.quarters[0]?.reports ?? 0 }}</template>
       </TerminalTable>
     </template>
     <p v-else class="text-sm text-default">No headline has been read as a reported figure yet.</p>

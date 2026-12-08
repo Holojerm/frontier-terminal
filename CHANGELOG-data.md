@@ -23,6 +23,35 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.44.0 (2026-12-08)
+
+Fixes to how stored rows are read. No export column changed; some `/api`
+envelopes gain fields.
+
+- `/api/ground-truth` compares a headline that names a quarter, half or nine
+  months only with a filed figure for that kind of period. A report whose
+  period wasn't filed gets `state` `mismatch` and is never scored;
+  `period_kind` says what the headline covers and `tally.mismatched` counts
+  them. An amount given only for comparison ("up from $1.1 billion a year
+  ago") is no longer read as the reported figure.
+- `/api/reported` splits each series by `period_kind` (quarter, half,
+  nine-month, annual, run-rate, or none). `recent` holds the median, range and
+  count of its reports over the 30 days to its newest; `latest` stays beside
+  it. A revenue headline that says run rate counts as `revenue_run_rate`.
+- `/api/signals` shows the first forward call per company, metric and period,
+  and drops guidance calls whose period ends more than two years after the
+  call. The `forward_calls` export keeps every stored row.
+- `/api/credit` reads a guarantee whose own sentence says backstop as
+  `credit-backstop`, and shows one row per figure and quote.
+- `/api/datacenters` counts a site for the lab that owns it (#confident or
+  #likely) when that lab is named as a user only at #speculative; `by_owner`
+  on each lab row counts them.
+- `/api/alerts` hides an alert whose every cited change another alert that day
+  already cites, and takes `company=` (a ticker) beside `lab=`, which now also
+  finds company alerts tied to a lab (SpaceX to xAI).
+- `/api/releases` lists a model once across a vendor's pages, so a page move
+  no longer re-lists old models.
+
 ## 1.43.0 (2026-12-05)
 
 Stated token volumes. `token_claims` is a new table: each token figure a
