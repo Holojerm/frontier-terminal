@@ -139,7 +139,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
       window_to: ownTo,
       last_window: rows.filter((i) => startedMs(i) > lastFrom && startedMs(i) <= toMs).length,
       prior_window: rows.filter((i) => startedMs(i) > priorFrom && startedMs(i) <= lastFrom).length,
-      open: rows.filter((i) => i.resolved_at === null),
+      open: rows.filter(isIncidentOpen),
       coverage_from: rows.map((i) => i.started_at).sort(byString)[0] ?? null,
       sources,
     })

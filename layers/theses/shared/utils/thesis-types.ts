@@ -160,6 +160,9 @@ export type SignalSpec =
       /** Recipes whose same-period growth is shown beside it (the comparison set). */
       compare_recipes: readonly string[]
       format: ValueFormat
+      /** The unit of the level the growth is taken on; unset, US dollars. `percent` is a
+       * share already in percent (44.7, not 0.447) of `of`. */
+      level?: { unit: 'percent'; of: string }
       rule: MeasuredRule
     }
   | {

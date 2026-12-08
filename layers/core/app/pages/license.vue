@@ -23,17 +23,15 @@ const appUrl = config.public.appUrl.replace(/\/+$/, '')
 const attribution = attributionLine(config.public.appName, appUrl)
 const historyAttribution = attributionLine(config.public.appName, appUrl, HISTORY_LICENSE)
 
-// Only the sources that state terms of their own (the rest would be a guess), and only the
-// fields the table prints: the whole coverage report was 200KB of payload.
+// The as_of alone: the whole coverage report was 200KB of payload.
 const { data: coverage } = await useFetch('/api/coverage', {
-  transform: (c: CoverageData) => ({
-    as_of: c.as_of,
-    licensed: c.sources
-      .filter((s) => s.license)
-      .map(({ source_id, label, url, license }) => ({ source_id, label, url, license })),
-  }),
+  transform: (c: CoverageData) => ({ as_of: c.as_of }),
 })
-const licensed = computed(() => coverage.value?.licensed ?? [])
+// The tables our license doesn't cover, by the dictionary's own commercial-use answer.
+const { data: uncovered } = await useFetch('/export/dictionary.json', {
+  transform: (d: DataDictionary) =>
+    d.tables.filter((t) => t.licensing.commercial === 'no').map((t) => t.name),
+})
 
 useSeo({
   title: 'License',
@@ -65,7 +63,8 @@ useSeo({
               rel="noopener noreferrer license"
               class="text-primary underline underline-offset-2"
               >{{ DATA_LICENSE.name }}</a
-            >. You can quote, chart, republish, sell, and train on them, with attribution.
+            >. You can quote, chart, republish, sell, and train on them, with attribution, apart
+            from the tables and sources below.
           </li>
           <li>
             <span class="text-highlighted">Anything older</span> (the full history) is
@@ -77,6 +76,15 @@ useSeo({
               >{{ HISTORY_LICENSE.name }}</a
             >. It’s free for non-commercial use, with attribution. We don’t offer a commercial
             license for it.
+          </li>
+          <li v-if="uncovered?.length">
+            <span class="text-highlighted">Some tables</span> hold rows our license doesn’t cover:
+            <span class="font-mono">{{ uncovered.join(', ') }}</span>. They’re free to read here, at
+            any age, but not licensed for commercial use. The Commercial use column in the
+            <NuxtLink to="/data#dictionary" class="text-primary underline underline-offset-2"
+              >data dictionary</NuxtLink
+            >
+            gives the answer for every table.
           </li>
         </ul>
         <p>
@@ -146,8 +154,8 @@ useSeo({
           and the numbers we derive, not the facts in it.
         </p>
         <p>
-          Data we pass on from someone else’s dataset keeps that dataset’s license at every age.
-          That covers OpenRouter, Epoch AI, PyPI, npm, and GDELT. Each source’s terms are in the
+          Data we pass on from someone else’s dataset keeps that dataset’s terms at every age. The
+          table below lists each one. Every other source’s terms are in the
           <NuxtLink to="/data#coverage" class="text-primary underline underline-offset-2"
             >coverage table</NuxtLink
           >
@@ -166,30 +174,28 @@ useSeo({
       note="Each license as the source states it. Most sources state no terms, and we don’t fill any in."
     >
       <TerminalTable
-        v-if="licensed.length"
-        caption="Tracked sources with a stated data license"
+        caption="Datasets we pass on under their publisher’s own terms"
         :columns="[
-          { key: 'label', label: 'Source' },
-          { key: 'license', label: 'Stated license', class: 'text-muted' },
+          { key: 'name', label: 'Source' },
+          { key: 'terms', label: 'Stated terms', class: 'text-muted' },
         ]"
-        :rows="licensed"
-        :row-key="(s) => s.source_id"
+        :rows="[...UPSTREAM_TERMS]"
+        :row-key="(s) => s.name"
         :edge="false"
       >
-        <template #cell-label="{ row: source }">
+        <template #cell-name="{ row: source }">
           <a
             :href="source.url"
             target="_blank"
             rel="noopener noreferrer"
             class="text-primary underline underline-offset-2"
-            >{{ source.label }}</a
+            >{{ source.name }}</a
           >
         </template>
       </TerminalTable>
-      <TerminalGap v-else inline title="No tracked source states a license of its own." />
       <p class="max-w-2xl text-sm text-muted">
-        When a source asks for a specific attribution line, the page with its numbers prints it word
-        for word (see
+        When a source asks for a specific attribution line (OpenRouter, Epoch AI, GDELT, MLPerf),
+        the page with its numbers prints it word for word (see
         <NuxtLink to="/rankings" class="text-primary underline underline-offset-2"
           >demand share</NuxtLink
         >).

@@ -133,6 +133,29 @@ function newestPerSource(changes: readonly ChangeRow[]): Map<string, ChangeRow> 
   return out
 }
 
+/**
+ * The removal that delists a SKU whose rows outlive its listing, or null. OpenAI stops
+ * serving a model's own page once the model leaves models.md, so that page's row stays
+ * stored after the catalog pages log the removal. Delisted when every source still
+ * holding a row was last read before the newest removal (`removals`: newest per source).
+ */
+export function delistedBy<C extends { change_type: string; fetched_at: string }>(
+  survivors: readonly { source_id: string; fetched_at: string }[],
+  removals: readonly C[],
+  reads: ReadonlyMap<string, string>,
+): C | null {
+  const newest = removals
+    .filter((c) => c.change_type === 'removed')
+    .sort((a, b) => byString(a.fetched_at, b.fetched_at))
+    .at(-1)
+  if (!newest || survivors.length === 0) return null
+  const removedAt = Date.parse(newest.fetched_at)
+  const unread = survivors.every(
+    (s) => Date.parse(reads.get(s.source_id) ?? s.fetched_at) < removedAt,
+  )
+  return unread ? newest : null
+}
+
 function groupByKey<T extends { entity_key: string }>(rows: readonly T[]): Map<string, T[]> {
   const out = new Map<string, T[]>()
   for (const row of rows) out.set(row.entity_key, [...(out.get(row.entity_key) ?? []), row])
@@ -247,6 +270,22 @@ export async function queryPrices(db: PipelineDb, ctx: QueryContext): Promise<Pr
   }
   for (const r of rows) {
     if (!r.removed) r.checked_at = confirmedAt(reads, r.source_id, r.fetched_at)
+  }
+
+  // A SKU a catalog page dropped while its other rows sit on pages we no longer read.
+  const removalsByKey = groupByKey(
+    [...changes.values()].filter((c) => c.change_type === 'removed' && byKey.has(c.entity_key)),
+  )
+  for (const r of rows) {
+    const removal = delistedBy(
+      byKey.get(r.entity_key) ?? [],
+      removalsByKey.get(r.entity_key) ?? [],
+      reads,
+    )
+    if (!removal) continue
+    r.removed = true
+    r.checked_at = null
+    r.delta = toDelta(removal)
   }
 
   // A delisted SKU: its newest change is a removal and no current row exists.
@@ -524,7 +563,7 @@ export async function queryPriceHistory(
 ): Promise<PriceHistoryData | null> {
   const pit = atOf(ctx)
   const sku = pit ? rewound(db, pit, 'model', key) : null
-  const [entities, changes, firsts] = await Promise.all([
+  const [entities, changes, firsts, { reads }] = await Promise.all([
     sku
       ? sku.then((r) => r.rows)
       : db
@@ -540,6 +579,7 @@ export async function queryPriceHistory(
           .from(tables.changes)
           .where(and(eq(tables.changes.entity_type, 'model'), eq(tables.changes.entity_key, key))),
     firstSnapshotByUrl(db),
+    sourceReads(db, ctx.at),
   ])
   // Archived points stop where live observation of this SKU's lab starts: a
   // capture the Archive took after our first fetch of the lab's pricing pages
@@ -585,7 +625,14 @@ export async function queryPriceHistory(
     tier: str(payload?.tier),
     context_window: str(payload?.context_window),
     points,
-    removed: entities.length === 0 && newest?.change_type === 'removed',
+    removed:
+      entities.length === 0
+        ? newest?.change_type === 'removed'
+        : delistedBy(
+            entities,
+            [...newestPerSource([...changes].sort(byDetectedAt)).values()],
+            reads,
+          ) !== null,
     archive_only: points.length > 0 && points.every((p) => p.basis === 'archived'),
   }
 }

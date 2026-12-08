@@ -7,6 +7,7 @@ import {
   powerCell,
   revenueScope,
 } from '../app/utils/readout'
+import { revenueOwner } from '../../companies/shared/utils/terminal-filings'
 
 describe('READOUT_GROUPS', () => {
   it('puts every axis in one group, in the strip’s order', () => {
@@ -73,18 +74,45 @@ const view = (filer: Partial<NonNullable<RevenueProviderView['filer']>>, disclos
   ({ disclosure, filer }) as unknown as RevenueProviderView
 
 describe('revenueScope', () => {
-  it('names a parent segment rather than calling it the parent', () => {
+  it('says a segment figure is the parent’s segment', () => {
     expect(revenueScope(view({ segment_label: 'Google Cloud', ticker: 'GOOGL' }))).toBe(
-      ' · Google Cloud segment',
+      ' · parent segment',
     )
   })
-  it('says a whole-parent figure is all of the parent', () => {
+  it('says a whole-parent figure is the parent’s, consolidated', () => {
     expect(revenueScope(view({ segment_label: null, ticker: 'SPCX' }))).toBe(
-      ' · all of SPCX, parent',
+      ' · parent, consolidated',
     )
   })
   it('adds nothing for the lab’s own filing', () => {
     expect(revenueScope(view({ relation: 'issuer' }, 'issuer'))).toBe('')
     expect(revenueScope(null)).toBe('')
+  })
+})
+
+describe('revenueOwner', () => {
+  const p = (filer: Record<string, unknown> | null, disclosure = 'parent', display = 'xAI') => ({
+    display,
+    disclosure,
+    filer: filer as never,
+  })
+  it('titles a parent’s figure by the parent, not the lab', () => {
+    expect(
+      revenueOwner(p({ ticker: 'SPCX', entity_name: 'Space Exploration Technologies Corp.' })),
+    ).toEqual({ title: 'SpaceX, xAI’s parent', short: 'SpaceX' })
+    expect(
+      revenueOwner(
+        p(
+          { ticker: 'GOOGL', entity_name: 'Alphabet Inc.', segment_label: 'Google Cloud' },
+          'parent',
+          'Google',
+        ),
+      ),
+    ).toEqual({ title: 'Google Cloud (Alphabet segment)', short: 'Google Cloud' })
+  })
+  it('keeps the lab’s name for its own filing', () => {
+    expect(
+      revenueOwner(p({ ticker: null, entity_name: 'Anthropic, PBC' }, 'issuer', 'Anthropic')),
+    ).toEqual({ title: 'Anthropic', short: null })
   })
 })

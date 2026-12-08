@@ -159,6 +159,7 @@ export const ANTHROPIC_THESIS: ThesisDef = {
         key: 'anthropic',
         compare_recipes: [],
         format: 'percent',
+        level: { unit: 'percent', of: 'Ramp businesses' },
         rule: { rule: 'below-floor-periods', floor: 0.25, periods: 2 },
       },
     },

@@ -11,6 +11,7 @@ import { absoluteStamp, compactUsd, count, money } from '../../../core/shared/ut
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
 import type { ClaimStatus, ThesisDef, ThesisView, ValueFormat } from './thesis-types'
+import { isIncidentOpen } from '../../../core/shared/utils/incident-state'
 
 export const thesisPath = (id: string) => `/theses/${id}`
 
@@ -129,9 +130,18 @@ export function detailRows(detail: unknown): DetailRow[] {
   if (typeof d.days === 'number') rows.push({ label: 'Window', value: `trailing ${d.days} days` })
   const value = num(d.value)
   const base = num(d.base_value)
-  if (value !== null) rows.push({ label: 'Value', value: formatValue('usd', value) })
+  // A level in percent (the Ramp share) prints as a share of its population; unset, it is dollars.
+  const percentOf = d.level_unit === 'percent' && typeof d.level_of === 'string' ? d.level_of : null
+  const level = (v: number) =>
+    percentOf === null ? formatValue('usd', v) : `${Number(v.toFixed(1))}%`
+  if (value !== null) {
+    rows.push({
+      label: 'Value',
+      value: percentOf === null ? level(value) : `${level(value)} of ${percentOf}`,
+    })
+  }
   if (base !== null && typeof d.base_date === 'string') {
-    rows.push({ label: 'A year earlier', value: `${formatValue('usd', base)} (${d.base_date})` })
+    rows.push({ label: 'A year earlier', value: `${level(base)} (${d.base_date})` })
   }
   const byCompany = (record: unknown, kind: ValueKind, label: string) => {
     const r = asRecord(record)
@@ -437,7 +447,15 @@ export function factRows(
   price('output')
 
   // A resolved_at of null is an incident still open; saying nothing would hide that.
-  if ('resolved_at' in facts && facts.resolved_at === null && 'started_at' in facts) {
+  if (
+    'resolved_at' in facts &&
+    facts.resolved_at === null &&
+    'started_at' in facts &&
+    isIncidentOpen({
+      resolved_at: null,
+      status: typeof facts.status === 'string' ? facts.status : null,
+    })
+  ) {
     set('resolved_at', FACT_LABELS.resolved_at!, 'not yet')
   }
   // An impact of null is a feed that publishes none (Anthropic's Atom history).

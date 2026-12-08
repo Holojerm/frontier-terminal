@@ -216,6 +216,10 @@ const labTokens = computed(() => tokens.data.value?.rows ?? [])
 const labCapability = computed(() => capability.data.value?.rows ?? [])
 const newestCapability = computed(() => capability.data.value?.labs[0]?.newest ?? null)
 const listedCount = computed(() => listed.data.value?.counts.companies ?? 0)
+// A lab no filing ties to a listed company may still have deals the press names (Mistral, ASML).
+const pressNamed = computed(() =>
+  pressCounterparties(truth.data.value?.deals.reports ?? [], lab).slice(0, 3),
+)
 const thesisLinks = computed(() => theses.data.value ?? [])
 const ownTheses = computed(() => thesisLinks.value.filter((t) => t.role === 'subject'))
 const comparedIn = computed(() => thesisLinks.value.filter((t) => t.role === 'compared'))
@@ -581,6 +585,12 @@ const tabs = computed(() => [
           </TerminalPanel>
 
           <TerminalListed v-if="listedCount" :data="listed.data.value!" :lab="lab" />
+          <TerminalGap
+            v-else-if="pressNamed.length"
+            :title="`No filing ties a listed company to ${display} yet.`"
+            :reason="`Press reports name ${andList(pressNamed)} in ${display}’s deals.`"
+            :action="{ label: 'See the deals', to: '#deals' }"
+          />
           <TerminalGap
             v-else
             :title="`No listed company is tied to ${display} by name yet.`"

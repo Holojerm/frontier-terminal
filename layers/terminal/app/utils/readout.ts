@@ -6,9 +6,7 @@
 /** Whose revenue a figure is when it is not the lab's own: a parent's segment, or the whole parent. */
 export function revenueScope(view: RevenueProviderView | null): string {
   if (view?.disclosure !== 'parent') return ''
-  const f = view.filer
-  if (f?.segment_label) return ` · ${f.segment_label} segment`
-  return f?.ticker ? ` · all of ${f.ticker}, parent` : ' · parent'
+  return view.filer?.segment_label ? ' · parent segment' : ' · parent, consolidated'
 }
 
 /**
@@ -78,7 +76,9 @@ export function readoutCells(
   const r = s.revenue
   const revenue = r.newest
     ? cell('revenue', 'revenue', {
-        value: usd(r.newest.val),
+        // A parent's figure carries its owner in the figure itself, so a skim can't read it
+        // as the lab's ("SpaceX $27.1B").
+        value: [r.view && revenueOwner(r.view).short, usd(r.newest.val)].filter(Boolean).join(' '),
         sub: `${periodLabel(r.newest.days)} to ${day(r.newest.end)}${revenueScope(r.view)}`,
         source: r.newest,
       })
@@ -116,8 +116,15 @@ export function readoutCells(
     h.now !== null
       ? cell('hiring', 'hiring', {
           value: count(h.now),
-          delta: h.delta === null ? null : `${signed(h.delta)} in ${h.days}d`,
-          sub: h.cluster ? `${count(h.cluster.now)} ${h.cluster.label.toLowerCase()}` : null,
+          delta:
+            h.delta === null
+              ? null
+              : hiringChangeLabel({ ...h, delta: h.delta, days: h.days! }, 'short'),
+          sub: h.cluster
+            ? h.cluster.departments.length === 0
+              ? `${h.cluster.label.toLowerCase()} not labeled`
+              : `${count(h.cluster.now)} ${h.cluster.label.toLowerCase()}`
+            : null,
           source: h.view?.sources[0] ?? null,
         })
       : cell('hiring', 'hiring', {

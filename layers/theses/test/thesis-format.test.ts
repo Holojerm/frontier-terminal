@@ -33,6 +33,33 @@ describe('measured values', () => {
     expect(detailRows(undefined)).toEqual([])
   })
 
+  it('prints a year-over-year level in its own unit', () => {
+    expect(
+      detailRows({
+        value: 44.73,
+        base_value: 16.53,
+        base_date: '2025-10-01',
+        level_unit: 'percent',
+        level_of: 'Ramp businesses',
+        rivals: {},
+      }),
+    ).toEqual([
+      { label: 'Value', value: '44.7% of Ramp businesses' },
+      { label: 'A year earlier', value: '16.5% (2025-10-01)' },
+    ])
+    expect(detailRows({ value: 1.2e9, base_value: 6e8, base_date: '2025-06-30' })).toEqual([
+      { label: 'Value', value: '$1,200M' },
+      { label: 'A year earlier', value: '$600M (2025-06-30)' },
+    ])
+  })
+
+  it('reads the Ramp claim as a percent level', () => {
+    const claim = THESES.flatMap((t) => t.claims).find(
+      (c) => c.id === 'anthropic-enterprise-growth',
+    )
+    expect(claim?.spec).toMatchObject({ level: { unit: 'percent', of: 'Ramp businesses' } })
+  })
+
   it('says when the comparator could not be compared, rather than dropping it', () => {
     const why = 'OpenAI had no priced tokens in the window, so it could not be compared.'
     const rows = detailRows({

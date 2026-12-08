@@ -86,7 +86,16 @@ const probeLab = (over: Partial<ProbeLabView>) =>
     hours: '13:00–21:00 UTC against 04:00–10:00',
     gap: null,
     latest: null,
-    window: null,
+    window: {
+      days: 7,
+      probes: 168,
+      rate_limited: 2,
+      failed: 1,
+      strained_share: 3 / 168,
+      peak_tps: 40,
+      offpeak_tps: 50,
+      peak_to_offpeak: 0.8,
+    },
     days: [probeDay('2026-11-23', true)],
     other_series: [],
     ...over,
@@ -308,13 +317,13 @@ describe('tear sheet panels', () => {
     })
   })
 
-  it('reads strain from the newest complete probe day', () => {
+  it('reads strain over the window the lab page shows, cited to the newest complete day', () => {
     expect(sheet.probes).toMatchObject({
-      label: 'Probes rate limited or failed, 2026-11-23',
-      value: '12.5%',
+      label: 'Probes rate limited or failed, last 7 days',
+      value: '1.8%',
       delta: '−20% peak speed vs off-peak',
       lines: [
-        '24 hourly probes of model-0: 2 rate limited, 1 failed.',
+        '168 hourly probes of model-0: 2 rate limited, 1 failed.',
         '40.0 tokens/s in working hours, 50.0 at night (13:00–21:00 UTC against 04:00–10:00).',
       ],
       gap: null,
