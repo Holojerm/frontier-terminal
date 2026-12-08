@@ -24,6 +24,11 @@ const props = withDefaults(
     xLabel: (x: string) => string
     /** Accessible name: what is plotted, in one sentence. */
     title: string
+    /**
+     * A short visible name above the plot, for a chart that shares its panel with tables or
+     * other charts. Off by default: a chart alone in a panel or card is named by its heading.
+     */
+    heading?: string
     /** A dashed level across the plot, labelled: a claim's kill line. */
     rule?: { value: number; label: string }
     /** A top for the y-axis shared across a grid of charts, so their heights compare. */
@@ -47,17 +52,21 @@ const props = withDefaults(
 // fixed viewBox either left wide panels half empty or doubled the label size.
 const W = useChartWidth('box')
 const H = computed(() => props.height)
-// 12px labels run about 7 units a character; 8 more is the gap to the line.
-const LABEL_CHAR = 7
+// 8 units past the label's own width is the gap to the line.
 const END_ROOM = 84
 // Room on the right for end labels only when they will be drawn; reserving it
 // otherwise left two-series charts 64px narrower than the card.
 const endFits = computed(
   () =>
-    props.series.length > 1 &&
-    props.series.every((s) => s.label.length * LABEL_CHAR + 8 <= END_ROOM),
+    props.series.length > 1 && props.series.every((s) => chartLabelWidth(s.label) + 8 <= END_ROOM),
 )
-const PAD = computed(() => ({ l: 56, r: endFits.value ? END_ROOM : 20, t: 12, b: 28 }))
+// The left gutter fits the widest y label ("12,000 MW" clipped in a fixed 56px).
+const PAD = computed(() => ({
+  l: yGutter(yTicks.value.map((t) => (props.tickFormat ?? props.format)(t))),
+  r: endFits.value ? END_ROOM : 20,
+  t: 12,
+  b: 28,
+}))
 
 // Series slot → ink. Fixed by position so a filtered series never repaints
 // the survivors.
@@ -78,7 +87,7 @@ const ariaTitle = computed(() =>
     : props.title,
 )
 
-const times = computed(() => xs.value.map((v) => Date.parse(v)))
+const times = computed(() => columnTimes(xs.value))
 
 // The rule counts toward the range: a kill line off the top of the plot is
 // the one line a reader most needs to see.
@@ -120,60 +129,17 @@ const yTicks = computed(() =>
   [0, 0.25, 0.5, 0.75, 1].map((f) => yMin.value + f * (yMax.value - yMin.value)),
 )
 
-/** Up to five x labels, evenly spread over the columns. */
-const xTicks = computed(() => {
-  const n = xs.value.length
-  if (n === 0) return []
-  const want = Math.min(5, n)
-  // Evenly spaced in time, not in index: an irregular series (weekly archive
-  // copies with months between some) would otherwise bunch its labels.
-  const t = times.value
-  const span = t[n - 1]! - t[0]!
-  const idx = new Set<number>()
-  for (let k = 0; k < want; k++) {
-    const target = t[0]! + (k * span) / Math.max(1, want - 1)
-    let best = 0
-    for (let i = 1; i < n; i++) if (Math.abs(t[i]! - target) < Math.abs(t[best]! - target)) best = i
-    idx.add(best)
-  }
-  // A centred label at either end ran past the box ("Sep '2"): those anchor
-  // to their own edge instead.
-  return [...idx].map((i) => {
-    const x = xAt(i)
-    const label = props.xLabel(xs.value[i]!)
-    const half = (label.length * LABEL_CHAR) / 2
-    const anchor = x + half > W.value ? 'end' : x - half < 0 ? 'start' : 'middle'
-    return { i, x, label, anchor }
-  })
-})
+const xTicks = computed(() =>
+  spreadXTicks({
+    times: times.value,
+    labels: xs.value.map((v) => props.xLabel(v)),
+    xAt,
+    width: W.value,
+    plotWidth: W.value - PAD.value.l - PAD.value.r,
+  }),
+)
 
-/** SVG path per series; a null breaks the line rather than bridging it. */
-function pathOf(values: (number | null)[]): string {
-  const parts: string[] = []
-  let open = false
-  let prev: number | null = null
-  values.forEach((v, i) => {
-    if (v === null) {
-      open = false
-      prev = null
-      return
-    }
-    const px = xAt(i).toFixed(1)
-    const py = yAt(v).toFixed(1)
-    if (!open) {
-      parts.push(`M${px} ${py}`)
-      open = true
-    } else if (props.step && prev !== null) {
-      parts.push(`H${px} V${py}`)
-    } else {
-      parts.push(`L${px} ${py}`)
-    }
-    prev = v
-  })
-  return parts.join(' ')
-}
-
-const paths = computed(() => shown.value.map((s) => pathOf(s.values)))
+const paths = computed(() => shown.value.map((s) => linePath(s.values, xAt, yAt, props.step)))
 
 const lastPoint = (s: Series) => {
   for (let i = s.values.length - 1; i >= 0; i--) {
@@ -182,6 +148,16 @@ const lastPoint = (s: Series) => {
   }
   return null
 }
+
+// A value with no neighbour draws no path segment, so it gets a dot (the newest has the end dot).
+const dots = computed(() =>
+  shown.value.map((s) => {
+    const last = lastPoint(s)
+    return lonePoints(s.values)
+      .map((i) => ({ x: xAt(i), y: yAt(s.values[i]!) }))
+      .filter((p) => p.x !== last?.x)
+  }),
+)
 
 // Direct end labels ride the lines when they fit and do not collide; otherwise
 // the legend and the readout carry identity (dataviz: never nudge labels
@@ -238,6 +214,7 @@ const readout = computed(() => {
 
 <template>
   <figure class="space-y-2">
+    <p v-if="heading" class="text-sm font-medium text-highlighted">{{ heading }}</p>
     <div
       v-if="shown.length > 1 || tools"
       class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"
@@ -352,6 +329,15 @@ const readout = computed(() => {
             stroke-linejoin="round"
             :stroke-linecap="dashOf(k) ? 'butt' : 'round'"
             :stroke-dasharray="dashOf(k)"
+          />
+          <circle
+            v-for="(p, n) in dots[k]"
+            :key="n"
+            :cx="p.x"
+            :cy="p.y"
+            r="3"
+            fill="currentColor"
+            stroke="none"
           />
           <template v-if="lastPoint(s)">
             <circle
