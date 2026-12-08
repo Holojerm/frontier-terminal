@@ -60,20 +60,8 @@ const priced = (r: ReleaseView) => r.input_per_mtok !== null || r.output_per_mto
             class="ml-1 align-middle"
         /></span>
       </span>
-      <!-- Optional chaining: a payload cached before this field existed may be served for up to five minutes after a deploy. -->
-      <span
-        v-if="r.tier || r.context_window || r.also_listed_by?.length"
-        class="block text-xs text-muted"
-      >
-        {{
-          [
-            r.tier ? tierLabel(r.tier) : null,
-            r.context_window,
-            r.also_listed_by?.length ? `also on ${r.also_listed_by.join(', ')}` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        }}
+      <span v-if="r.tier || r.context_window" class="block text-xs text-muted">
+        {{ [r.tier ? tierLabel(r.tier) : null, r.context_window].filter(Boolean).join(' · ') }}
       </span>
     </template>
     <template #cell-price="{ row: r }">

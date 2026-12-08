@@ -170,9 +170,6 @@ const alertNote = computed(
       notable: 'Notable only, newest first.',
     })[level.value],
 )
-
-const infoFeed = `/alerts.xml?${INFO_FEED_QUERY}`
-const criticalFeed = `/alerts.xml?${CRITICAL_FEED_QUERY}`
 </script>
 
 <template>
@@ -186,24 +183,9 @@ const criticalFeed = `/alerts.xml?${CRITICAL_FEED_QUERY}`
   >
     <template #header>
       <p class="text-sm text-muted">
-        <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2">
-          Atom feed</NuxtLink
+        <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2"
+          >Atom feed</NuxtLink
         >
-        ·
-        <NuxtLink
-          :to="infoFeed"
-          external
-          class="font-mono text-primary underline underline-offset-2"
-          >?{{ INFO_FEED_QUERY }}</NuxtLink
-        >
-        adds the minor changes;
-        <NuxtLink
-          :to="criticalFeed"
-          external
-          class="font-mono text-primary underline underline-offset-2"
-          >?{{ CRITICAL_FEED_QUERY }}</NuxtLink
-        >
-        keeps only critical alerts.
       </p>
       <TerminalSubscribeLink />
     </template>
@@ -234,12 +216,9 @@ const criticalFeed = `/alerts.xml?${CRITICAL_FEED_QUERY}`
           />
         </div>
 
-        <!-- Side by side only where the alert table keeps its headline column
-         readable at two-thirds of the container. -->
-        <div class="grid items-start gap-6 2xl:grid-cols-3">
+        <div class="space-y-6">
           <TerminalPanel
             id="alerts"
-            class="2xl:col-span-2"
             title="Alerts"
             :note="alertNote"
             :flush="Boolean(shown.length)"
@@ -270,10 +249,7 @@ const criticalFeed = `/alerts.xml?${CRITICAL_FEED_QUERY}`
                   :label="`Show ${Math.min(PAGE, alertPages.remaining.value)} more`"
                   @click="alertPages.more"
                 />
-                <span>
-                  {{ shown.length }} of {{ alerts?.total }}. Open a row for the explanation, the
-                  rule, and the changes it cites.
-                </span>
+                <span>{{ shown.length }} of {{ alerts?.total }}</span>
                 <span v-if="alertPages.failed.value" role="alert" class="text-error">
                   Older alerts didn’t load. Try again.
                 </span>
@@ -292,24 +268,28 @@ const criticalFeed = `/alerts.xml?${CRITICAL_FEED_QUERY}`
                 :title="filtered ? 'No minor changes match.' : 'No minor changes.'"
                 reason="An empty list here is normal."
               />
-              <TerminalTickerList v-else :alerts="minorShown" />
-            </template>
-            <template v-if="minorShown.length" #meta>
-              {{ minorShown.length }} of {{ minor?.total }}
-            </template>
-            <template v-if="minorPages.hasMore.value || minorPages.failed.value" #foot>
-              <UButton
-                v-if="minorPages.hasMore.value"
-                variant="link"
-                size="sm"
-                class="px-0"
-                :loading="minorPages.loading.value"
-                :label="`Show ${Math.min(PAGE, minorPages.remaining.value)} more`"
-                @click="minorPages.more"
-              />
-              <span v-if="minorPages.failed.value" role="alert" class="text-error">
-                Older changes didn’t load. Try again.
-              </span>
+              <TerminalExpand
+                v-else
+                :show="`Show ${minor.total === 1 ? 'the minor change' : `${grouped(minor.total)} minor changes`}`"
+                hide="Hide the minor changes"
+              >
+                <TerminalTickerList :alerts="minorShown" />
+                <div class="flex flex-wrap items-baseline gap-x-4 text-xs text-muted">
+                  <UButton
+                    v-if="minorPages.hasMore.value"
+                    variant="link"
+                    size="sm"
+                    class="px-0"
+                    :loading="minorPages.loading.value"
+                    :label="`Show ${Math.min(PAGE, minorPages.remaining.value)} more`"
+                    @click="minorPages.more"
+                  />
+                  <span>{{ minorShown.length }} of {{ grouped(minor.total) }}</span>
+                  <span v-if="minorPages.failed.value" role="alert" class="text-error">
+                    Older changes didn’t load. Try again.
+                  </span>
+                </div>
+              </TerminalExpand>
             </template>
           </TerminalPanel>
         </div>
