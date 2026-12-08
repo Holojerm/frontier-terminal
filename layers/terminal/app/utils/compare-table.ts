@@ -156,10 +156,22 @@ export function compareRows(
       const lab = pair[i]
       if (!t) return cell(lab, 'revenue', 'Press reports scored', { gap: { title: EMPTY.notRead } })
       if (!t.filed) {
+        // Filed revenue but no report scored against it yet: a real zero.
+        const newest = s[i].revenue.newest
+        if (newest) {
+          return cell(lab, 'revenue', 'Press reports scored', {
+            value: count(t.tally.reports),
+            sub: 'against its filings',
+            source: newest,
+          })
+        }
+        const uncovered = readout[i].revenue.gap?.title === EMPTY.notCovered
         return cell(lab, 'revenue', 'Press reports scored', {
           gap: {
-            title: EMPTY.notFiled,
-            reason: 'No filing has printed a revenue figure to score press reports against.',
+            title: uncovered ? EMPTY.notCovered : EMPTY.notFiled,
+            reason: uncovered
+              ? 'No SEC filing reports this lab’s revenue, so no press report can be scored.'
+              : 'No filing has printed a revenue figure to score press reports against.',
             name: `Why ${LAB_DISPLAY[lab]} has no scored reports`,
           },
         })

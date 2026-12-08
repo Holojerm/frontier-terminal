@@ -263,11 +263,11 @@ const link = 'text-default underline underline-offset-2 hover:text-highlighted'
             </template>
             <template v-else>
               <span class="font-mono text-highlighted">{{ count(row.tickers.length) }}</span>
-              <template v-if="row.tickers.length">
-                <span class="ml-2 font-mono text-xs text-muted">{{ row.tickers.join(' ') }}</span>
-              </template>
-              <NuxtLink to="/dependencies" :class="['ml-2 font-sans text-xs', link]"
-                >The graph</NuxtLink
+              <span v-if="row.tickers.length" class="font-mono text-xs text-muted">
+                · {{ row.tickers.join(' ') }}</span
+              >
+              <span class="font-sans text-xs text-muted">
+                · <NuxtLink to="/dependencies" :class="link">the graph</NuxtLink></span
               >
             </template>
           </span>
