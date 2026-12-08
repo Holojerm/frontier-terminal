@@ -25,7 +25,7 @@ const rows = computed(() =>
     return {
       ...a,
       lab: LAB_DISPLAY[a.lab],
-      newest: last ? `${count(last.value)} (${stamps.date(last.date)})` : '',
+      newest: last ? `${count(last.value)} (${stamps.day(last.date)})` : '',
       week: week === null ? '—' : count(week),
       days: count(a.days.length),
     }

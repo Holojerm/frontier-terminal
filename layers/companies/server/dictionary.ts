@@ -12,7 +12,7 @@ const prospectus = (grain: string): DictionaryEntry => ({
   cadence: SEC_FEEDS,
   event: 'filed',
   knowledge: 'first_seen_at',
-  start: 'From each lab’s first registration filing we read (Anthropic’s S-1 of 2026-10-26).',
+  start: 'From each lab’s first registration filing we read (Anthropic’s S-1 of Oct 26, 2026).',
   joins: [byProvider, byCik],
   feeds: [sec],
 })
@@ -34,7 +34,7 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     event: 'period_end',
     knowledge: 'first_seen_at',
     start:
-      'From 2026-12-04, for each filer with a submissions feed. status moves under the same row as deadlines pass and reports arrive.',
+      'From Dec 4, 2026, for each filer with a submissions feed. status moves under the same row as deadlines pass and reports arrive.',
     joins: [byProvider, byCik],
     feeds: [sec],
   },
@@ -67,12 +67,12 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   filed_text_facts: {
     grain: 'One row per figure a filing states about a lab in words, per filing.',
     cadence:
-      'Read once: Amazon’s 10-Qs and 10-Ks from 2023-10-27 to 2026-02-06, a few a run of the filed-facts reader.',
+      'Read once: Amazon’s 10-Qs and 10-Ks from Oct 27, 2023 to Feb 6, 2026, a few a run of the filed-facts reader.',
     event: 'end',
     knowledge: 'filed',
     cut: 'Rows whose filing date is before the UTC day of as_of. A figure counts from the day after its filing, whenever we read it, so this table answers as_of back to 2023-10.',
     start:
-      'Amazon’s 10-Q for the quarter to 2023-09-30, the first to name Anthropic, to its 10-K for 2025. From its 10-Q of 2026-04-30 Amazon tags Anthropic (filed_facts).',
+      'Amazon’s 10-Q for the quarter to Sep 30, 2023, the first to name Anthropic, to its 10-K for 2025. From its 10-Q of Apr 30, 2026, Amazon tags Anthropic (filed_facts).',
     joins: [byTicker, byCik],
     feeds: ['filed_facts'],
   },
@@ -85,7 +85,7 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'filed',
     cut: 'Rows whose release or call was filed or held before the UTC day of as_of. A figure counts from the day after it was stated, whenever we read it, so this table answers as_of back to 2024 for the release capex and to 2018 for the calls.',
     start:
-      'Release capex from 2024-01-01; the calls of the 45 listed companies from 2018, as each company’s filings and posted files reach.',
+      'Release capex from Jan 1, 2024; the calls of the 45 listed companies from 2018, as each company’s filings and posted files reach.',
     joins: [byTicker, byCik],
     feeds: ['filed_facts', 'calls'],
   },
@@ -177,7 +177,7 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
       'Six-hourly. The filings lane reads each company’s new filings and the judge reads the passages from them; a row ends when the next filing of its form drops the quote.',
     event: 'filed',
     knowledge: 'fetched_at',
-    start: 'The hand read of 2026-11-19 and 2026-11-20, then every filing since.',
+    start: 'The hand read of Nov 19 and 20, 2026, then every filing since.',
     joins: [
       { column: 'counterparty_lab', to: ID },
       { column: 'ticker', to: 'your security master' },

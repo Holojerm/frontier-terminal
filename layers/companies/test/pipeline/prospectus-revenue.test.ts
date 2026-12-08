@@ -222,7 +222,7 @@ describe('S-1 revenue end to end', () => {
     const [alert] = await db.select().from(schema.alerts)
     expect(alert).toMatchObject({ rule: 'prospectus-floor', severity: 'notable' })
     expect(alert!.headline).toBe(
-      'Anthropic, PBC S-1: $16,286 million revenue for the six months ended 2026-06-30; price range still blank',
+      'Anthropic, PBC S-1: $16,286 million revenue for the six months ended Jun 30, 2026; price range still blank',
     )
     expect(alert!.explanation).toContain(
       'against $1,163 million a year earlier (unaudited). The cover lists the Nasdaq Global Select Market under the symbol “ANT”.',
@@ -265,7 +265,9 @@ describe('S-1 revenue end to end', () => {
     expect(first.sources[0]).toMatchObject({ status: 'ok', alerts: 1 })
     expect(first.sources[0]!.detail).toContain('not read: shares')
     const [alert] = await db.select().from(schema.alerts)
-    expect(alert!.headline).toContain('$16,286 million revenue for the six months ended 2026-06-30')
+    expect(alert!.headline).toContain(
+      '$16,286 million revenue for the six months ended Jun 30, 2026',
+    )
     const entities = await db.select().from(schema.entities)
     expect(entities.some((e) => e.entity_type === 'revenue')).toBe(true)
     expect(entities.some((e) => e.entity_type === 'shares')).toBe(false)
@@ -351,7 +353,7 @@ describe('S-1 revenue end to end', () => {
     const judged = alerts.find((a) => a.explanation.includes('the judge read'))!
     expect(judged).toMatchObject({ rule: 'prospectus-floor', severity: 'notable' })
     expect(judged.headline).toBe(
-      'Anthropic, PBC S-1: $16,300 million revenue for the six months ended 2026-06-30',
+      'Anthropic, PBC S-1: $16,300 million revenue for the six months ended Jun 30, 2026',
     )
     expect(judged.explanation).toContain(`“${SENTENCE}”`)
     const [stored] = await db.select().from(schema.filingReadings)

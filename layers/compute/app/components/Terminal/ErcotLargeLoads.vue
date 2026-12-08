@@ -20,7 +20,7 @@ const columns: TableColumn[] = [
   { key: 'month', label: 'Month' },
   { key: 'approved', label: 'Approved to energize', numeric: true },
   { key: 'observed', label: 'Sum of monthly peaks', numeric: true },
-  { key: 'source', label: 'Report' },
+  { key: 'source', label: 'Report', stack: 'inline' },
 ]
 const rows = computed(() =>
   props.ercot.months.toReversed().map((m) => ({
@@ -72,6 +72,7 @@ const stated = computed(() =>
         :rows="rows"
         :row-key="(r) => r.key"
         nested
+        stack
       >
         <template #cell-source="{ row }">
           <TerminalProvenanceTag :source-url="row.source_url" :fetched-at="row.fetched_at" />

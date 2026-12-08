@@ -291,7 +291,7 @@ describe('tear sheet panels', () => {
     expect(sheet.releases.rows).toHaveLength(SHEET_RELEASES)
     expect(sheet.releases.rows[0]).toEqual({
       key: 'c0',
-      date: '2026-11-20',
+      date: 'Nov 20, 2026',
       model: 'model-0',
       tier: 'Standard',
       input: '$3.00',
@@ -308,7 +308,7 @@ describe('tear sheet panels', () => {
       value: '31.0%–42.0%',
       delta: null,
       lines: [
-        '$2.50M–$12.0M at list prices, 2026-11-16 to 2026-11-22: all tokens at the input price to all at the output price.',
+        '$2.50M–$12.0M at list prices, Nov 16, 2026 to Nov 22, 2026: all tokens at the input price to all at the output price.',
         '90.0% of its tokens matched a priced SKU.',
       ],
       gap: null,
@@ -343,8 +343,8 @@ describe('tear sheet panels', () => {
     expect(
       sheet.boards.rows.map((r) => [r.ticker, r.open, r.datacenter, r.change, r.read]),
     ).toEqual([
-      ['CRWV', '316', '44', '+12 open, −3 data-center', '2026-11-23'],
-      ['GOOGL', null, '44', 'First week on record', '2026-11-20, failing since 2026-11-22'],
+      ['CRWV', '316', '44', '+12 open, −3 data-center', 'Nov 23, 2026'],
+      ['GOOGL', null, '44', 'First week on record', 'Nov 20, 2026, failing since Nov 22, 2026'],
       ['NBIS', null, '', '', ''],
     ])
     expect(sheet.boards.rows[2]!.gap?.title).toBe('Not read yet')
@@ -409,7 +409,7 @@ describe('tear sheet panel gaps', () => {
 
   it('names an excluded lab and a lab with no tokens instead of a zero share', () => {
     expect(buildTearSheet('deepseek', inputs).spend.gap).toEqual({
-      title: 'Not priceable',
+      title: 'Not covered',
       reason: 'No priced SKU matched.',
     })
     expect(buildTearSheet('mistral', inputs).spend.gap?.title).toBe('No tokens in the window')
@@ -421,7 +421,7 @@ describe('tear sheet panel gaps', () => {
     expect(buildTearSheet('anthropic', today).probes.gap?.title).toBe('First full day pending')
     today.probes!.labs = [probeLab({ status: 'not_probed', gap: 'No first-party endpoint.' })]
     expect(buildTearSheet('anthropic', today).probes.gap).toEqual({
-      title: 'Not probed',
+      title: 'Not covered',
       reason: 'No first-party endpoint.',
     })
   })

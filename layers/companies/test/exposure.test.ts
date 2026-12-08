@@ -219,7 +219,7 @@ describe('headlineFor', () => {
 
   it('states the number', () => {
     expect(headlineFor(s('capex', 'Microsoft'), p(39.4e9), p(34.9e9))).toBe(
-      'Microsoft’s capex hits $39.4B in the quarter to 2026-09-30, up from $34.9B',
+      'Microsoft’s capex hits $39.4B in the quarter to Sep 30, 2026, up from $34.9B',
     )
     expect(
       headlineFor(
@@ -227,19 +227,19 @@ describe('headlineFor', () => {
         p(455e9, '2026-08-31', null),
         p(664e9, '2026-05-31', null),
       ),
-    ).toBe('Oracle’s backlog falls to $455B at 2026-08-31, from $664B')
+    ).toBe('Oracle’s backlog falls to $455B at Aug 31, 2026, from $664B')
     expect(
       headlineFor(s('rpo', 'Alphabet', 'googl-rpo-cloud'), p(560.8e9, '2026-09-30', null), null),
-    ).toBe('Alphabet’s Google Cloud backlog reaches $561B at 2026-09-30')
+    ).toBe('Alphabet’s Google Cloud backlog reaches $561B at Sep 30, 2026')
     expect(headlineFor(s('openai', 'Microsoft', 'x', NONOP), p(-4.1e9), null)).toBe(
-      'Microsoft books a $4.10B loss on OpenAI in the quarter to 2026-09-30',
+      'Microsoft books a $4.10B loss on OpenAI in the quarter to Sep 30, 2026',
     )
     expect(headlineFor(s('anthropic', 'Amazon', 'x', MARKS), p(55.6e9), null)).toBe(
-      'Amazon marks its Anthropic stake up by $55.6B in the quarter to 2026-09-30',
+      'Amazon marks its Anthropic stake up by $55.6B in the quarter to Sep 30, 2026',
     )
     expect(
       headlineFor(s('anthropic', 'Amazon', 'x', MARKS), p(62.8e9, '2026-09-30', 9), null),
-    ).toBe('Amazon marks its Anthropic stake up by $62.8B in the nine months to 2026-09-30')
+    ).toBe('Amazon marks its Anthropic stake up by $62.8B in the nine months to Sep 30, 2026')
   })
 
   it('has a line for each lab commitment and claim', () => {
@@ -248,26 +248,26 @@ describe('headlineFor', () => {
     const at = (v: number, end = '2026-09-30') => p(v, end, null)
     expect(
       headlineFor(msft('msft:EquityMethodInvestmentsTotalFundingCommitments'), at(13e9), null),
-    ).toBe('Microsoft’s funding commitment to OpenAI reaches $13.0B at 2026-09-30')
+    ).toBe('Microsoft’s funding commitment to OpenAI reaches $13.0B at Sep 30, 2026')
     expect(
       headlineFor(msft('msft:EquityMethodInvestmentsFunded'), at(12e9), at(11e9, '2026-06-30')),
-    ).toBe('Microsoft’s funding paid in to OpenAI reaches $12.0B at 2026-09-30, up from $11.0B')
+    ).toBe('Microsoft’s funding paid in to OpenAI reaches $12.0B at Sep 30, 2026, up from $11.0B')
     expect(
       headlineFor(msft('us-gaap:AccountsReceivableNet'), at(7.2e9), at(6e9, '2026-06-30')),
-    ).toBe('Microsoft’s receivables from OpenAI reach $7.20B at 2026-09-30, up from $6.00B')
+    ).toBe('Microsoft’s receivables from OpenAI reach $7.20B at Sep 30, 2026, up from $6.00B')
     expect(
       headlineFor(
         msft('us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax'),
         p(10e9),
         null,
       ),
-    ).toBe('Microsoft’s revenue from OpenAI hits $10.0B in the quarter to 2026-09-30')
+    ).toBe('Microsoft’s revenue from OpenAI hits $10.0B in the quarter to Sep 30, 2026')
     const stake = msft('us-gaap:EquityMethodInvestmentOwnershipPercentage', 'pure')
     expect(headlineFor(stake, at(0.24), null)).toBe(
-      'Microsoft reports a 24% stake in OpenAI at 2026-09-30',
+      'Microsoft reports a 24% stake in OpenAI at Sep 30, 2026',
     )
     expect(headlineFor(stake, at(0.18), at(0.24, '2026-06-30'))).toBe(
-      'Microsoft’s stake in OpenAI falls to 18% at 2026-09-30, from 24%',
+      'Microsoft’s stake in OpenAI falls to 18% at Sep 30, 2026, from 24%',
     )
     expect(
       headlineFor(
@@ -275,20 +275,20 @@ describe('headlineFor', () => {
         at(20e9, '2026-06-30'),
         null,
       ),
-    ).toBe('Amazon’s financing line to Anthropic reaches $20.0B at 2026-06-30')
+    ).toBe('Amazon’s financing line to Anthropic reaches $20.0B at Jun 30, 2026')
     expect(
       headlineFor(
         amzn('us-gaap:LineOfCreditFacilityCurrentBorrowingCapacity'),
         at(10e9),
         at(15e9, '2026-06-30'),
       ),
-    ).toBe('Amazon’s financing available to Anthropic falls to $10.0B at 2026-09-30, from $15.0B')
+    ).toBe('Amazon’s financing available to Anthropic falls to $10.0B at Sep 30, 2026, from $15.0B')
     const added = amzn('amzn:RevenueRemainingPerformanceObligationAmountPeriodIncreaseDecrease')
     expect(headlineFor(added, p(100e9, '2026-06-30'), null)).toBe(
-      'Amazon adds $100B from Anthropic to its backlog in the quarter to 2026-06-30',
+      'Amazon adds $100B from Anthropic to its backlog in the quarter to Jun 30, 2026',
     )
     expect(headlineFor(added, p(-5e9), null)).toBe(
-      'Amazon’s backlog from Anthropic falls by $5.00B in the quarter to 2026-09-30',
+      'Amazon’s backlog from Anthropic falls by $5.00B in the quarter to Sep 30, 2026',
     )
   })
 
@@ -298,13 +298,13 @@ describe('headlineFor', () => {
       p(30e9, '2026-09-30', null),
       p(38e9, '2026-03-31', null),
     )
-    expect(openai).toBe('Amazon’s backlog from OpenAI falls to $30.0B at 2026-09-30, from $38.0B')
+    expect(openai).toBe('Amazon’s backlog from OpenAI falls to $30.0B at Sep 30, 2026, from $38.0B')
     const crux = headlineFor(
       s('rpo', 'Alphabet', 'googl-rpo-investee'),
       p(16.8e9, '2026-09-30', null),
       null,
     )
-    expect(crux).toBe('Alphabet’s backlog from Crux AI reaches $16.8B at 2026-09-30')
+    expect(crux).toBe('Alphabet’s backlog from Crux AI reaches $16.8B at Sep 30, 2026')
     for (const h of [openai, crux]) expect(h).not.toMatch(/cut|cancel/i)
   })
 })
@@ -370,7 +370,7 @@ describe('runFiledFacts', () => {
     expect(third.alerts).toBe(1)
     const [alert] = await db.select().from(schema.alerts)
     expect(alert!.headline).toBe(
-      'Microsoft’s capex hits $45.0B in the quarter to 2026-12-31, up from $39.4B',
+      'Microsoft’s capex hits $45.0B in the quarter to Dec 31, 2026, up from $39.4B',
     )
     expect(alert!.rule).toBe('filed-fact-floor')
     const [change] = await db.select().from(schema.changes)
@@ -520,7 +520,7 @@ describe('filedFactAlert', () => {
     const one = [msftLab(COMMIT, 13e9, '2026-09-30', newer)]
     expect(alertOn(one, COMMIT_ID)!.alert).toMatchObject({
       severity: 'critical',
-      headline: 'Microsoft’s funding commitment to OpenAI reaches $13.0B at 2026-09-30',
+      headline: 'Microsoft’s funding commitment to OpenAI reaches $13.0B at Sep 30, 2026',
     })
     expect(alertOn(one, COMMIT_ID)!.alert.explanation).toContain(
       'It’s the first time Microsoft’s filings report this line.',
@@ -538,7 +538,7 @@ describe('filedFactAlert', () => {
     expect(alertOn(two, COMMIT_ID)!.alert).toMatchObject({
       severity: 'notable',
       headline:
-        'Microsoft’s funding commitment to OpenAI reaches $13.0B at 2026-09-30, up from $12.0B',
+        'Microsoft’s funding commitment to OpenAI reaches $13.0B at Sep 30, 2026, up from $12.0B',
     })
   })
 
@@ -563,7 +563,7 @@ describe('filedFactAlert', () => {
     )!.alert
     expect(stake).toMatchObject({
       severity: 'critical',
-      headline: 'Microsoft’s stake in OpenAI rises to 32% at 2026-09-30, from 24%',
+      headline: 'Microsoft’s stake in OpenAI rises to 32% at Sep 30, 2026, from 24%',
     })
     expect(stake.explanation).toContain('ownership stake of 32%')
 
@@ -593,7 +593,7 @@ describe('filedFactAlert', () => {
       )!.alert,
     ).toMatchObject({
       severity: 'critical',
-      headline: 'Amazon’s backlog from OpenAI falls to $28.0B at 2026-09-30, from $38.0B',
+      headline: 'Amazon’s backlog from OpenAI falls to $28.0B at Sep 30, 2026, from $38.0B',
     })
   })
 

@@ -49,13 +49,18 @@ const relationLine = (p: RevenueProviderView) =>
     : p.filer?.relation === 'parent'
       ? `${filerName(p)}, consolidated. That’s the whole parent’s revenue, not ${p.display}’s.`
       : p.filer
-        ? `${filerName(p)}. The lab’s own filing.${p.filer.tagged_by === 'resolved' && p.filer.resolved_from ? ` We found its CIK through its ${p.filer.resolved_from.form} of ${p.filer.resolved_from.file_date}` : ''}`
+        ? `${filerName(p)}. The lab’s own filing.${p.filer.tagged_by === 'resolved' && p.filer.resolved_from ? ` We found its CIK through its ${p.filer.resolved_from.form} of ${stamps.day(p.filer.resolved_from.file_date)}` : ''}`
         : ''
 
+// On a phone each period stacks, so its revenue sits under it instead of off the edge.
 const PERIOD_COLUMNS: TableColumn[] = [
-  { key: 'period', label: 'Period', class: 'whitespace-nowrap text-default' },
+  {
+    key: 'period',
+    label: 'Period',
+    class: 'whitespace-nowrap text-default max-sm:whitespace-normal',
+  },
   { key: 'val', label: 'Revenue', numeric: true, class: 'text-highlighted' },
-  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted' },
+  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted', stack: 'inline' },
 ]
 
 const BADGE = {
@@ -125,10 +130,11 @@ const stamps = useStamps()
             :rows="shown(p)"
             :row-key="(r) => r.entity_key"
             nested
+            stack
           >
             <template #cell-period="{ row: r }">
-              <time :datetime="r.start">{{ stamps.date(r.start) }}</time> →
-              <time :datetime="r.end">{{ stamps.date(r.end) }}</time>
+              <time :datetime="r.start">{{ stamps.day(r.start) }}</time> →
+              <time :datetime="r.end">{{ stamps.day(r.end) }}</time>
               <span class="text-muted"> · {{ periodLabel(r.days) }}</span>
               <span v-if="r.unaudited" class="text-muted"> · unaudited</span>
             </template>
@@ -142,7 +148,7 @@ const stamps = useStamps()
                 :title="`Every period in accession ${r.accession_no}`"
                 >{{ r.form }}</NuxtLink
               >
-              filed <time :datetime="r.filed">{{ stamps.date(r.filed) }}</time>
+              filed <time :datetime="r.filed">{{ stamps.day(r.filed) }}</time>
               ·
               <a
                 :href="r.filing_url"
@@ -185,15 +191,15 @@ const stamps = useStamps()
     >
       <p class="text-sm">
         <span class="text-highlighted">
-          No SEC filing reports revenue for
+          {{ EMPTY.notCovered }}:
           <template v-for="(p, i) in unreported" :key="p.provider"
-            ><span v-if="i > 0">{{
-              i < unreported.length - 1 ? ', ' : unreported.length > 2 ? ', or ' : ' or '
-            }}</span
+            ><span v-if="i > 0">, </span
             ><span :id="`revenue-${p.provider}`">{{ p.display }}</span></template
           >.
         </span>
-        <span class="ml-1 text-muted">We don’t use run-rates from press reports.</span>
+        <span class="ml-1 text-muted"
+          >No SEC filing reports their revenue, and we don’t use run-rates from press reports.</span
+        >
       </p>
       <TerminalSources :sources="unreportedSources" :caveats="unreportedCaveats" />
     </div>

@@ -1,6 +1,8 @@
 // The tear sheet's lab-page panels, cut to what fits on paper. A lab a dataset doesn't
 // cover gets a stated gap, never a zero.
 
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
+
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
 export const SHEET_RELEASES = 5
 
@@ -55,7 +57,7 @@ export interface PanelInputs {
 
 type Cite = (prov: Prov, label: string) => number
 
-const day = (iso: string) => iso.slice(0, 10)
+const day = (iso: string) => dayStamp(iso)
 const gapFigure = (label: string, title: string, reason: string | null = null): SheetFigure => ({
   label,
   value: null,
@@ -111,9 +113,11 @@ function spendFigure(
   if (!spend) return gapFigure(SPEND_LABEL, 'No spend data yet')
   if (spend.status !== 'ok') return gapFigure(SPEND_LABEL, 'No rankings data yet')
   const excluded = spend.excluded.find((e) => e.provider === lab)
-  if (excluded) return gapFigure(SPEND_LABEL, 'Not priceable', excluded.reason)
+  if (excluded) return gapFigure(SPEND_LABEL, EMPTY.notCovered, excluded.reason)
   const p = spend.providers.find((x) => x.provider === lab)
-  const window = spend.window ? `${spend.window.from} to ${spend.window.to}` : 'the window'
+  const window = spend.window
+    ? `${day(spend.window.from)} to ${day(spend.window.to)}`
+    : 'the window'
   if (!p || p.tokens === 0) {
     return gapFigure(
       SPEND_LABEL,
@@ -124,7 +128,7 @@ function spendFigure(
   if (p.share_low === null || p.share_high === null || p.priced_tokens === 0) {
     return gapFigure(
       SPEND_LABEL,
-      'Not priceable',
+      EMPTY.notCovered,
       `No ${display} model on OpenRouter matched a priced SKU.`,
     )
   }
@@ -166,7 +170,8 @@ function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId
   const label = 'Probes rate limited or failed'
   if (!probes) return gapFigure(label, 'No probe data yet')
   const row = probes.labs.find((l) => l.lab === lab)
-  if (!row || row.status === 'not_probed') return gapFigure(label, 'Not probed', row?.gap ?? null)
+  if (!row || row.status === 'not_probed')
+    return gapFigure(label, EMPTY.notCovered, row?.gap ?? null)
   if (row.status === 'waiting') return gapFigure(label, 'No probe yet', row.gap)
   // The current UTC day is still coming in, so the figure is the newest whole day.
   const d = row.days.find((x) => x.complete)
@@ -182,7 +187,7 @@ function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId
   // The trailing window the lab page's probe table reads, so the two print one figure;
   // the newest complete day is its citation.
   const w = row.window
-  const span = w ? `last ${plural(w.days, 'day')}` : d.day
+  const span = w ? `last ${plural(w.days, 'day')}` : day(d.day)
   if (!w || w.strained_share === null)
     return gapFigure(`${label}, ${span}`, 'No probe counted', null)
   const model = d.model.slice(d.model.indexOf('/') + 1)

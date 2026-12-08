@@ -233,7 +233,7 @@ describe('weekly digest', () => {
     const [row] = await db.select().from(schema.socialPosts)
     expect(row).toMatchObject({ kind: 'digest', ref: '2026-11-09' })
     expect(JSON.parse(row!.body).posts).toEqual([
-      'The frontier labs, week to Nov 9: 3 tracked changes.\n\nPricing 1 · Hiring 2\n\nAlerts: 1 critical alert, 1 notable.',
+      'The frontier labs, week to Nov 9, 2026: 3 tracked changes.\n\nPricing 1 · Hiring 2\n\nAlerts: 1 critical alert, 1 notable.',
       `Source and details: ${ORIGIN}/alerts`,
       `Headline a1 ${ORIGIN}/alerts/a1`,
     ])

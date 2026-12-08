@@ -76,8 +76,8 @@ withDefaults(
 
     <p v-if="!narrow" class="max-w-3xl text-xs text-muted">
       Data from the last {{ LICENSE_WINDOW_DAYS }} days is {{ DATA_LICENSE.short }}. Older data is
-      {{ HISTORY_LICENSE.short }}, except what we published before {{ LICENSE_SPLIT_EFFECTIVE }},
-      which stays {{ DATA_LICENSE.short }}.
+      {{ HISTORY_LICENSE.short }}, except what we published before
+      {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }}, which stays {{ DATA_LICENSE.short }}.
       <NuxtLink to="/license" class="py-1.5 text-primary underline underline-offset-2"
         >How you can reuse it</NuxtLink
       >.

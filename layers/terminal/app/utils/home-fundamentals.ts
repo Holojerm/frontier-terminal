@@ -144,7 +144,7 @@ export function thesisFigure(d: ThesesData): FundamentalFigure {
     ...base,
     to: `${thesisPath(t.id)}#claim-${c.n}`,
     value: STATUS_META[c.status].label,
-    sub: `${t.title} thesis, claim ${c.n}, since ${dayLabel(c.status_since!.slice(0, 10))}`,
+    sub: `${t.title} thesis, claim ${c.n}, since ${dayStamp(c.status_since!)}`,
     source: prov(c.verdicts[0] ?? c.latest),
   })
 }

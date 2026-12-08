@@ -2,17 +2,24 @@
 // every price is the vendor's number; nothing here reformats data at rest,
 // it only decides the reading form and keeps the exact value one hover away.
 //
+// One date form for the whole site: 'Dec 7, 2026' for a date and
+// 'Dec 7, 2026, 9:54 PM ET' for a time, always with the year, so a cached
+// page, a permalink and a printed tear sheet read the same next year. ISO is
+// for exports, the API and MCP, or a reader who picks it in the settings.
+// A chart's axis ticks are the one short form (`dayLabel`, `monthTick`).
+//
 // SSR note: a relative label needs a clock, and the server's clock is not
 // the reader's. Components pass `now = null` on the server and set it after
 // mount (layers/core/app/composables/useClock.ts), so first paint is the absolute form and
 // a hydration mismatch on a provenance stamp cannot happen.
 //
 // The reader's zone is the same story. Page HTML is cached and shared, so the
-// server always reads in UTC_STYLE, and the reader's StampStyle
-// (layers/core/app/composables/useReaderPrefs.ts) applies after hydration.
-// Only a reading with a time of day moves with the zone. A date printed alone
-// (a filing period, a UTC-day chart bucket, a first-seen day) is a UTC date
-// and prints as stored, so a day never shifts under a reader near midnight.
+// server always reads in SITE_STYLE (New York time), and a reader's own
+// StampStyle (layers/core/app/composables/useReaderPrefs.ts) applies after
+// hydration. Only a reading with a time of day moves with the zone. A stored
+// calendar date (a filing period, a UTC-day chart bucket, a first-seen day)
+// prints as stored, so a day never shifts under a reader near midnight; an
+// instant printed as a date alone is its date in the reader's zone.
 
 import { MONTH_ABBRS } from './dates'
 
@@ -24,17 +31,25 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 /** How an instant reads: which zone, which clock, which date form, and whether ages are relative. */
 export interface StampStyle {
-  /** An IANA zone. 'UTC' keeps the 'Z' suffix the site has always printed. */
+  /** An IANA zone. */
   zone: string
   hour12: boolean
-  /** '2026-08-25' instead of 'Aug 25'. */
+  /** '2026-08-25' instead of 'Aug 25, 2026'. */
   iso: boolean
   /** '3h ago' inside a day; off, every stamp is absolute. */
   relative: boolean
 }
 
+/** The site's zone: every page header and alert promises New York time. */
+export const SITE_ZONE = 'America/New_York'
+
 /** The server's reading, and every reader's until their settings load. */
-export const UTC_STYLE: StampStyle = { zone: 'UTC', hour12: false, iso: false, relative: true }
+export const SITE_STYLE: StampStyle = {
+  zone: SITE_ZONE,
+  hour12: true,
+  iso: false,
+  relative: true,
+}
 
 interface Wall {
   year: number
@@ -42,8 +57,8 @@ interface Wall {
   day: number
   hour: number
   minute: number
-  /** 'EDT', 'GMT+1'; null for UTC, which prints as 'Z'. */
-  zone: string | null
+  /** 'ET' for New York whatever the season, 'UTC', or the zone's short name ('GMT+1'). */
+  zone: string
 }
 
 // Intl formatters are costly to build and a page formats hundreds of stamps.
@@ -57,7 +72,7 @@ function wallClock(d: Date, zone: string): Wall {
       day: d.getUTCDate(),
       hour: d.getUTCHours(),
       minute: d.getUTCMinutes(),
-      zone: null,
+      zone: 'UTC',
     }
   }
   let f = formatters.get(zone)
@@ -82,7 +97,9 @@ function wallClock(d: Date, zone: string): Wall {
     day: Number(parts.day),
     hour: Number(parts.hour) % 24,
     minute: Number(parts.minute),
-    zone: parts.timeZoneName ?? zone,
+    // 'ET', not EST/EDT: a column of New York times read across a DST change
+    // otherwise looks like two zones.
+    zone: zone === SITE_ZONE ? 'ET' : (parts.timeZoneName ?? zone),
   }
 }
 
@@ -96,59 +113,103 @@ export function isTimeZone(zone: string): boolean {
   }
 }
 
-function dateOf(w: Wall, nowYear: number, style: StampStyle): string {
+/** The zone this runtime reads in, or UTC where it cannot say. */
+export function runtimeZone(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return zone && isTimeZone(zone) ? zone : 'UTC'
+}
+
+/** True when `locale` writes a 12-hour clock. */
+export function localeHour12(locale: string): boolean {
+  const cycle = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
+  return cycle === 'h11' || cycle === 'h12'
+}
+
+/**
+ * Wall-clock parts of an instant in a zone, for code that has to read a
+ * source's local time (a grid operator's hour ending, an exchange's day).
+ */
+export function zonedParts(
+  d: Date,
+  zone: string,
+): { year: number; month: number; day: number; hour: number; minute: number } {
+  const { year, month, day, hour, minute } = wallClock(d, zone)
+  return { year, month: month + 1, day, hour, minute }
+}
+
+/** Minutes `zone` is ahead of UTC at an instant (negative west of Greenwich). */
+export function zoneOffsetMinutes(at: number, zone: string): number {
+  const w = wallClock(new Date(at), zone)
+  const minute = Math.floor(at / 60_000) * 60_000
+  return (Date.UTC(w.year, w.month, w.day, w.hour, w.minute) - minute) / 60_000
+}
+
+function dateOf(w: Wall, style: StampStyle): string {
   if (style.iso) return `${w.year}-${pad(w.month + 1)}-${pad(w.day)}`
-  const year = w.year === nowYear ? '' : ` ${w.year}`
-  return `${MONTH_ABBRS[w.month]} ${w.day}${year}`
+  return `${MONTH_ABBRS[w.month]} ${w.day}, ${w.year}`
 }
 
 function timeOf(w: Wall, style: StampStyle): string {
   const clock = style.hour12
     ? `${w.hour % 12 || 12}:${pad(w.minute)} ${w.hour < 12 ? 'AM' : 'PM'}`
     : `${pad(w.hour)}:${pad(w.minute)}`
-  if (w.zone !== null) return `${clock} ${w.zone}`
-  return style.hour12 ? `${clock} UTC` : `${clock}Z`
+  return `${clock} ${w.zone}`
 }
 
-/** 'Aug 25 23:08Z' — same-year absolute; adds the year when it differs. */
-export function absoluteStamp(
-  iso: string,
-  now: number | null = null,
-  style: StampStyle = UTC_STYLE,
-): string {
+const YMD = /^\d{4}-\d\d-\d\d$/
+
+/** 'Dec 7, 2026, 9:54 PM ET': an instant, in the reader's zone, clock and date form. */
+export function absoluteStamp(iso: string, style: StampStyle = SITE_STYLE): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   const w = wallClock(d, style.zone)
-  const nowYear = now === null ? w.year : wallClock(new Date(now), style.zone).year
-  return `${dateOf(w, nowYear, style)} ${timeOf(w, style)}`
+  return `${dateOf(w, style)}${style.iso ? ' ' : ', '}${timeOf(w, style)}`
 }
 
-/** 'Oct 8' for a YYYY-MM-DD chart tick. */
-export const dayLabel = (date: string) =>
-  absoluteStamp(`${date}T00:00:00Z`).replace(/ \d\d:\d\dZ$/, '')
+/**
+ * 'Dec 7, 2026': a date printed alone. A stored calendar date (YYYY-MM-DD: a
+ * filing period, a UTC-day bucket) prints as stored, never moved by a zone.
+ * An instant prints as its date in the reader's zone, so an alert at 01:00Z
+ * on Dec 8 reads Dec 7 under a New York header.
+ */
+export function dayStamp(date: string, style: StampStyle = SITE_STYLE): string {
+  const stored = YMD.test(date)
+  const d = new Date(stored ? `${date}T00:00:00Z` : date)
+  if (Number.isNaN(d.getTime())) return date
+  return dateOf(wallClock(d, stored ? 'UTC' : style.zone), style)
+}
+
+/** 'Oct 8' for a YYYY-MM-DD chart tick: an axis is the one place a date drops its year. */
+export function dayLabel(date: string): string {
+  const d = new Date(YMD.test(date) ? `${date}T00:00:00Z` : date)
+  if (Number.isNaN(d.getTime())) return date
+  return `${MONTH_ABBRS[d.getUTCMonth()]} ${d.getUTCDate()}`
+}
 
 /**
- * Reading form: relative inside a day ("3h ago"), absolute beyond it.
+ * Reading form: relative inside a day ("3h ago"), absolute beyond it. For a
+ * source's age only; a "When" column is absolute all the way down.
  * `now === null` (server render, or an unparseable value) always yields the
  * absolute form; a stamp ahead of the clock is never guessed at either.
  */
 export function relativeStamp(
   iso: string,
   now: number | null,
-  style: StampStyle = UTC_STYLE,
+  style: StampStyle = SITE_STYLE,
 ): string {
   const t = new Date(iso).getTime()
-  if (now === null || Number.isNaN(t) || !style.relative) return absoluteStamp(iso, now, style)
+  if (now === null || Number.isNaN(t) || !style.relative) return absoluteStamp(iso, style)
   const delta = now - t
-  if (delta < 0) return absoluteStamp(iso, now, style)
+  if (delta < 0) return absoluteStamp(iso, style)
   if (delta < MINUTE) return 'just now'
   if (delta < HOUR) return `${Math.floor(delta / MINUTE)}m ago`
   if (delta < DAY) return `${Math.floor(delta / HOUR)}h ago`
-  return absoluteStamp(iso, now, style)
+  return absoluteStamp(iso, style)
 }
 
-/** 'UTC', or the zone as a reader names it: 'America/New York'. */
+/** 'New York', 'UTC', or the zone as a reader names it: 'Asia/Kolkata'. */
 export function zoneName(style: StampStyle): string {
+  if (style.zone === SITE_ZONE) return 'New York'
   return style.zone === 'UTC' ? 'UTC' : style.zone.replaceAll('_', ' ')
 }
 
@@ -338,47 +399,7 @@ export function compactCount(n: number): string {
   return n < 0 && body !== '0' ? `${MINUS}${body}` : body
 }
 
-// ── dates ────────────────────────────────────────────────────────────────────
-
-/**
- * 'Aug 25' / '2026-08-25': a date printed alone (YYYY-MM-DD, a UTC day) in the
- * reader's date form. The zone never moves it. The year shows when it isn't
- * the current one, as in `absoluteStamp`.
- */
-export function dayStamp(
-  date: string,
-  now: number | null = null,
-  style: StampStyle = UTC_STYLE,
-): string {
-  const d = new Date(/^\d{4}-\d\d-\d\d$/.test(date) ? `${date}T00:00:00Z` : date)
-  if (Number.isNaN(d.getTime())) return date
-  const w = wallClock(d, 'UTC')
-  return dateOf(w, now === null ? w.year : new Date(now).getUTCFullYear(), style)
-}
-
-/**
- * 'Sep 30 2026' / '2026-09-30': a UTC date that always names its year, for a
- * filing period, a filing date or a planned date. `dayStamp` drops the
- * current year, and the server has no clock to tell which year that is, so
- * the HTML a crawler reads would say "nine months to Sep 30" of no year.
- */
-export function fullDayStamp(date: string, style: StampStyle = UTC_STYLE): string {
-  const d = new Date(/^\d{4}-\d\d-\d\d$/.test(date) ? `${date}T00:00:00Z` : date)
-  if (Number.isNaN(d.getTime())) return date
-  return dateOf(wallClock(d, 'UTC'), Number.NaN, style)
-}
-
-/**
- * 'Nov 4 2026 18:00Z' / '2026-11-04 18:00Z': an instant that always names its
- * year, for a page that is printed and read later. Otherwise the reader's
- * zone, clock and date form, like every other stamp.
- */
-export function datedStamp(iso: string, style: StampStyle = UTC_STYLE): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const w = wallClock(d, style.zone)
-  return `${dateOf(w, Number.NaN, style)} ${timeOf(w, style)}`
-}
+// ── dates ──────────────────────────────────────────────────────────────────
 
 /** An ISO 8601 instant inside running text: '2026-09-09T12:00:03.352Z'. */
 const INSTANT = /\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)/g
@@ -505,13 +526,6 @@ export function periodLabel(days: number): string {
   if (days >= 170) return 'half'
   if (days >= 80) return 'quarter'
   return `${days} days`
-}
-
-/** 'Sep 22, 2026' in UTC. A quoted sentence needs the year a stamp leaves out. */
-export function longDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return `${MONTH_ABBRS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`
 }
 
 /** "Jan ’26" from 2026-01-…: a chart's month tick. */

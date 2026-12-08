@@ -148,7 +148,7 @@ const xLabels = computed(() =>
 )
 
 const describe = (day: RankingDay) =>
-  `${stamps.date(day.date)}: ${STACK.map((s) => `${s.label} ${figures.tokens(day.tokens[s.id])}`).join(', ')}. Total ${figures.tokens(day.total)}`
+  `${stamps.day(day.date)}: ${STACK.map((s) => `${s.label} ${figures.tokens(day.tokens[s.id])}`).join(', ')}. Total ${figures.tokens(day.total)}`
 
 const uid = useId()
 
@@ -201,7 +201,7 @@ const tableColumns: TableColumn[] = [
       </g>
 
       <g v-for="col in columns" :key="col.date">
-        <title>{{ col.day ? describe(col.day) : `${stamps.date(col.date)}: no data` }}</title>
+        <title>{{ col.day ? describe(col.day) : `${stamps.day(col.date)}: no data` }}</title>
         <rect
           v-if="!col.day"
           :x="col.x"
@@ -246,6 +246,7 @@ const tableColumns: TableColumn[] = [
         <template v-for="s in STACK" :key="s.id" #[`cell-${s.id}`]="{ row: d }">
           {{ figures.tokens(d.tokens[s.id]) }}
         </template>
+        <template #cell-date="{ row: d }">{{ stamps.day(d.date) }}</template>
         <template #cell-total="{ row: d }">{{ figures.tokens(d.total) }}</template>
       </TerminalTable>
     </TerminalExpand>

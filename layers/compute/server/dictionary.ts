@@ -12,7 +12,7 @@ export const COMPUTE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'fetched_at',
     cut: 'Rows with captured_at at or before as_of: when the Internet Archive saw the provider’s price page, not when we read the copy (fetched_at, always later). So a backtest gets the page as it stood then, which this site did not hold at the time.',
     start:
-      'Archived only. From the oldest copy we could read (Lambda, June 2023). The backfill looks at one copy a week from January 2023 to 2026-11-01, the first day of the live GPU price checks.',
+      'Archived only. From the oldest copy we could read (Lambda, June 2023). The backfill looks at one copy a week from January 2023 to Nov 1, 2026, the first day of the live GPU price checks.',
     joins: [byProvider],
     feeds: [{ ids: ['wayback-gpu'] }],
   },
@@ -23,7 +23,7 @@ export const COMPUTE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
       'Daily for SEC filings. We search EDGAR for new filings naming each site once a day, and a model reads the ties from them. A row ends when the filer’s next filing of its form drops the quote. Weekly for every other page. We re-read it, restamp fetched_at, and flag a quote that is gone.',
     event: 'published',
     knowledge: 'fetched_at',
-    start: 'The hand read of 2026-11-19 and 2026-11-20, then every SEC filing naming a site since.',
+    start: 'The hand read of Nov 19 and 20, 2026, then every SEC filing naming a site since.',
     joins: [{ column: 'ticker', to: 'your security master' }],
     feeds: ['power_sites'],
   },
@@ -33,7 +33,7 @@ export const COMPUTE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
       'Six-hourly. We read EIA’s API from six weeks before the newest day we hold, or the current six-month file when the API fails. A day EIA revises is rewritten in place.',
     event: 'date',
     knowledge: 'fetched_at',
-    start: '2018-01-01: 2018 from EIA’s six-month files, 2019 on from its API.',
+    start: 'Jan 1, 2018: 2018 from EIA’s six-month files, 2019 on from its API.',
     joins: [],
     feeds: [{ ids: ['eia930-api', 'eia930-balance'] }],
   },
@@ -58,7 +58,7 @@ export const COMPUTE_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     knowledge: 'first_seen_at',
     cut: 'Rows with first_seen_at at or before as_of: each month as we held it then. A backfilled row was read after its release, so for it published_at, where set, is the release time.',
     start:
-      'TSMC from January 2015 (its 6-Ks), Accton from July 2023 (its own page), the others from our first read of the exchange feed on 2026-11-21. Korea’s chip exports from September 2026, the first releases under KOGL Type 1.',
+      'TSMC from January 2015 (its 6-Ks), Accton from July 2023 (its own page), the others from our first read of the exchange feed on Nov 21, 2026. Korea’s chip exports from September 2026, the first releases under KOGL Type 1.',
     joins: [
       { column: 'ticker', to: 'your security master' },
       { column: 'entity', to: 'your security master' },

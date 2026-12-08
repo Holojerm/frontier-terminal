@@ -34,7 +34,7 @@ export function skuLede(h: PriceHistoryData): string | null {
 
   const removed = delisting(h)
   if (removed) {
-    return `${lab} delisted ${name} on ${longDate(removed.at)}. Its last listed price was ${price}.`
+    return `${lab} delisted ${name} on ${dayStamp(removed.at)}. Its last listed price was ${price}.`
   }
 
   // The start of the run of observations at today's price is when it took
@@ -44,8 +44,8 @@ export function skuLede(h: PriceHistoryData): string | null {
   for (let i = priced.length - 2; i >= 0 && samePrice(priced[i]!, last); i--) start = priced[i]!
   const since =
     start.kind === 'added' || start.kind === 'modified'
-      ? `since ${longDate(start.at)}`
-      : `since at least ${longDate(start.at)}`
+      ? `since ${dayStamp(start.at)}`
+      : `since at least ${dayStamp(start.at)}`
 
   return `${lab} lists ${name} at ${price}. That price has held ${since}.`
 }

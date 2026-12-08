@@ -57,7 +57,6 @@ const chart = computed(() => {
 const labsFirst = computed(() => watchlist.first(hiring.value?.providers ?? [], (p) => p.provider))
 const archivedBoards = computed(() => labsFirst.value.filter((p) => p.archived.length > 0))
 const infraOf = (a: ArchivedHiringPoint) => a.clusters?.[0]?.open_roles ?? null
-const monthLabel = (x: string) => x.slice(0, 7)
 const archivedSeries = (p: HiringHistoryProvider) => {
   const infra = p.archived.map(infraOf)
   return [
@@ -148,7 +147,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
           title="Open roles over time"
           :note="
             anyLog
-              ? `${count(hiring.log.changes)} recorded job changes, ${stamps.date(hiring.log.from ?? '')} to ${stamps.date(hiring.log.to ?? '')}.`
+              ? `${count(hiring.log.changes)} recorded job changes, ${stamps.day(hiring.log.from ?? '')} to ${stamps.day(hiring.log.to ?? '')}.`
               : 'No job changes recorded yet. Each board shows only its current listing.'
           "
         >
@@ -158,7 +157,8 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
             :series="chart.series"
             :format="count"
             :x-label="dayLabel"
-            :title="`Open roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.date(chart.x[0] ?? '')} to ${stamps.date(chart.x.at(-1) ?? '')}`"
+            :point-label="stamps.day"
+            :title="`Open roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0] ?? '')} to ${stamps.day(chart.x.at(-1) ?? '')}`"
           />
           <TerminalGap
             v-else
@@ -178,7 +178,9 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
               :rows="dailyRows"
               :row-key="(r) => r.date"
               nested
-            />
+            >
+              <template #cell-date="{ row: r }">{{ stamps.day(r.date) }}</template>
+            </TerminalTable>
           </TerminalExpand>
         </TerminalPanel>
 
@@ -203,8 +205,8 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                 />
                 <span>
                   {{ count(p.archived.length) }} copies,
-                  <span class="font-mono">{{ stamps.date(p.archived[0]!.at) }}</span> to
-                  <span class="font-mono">{{ stamps.date(p.archived.at(-1)!.at) }}</span>
+                  <span class="font-mono">{{ stamps.day(p.archived[0]!.at) }}</span> to
+                  <span class="font-mono">{{ stamps.day(p.archived.at(-1)!.at) }}</span>
                 </span>
               </template>
               <TerminalLineChart
@@ -212,8 +214,9 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                 :x="p.archived.map((a) => a.at)"
                 :series="archivedSeries(p)"
                 :format="count"
-                :x-label="monthLabel"
-                :title="`Open roles on the Internet Archive’s copies of the ${p.display} job board, ${stamps.date(p.archived[0]!.at)} to ${stamps.date(p.archived.at(-1)!.at)}`"
+                :x-label="monthYear"
+                :point-label="stamps.day"
+                :title="`Open roles on the Internet Archive’s copies of the ${p.display} job board, ${stamps.day(p.archived[0]!.at)} to ${stamps.day(p.archived.at(-1)!.at)}`"
               />
               <TerminalExpand show="Show the copies" hide="Hide the copies">
                 <TerminalTable
@@ -223,7 +226,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                   :row-key="(a) => `${a.source_id}:${a.at}`"
                   nested
                 >
-                  <template #cell-at="{ row: a }">{{ stamps.date(a.at) }}</template>
+                  <template #cell-at="{ row: a }">{{ stamps.day(a.at) }}</template>
                   <template #cell-total="{ row: a }">{{ count(a.total) }}</template>
                   <template #cell-infra="{ row: a }">
                     <span v-if="infraOf(a) !== null">{{ count(infraOf(a)!) }}</span>
@@ -313,7 +316,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                   <span class="font-mono">{{
                     signed(p.compare.total_now - p.compare.total_then)
                   }}</span>
-                  since {{ stamps.date(p.compare.at) }}
+                  since {{ stamps.day(p.compare.at) }}
                 </span>
               </template>
 

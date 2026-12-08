@@ -738,7 +738,7 @@ const PRINT_INK = [
           >
             <template #cell-newest="{ row }">
               <template v-if="row.newest">{{ row.newest }}<TearSheetRef :n="row.refs" /></template>
-              <span v-else class="text-muted">None filed yet</span>
+              <span v-else class="text-muted">{{ EMPTY.notFiled }}</span>
             </template>
             <template #gap="{ row }">
               <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
@@ -800,7 +800,7 @@ const PRINT_INK = [
             >
             ·
             <time :datetime="s.fetched_at" :title="s.fetched_at" class="font-mono">{{
-              stamps.dated(s.fetched_at)
+              stamps.absolute(s.fetched_at)
             }}</time>
           </li>
         </ol>
@@ -811,8 +811,8 @@ const PRINT_INK = [
         </p>
         <p>
           {{ attribution }} That covers the last {{ LICENSE_WINDOW_DAYS }} days. Older data is
-          {{ HISTORY_LICENSE.short }} unless we published it before {{ LICENSE_SPLIT_EFFECTIVE }}.
-          The facts belong to their publishers.
+          {{ HISTORY_LICENSE.short }} unless we published it before
+          {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }}. The facts belong to their publishers.
         </p>
         <p class="text-highlighted">
           This isn’t investment advice. We report what public sources say and when they said it.

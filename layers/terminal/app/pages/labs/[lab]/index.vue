@@ -245,7 +245,7 @@ const display = summary.value.display
 const fmt = useFigures()
 const stamps = useStamps()
 const figures = computed(() =>
-  readoutCells(summary.value, rankings.data.value?.provenance, fmt.usd, stamps.date),
+  readoutCells(summary.value, rankings.data.value?.provenance, fmt.usd, stamps.day),
 )
 // The readout as two groups. Power has no axis of its own, so it joins here
 // and nowhere else: under economics, where the site nav files Compute.
@@ -299,7 +299,7 @@ const spendOf = computed(() =>
 const archivedHiring = computed(() => {
   const points = hiring.data.value?.providers[0]?.archived ?? []
   if (points.length === 0) return null
-  return { copies: points.length, from: stamps.date(points[0]!.at), first: points[0]!.total }
+  return { copies: points.length, from: stamps.day(points[0]!.at), first: points[0]!.total }
 })
 
 const hiringOf = computed(() =>
@@ -319,6 +319,43 @@ const labReleases = computed(() => releases.data.value?.rows ?? [])
 const earlierReleases = computed(() => labReleases.value.length - RELEASES_SHOWN)
 const labIncidents = computed(() => incidents.data.value?.incident_count ?? 0)
 const pairs = COMPARE_PAIRS.filter((pair) => pair.includes(lab))
+
+// The axes this lab has no source for (empty-states.ts): their panels hide, and each tab
+// names them in one "Not covered for …" line instead of a gap per panel.
+const noRevenue = computed(() => summary.value.revenue.view?.disclosure === 'none')
+const noHiring = computed(() => feedNotCovered('hiring', summary.value.hiring.view))
+const noIncidents = computed(() => feedNotCovered('incidents', summary.value.incidents))
+const probeRow = computed(() => probes.data.value?.labs.find((l) => l.lab === lab) ?? null)
+const noProbes = computed(() => probeRow.value?.status === 'not_probed')
+const noDisclosures = computed(() =>
+  feedNotCovered(
+    'disclosures',
+    disclosures.data.value?.providers.find((p) => p.provider === lab),
+  ),
+)
+const spendExcluded = computed(() => spendOf.value?.excluded[0] ?? null)
+const notCovered = computed(() => {
+  const items = (...xs: (NotCoveredItem | null | false)[]) =>
+    xs.filter((x): x is NotCoveredItem => !!x)
+  return {
+    revenue: items(
+      noRevenue.value && {
+        label: 'SEC revenue filings',
+        reason:
+          'No SEC filing reports this lab’s revenue. We don’t use run-rates from press reports.',
+      },
+    ),
+    demand: items(
+      spendExcluded.value && { label: 'implied spend', reason: spendExcluded.value.reason },
+    ),
+    hiring: items(!archivedHiring.value && noHiring.value),
+    operations: items(
+      noIncidents.value,
+      noProbes.value && { label: 'latency probes', reason: probeRow.value?.gap ?? null },
+      noDisclosures.value,
+    ),
+  }
+})
 
 // The incidents behind the strain count, newest first: already this lab's
 // newest INCIDENTS_SHOWN, cut on the server above.
@@ -559,7 +596,9 @@ const tabs = computed(() => [
 
       <template #revenue>
         <div class="grid gap-6">
+          <TerminalNotCovered :entity="display" :items="notCovered.revenue" />
           <TerminalPanel
+            v-if="!noRevenue"
             id="revenue"
             title="Disclosed revenue"
             note="What the lab, or its public parent, has reported to the SEC."
@@ -610,6 +649,7 @@ const tabs = computed(() => [
       </template>
 
       <template #demand>
+        <TerminalNotCovered :entity="display" :items="notCovered.demand" />
         <div class="grid gap-6 lg:grid-cols-2">
           <TerminalPanel
             id="demand"
@@ -625,6 +665,7 @@ const tabs = computed(() => [
           </TerminalPanel>
 
           <TerminalPanel
+            v-if="!spendExcluded"
             id="spend"
             title="Implied spend share"
             note="This lab’s OpenRouter tokens at list price. Share of the tracked labs’ total."
@@ -680,8 +721,10 @@ const tabs = computed(() => [
       </template>
 
       <template #hiring>
+        <TerminalNotCovered :entity="display" :items="notCovered.hiring" />
         <div class="grid gap-6 lg:grid-cols-2">
           <TerminalPanel
+            v-if="!notCovered.hiring.length"
             id="hiring"
             title="Hiring"
             note="Open roles now, the change over the window, and infrastructure roles."
@@ -716,8 +759,10 @@ const tabs = computed(() => [
       <template #operations>
         <!-- Stacked: one lab's strain is one row, and beside the incident list
              it stretched to the list's height. -->
+        <TerminalNotCovered :entity="display" :items="notCovered.operations" />
         <div class="grid gap-6">
           <TerminalPanel
+            v-if="!noIncidents"
             id="incidents"
             title="Capacity strain"
             :note="
@@ -731,7 +776,7 @@ const tabs = computed(() => [
           </TerminalPanel>
 
           <TerminalPanel
-            v-if="probes.data.value?.labs.length"
+            v-if="probes.data.value?.labs.length && !noProbes"
             id="probes"
             title="Measured strain"
             :note="`Hourly timed requests to ${display}’s flagship model, working hours against night, last ${probes.data.value.window_days} days.`"
@@ -762,7 +807,7 @@ const tabs = computed(() => [
         </div>
 
         <TerminalPanel
-          v-if="disclosures.data.value?.providers.length"
+          v-if="disclosures.data.value?.providers.length && !noDisclosures"
           id="disclosures"
           title="Misalignment disclosures"
           note="Reports and notices on the lab’s own disclosure index, and the median days from discovery to publication."

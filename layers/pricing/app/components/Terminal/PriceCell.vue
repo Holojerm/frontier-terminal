@@ -73,7 +73,7 @@ const reviewText = computed(
     <TerminalGap
       v-else
       inline
-      :title="row ? 'No published price' : 'Not mapped'"
+      :title="row ? EMPTY.notPublished : EMPTY.notCovered"
       :reason="cell.gap ?? undefined"
       :name="`Why ${lab} has no ${label} price`"
     />

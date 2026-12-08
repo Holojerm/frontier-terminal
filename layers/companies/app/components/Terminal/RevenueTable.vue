@@ -57,8 +57,8 @@ const stamps = useStamps()
       />
     </template>
     <template #cell-period="{ row: p }">
-      <time :datetime="p.periods[0]!.start">{{ stamps.date(p.periods[0]!.start) }}</time> →
-      <time :datetime="p.periods[0]!.end">{{ stamps.date(p.periods[0]!.end) }}</time>
+      <time :datetime="p.periods[0]!.start">{{ stamps.day(p.periods[0]!.start) }}</time> →
+      <time :datetime="p.periods[0]!.end">{{ stamps.day(p.periods[0]!.end) }}</time>
       <span class="block text-muted">{{ periodLabel(p.periods[0]!.days) }}</span>
     </template>
     <template #cell-value="{ row: p }">
@@ -75,7 +75,7 @@ const stamps = useStamps()
         :title="`Accession ${p.periods[0]!.accession_no} · tag ${p.periods[0]!.tag}`"
         >{{ p.periods[0]!.form }}</a
       >
-      filed <time :datetime="p.periods[0]!.filed">{{ stamps.date(p.periods[0]!.filed) }}</time>
+      filed <time :datetime="p.periods[0]!.filed">{{ stamps.day(p.periods[0]!.filed) }}</time>
     </template>
     <template #cell-source="{ row: p }">
       <TerminalSources :sources="p.sources.slice(0, 1)" />

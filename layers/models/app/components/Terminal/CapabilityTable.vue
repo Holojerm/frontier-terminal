@@ -63,7 +63,7 @@ function matchedLine(r: CapabilityRow): string | null {
     stack
   >
     <template #cell-released="{ row: r }">
-      <time :datetime="r.released">{{ stamps.date(r.released) }}</time>
+      <time :datetime="r.released">{{ stamps.day(r.released) }}</time>
     </template>
     <template #cell-model="{ row: r }">
       <span class="flex flex-wrap items-baseline gap-x-2">

@@ -27,14 +27,14 @@ test('each setting applies on the page and is saved', async ({ page }) => {
   await page.evaluate((key) => localStorage.removeItem(key), KEY)
   await page.reload()
 
-  // The default is the browser's zone, applied once the page has loaded.
-  await expect(page.locator('main time').first()).toContainText(/P[SD]T|ago|just now/)
+  // The default is New York time, whatever the browser's zone (Los Angeles here).
+  await expect(page.locator('main time').first()).toContainText(/ ET$|ago|just now/)
 
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(sample(page)).toContainText(/P[SD]T/)
+  await expect(sample(page)).toContainText(/, \d{1,2}:\d{2} [AP]M ET$/)
 
   await pick(page, 'Clock', '24-hour')
-  await expect(sample(page)).toHaveText(/\b\d{2}:\d{2} P[SD]T$/)
+  await expect(sample(page)).toHaveText(/\b\d{2}:\d{2} ET$/)
 
   await pick(page, 'Dates', '2026-11-07')
   await expect(sample(page)).toHaveText(/^\d{4}-\d{2}-\d{2} /)

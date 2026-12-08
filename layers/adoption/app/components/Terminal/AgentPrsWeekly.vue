@@ -11,7 +11,7 @@ const props = defineProps<{ agents: AdoptionData['agent_prs']; caveat: string }>
 
 const stamps = useStamps()
 
-const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
+const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 
 const shown = computed(() => props.agents.filter((a) => a.weekly.length > 0))
 
@@ -109,7 +109,7 @@ const rows = computed(() => {
             :height="140"
             :x-label="monthTick"
             :point-label="weekLabel"
-            :title="`Public GitHub pull requests from ${c.agent} per week, week of ${stamps.date(c.x[0]!)} to week of ${stamps.date(c.x.at(-1)!)}`"
+            :title="`Public GitHub pull requests from ${c.agent} per week, week of ${stamps.day(c.x[0]!)} to week of ${stamps.day(c.x.at(-1)!)}`"
           />
           <TerminalGap v-else inline title="One week counted so far." />
           <p class="text-xs text-muted">Search: <code>{{ c.query }}</code></p>
@@ -147,7 +147,9 @@ const rows = computed(() => {
         :rows="rows"
         :row-key="(r) => r.week"
         nested
-      />
+      >
+        <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+      </TerminalTable>
     </TerminalExpand>
 
     <TerminalSources

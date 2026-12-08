@@ -35,10 +35,10 @@ function history(points: PricePoint[], extra: Partial<PriceHistoryData> = {}): P
   } as PriceHistoryData
 }
 
-describe('longDate', () => {
-  it('always carries the year, in UTC', () => {
-    expect(longDate('2026-09-22T23:59:00Z')).toBe('Sep 22, 2026')
-    expect(longDate('nope')).toBe('nope')
+describe('dayStamp in a lede', () => {
+  it('always carries the year, as the New York date', () => {
+    expect(dayStamp('2026-09-22T23:59:00Z')).toBe('Sep 22, 2026')
+    expect(dayStamp('nope')).toBe('nope')
   })
 })
 
@@ -57,7 +57,7 @@ describe('skuLede', () => {
   it('only bounds the date from below when the run starts at our first check', () => {
     const h = history([point('baseline', '2026-09-02T00:35:00Z', null, 50)], { tier: 'batch' })
     expect(skuLede(h)).toBe(
-      'Anthropic lists claude-fable-5-1 (batch) at $50.00 per million output tokens. That price has held since at least Sep 2, 2026.',
+      'Anthropic lists claude-fable-5-1 (batch) at $50.00 per million output tokens. That price has held since at least Sep 1, 2026.',
     )
   })
 
@@ -75,7 +75,7 @@ describe('skuLede', () => {
       { removed: true },
     )
     expect(skuLede(h)).toBe(
-      'Anthropic delisted claude-fable-5-1 on Oct 1, 2026. Its last listed price was $1.00 per million input tokens and $5.00 per million output tokens.',
+      'Anthropic delisted claude-fable-5-1 on Sep 30, 2026. Its last listed price was $1.00 per million input tokens and $5.00 per million output tokens.',
     )
   })
 
@@ -131,7 +131,7 @@ describe('labLede', () => {
       hiring: { ...base.hiring, now: 681 },
     } as unknown as LabSummary
     expect(labLede(s)).toBe(
-      'Anthropic’s flagship API model is claude-opus-5-5, at $4.00 per million input tokens and $20.00 per million output tokens. It reported $33.2B in revenue for the nine months ending 2026-09-30 (S-1/A filed with the SEC). It had 6.2% of all OpenRouter tokens over the last 7 days. It lists 681 open roles.',
+      'Anthropic’s flagship API model is claude-opus-5-5, at $4.00 per million input tokens and $20.00 per million output tokens. It reported $33.2B in revenue for the nine months ending Sep 30, 2026 (S-1/A filed with the SEC). It had 6.2% of all OpenRouter tokens over the last 7 days. It lists 681 open roles.',
     )
   })
 

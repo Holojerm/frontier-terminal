@@ -19,7 +19,7 @@ import { and, inArray, ne } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
-import { compactUsd } from '#layers/core/shared/utils/terminal-format'
+import { compactUsd, dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { writeFindings, type Finding } from '#layers/core/server/pipeline/observation-alerts'
 import type { StoredFact } from '../../../companies/server/exposure/series'
 
@@ -33,6 +33,8 @@ export const MAX_LEAD_DAYS = 365
 const LISTED = 3
 
 const dayOf = (iso: string) => iso.slice(0, 10)
+// A filed period label is the finding's period (its identity), so only the text around it reads its dates.
+const readable = (label: string) => label.replace(/\d{4}-\d\d-\d\d/g, (d) => dayStamp(d))
 
 type Scored = GroundTruthDeal & { filed: NonNullable<GroundTruthDeal['filed']> }
 
@@ -55,7 +57,7 @@ export function freshlyScored(deals: readonly StoredDeal[], ctx: DealContext, no
 
 function reportLine(s: Scored, tolerance: number): string {
   const within = Math.abs(s.error_pct!) <= tolerance ? 'within' : 'outside'
-  return `${s.outlet} reported ${s.amount_text} on ${dayOf(s.published_at)}, ${s.lead_days} days before the filing: ${pct(s.error_pct!)} off the filed figure, ${within} the ${tolerance}% tolerance.`
+  return `${s.outlet} reported ${s.amount_text} on ${dayStamp(s.published_at)}, ${s.lead_days} days before the filing: ${pct(s.error_pct!)} off the filed figure, ${within} the ${tolerance}% tolerance.`
 }
 
 function finding(group: readonly Scored[], tolerance: number): Finding {
@@ -67,7 +69,7 @@ function finding(group: readonly Scored[], tolerance: number): Finding {
   const f = first.filed
   const matched = reports.filter((r) => r.state === 'matched').length
   const median = middle(reports.map((r) => Math.abs(r.error_pct!)))
-  const figure = `${f.label}, ${f.period}: ${compactUsd(f.value)} in the filing`
+  const figure = `${f.label}, ${readable(f.period)}: ${compactUsd(f.value)} in the filing`
   const headline =
     reports.length === 1
       ? `${figure}, against ${first.amount_text} in the press (${pct(first.error_pct!)})`
@@ -86,7 +88,7 @@ function finding(group: readonly Scored[], tolerance: number): Finding {
     change_type: 'added',
     before: null,
     after: {
-      summary: `${f.filer} · ${f.label} · ${f.period} · ${compactUsd(f.value)} · ${reports.length} press ${reports.length === 1 ? 'report' : 'reports'}`,
+      summary: `${f.filer} · ${f.label} · ${readable(f.period)} · ${compactUsd(f.value)} · ${reports.length} press ${reports.length === 1 ? 'report' : 'reports'}`,
       lab: first.lab,
       metric: first.metric,
       filer: f.filer,
@@ -112,7 +114,7 @@ function finding(group: readonly Scored[], tolerance: number): Finding {
     },
     headline,
     explanation: [
-      `${f.label}, ${f.period}, is ${compactUsd(f.value)} in ${f.filer}’s ${f.form} filed ${f.first_filed} (accession ${f.accession_no}).`,
+      `${f.label}, ${readable(f.period)}, is ${compactUsd(f.value)} in ${f.filer}’s ${f.form} filed ${dayStamp(f.first_filed)} (accession ${f.accession_no}).`,
       `${listed}${more}`,
       'Which filed figure answers which kind of deal is a fixed table, the one /ground-truth scores with. The press figure is the headline’s, as the judge read it.',
       `Rule-based: reports on file here before a filing from the last ${FRESH_DAYS} days scored them, at most ${MAX_LEAD_DAYS} days ahead of it. No model weighs the comparison.`,

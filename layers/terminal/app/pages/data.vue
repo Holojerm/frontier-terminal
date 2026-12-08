@@ -466,9 +466,10 @@ const stamps = useStamps()
           <p class="max-w-2xl text-sm text-default">
             The last {{ LICENSE_WINDOW_DAYS }} days are {{ DATA_LICENSE.short }}. Older rows are
             {{ HISTORY_LICENSE.short }}, except what we published before
-            {{ LICENSE_SPLIT_EFFECTIVE }}, which stays {{ DATA_LICENSE.short }}. A full-history
-            download labels each row in a <span class="font-mono">license</span> column. The
-            underlying facts belong to their publishers.
+            {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }}, which stays {{ DATA_LICENSE.short }}. A
+            full-history download labels each row in a
+            <span class="font-mono">license</span> column. The underlying facts belong to their
+            publishers.
             <NuxtLink to="/license" class="text-primary underline underline-offset-2"
               >Full terms and the attribution line</NuxtLink
             >.

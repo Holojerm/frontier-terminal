@@ -7,7 +7,14 @@
 // beside it.
 
 import { companyName, gpuProviderName } from '../../../core/shared/utils/companies'
-import { absoluteStamp, compactUsd, count, money } from '../../../core/shared/utils/terminal-format'
+import { EMPTY } from '../../../core/shared/utils/empty-states'
+import {
+  absoluteStamp,
+  compactUsd,
+  count,
+  dayStamp,
+  money,
+} from '../../../core/shared/utils/terminal-format'
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
 import { BELOW_CUT } from '../../../adoption/shared/utils/below-cut'
@@ -126,7 +133,7 @@ export function detailRows(detail: unknown): DetailRow[] {
   const rows: DetailRow[] = []
   const window = asRecord(d.window)
   if (window && typeof window.from === 'string' && typeof window.to === 'string') {
-    rows.push({ label: 'Window', value: `${window.from} to ${window.to}` })
+    rows.push({ label: 'Window', value: `${dayStamp(window.from)} to ${dayStamp(window.to)}` })
   }
   if (typeof d.days === 'number') rows.push({ label: 'Window', value: `trailing ${d.days} days` })
   const value = num(d.value)
@@ -142,7 +149,7 @@ export function detailRows(detail: unknown): DetailRow[] {
     })
   }
   if (base !== null && typeof d.base_date === 'string') {
-    rows.push({ label: 'A year earlier', value: `${level(base)} (${d.base_date})` })
+    rows.push({ label: 'A year earlier', value: `${level(base)} (${dayStamp(d.base_date)})` })
   }
   const byCompany = (record: unknown, kind: ValueKind, label: string) => {
     const r = asRecord(record)
@@ -180,7 +187,7 @@ export function detailRows(detail: unknown): DetailRow[] {
   }
   const names = (record: unknown) => Object.keys(asRecord(record) ?? {}).map(companyName)
   const noFeed = names(d.no_feed)
-  if (noFeed.length) rows.push({ label: 'No public feed', value: noFeed.join(', ') })
+  if (noFeed.length) rows.push({ label: EMPTY.notCovered, value: noFeed.join(', ') })
   if (Array.isArray(d.below_cut) && d.below_cut.length) {
     rows.push({
       label: BELOW_CUT,

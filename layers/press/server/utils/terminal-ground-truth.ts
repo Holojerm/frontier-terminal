@@ -26,6 +26,7 @@
 import { isNull } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { dayStamp } from '#layers/core/shared/utils/terminal-format'
 import { DEAL_WORDS } from '../pipeline/reported/figures'
 import { filedKind, revenuePeriod, type RevenuePeriodKind } from '../pipeline/reported/periods'
 
@@ -52,7 +53,7 @@ export function spanLabel(start: string, end: string): string {
     if (months === 6 && m === 7) return `Second half of ${y}`
     if (months === 9 && m === 1) return `First nine months of ${y}`
   }
-  return `${start} to ${end}`
+  return `${dayStamp(start)} to ${dayStamp(end)}`
 }
 
 /** The calendar span a headline's period names: 2025, 2026-Q3, 2026-10. */

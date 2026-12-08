@@ -135,7 +135,7 @@ const tables = computed<PrintTable[]>(() => [
     ],
     rows: hs8542.value,
     gapColumns: ['month', 'value', 'yoy', 'trend', 'seen'],
-    sources: sourcesOf(hs8542.value, (_, p) => `UN Comtrade, ${p.period}`),
+    sources: sourcesOf(hs8542.value, (_, p) => `UN Comtrade, ${monthYear(p.period)}`),
     credit: 'Source: UN Comtrade.',
   },
 ])
@@ -184,7 +184,9 @@ const billions = (v: number) => grouped(v / 1e9, 1)
           <span class="text-highlighted">{{ r.name }}</span>
           <span v-if="r.ticker" class="ml-2 font-mono text-xs text-muted">{{ r.ticker }}</span>
         </template>
-        <template #cell-month="{ row: r }">{{ r.newest?.period }}</template>
+        <template #cell-month="{ row: r }">{{
+          r.newest ? monthYear(r.newest.period) : ''
+        }}</template>
         <template #cell-value="{ row: r }">
           <span v-if="r.newest">{{ billions(r.newest.value) }}</span>
         </template>

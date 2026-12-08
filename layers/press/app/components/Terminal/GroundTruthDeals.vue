@@ -6,6 +6,10 @@
 import type { GroundTruthDeals } from '../../../shared/types/ground-truth'
 
 const props = defineProps<{ deals: GroundTruthDeals; tolerancePct: number }>()
+const stamps = useStamps()
+// A filed period label (`at 2026-09-30`, `filed 2026-10-30`) is part of an alert's identity on the
+// server, so it stays as stored there and reads here.
+const readable = (label: string) => label.replace(/\d{4}-\d\d-\d\d/g, (d) => stamps.day(d))
 
 const METRIC_LABEL: Record<DealMetric, string> = {
   commitment: 'Compute or cloud contract',
@@ -31,7 +35,7 @@ const resultText = (d: GroundTruthDeal) => {
 
 const filedText = (d: GroundTruthDeal) =>
   d.filed
-    ? `${d.filed.label}, ${d.filed.period}: ${roundBillions(d.filed.value)}. ${d.filed.filer} ${d.filed.form}, filed ${d.filed.first_filed}.`
+    ? `${d.filed.label}, ${readable(d.filed.period)}: ${roundBillions(d.filed.value)}. ${d.filed.filer} ${d.filed.form}, filed ${stamps.day(d.filed.first_filed)}.`
     : ''
 
 const compareText = (m: GroundTruthDealMeasure) =>
@@ -47,21 +51,27 @@ const emptyReason = computed(() =>
     : 'No stored headline states a deal’s size as fact.',
 )
 
+// On a phone both tables stack; a long passage runs unlabelled under the row.
 const columns: TableColumn[] = [
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'title', label: 'Headline', class: 'min-w-64' },
+  { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
+  { key: 'lab', label: 'Lab', stack: 'inline' },
+  { key: 'title', label: 'Headline', class: 'min-w-64 max-sm:min-w-0' },
   { key: 'amount', label: 'Amount', numeric: true },
   { key: 'with', label: 'With' },
-  { key: 'result', label: 'Result', class: 'min-w-64' },
+  { key: 'result', label: 'Result', class: 'min-w-64 max-sm:min-w-0' },
 ]
 
 const measureColumns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
-  { key: 'filer', label: 'Filed by' },
-  { key: 'deal', label: 'Kind of deal' },
+  { key: 'filer', label: 'Filed by', stack: 'inline' },
+  { key: 'deal', label: 'Kind of deal', stack: 'inline' },
   { key: 'label', label: 'Filed figure' },
-  { key: 'how', label: 'How a report is checked', class: 'min-w-64' },
+  {
+    key: 'how',
+    label: 'How a report is checked',
+    class: 'min-w-64 max-sm:min-w-0',
+    stack: 'inline',
+  },
 ]
 
 const dealKey = (d: GroundTruthDeal) => `${d.url}|${d.metric}|${d.amount_text}|${d.counterparty}`
@@ -85,6 +95,7 @@ const measureKey = (m: GroundTruthDealMeasure) => `${m.lab}|${m.filer}|${m.metri
         row-header="title"
         align="top"
         nested
+        stack
       >
         <template #cell-when="{ row }">
           <TerminalStamp :at="row.published_at" />
@@ -122,6 +133,7 @@ const measureKey = (m: GroundTruthDealMeasure) => `${m.lab}|${m.filer}|${m.metri
         :row-key="measureKey"
         align="top"
         nested
+        stack
       >
         <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
         <template #cell-filer="{ row }">{{ row.filer }}</template>

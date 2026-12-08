@@ -39,7 +39,7 @@ const priced = (r: ReleaseView) => r.input_per_mtok !== null || r.output_per_mto
     stack
   >
     <template #cell-seen="{ row: r }">
-      <TerminalStamp :at="r.first_seen_at" format="date" />
+      <TerminalStamp :at="r.first_seen_at" format="day" />
     </template>
     <template #cell-model="{ row: r }">
       <!-- The slug and its note mark never part: a mark that wraps under the

@@ -8,7 +8,7 @@ import type { RankingsData } from '../../../shared/types/rankings'
 const props = defineProps<{ rankings: RankingsData }>()
 
 const stamps = useStamps()
-const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
+const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 const tickPct = (v: number) => percent(v * 100)
 
 const weeks = computed(() => props.rankings.weekly_regions)
@@ -73,7 +73,7 @@ const rows = computed(() =>
         :tick-format="tickPct"
         :x-label="monthTick"
         :point-label="weekLabel"
-        :title="`Weekly share of OpenRouter tokens for US, Chinese and EU labs, ${stamps.date(first!.from)} to ${stamps.date(last!.to)}`"
+        :title="`Weekly share of OpenRouter tokens for US, Chinese and EU labs, ${stamps.day(first!.from)} to ${stamps.day(last!.to)}`"
         :credit="rankings.meta.citation"
       />
       <p v-if="last!.days < 7" class="text-xs text-muted">
@@ -88,7 +88,9 @@ const rows = computed(() =>
         :rows="rows"
         :row-key="(r) => r.week"
         nested
-      />
+      >
+        <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+      </TerminalTable>
     </TerminalExpand>
   </div>
 </template>

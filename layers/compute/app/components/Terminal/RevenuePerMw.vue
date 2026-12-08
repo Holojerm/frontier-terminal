@@ -47,6 +47,7 @@ const rows = computed(() =>
       :rows="rows"
       :row-key="(r) => r.key"
       nested
+      stack
     />
     <TerminalSources
       :sources="coreweave.sources"

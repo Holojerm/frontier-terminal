@@ -59,7 +59,7 @@ const filing = data.value.filing
 const others = data.value.others
 const title = filingTitle(filing)
 const filer = filerName(filing.filer) ?? filing.display
-const heading = `${filer} ${filing.form}, filed ${filing.filed}`
+const heading = `${filer} ${filing.form}, filed ${dayStamp(filing.filed)}`
 
 const relation =
   filing.filer.relation === 'issuer'
@@ -72,7 +72,7 @@ const fromProspectus = filing.periods.some((p) => p.basis === 'prospectus')
 
 const facts: Fact[] = [
   { key: 'form', label: 'Form', value: filing.form, mono: true },
-  { key: 'filed', label: 'Filed', value: filing.filed, mono: true },
+  { key: 'filed', label: 'Filed', value: dayStamp(filing.filed), mono: true },
   {
     key: 'filer',
     label: 'Filer',
@@ -83,13 +83,13 @@ const facts: Fact[] = [
 
 const columns: TableColumn[] = [
   { key: 'period', label: 'Period', class: 'whitespace-nowrap text-default' },
-  { key: 'dates', label: 'Dates', class: 'whitespace-nowrap text-muted' },
+  { key: 'dates', label: 'Dates', class: 'whitespace-nowrap text-muted', stack: 'inline' },
   { key: 'val', label: 'Revenue', numeric: true, class: 'text-highlighted' },
   { key: 'tag', label: fromProspectus ? 'Statement row' : 'XBRL tag', class: 'text-xs' },
   { key: 'status', label: 'Status', class: 'text-xs text-muted' },
 ]
 
-const description = `${title}, from the ${filing.form} ${filer} filed ${filing.filed}: each period, its tag, and the EDGAR link.`
+const description = `${title}, from the ${filing.form} ${filer} filed ${dayStamp(filing.filed)}: each period, its tag, and the EDGAR link.`
 
 useSeo({
   title,
@@ -150,14 +150,15 @@ const stamps = useStamps()
         :columns="columns"
         :rows="filing.periods"
         :row-key="rowKey"
+        stack
       >
         <template #cell-period="{ row: r }">
           {{ periodName(r) }}
           <span v-if="r.unaudited" class="text-muted"> · unaudited</span>
         </template>
         <template #cell-dates="{ row: r }">
-          <time :datetime="r.start">{{ stamps.date(r.start) }}</time> →
-          <time :datetime="r.end">{{ stamps.date(r.end) }}</time>
+          <time :datetime="r.start">{{ stamps.day(r.start) }}</time> →
+          <time :datetime="r.end">{{ stamps.day(r.end) }}</time>
           <span class="sr-only"> ({{ periodLabel(r.days) }})</span>
         </template>
         <template #cell-val="{ row: r }">
@@ -172,7 +173,7 @@ const stamps = useStamps()
             <NuxtLink
               :to="filingPath(r.restated_by.accession_no)"
               class="underline underline-offset-2 hover:text-default"
-              >{{ r.restated_by.form }} of {{ stamps.date(r.restated_by.filed) }}</NuxtLink
+              >{{ r.restated_by.form }} of {{ stamps.day(r.restated_by.filed) }}</NuxtLink
             >
           </template>
           <template v-else>current</template>
@@ -224,7 +225,7 @@ const stamps = useStamps()
             >{{ o.title }}</NuxtLink
           >
           <span class="text-muted">
-            · filed <time :datetime="o.filed">{{ stamps.date(o.filed) }}</time></span
+            · filed <time :datetime="o.filed">{{ stamps.day(o.filed) }}</time></span
           >
         </li>
       </ul>

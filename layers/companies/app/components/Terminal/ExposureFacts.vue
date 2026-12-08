@@ -17,10 +17,10 @@ const fmt = (s: ExposureSeries, v: number) =>
 
 const period = (p: ExposurePoint) =>
   p.months === null
-    ? `at ${stamps.date(p.end)}`
+    ? `at ${stamps.day(p.end)}`
     : p.months === 3
-      ? `quarter to ${stamps.date(p.end)}`
-      : `${p.months} months to ${stamps.date(p.end)}`
+      ? `quarter to ${stamps.day(p.end)}`
+      : `${p.months} months to ${stamps.day(p.end)}`
 
 const columns: TableColumn[] = [
   { key: 'label', label: 'Line' },
@@ -83,7 +83,7 @@ const stamps = useStamps()
           target="_blank"
           rel="noopener noreferrer"
           class="underline underline-offset-2 hover:text-default"
-          >{{ r.filing.form }} {{ stamps.date(r.filing.filed) }}</a
+          >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
         >
       </template>
     </TerminalTable>
@@ -109,7 +109,7 @@ const stamps = useStamps()
             target="_blank"
             rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-default"
-            >{{ r.filing.form }} {{ stamps.date(r.filing.filed) }}</a
+            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
           >
         </template>
       </TerminalTable>

@@ -25,7 +25,7 @@ const MIN_RATIO_DAYS = 4
 
 const stamps = useStamps()
 
-const weekLabel = (d: string) => `Week of ${stamps.date(d)}`
+const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 
 interface Week {
   week: string
@@ -189,7 +189,7 @@ const caption = computed(() => {
             :y-max="yMax"
             :x-label="monthTick"
             :point-label="weekLabel"
-            :title="`${c.package} ${what} on ${c.registry} per week, week of ${stamps.date(c.x[0]!)} to week of ${stamps.date(c.x.at(-1)!)}`"
+            :title="`${c.package} ${what} on ${c.registry} per week, week of ${stamps.day(c.x[0]!)} to week of ${stamps.day(c.x.at(-1)!)}`"
           />
           <TerminalGap v-else inline title="One week on record so far." />
           <TerminalProvenanceTag
@@ -217,10 +217,10 @@ const caption = computed(() => {
       <p class="text-xs text-muted">
         Weeks run Monday to Sunday, UTC.
         <template v-if="starts.npm"
-          >npm history starts the week of {{ stamps.date(starts.npm) }}.</template
+          >npm history starts the week of {{ stamps.day(starts.npm) }}.</template
         >
         <template v-if="starts.pypi">
-          PyPI history starts the week of {{ stamps.date(starts.pypi) }}.</template
+          PyPI history starts the week of {{ stamps.day(starts.pypi) }}.</template
         >
       </p>
     </template>
@@ -236,7 +236,9 @@ const caption = computed(() => {
         :rows="rows"
         :row-key="(r) => r.week"
         nested
-      />
+      >
+        <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+      </TerminalTable>
     </TerminalExpand>
 
     <TerminalSources :sources="sources" :caveats="[{ text: caveat, label: caveatLabel }]" />
