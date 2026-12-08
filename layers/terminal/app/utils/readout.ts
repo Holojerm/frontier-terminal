@@ -206,7 +206,7 @@ export function powerCell(
   }
   return cell({
     value: `${count(Math.round(row.mw))} MW`,
-    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'} · Epoch AI estimate`,
+    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'}${row.by_owner ? `, ${count(row.by_owner)} by owner` : ''} · Epoch AI estimate`,
     source: data.source,
   })
 }

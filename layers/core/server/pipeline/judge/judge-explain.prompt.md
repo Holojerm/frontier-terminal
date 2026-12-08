@@ -556,7 +556,10 @@ revenue" state no figure we track. A headline that gives the lab's revenue
 while naming what drove it ("revenue tops $65 billion as Claude Code fuels
 growth") is the lab's. Leave out an amount given per month, week or day
 ("$2 billion per month", "$80 million a month"): it is neither a run rate
-nor a period's revenue as written, and the Worker refuses it.
+nor a period's revenue as written, and the Worker refuses it. Leave out an
+amount given only for comparison ("up from $1.1 billion a year ago",
+"compared with $4 billion last year"): the headline's figure is the other
+one, and the Worker drops the comparison.
 - `valuation`: what the lab is valued at, including a price paid to buy it.
 - `funding`: the size of one round or raise.
 - `funding_total`: everything the lab has raised to date.

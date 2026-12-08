@@ -15,7 +15,7 @@ export function slimAlerts(alerts: AlertView[]): AlertView[] {
   const seen = new Map<string, ChangeView>()
   const slim = (c: ChangeView): ChangeView => {
     const diff = c.diff.filter((d) => d.field === 'input_per_mtok' || d.field === 'output_per_mtok')
-    const key = JSON.stringify([c.entity_type, c.provider, c.change_type, diff])
+    const key = JSON.stringify([c.entity_type, c.provider, c.change_type, diff, c.labs, c.company])
     let kept = seen.get(key)
     if (!kept) {
       kept = {
@@ -29,6 +29,9 @@ export function slimAlerts(alerts: AlertView[]): AlertView[] {
         fetched_at: '',
         summary: '',
         diff,
+        // The Lab column reads them (terminal-labs.ts › alertLabLabel).
+        ...(c.labs ? { labs: c.labs } : {}),
+        ...(c.company ? { company: c.company } : {}),
       }
       seen.set(key, kept)
     }

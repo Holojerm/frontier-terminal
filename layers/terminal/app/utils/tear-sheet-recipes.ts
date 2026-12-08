@@ -162,6 +162,9 @@ function powerFigure(
         )
   }
   const shared = row.shared ? `, ${count(row.shared)} shared with another lab` : ''
+  const owned = row.by_owner
+    ? ` ${count(row.by_owner)} counted because ${display} owns ${row.by_owner === 1 ? 'it' : 'them'}, with ${display} named as a user only at #speculative.`
+    : ''
   const largest = row.names.slice(0, 3).join(', ')
   const asOf = data.snapshot ? ` Epoch’s data of ${data.snapshot}.` : ''
   const ref = data.source ? cite(data.source, data.source.label) : null
@@ -181,7 +184,7 @@ function powerFigure(
     value: `${count(Math.round(row.mw))} MW`,
     delta: null,
     lines: [
-      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.`,
+      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.${owned}`,
       `Largest: ${largest}.${asOf}`,
     ],
     gap: null,

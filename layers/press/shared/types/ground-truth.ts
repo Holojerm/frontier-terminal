@@ -1,5 +1,5 @@
 import type { LabId, Prov, Stamp } from '../../../core/shared/types/common'
-import type { ReportedHeadline, ReportedMetric } from './reported'
+import type { ReportedHeadline, ReportedMetric, RevenuePeriodKind } from './reported'
 import type { TrackRecordTally } from './track-record'
 import type { GroundTruthGuidanceData } from '../../../companies/shared/types/guidance'
 
@@ -8,8 +8,10 @@ import type { GroundTruthGuidanceData } from '../../../companies/shared/types/gu
  * missed: the headline named the period and the filed figure is further off.
  * restated: published on or after the day the figure was filed, so not scored.
  * open: no filing has printed a figure it can be checked against.
+ * mismatch: the headline names one kind of period (a quarter) and the nearest
+ * filed figure covers another (a half-year), so the two aren't compared.
  */
-export type GroundTruthState = 'matched' | 'missed' | 'restated' | 'open'
+export type GroundTruthState = 'matched' | 'missed' | 'restated' | 'open' | 'mismatch'
 
 /** A filed revenue figure for one period, at the filing that first printed it. */
 export interface GroundTruthFiled extends Prov {
@@ -36,6 +38,8 @@ export interface GroundTruthReport extends Prov {
   amount_text: string
   /** The period the headline names, or null. */
   period: string | null
+  /** The kind of period the headline's figure covers, or null when it doesn't say. */
+  period_kind: RevenuePeriodKind | null
   title: string
   outlet: string
   url: string
@@ -47,10 +51,14 @@ export interface GroundTruthReport extends Prov {
   state: GroundTruthState
   /** stated: the headline named the period. nearest: the closest filed figure not yet public. Null when nothing was compared. */
   matched_by: 'stated' | 'nearest' | null
-  /** The filed period it was compared with. For an open report, the nearest one, shown and not scored. */
+  /**
+   * The filed period it was compared with. For an open report, the nearest one of
+   * the same kind, shown and not scored. For a mismatch, the nearest of any kind,
+   * shown and not compared.
+   */
   filed_label: string | null
   filed_val: number | null
-  /** (reported − filed) / filed, in percent. */
+  /** (reported − filed) / filed, in percent. Null for a mismatch: a quarter isn't compared with a half-year. */
   error_pct: number | null
   /** Days from the report to the filing day. Null unless matched or missed. */
   lead_days: number | null
@@ -98,6 +106,8 @@ export interface GroundTruthTally {
   held: number
   restated: number
   open: number
+  /** Reports whose period is another kind than the nearest filed figure's: never scored. */
+  mismatched: number
 }
 
 // A deal size a headline states, against what the other company filed.
@@ -143,7 +153,7 @@ export interface GroundTruthDeal extends Prov {
   found_at: string
   outlets: number
   /** unsettled: no filed figure measures what the headline states. The rest as for revenue. */
-  state: GroundTruthState | 'unsettled'
+  state: Exclude<GroundTruthState, 'mismatch'> | 'unsettled'
   reason: DealUnsettledReason | null
   /** Why no filed figure settles it. Null unless unsettled. */
   why: string | null
@@ -200,7 +210,7 @@ export interface GroundTruthData extends Stamp {
   guidance: GroundTruthGuidanceData
   /** Newest filing first. */
   resolutions: GroundTruthResolution[]
-  /** Unscored revenue reports for labs that have filed, newest first. */
+  /** Unscored revenue reports for labs that have filed (open and mismatch), newest first. */
   open: GroundTruthReport[]
   waiting: GroundTruthWaiting[]
   tally: GroundTruthTally

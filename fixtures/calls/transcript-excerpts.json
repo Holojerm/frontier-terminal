@@ -352,6 +352,26 @@
      "speaker": null
     }
    ]
+  },
+  {
+   "ticker": "INTC",
+   "call_date": "2023-01-26",
+   "fy_end_month": 12,
+   "source_url": "https://d1io3yog0oux5.cloudfront.net/_5bcd8acc7e1b5c73a62283d752dd0b96/intel/db/887/8894/prepared_remarks/Q4+22+Investor+Call+Prepared+Remarks.pdf",
+   "sentences": [
+    {
+     "text": "As macroeconomic conditions deteriorated at a rapid pace in the second half of 2022, we committed to optimizing the areas of the business within our control.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Through reductions in spending and significant working capital improvements, we offset a $13 billion reduction to revenue expectations to come within about $2 billion of our initial adjusted FCF guide, while still making the needed capital investments in support of our IDM 2.0 strategy and to position ourselves for long-term growth in a market expected to reach $1 trillion by 2030.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
   }
  ]
 }

@@ -452,6 +452,7 @@ describe('tear sheet fundamentals', () => {
       held: 0,
       restated: 4,
       open: 1,
+      mismatched: 0,
     },
     deals: { tally: { reports: 34, scored: 5, missed: 5 } },
     waiting: [{ reports: 6 }, { reports: 2 }],

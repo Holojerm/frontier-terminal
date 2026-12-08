@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Epoch AI's data-center power per lab. A shared site counts in full for each lab,
-// so rows don't sum to the total, which is stated on its own line. A lab whose sites
-// are all at 0 MW (planned) states that gap instead of a zero.
+// Epoch AI's data-center power per lab. A shared site counts in full for each lab, and
+// the total holds every site whoever owns or uses it, so rows don't sum to it; the line
+// above the table says so. A row counted by owner (the user named only at #speculative)
+// says so. A lab whose sites are all at 0 MW (planned) states that gap instead of a zero.
 
 import type { DataCentersData } from '../../../shared/utils/compute-views'
 
@@ -23,7 +24,9 @@ const rows = computed(() =>
     .filter((l) => !props.labs || props.labs.includes(l.lab))
     .map((l) => ({
       key: l.lab,
-      lab: LAB_DISPLAY[l.lab],
+      lab: l.by_owner
+        ? `${LAB_DISPLAY[l.lab]} (${l.by_owner === l.sites ? '' : `${l.by_owner} by `}owner, user speculative)`
+        : LAB_DISPLAY[l.lab],
       unpowered: l.mw === 0,
       site_count: l.sites,
       mw: mw(l.mw),
@@ -38,10 +41,10 @@ const rows = computed(() =>
   <div class="space-y-3">
     <p class="text-sm text-muted">
       <span class="font-mono text-highlighted">{{ mw(data.total_mw) }}</span>
-      across {{ count(data.sites) }} sites, {{ h100(data.total_h100e) }} H100-equivalents, as of
-      Epoch’s data on
+      across all {{ count(data.sites) }} sites, any owner, {{ h100(data.total_h100e) }}
+      H100-equivalents, as of Epoch’s data on
       <time v-if="data.snapshot" :datetime="data.snapshot">{{ stamps.day(data.snapshot) }}</time
-      ><template v-else>no date</template>.
+      ><template v-else>no date</template>. The labs below count only the sites tied to them.
     </p>
     <TerminalTable
       caption="Estimated data-center power per lab, by Epoch AI’s named users"
@@ -63,7 +66,9 @@ const rows = computed(() =>
       </template>
     </TerminalTable>
     <TerminalGap
-      v-for="l in (data.speculative_only ?? []).filter((x) => !labs || labs.includes(x))"
+      v-for="l in (data.speculative_only ?? []).filter(
+        (x) => (!labs || labs.includes(x)) && !data.labs.some((r) => r.lab === x),
+      )"
       :key="l"
       inline
       :title="`${LAB_DISPLAY[l]}: no site counted`"

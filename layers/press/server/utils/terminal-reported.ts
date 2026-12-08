@@ -1,9 +1,15 @@
 // The reported-figures payload (the "Reported in the press" panel on /revenue):
 // each private lab's revenue, valuation and funding as press headlines state
-// them, the newest report and a median per quarter, kept apart from anything
-// filed. A headline syndicated to many outlets counts once, at its earliest
-// copy. Only figures the judge read as `reported` feed the series; talks and
-// forecasts are listed, never averaged in.
+// them, the median of the last RECENT_DAYS of reports, the newest report and a
+// median per quarter, kept apart from anything filed. A headline syndicated to
+// many outlets counts once, at its earliest copy. Only figures the judge read
+// as `reported` feed the series; talks and forecasts are listed, never averaged
+// in. Revenue is split by the kind of period it covers (periods.ts), and
+// revenue that names no period is listed without a median.
+//
+// The judge's labels are corrected on read (joinFigures), so history shows the
+// same way as new rows: an amount a headline gives only for comparison is
+// dropped, and revenue a headline gives as a run rate is read as one.
 //
 // Every table read here is append-only but for a figure's withdrawn_at, so
 // `as_of` is a cut on found_at, judged_at and figures_at, and a figure withdrawn
@@ -14,12 +20,21 @@ import { and, count, gt, inArray, isNotNull, isNull, lte, max, eq, or, type SQL 
 import * as tables from '#server/db/schema'
 import { GKG_FROM } from '../pipeline/track-record/gkg'
 import { DEAL_METRICS, earliestPerHeadline, isDealMetric } from '../pipeline/reported/review'
+import {
+  PERIOD_KINDS,
+  comparisonAmount,
+  revenuePeriodKind,
+  type RevenuePeriodKind,
+} from '../pipeline/reported/periods'
 
 /** Headlines listed under "recent". */
 export const RECENT_LIMIT = 30
 
 /** Quarters shown per series. */
 export const QUARTERS_SHOWN = 4
+
+/** A series' headline figure is the median of its reports in this many days up to the newest. */
+export const RECENT_DAYS = 30
 
 /**
  * A cache variant: the newest article, reading, withdrawal and backfilled file, which the
@@ -46,43 +61,77 @@ export function quarterOf(iso: string): string {
   return `${iso.slice(0, 4)}-Q${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1}`
 }
 
-/** One series per lab, metric and currency from `reported` figures, newest report first. */
+const isRevenue = (metric: string) => metric === 'revenue' || metric === 'revenue_run_rate'
+
+/** The kind of period a figure covers: null for anything but revenue, and for revenue that doesn't say. */
+const kindOf = (h: ReportedHeadline): RevenuePeriodKind | null =>
+  isRevenue(h.metric) ? revenuePeriodKind(h) : null
+
+const spread = (amounts: readonly number[]) => ({
+  median: middle(amounts),
+  low: Math.min(...amounts),
+  high: Math.max(...amounts),
+  reports: amounts.length,
+})
+
+/**
+ * One series per lab, metric, currency and kind of period from `reported`
+ * figures, newest report first. Its headline is the median of the RECENT_DAYS up
+ * to its newest report, so one outlet's outlier doesn't stand for the lab.
+ */
 export function seriesOf(headlines: readonly ReportedHeadline[]): ReportedSeries[] {
-  const groups = new Map<string, ReportedHeadline[]>()
+  const groups = new Map<string, { kind: RevenuePeriodKind | null; group: ReportedHeadline[] }>()
   for (const h of headlines) {
     if (h.basis !== 'reported') continue
-    const key = `${h.lab}|${h.metric}|${h.currency}`
-    groups.set(key, [...(groups.get(key) ?? []), h])
+    const kind = kindOf(h)
+    const key = `${h.lab}|${h.metric}|${h.currency}|${kind}`
+    const held = groups.get(key) ?? { kind, group: [] }
+    held.group.push(h)
+    groups.set(key, held)
   }
   const out: ReportedSeries[] = []
-  for (const group of groups.values()) {
+  for (const { kind, group } of groups.values()) {
     group.sort((a, b) => b.published_at.localeCompare(a.published_at))
+    const latest = group[0]!
+    // Revenue that names no period could be a quarter, a year or a run rate: no median.
+    const pooled = !(latest.metric === 'revenue' && kind === null)
+    const from = new Date(Date.parse(latest.published_at) - RECENT_DAYS * DAY_MS).toISOString()
     const byQuarter = new Map<string, number[]>()
     for (const h of group) {
       const q = quarterOf(h.published_at)
       byQuarter.set(q, [...(byQuarter.get(q) ?? []), h.amount])
     }
-    const quarters: ReportedQuarter[] = [...byQuarter.entries()]
-      .sort(([a], [b]) => b.localeCompare(a))
-      .slice(0, QUARTERS_SHOWN)
-      .map(([quarter, amounts]) => ({
-        quarter,
-        median: middle(amounts),
-        low: Math.min(...amounts),
-        high: Math.max(...amounts),
-        reports: amounts.length,
-      }))
-    const latest = group[0]!
+    const quarters: ReportedQuarter[] = pooled
+      ? [...byQuarter.entries()]
+          .sort(([a], [b]) => b.localeCompare(a))
+          .slice(0, QUARTERS_SHOWN)
+          .map(([quarter, amounts]) => ({ quarter, ...spread(amounts) }))
+      : []
     out.push({
       lab: latest.lab,
       metric: latest.metric,
       currency: latest.currency,
+      period_kind: kind,
+      recent: pooled
+        ? {
+            from,
+            to: latest.published_at,
+            ...spread(group.filter((h) => h.published_at >= from).map((h) => h.amount)),
+          }
+        : null,
       latest,
+      reports: group.length,
       quarters,
     })
   }
+  const kindRank = (k: RevenuePeriodKind | null) =>
+    k ? PERIOD_KINDS.indexOf(k) : PERIOD_KINDS.length
   return out.sort(
-    (a, b) => a.lab.localeCompare(b.lab) || METRIC_ORDER[a.metric] - METRIC_ORDER[b.metric],
+    (a, b) =>
+      a.lab.localeCompare(b.lab) ||
+      METRIC_ORDER[a.metric] - METRIC_ORDER[b.metric] ||
+      kindRank(a.period_kind) - kindRank(b.period_kind) ||
+      a.currency.localeCompare(b.currency),
   )
 }
 
@@ -159,9 +208,52 @@ export function joinFigures(
       headlines.push({ ...row, metric: f.metric as ReportedMetric, period: f.period })
     }
   }
-  headlines.sort((a, b) => b.published_at.localeCompare(a.published_at))
   deals.sort((a, b) => b.published_at.localeCompare(a.published_at))
-  return { headlines, deals, earliest }
+  return { headlines: asWritten(headlines), deals, earliest }
+}
+
+/** A revenue amount within this many percent of a run rate reported the same month is that run rate. */
+const RUN_RATE_MATCH_PCT = 2
+
+/**
+ * The judge's labels as the headlines write them, newest first: an amount given
+ * only for comparison ("up from $1.1 billion a year ago") is dropped, revenue the
+ * headline calls a run rate is a run rate, and so is revenue that names no period
+ * when it is within RUN_RATE_MATCH_PCT of a run rate the press reported within
+ * RECENT_DAYS ("OpenAI Revenue at $50 Billion" beside "annualized revenue nears
+ * $50 billion"). A label that becomes another of the same headline's is kept once.
+ */
+export function asWritten(headlines: readonly StoredHeadline[]): StoredHeadline[] {
+  const kept = headlines
+    .filter((h) => !comparisonAmount(h.title, h.amount_text))
+    .map((h) =>
+      h.metric === 'revenue' && revenuePeriodKind(h) === 'run-rate'
+        ? { ...h, metric: 'revenue_run_rate' as const }
+        : h,
+    )
+  const runRates = kept.filter((h) => h.metric === 'revenue_run_rate')
+  const near = (h: StoredHeadline) =>
+    runRates.some(
+      (r) =>
+        r.lab === h.lab &&
+        r.currency === h.currency &&
+        Math.abs(r.amount - h.amount) <= (r.amount * RUN_RATE_MATCH_PCT) / 100 &&
+        Math.abs(Date.parse(r.published_at) - Date.parse(h.published_at)) <= RECENT_DAYS * DAY_MS,
+    )
+  const seen = new Set<string>()
+  return kept
+    .map((h) =>
+      h.metric === 'revenue' && revenuePeriodKind(h) === null && near(h)
+        ? { ...h, metric: 'revenue_run_rate' as const }
+        : h,
+    )
+    .filter((h) => {
+      const key = `${h.url}|${h.lab}|${h.metric}|${h.basis}|${h.amount_text}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
 }
 
 /**

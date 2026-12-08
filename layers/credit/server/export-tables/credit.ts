@@ -207,7 +207,7 @@ export const CREDIT_TABLES = {
       kind: {
         type: 'text',
         meaning:
-          'lease-not-commenced, lease-for-others (to assign or sublease to others), guarantee, residual-value-guarantee, credit-backstop or vie-exposure.',
+          'lease-not-commenced, lease-for-others (to assign or sublease to others), guarantee, residual-value-guarantee, credit-backstop or vie-exposure. As first read: /credit shows a guarantee whose own sentence says backstop as credit-backstop (Broadcom’s, read before Dec 8 2026).',
       },
       concept: {
         type: 'text',
