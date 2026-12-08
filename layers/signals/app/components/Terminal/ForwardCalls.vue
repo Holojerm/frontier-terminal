@@ -1,14 +1,25 @@
 <script setup lang="ts">
+// The forward calls as one table, a row per call: the company and period, the
+// spread of its methods' estimates, and the filed figure once it prints. Each
+// row opens onto every method's estimate and the inputs as they stood.
+// /signals#call-<id> lands on the row.
+
 import type { ForwardCallView } from '../../../shared/utils/signals'
 
-const props = defineProps<{ calls: ForwardCallView[] }>()
+defineProps<{ calls: ForwardCallView[] }>()
 
 const figures = useFigures()
 const stamps = useStamps()
 
 const columns: TableColumn[] = [
+  { key: 'call', label: 'Call', class: 'min-w-48' },
+  { key: 'period', label: 'Period ends', class: 'sm:whitespace-nowrap' },
+  { key: 'spread', label: 'Estimates', hint: 'lowest to highest', numeric: true },
+  { key: 'actual', label: 'Filed', numeric: true },
+]
+
+const methodColumns: TableColumn[] = [
   { key: 'method', label: 'Method' },
-  { key: 'bar', label: 'Scale', class: 'w-32' },
   { key: 'value', label: 'Estimate', numeric: true },
   { key: 'error', label: 'Off the actual', numeric: true },
 ]
@@ -19,13 +30,19 @@ const RULE: Record<ForwardCallView['rule'], string> = {
   'prints-ratio': 'Recorded by the prints rule',
 }
 
-const max = (c: ForwardCallView) =>
-  Math.max(...c.methods.map((m) => m.high ?? m.value), c.actual?.value ?? 0)
-
 const estimate = (m: ForwardCallView['methods'][number]) =>
   m.low !== null && m.high !== null && m.low !== m.high
     ? `${figures.usd(m.low)}–${figures.usd(m.high)}`
     : figures.usd(m.value)
+
+/** The lowest to the highest non-control estimate, the range a call is scored on. */
+const spread = (c: ForwardCallView) => {
+  const ms = c.methods.filter((m) => !m.control)
+  if (!ms.length) return ''
+  const lo = Math.min(...ms.map((m) => m.low ?? m.value))
+  const hi = Math.max(...ms.map((m) => m.high ?? m.value))
+  return lo === hi ? figures.usd(lo) : `${figures.usd(lo)}–${figures.usd(hi)}`
+}
 
 const pct = (n: number | null) => (n === null ? '' : signedPercent(n))
 
@@ -39,71 +56,79 @@ function inputValue(i: ForwardInput): string {
 
 const recorded = (c: ForwardCallView) =>
   c.recorded.length > 10 ? stamps.absolute(c.recorded) : stamps.day(c.recorded)
-
-const calls = computed(() => props.calls)
 </script>
 
 <template>
-  <div class="space-y-8">
-    <section
-      v-for="c in calls"
-      :id="`call-${c.id}`"
-      :key="c.id"
-      :aria-labelledby="`call-${c.id}-heading`"
-      class="space-y-2"
-    >
-      <h3 :id="`call-${c.id}-heading`" class="text-sm text-highlighted">
-        {{ c.label }} <span class="font-mono text-muted">{{ c.ticker }}</span>
-      </h3>
-      <p class="text-xs text-muted">
-        {{ RULE[c.rule] }}, {{ recorded(c) }}.
-        <template v-if="c.actual">
-          Filed {{ stamps.day(c.actual.filed) }} ({{ c.actual.form }}):
-          <a :href="c.actual.filing_url" class="underline" target="_blank" rel="noopener">{{
-            figures.usd(c.actual.value)
-          }}</a
-          >, {{ c.actual.in_range ? 'inside' : 'outside' }} the call’s range.
-        </template>
-        <template v-else>Scored when the filing for the period prints.</template>
-      </p>
-      <TerminalTable
-        :caption="`${c.label}: each method’s estimate`"
-        :columns="columns"
-        :rows="c.methods"
-        :row-key="(r) => r.method"
-        nested
-      >
-        <template #cell-method="{ row }">
-          {{ row.method }}
-          <span v-if="row.control" class="ml-1 text-xs text-muted">(control)</span>
-        </template>
-        <template #cell-bar="{ row }">
-          <TerminalBar :value="row.value" :max="max(c)" tone="primary" />
-        </template>
-        <template #cell-value="{ row }">{{ estimate(row) }}</template>
-        <template #cell-error="{ row }">{{ pct(row.error_pct) }}</template>
-      </TerminalTable>
-      <p class="text-xs text-muted">{{ c.note }}</p>
+  <TerminalTable
+    caption="Every forward call: the period, the spread of its estimates, and the filed figure once it prints"
+    :columns="columns"
+    :rows="calls"
+    :row-key="(c) => c.id"
+    :row-id="(c) => `call-${c.id}`"
+    align="top"
+    stack
+  >
+    <template #cell-call="{ row }">
+      <span class="block text-highlighted">
+        {{ row.label }} <span class="font-mono text-muted">{{ row.ticker }}</span>
+      </span>
+      <span class="block text-xs text-muted">{{ RULE[row.rule] }}, {{ recorded(row) }}</span>
       <TerminalExpand
-        v-if="c.inputs.length"
-        :show="`The ${c.inputs.length} inputs as they stood`"
-        hide="Hide the inputs"
+        :show="`${row.methods.length} ${row.methods.length === 1 ? 'method' : 'methods'}`"
+        hide="Hide the methods"
       >
-        <ul class="space-y-1 text-xs text-muted">
-          <li v-for="(i, n) in c.inputs" :key="n">
-            {{ i.label }}:
-            <a
-              v-if="i.source_url"
-              :href="i.source_url"
-              class="underline"
-              target="_blank"
-              rel="noopener"
-              >{{ inputValue(i) }}</a
-            ><template v-else>{{ inputValue(i) }}</template>
-            <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
-          </li>
-        </ul>
+        <div class="space-y-2">
+          <TerminalTable
+            :caption="`${row.label}: each method’s estimate`"
+            :columns="methodColumns"
+            :rows="row.methods"
+            :row-key="(m) => m.method"
+            nested
+          >
+            <template #cell-method="{ row: m }">
+              {{ m.method }}
+              <span v-if="m.control" class="ml-1 text-xs text-muted">(control)</span>
+            </template>
+            <template #cell-value="{ row: m }">{{ estimate(m) }}</template>
+            <template #cell-error="{ row: m }">{{ pct(m.error_pct) }}</template>
+          </TerminalTable>
+          <p v-if="row.note" class="text-xs text-muted">{{ row.note }}</p>
+          <ul v-if="row.inputs.length" class="space-y-1 text-xs text-muted">
+            <li v-for="(i, n) in row.inputs" :key="n">
+              {{ i.label }}:
+              <a
+                v-if="i.source_url"
+                :href="i.source_url"
+                class="underline"
+                target="_blank"
+                rel="noopener"
+                >{{ inputValue(i) }}</a
+              ><template v-else>{{ inputValue(i) }}</template>
+              <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
+            </li>
+          </ul>
+        </div>
       </TerminalExpand>
-    </section>
-  </div>
+    </template>
+    <template #cell-period="{ row }">{{ stamps.day(row.period.end) }}</template>
+    <template #cell-spread="{ row }">
+      <span class="font-mono">{{ spread(row) }}</span>
+    </template>
+    <template #cell-actual="{ row }">
+      <template v-if="row.actual">
+        <a
+          :href="row.actual.filing_url"
+          class="font-mono underline"
+          target="_blank"
+          rel="noopener"
+          >{{ figures.usd(row.actual.value) }}</a
+        >
+        <span class="block text-xs text-muted">
+          {{ row.actual.in_range ? 'inside' : 'outside' }} the range, {{ row.actual.form }}
+          {{ stamps.day(row.actual.filed) }}
+        </span>
+      </template>
+      <span v-else class="text-xs text-muted">not filed yet</span>
+    </template>
+  </TerminalTable>
 </template>

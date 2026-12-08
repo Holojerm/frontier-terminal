@@ -85,16 +85,26 @@ export const andList = (names: readonly string[]) =>
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** What the company is, in a few words, from the tables that name it. */
-export function listedGroup(c: ListedCompany): string {
-  const labels = c.ties.map((t) => {
+/** What the company is, one label per kind, from the tables that name it. */
+export function listedTypes(c: ListedCompany): string[] {
+  const labels = c.ties.flatMap((t) => {
     // The graph's filers are the clouds and the labs' listed parents.
     if (t.source === 'graph')
-      return c.lab ? 'Lab parent' : t.funds.length ? 'Cloud and funder' : 'Cloud'
-    if (t.source === 'suppliers' || t.source === 'prints') return SUPPLIER_LAYER_LABEL[t.layer]
-    return t.roles.map((r) => POWER_ROLE_LABEL[r]).join(', ')
+      return [c.lab ? 'Lab parent' : t.funds.length ? 'Cloud and funder' : 'Cloud']
+    if (t.source === 'suppliers' || t.source === 'prints') return [SUPPLIER_LAYER_LABEL[t.layer]]
+    return t.roles.map((r) => POWER_ROLE_LABEL[r])
   })
-  return [...new Set(labels)].join(', ')
+  return [...new Set(labels)]
+}
+
+/** What the company is, in a few words. */
+export function listedGroup(c: ListedCompany): string {
+  return listedTypes(c).join(', ')
+}
+
+/** Every tracked lab a row is tied to: the lab it is or owns, by filing, or by site. */
+export function listedLabs(c: ListedCompany): string[] {
+  return [...new Set([...(c.lab ? [c.lab] : []), ...c.labs, ...c.site_labs])]
 }
 
 /** One tie as a sentence a reader can check against the table it links to. */

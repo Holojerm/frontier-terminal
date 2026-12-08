@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Ground truth',
     summary:
-      'Press reports of an AI lab’s revenue checked against the SEC filing that printed the figure later: the filed value, the first report, the error in percent and the days between them. Press reports of a deal’s size checked against what the other company filed. Capex guidance from Meta, Alphabet, and Oracle earnings releases checked against the capex filed for the year, and what the listed companies around the labs guided on their earnings calls, checked against what they filed later. Also how often we saw a change before the press did. Anything no filing can check is listed with the reason.',
+      'A scorecard of figures checked against the SEC filing that printed them later: what listed companies guided on their earnings calls, press reports of an AI lab’s revenue and of deal sizes, and capex guidance from earnings releases. Also how often our alerts came before the press.',
   },
 })
 
@@ -22,7 +22,7 @@ useSeo({
 <template>
   <TerminalPage
     title="Ground truth"
-    lede="Press reports of a lab’s revenue and deal sizes, and the guidance in earnings releases and calls, checked against the SEC filing that printed the figure later. Below that, how often we saw a change before the press did."
+    lede="When the press or a company states a figure, how often the SEC filing that prints it later agrees."
     :as-of="data?.as_of"
     :error="Boolean(error)"
     error-title="Ground truth didn’t load"

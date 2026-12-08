@@ -1,48 +1,98 @@
 <script setup lang="ts">
-import type { SignalFamilyView } from '../../../shared/utils/signals'
+// Every registered wave as one row that opens onto its cells. Waves a
+// better-measured wave replaced sit in a footnote, kept as registered. A link
+// to /signals#<wave id> opens that wave and lands on it.
 
-const props = defineProps<{ families: SignalFamilyView[] }>()
+import type { SignalFamilyView, SignalsData } from '../../../shared/utils/signals'
 
-const labelOf = (id: string | null) => props.families.find((f) => f.id === id)?.label ?? null
+const props = defineProps<{ data: SignalsData }>()
 
 const stamps = useStamps()
 
-const columns: TableColumn[] = [
-  { key: 'label', label: 'Wave' },
-  { key: 'registered', label: 'Registered', stack: 'inline', class: 'sm:whitespace-nowrap' },
-  { key: 'cells', label: 'Cells', numeric: true },
-  { key: 'tests', label: 'With a result', hint: 'held out', numeric: true },
-  { key: 'holds', label: 'Hold', hint: 'at the wave’s bar', numeric: true },
-]
+const current = computed(() => props.data.families.filter((f) => !f.superseded_by))
+const replaced = computed(() => props.data.families.filter((f) => f.superseded_by))
+const labelOf = (id: string | null) => props.data.families.find((f) => f.id === id)?.label ?? ''
+
+const open = ref<Record<string, boolean>>({})
+const replacedOpen = ref(false)
+const route = useRoute()
+
+async function followHash() {
+  const id = decodeURIComponent(route.hash.slice(1))
+  const wave = props.data.families.find((f) => f.id === id)
+  if (!wave) return
+  if (wave.superseded_by) replacedOpen.value = true
+  open.value[id] = true
+  await nextTick()
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView())
+}
+
+onMounted(followHash)
+watch(() => route.hash, followHash)
+
+const summary = (f: SignalFamilyView) =>
+  `${grouped(f.cells.length)} cells, ${grouped(f.tests)} with a result, ${grouped(f.holds)} ${f.holds === 1 ? 'holds' : 'hold'}`
 </script>
 
 <template>
-  <TerminalTable
-    caption="Every registered wave and how many of its cells hold"
-    :columns="columns"
-    :rows="families"
-    :row-key="(f) => f.id"
-    stack
-  >
-    <template #cell-label="{ row }">
-      <a :href="`#${row.id}`" class="text-highlighted underline underline-offset-2">{{
-        row.label
-      }}</a>
-      <span v-if="labelOf(row.superseded_by)" class="block text-xs text-muted">
-        Replaced by {{ labelOf(row.superseded_by) }}
-      </span>
-    </template>
-    <template #cell-registered="{ row }">{{ stamps.day(row.registered) }}</template>
-    <template #cell-cells="{ row }">
-      <span class="font-mono">{{ grouped(row.cells.length) }}</span>
-    </template>
-    <template #cell-tests="{ row }">
-      <span class="font-mono">{{ grouped(row.tests) }}</span>
-    </template>
-    <template #cell-holds="{ row }">
-      <span class="font-mono" :class="row.holds ? 'text-primary' : ''">{{
-        grouped(row.holds)
-      }}</span>
-    </template>
-  </TerminalTable>
+  <div>
+    <UCollapsible
+      v-for="f in current"
+      :id="f.id"
+      :key="f.id"
+      v-model:open="open[f.id]"
+      :unmount-on-hide="false"
+      class="border-b border-default last:border-b-0"
+      :ui="{ content: 'data-[state=open]:animate-none data-[state=closed]:animate-none' }"
+    >
+      <UButton
+        variant="ghost"
+        color="neutral"
+        block
+        trailing-icon="i-lucide-chevron-down"
+        class="group justify-start gap-x-3 rounded-none px-3 py-2 text-left"
+        :ui="{
+          trailingIcon: 'ms-auto transition-transform group-data-[state=open]:rotate-180',
+        }"
+      >
+        <span class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span class="text-sm text-highlighted">{{ f.label }}</span>
+          <span class="text-xs text-muted">
+            {{ stamps.day(f.registered) }} · {{ summary(f) }}
+          </span>
+        </span>
+      </UButton>
+      <template #content>
+        <div class="border-t border-default">
+          <TerminalSignalFamily :data="data" :family="f" />
+        </div>
+      </template>
+    </UCollapsible>
+
+    <UCollapsible
+      v-if="replaced.length"
+      v-model:open="replacedOpen"
+      :unmount-on-hide="false"
+      class="border-t border-default"
+      :ui="{ content: 'data-[state=open]:animate-none data-[state=closed]:animate-none' }"
+    >
+      <UButton
+        variant="link"
+        color="neutral"
+        size="sm"
+        trailing-icon="i-lucide-chevron-down"
+        class="px-3 text-muted"
+        :label="`${replaced.length} replaced ${replaced.length === 1 ? 'wave' : 'waves'}, kept as registered`"
+      />
+      <template #content>
+        <div v-for="f in replaced" :id="f.id" :key="f.id" class="border-t border-default">
+          <p class="px-3 pt-3 text-sm text-highlighted">
+            {{ f.label }}
+            <span class="text-xs text-muted">replaced by {{ labelOf(f.superseded_by) }}</span>
+          </p>
+          <TerminalSignalFamily :data="data" :family="f" />
+        </div>
+      </template>
+    </UCollapsible>
+  </div>
 </template>

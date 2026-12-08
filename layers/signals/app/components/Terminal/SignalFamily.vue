@@ -46,7 +46,7 @@ const columns: TableColumn[] = [
   {
     key: 'out',
     label: 'Held out',
-    hint: 'in sample below, then the placebo',
+    hint: 'in sample and placebo below',
     class: 'sm:whitespace-nowrap',
   },
   { key: 'verdict', label: 'Result' },
@@ -61,39 +61,30 @@ const shuffled = (c: SignalFamilyCell) => {
   return `signs shuffled: ${p <= least * 1.0001 ? `p < ${trimmed(least, 4)}` : `p ${grouped(p, 3)}`}`
 }
 
-const replacement = computed(() =>
-  props.data.families.find((f) => f.id === props.family.superseded_by),
-)
-
-const bar = (p: number | null, n: number) =>
-  p === null ? 'no tests yet' : `0.05 / ${n} = ${p.toPrecision(2)}`
+const bar = (p: number | null) => (p === null ? 'no tests yet' : `p < ${p.toPrecision(2)}`)
 
 const note = computed(
   () =>
-    `Registered ${props.family.registered}. Wave bar ${bar(props.family.bonferroni_p, props.family.tests)}; all-tests bar ${bar(props.data.bonferroni_p, props.data.tests)}. ${props.family.holds} of ${props.family.cells.length} cells hold at the wave bar, ${props.family.holds_all} at both.`,
+    `Wave bar ${bar(props.family.bonferroni_p)}, all-tests bar ${bar(props.data.bonferroni_p)}. ${props.family.holds} of ${props.family.cells.length} cells hold at the wave bar, ${props.family.holds_all} at both.`,
 )
+
+// Cells still short of history fold under one line, so a wave opens on its results.
+const isWaiting = (c: SignalFamilyCell) => !c.cell || c.cell.out.status !== 'ok'
+const tested = computed(() => props.family.cells.filter((c) => !isWaiting(c)))
+const waiting = computed(() => props.family.cells.filter(isWaiting))
+const cellKey = (c: SignalFamilyCell) => `${c.series}|${c.ticker}|${c.horizon}`
 </script>
 
 <template>
   <div>
-    <p class="border-b border-default p-3 text-sm text-default">
-      <template v-if="replacement">
-        Replaced by
-        <a :href="`#${replacement.id}`" class="text-highlighted underline underline-offset-2">{{
-          replacement.label
-        }}</a
-        >, and kept as registered.
-      </template>
-      {{ family.note }}
-    </p>
     <p class="border-b border-default p-3 text-xs text-muted">{{ note }}</p>
     <TerminalTable
-      :caption="`${family.label}: every registered cell`"
+      v-if="tested.length"
+      :caption="`${family.label}: every cell with a held-out result`"
       :columns="columns"
-      :rows="family.cells"
-      :row-key="(c) => `${c.series}|${c.ticker}|${c.horizon}`"
+      :rows="tested"
+      :row-key="cellKey"
       align="top"
-      flow
       stack
     >
       <template #cell-series="{ row }">
@@ -125,5 +116,49 @@ const note = computed(
         }}</span>
       </template>
     </TerminalTable>
+    <TerminalExpand
+      v-if="waiting.length"
+      :show="`+${grouped(waiting.length)} waiting on history`"
+      hide="Hide the cells waiting on history"
+      class="px-3 py-1"
+    >
+      <TerminalTable
+        :caption="`${family.label}: cells waiting on history`"
+        :columns="columns"
+        :rows="waiting"
+        :row-key="cellKey"
+        align="top"
+        stack
+      >
+        <template #cell-series="{ row }">
+          <a :href="`#${row.series}`" class="text-highlighted">{{
+            byId.get(row.series)?.label ?? row.series
+          }}</a>
+        </template>
+        <template #cell-ticker="{ row }">
+          <span class="font-mono">{{
+            row.ticker === POOLED_TICKER ? 'All, pooled' : row.ticker
+          }}</span>
+        </template>
+        <template #cell-horizon="{ row }">
+          <span class="font-mono">{{ row.horizon }}d</span>
+        </template>
+        <template #cell-direction="{ row }">{{ PREDICTED[row.direction] }}</template>
+        <template #cell-out="{ row }">
+          <span class="font-mono">{{ fmtStat(row.series, row.cell?.out) }}</span>
+          <span class="block font-mono text-xs text-muted"
+            >({{ fmtStat(row.series, row.cell?.in) }})</span
+          >
+          <span v-if="shuffled(row)" class="block font-mono text-xs text-muted">{{
+            shuffled(row)
+          }}</span>
+        </template>
+        <template #cell-verdict="{ row }">
+          <span :class="verdict(row).startsWith('Holds') ? 'text-primary' : 'text-muted'">{{
+            verdict(row)
+          }}</span>
+        </template>
+      </TerminalTable>
+    </TerminalExpand>
   </div>
 </template>

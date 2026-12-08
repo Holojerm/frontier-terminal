@@ -9,17 +9,6 @@ import { SUPPLIER_LAYERS, type SupplierLayer } from '../../../core/shared/utils/
 import { LAB_SITE } from '../../../core/shared/utils/lab-names'
 import type { LabId } from '../../../core/shared/types/common'
 
-/** The layers /hardware lists. Compute rental and hosting read on /dependencies only. */
-export const HARDWARE_LAYERS: readonly SupplierLayer[] = [
-  'chips',
-  'memory',
-  'foundry',
-  'networking',
-  'optics',
-  'servers',
-  'cooling',
-]
-
 export const SUPPLIER_LAYER_LABEL: Record<SupplierLayer, string> = {
   chips: 'Chips',
   memory: 'Memory',
