@@ -558,7 +558,7 @@ describe('queryReliability', () => {
     expect(data.deploys.tally).toMatchObject({ success: 1, failure: 1 })
     expect(data.deploys.fetched_at).toBe('2026-10-02T12:00:00.000Z')
     expect(data.corrections.count).toBeGreaterThan(0)
-    expect(data.corrections.url).toBe('/about#corrections')
+    expect(data.corrections.url).toBe('/data#corrections')
     expect(data.building).toBeNull()
   })
 

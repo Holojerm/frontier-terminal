@@ -121,7 +121,7 @@ export function recipesForScope(
 }
 
 /**
- * How often we say a source is checked, in minutes (/about#latency): the
+ * How often we say a source is checked, in minutes (/data#latency): the
  * edgar tick's sources every 30, the fast tick's every 15, the careers and
  * filings lanes' and the survey's six-hourly share every 360, everything else
  * on the hourly survey. A source that rides the edgar tick only until it

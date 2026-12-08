@@ -165,7 +165,7 @@ const stamps = useStamps()
             <p v-if="overflow(p)">+ {{ overflow(p) }} more periods</p>
             <p v-if="p.superseded.length">
               {{ p.superseded.length }} earlier value{{ p.superseded.length === 1 ? '' : 's' }} for
-              these periods restated by a later filing (in the revenue_facts export).
+              these periods restated by a later filing.
             </p>
             <p v-if="fromProspectus(p)">
               From the S-1’s printed statement of operations, which has no XBRL.

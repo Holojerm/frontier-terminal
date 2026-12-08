@@ -133,8 +133,9 @@ const rows = computed(() => {
     />
 
     <p class="text-xs text-muted">
-      At this pace: the daily average of the days on record, times the days in the month. A straight
-      line, not a forecast. Spend is at today’s list prices, as a low–high range.
+      <NuxtLink :to="methodPath('rankings')" class="underline underline-offset-2 hover:text-default"
+        >How the month’s pace is worked out</NuxtLink
+      >
     </p>
     <p v-if="belowCutLabs.length" class="text-xs text-muted" :title="BELOW_CUT_REASON">
       {{ BELOW_CUT }} this month: {{ belowCutLabs.join(', ') }}.

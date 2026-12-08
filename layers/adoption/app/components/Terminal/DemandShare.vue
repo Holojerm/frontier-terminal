@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Demand share: each lab's slice of the tokens OpenRouter routed in the newest seven days,
-// and its move against the seven before. It is OpenRouter's traffic, not the market's, so
-// the caveat, the CC BY 4.0 citation and the two references not ingested always ship visibly.
+// and its move against the seven before. The CC BY 4.0 citation always ships visibly; the
+// caveat that it is OpenRouter's traffic, not the market's, is on /data#method-rankings.
 
 import type { RankingsData } from '../../../shared/types/rankings'
 
@@ -69,19 +69,11 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
       </ul>
     </template>
 
-    <!-- Provenance, license and caveat ship in every state, including the empty ones. -->
+    <!-- Provenance, license and the method link ship in every state, including the empty ones. -->
     <TerminalSources
       :sources="
         rankings.provenance ? [{ label: rankings.source.label, ...rankings.provenance }] : []
       "
-      :caveats="[
-        {
-          label: 'OpenRouter traffic only',
-          text:
-            rankings.source.caveat ??
-            'One aggregator’s traffic. Treat it as a rough read on demand.',
-        },
-      ]"
     >
       <a
         v-if="!rankings.provenance"
@@ -105,6 +97,11 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
         >CC BY 4.0</a
       >
       <span v-else-if="rankings.source.license">{{ rankings.source.license }}</span>
+      <NuxtLink
+        :to="methodPath('rankings')"
+        class="leading-6 underline underline-offset-2 hover:text-default"
+        >Method</NuxtLink
+      >
     </TerminalSources>
   </div>
 </template>

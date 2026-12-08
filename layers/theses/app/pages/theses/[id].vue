@@ -82,7 +82,7 @@ useSeo({
       </section>
 
       <TerminalSubscribeForm />
-      <ThesisFooter :caveat="data.caveat" />
+      <ThesisFooter />
     </template>
   </TerminalPage>
 </template>

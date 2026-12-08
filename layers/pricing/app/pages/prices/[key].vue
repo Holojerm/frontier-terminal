@@ -146,6 +146,7 @@ const POINT_COLUMNS: TableColumn[] = [
   <TerminalPage
     range
     :back="{ label: 'Prices', to: '/prices' }"
+    method="prices"
     :as-of="history?.as_of"
     :error="Boolean(error)"
     error-title="Price history didn’t load"

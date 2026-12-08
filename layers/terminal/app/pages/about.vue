@@ -7,14 +7,12 @@ definePageMeta({
     priority: '0.5',
     title: 'About',
     summary:
-      'What Frontier Terminal tracks, who runs it, the provenance rule every number follows, per-source caveats, data latency, the corrections log, the data license, privacy, and where the code lives.',
+      'What Frontier Terminal tracks, who runs it, the provenance rule every number follows, privacy, and where the code lives. How each figure is computed, data latency and the corrections log are on /data.',
   },
 })
 
 const config = useRuntimeConfig()
-const stamps = useStamps()
 const repo = manifest.links.github
-const mcpUrl = `${config.public.appUrl.replace(/\/+$/, '')}/mcp`
 
 // `pick`: the rest of the coverage report (every source with its caveat and
 // terms) was 200KB of payload this page never renders.
@@ -23,7 +21,7 @@ const { data: coverage } = await useFetch<CoverageData>('/api/coverage', { pick:
 useSeo({
   title: 'About',
   description:
-    'What Frontier Terminal tracks, who runs it, the provenance rule behind every number, per-source caveats, data latency, and every correction made.',
+    'What Frontier Terminal tracks, who runs it, the provenance rule behind every number, and how we handle privacy.',
   dateModified: coverage.value?.as_of,
 })
 </script>
@@ -110,6 +108,20 @@ useSeo({
           third party’s copy of vendor prices, so we only use it as a cross-check. Its usage
           rankings are one aggregator’s traffic, so we don’t treat them as market share.
         </p>
+        <p>
+          We check sources every 5 minutes to 6 hours.
+          <NuxtLink to="/data?tab=methods" class="text-primary underline underline-offset-2"
+            >How each figure is computed</NuxtLink
+          >, the
+          <NuxtLink to="/data#latency" class="text-primary underline underline-offset-2"
+            >check schedule</NuxtLink
+          >
+          and
+          <NuxtLink to="/data#corrections" class="text-primary underline underline-offset-2"
+            >every correction</NuxtLink
+          >
+          are on the Data page.
+        </p>
       </div>
     </TerminalPanel>
 
@@ -150,94 +162,6 @@ useSeo({
       </p>
     </TerminalPanel>
 
-    <TerminalPanel id="caveats" title="Caveats">
-      <p class="max-w-2xl text-sm text-default">
-        Each source shows the caveat from our audit, in the audit’s own words. Each source we chose
-        not to use shows why. Both are in the
-        <NuxtLink to="/data#coverage" class="text-primary underline underline-offset-2"
-          >coverage table</NuxtLink
-        >, behind the info button on each row.
-      </p>
-    </TerminalPanel>
-
-    <TerminalPanel id="latency" title="Data latency">
-      <dl class="grid max-w-2xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt class="text-muted">SEC filings</dt>
-        <dd class="text-default">
-          We check EDGAR every 30 minutes. That covers the full-text search for new S-1s, the
-          filings of each company we track, and XBRL (the SEC’s tagged financial data) for each
-          company whose total revenue we show. Filings are where minutes matter. Segment revenue
-          (Google Cloud, inside Alphabet) is read from each 10-Q and 10-K every 6 hours.
-        </dd>
-        <dt class="text-muted">Prices and models</dt>
-        <dd class="text-default">
-          We read the labs’ model catalogs every 5 minutes and their price lists every 30 minutes.
-        </dd>
-        <dt class="text-muted">Status pages and newsrooms</dt>
-        <dd class="text-default">
-          We read the labs’ status pages and newsroom feeds every 15 minutes.
-        </dd>
-        <dt class="text-muted">Everything else</dt>
-        <dd class="text-default">
-          We check every other source, hiring included, every hour. EDGAR and the price lists get
-          that check too, so a stuck feed still gets picked up. Daily series (package downloads,
-          OpenRouter’s rankings), the Google careers feed and filed documents are read every 6
-          hours.
-        </dd>
-        <dt class="text-muted">Pages</dt>
-        <dd class="text-default">
-          Pages refresh within five minutes of a new check. Each page shows the time of the check it
-          reflects.
-        </dd>
-        <dt class="text-muted">Against the press</dt>
-        <dd class="text-default">
-          The
-          <NuxtLink to="/alerts?tab=track-record" class="text-primary underline underline-offset-2"
-            >track record</NuxtLink
-          >
-          times each notable or critical alert against the first press report and the lab’s own
-          post. It shows the alerts where the press was first too.
-        </dd>
-        <dt class="text-muted">Against filings</dt>
-        <dd class="text-default">
-          <NuxtLink to="/ground-truth" class="text-primary underline underline-offset-2"
-            >Ground truth</NuxtLink
-          >
-          checks each press report of a lab’s revenue against the filing that printed the figure
-          later. It shows the error and how many days early the report was.
-        </dd>
-        <dt class="text-muted">Confidential filings</dt>
-        <dd class="text-default">
-          A confidential draft registration doesn’t appear on EDGAR until the company makes it
-          public. We report the public filing when it appears. We can’t see the draft.
-        </dd>
-      </dl>
-    </TerminalPanel>
-
-    <TerminalPanel
-      id="corrections"
-      title="Corrections"
-      note="Every fix that changed or restored a published number. History is never rewritten."
-    >
-      <ul class="max-w-2xl space-y-3 text-sm">
-        <li v-for="c in CORRECTIONS" :key="c.on + c.area">
-          <p class="text-muted">
-            <time class="font-mono" :datetime="c.on">{{ stamps.day(c.on) }}</time> · {{ c.area }}
-          </p>
-          <p class="text-default">
-            {{ c.what }}
-            <a
-              :href="c.fix"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary underline underline-offset-2"
-              >The fix</a
-            >
-          </p>
-        </li>
-      </ul>
-    </TerminalPanel>
-
     <TerminalPanel id="disclaimer" title="Not investment advice">
       <p class="max-w-2xl text-sm text-default">
         This isn’t investment advice. We report what public sources say and when they said it.
@@ -269,11 +193,7 @@ useSeo({
           <NuxtLink to="/license" class="text-primary underline underline-offset-2"
             >License</NuxtLink
           >
-          <span class="text-muted">
-            for our data. The last {{ LICENSE_WINDOW_DAYS }} days are {{ DATA_LICENSE.short }}.
-            Older data is {{ HISTORY_LICENSE.short }}, except what we published before
-            {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }}.</span
-          >
+          <span class="text-muted"> for our data, and the attribution line.</span>
         </li>
         <li>
           <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2">
@@ -281,32 +201,19 @@ useSeo({
           </NuxtLink>
           <span class="text-muted"> of notable and critical alerts.</span>
         </li>
+        <li>
+          <NuxtLink to="/data#agents" class="text-primary underline underline-offset-2"
+            >Connect an agent</NuxtLink
+          >
+          <span class="text-muted"> over MCP.</span>
+        </li>
+        <li>
+          <NuxtLink to="/contact" class="text-primary underline underline-offset-2"
+            >Contact</NuxtLink
+          >
+          <span class="text-muted"> for corrections, press and anything else.</span>
+        </li>
       </ul>
-    </TerminalPanel>
-
-    <TerminalPanel
-      id="agents"
-      title="Connect an agent"
-      note="The same queries the pages run, as MCP tools. Read-only, no account, no key."
-    >
-      <div class="max-w-2xl space-y-3 text-sm">
-        <p class="text-default">
-          Point Claude, ChatGPT, or any MCP client at the endpoint below. Each tool returns the same
-          data as the matching API route, with every source URL and fetch time. It shares the site’s
-          cache and the same rate limit per IP address.
-        </p>
-        <pre
-          class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
-        ><code>{{ mcpUrl }}</code></pre>
-        <pre
-          class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
-        ><code>claude mcp add --transport http frontier-terminal {{ mcpUrl }}</code></pre>
-        <p class="text-muted">
-          Start with <span class="font-mono">describe</span> (the site map) or
-          <span class="font-mono">get_overview</span> (what moved). Your client lists the rest when
-          it connects.
-        </p>
-      </div>
     </TerminalPanel>
   </TerminalPage>
 </template>

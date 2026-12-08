@@ -1,7 +1,7 @@
 <script setup lang="ts">
+// The thesis pages' notes. How a status is computed is on /data#method-theses; the API
+// still carries the full caveat for agents.
 import manifest from '~~/fleet.json'
-
-defineProps<{ caveat: string }>()
 
 const requestUrl = datasetRequestUrl(manifest.links.github)
 </script>
@@ -9,8 +9,12 @@ const requestUrl = datasetRequestUrl(manifest.links.github)
 <template>
   <TerminalPanel id="thesis-notes" title="Notes">
     <div class="max-w-2xl space-y-2 text-sm text-muted">
-      <p>{{ caveat }}</p>
-      <p>Not investment advice.</p>
+      <p>
+        A research journal, not investment advice.
+        <NuxtLink :to="methodPath('theses')" class="text-primary underline underline-offset-2"
+          >How a status is computed</NuxtLink
+        >.
+      </p>
       <p>
         Testing a claim needs a public number.
         <a

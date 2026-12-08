@@ -54,9 +54,8 @@ const block =
       </p>
       <p>
         The files hold the last {{ LICENSE_WINDOW_DAYS }} days of each table that grows, and all of
-        the rest, under {{ DATA_LICENSE.short }}. For every row, add
-        <code :class="code">?{{ HISTORY_PARAM }}=full</code> to a table’s /export download. Its
-        older rows are {{ HISTORY_LICENSE.short }}.
+        the rest. For every row, add <code :class="code">?{{ HISTORY_PARAM }}=full</code> to a
+        table’s /export download.
       </p>
       <p>
         A Parquet file has the same rows and columns as the CSV, typed by the
