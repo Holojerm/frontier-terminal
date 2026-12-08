@@ -55,7 +55,7 @@ useSeo({
       </div>
 
       <TerminalSubscribeForm />
-      <ThesisFooter :caveat="theses.caveat" />
+      <ThesisFooter />
     </template>
   </TerminalPage>
 </template>

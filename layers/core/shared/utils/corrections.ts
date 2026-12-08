@@ -1,4 +1,4 @@
-// The public corrections log on /about#corrections. Add an entry in the same
+// The public corrections log on /data#corrections. Add an entry in the same
 // PR whenever a fix changes or restores a number the site already published:
 // a wrong value, a feed that went stale, a label that misled. History is never
 // rewritten; the entry says what readers saw and for how long.

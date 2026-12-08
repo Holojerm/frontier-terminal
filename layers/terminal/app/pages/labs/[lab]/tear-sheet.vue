@@ -220,6 +220,8 @@ const config = useRuntimeConfig()
 const appUrl = config.public.appUrl.replace(/\/+$/, '')
 const attribution = attributionLine(config.public.appName, appUrl)
 const absolute = (path: string) => `${appUrl}${path}`
+// Each figure's method is on /data, so the sheet prints a link instead of the caveats.
+const METHOD_PATH = methodPath('labs')
 
 const stamps = useStamps()
 const sheet = computed(() =>
@@ -658,7 +660,7 @@ const PRINT_INK = [
             <p class="text-xs text-muted">
               The figures and quotes behind each tie are on the Dependencies page<TearSheetRef
                 :n="sheet.listed.ref"
-              />. Not investment advice.
+              />.
             </p>
           </template>
           <p v-else-if="sheet.listed.gap">
@@ -806,17 +808,14 @@ const PRINT_INK = [
         </ol>
         <p v-else>No source loaded.</p>
         <p v-for="c in sheet.citations" :key="c">{{ c }}</p>
-        <p v-for="c in sheet.caveats" :key="c.label">
-          <span class="text-highlighted">{{ c.label }}:</span> {{ c.text }}
-        </p>
         <p>
-          {{ attribution }} That covers the last {{ LICENSE_WINDOW_DAYS }} days. Older data is
-          {{ HISTORY_LICENSE.short }} unless we published it before {{ LICENSE_SPLIT_EFFECTIVE }}.
-          The facts belong to their publishers.
+          How each figure is computed:
+          <NuxtLink :to="METHOD_PATH" class="underline underline-offset-2"
+            >{{ shortUrl(appUrl) }}{{ METHOD_PATH }}</NuxtLink
+          >.
         </p>
-        <p class="text-highlighted">
-          This isn’t investment advice. We report what public sources say and when they said it.
-        </p>
+        <p>{{ attribution }}</p>
+        <p class="text-highlighted">Not investment advice.</p>
       </footer>
     </TerminalPage>
   </div>

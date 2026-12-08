@@ -1,7 +1,9 @@
 # Methods
 
-How the figures on a few pages are formed. Each dataset's one-line method is also in its table
-description on `/data` and in the `method` field of its API route.
+The longer method behind a few pages. The public home for every figure's method is the
+Methods tab on `/data` (`layers/terminal/shared/utils/method-pages.ts`), one section per page.
+Each dataset's one-line method is also in its table description and in the `method` field of
+its API route.
 
 ## Revenue: how a lab gets a number
 

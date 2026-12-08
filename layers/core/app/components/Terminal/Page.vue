@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Every page's header and its one failure state (DESIGN.md › Terminal primitives).
 // The as-of stamp is the payload's own; the error alert never shows a stale number.
-// A data page (not `narrow`) ends with the data license.
+// A data page (not `narrow`) ends with a link to the data license. The license split is
+// stated on /license and once on /data, nowhere else.
 
 const stamps = useStamps()
 
@@ -18,12 +19,15 @@ withDefaults(
     narrow?: boolean
     /** The page has time-series charts: show the one date range they share (`?range=`). */
     range?: boolean
+    /** The page's section on /data's Methods tab (`method-<route>`), linked beside the stamp. */
+    method?: string
   }>(),
   {
     title: undefined,
     lede: undefined,
     asOf: null,
     back: undefined,
+    method: undefined,
     errorTitle: 'Part of this page didn’t load',
     errorBody: 'One of our data requests failed. We show the panels that loaded.',
   },
@@ -48,9 +52,18 @@ withDefaults(
         <h1 class="min-w-0 text-2xl text-highlighted">
           <slot name="title">{{ title }}</slot>
         </h1>
-        <p v-if="asOf" class="text-xs text-muted">
-          as of
-          <time :datetime="asOf" :title="exactStamp(asOf)">{{ stamps.absolute(asOf) }}</time>
+        <p v-if="asOf || method" class="text-xs text-muted">
+          <template v-if="asOf">
+            as of
+            <time :datetime="asOf" :title="exactStamp(asOf)">{{ stamps.absolute(asOf) }}</time>
+          </template>
+          <template v-if="asOf && method"> · </template>
+          <NuxtLink
+            v-if="method"
+            :to="methodPath(method)"
+            class="py-1.5 underline underline-offset-2 hover:text-default"
+            >How it’s computed</NuxtLink
+          >
         </p>
       </div>
       <p v-if="lede || $slots.lede" class="max-w-3xl text-sm text-muted">
@@ -75,11 +88,8 @@ withDefaults(
     <slot />
 
     <p v-if="!narrow" class="max-w-3xl text-xs text-muted">
-      Data from the last {{ LICENSE_WINDOW_DAYS }} days is {{ DATA_LICENSE.short }}. Older data is
-      {{ HISTORY_LICENSE.short }}, except what we published before {{ LICENSE_SPLIT_EFFECTIVE }},
-      which stays {{ DATA_LICENSE.short }}.
       <NuxtLink to="/license" class="py-1.5 text-primary underline underline-offset-2"
-        >How you can reuse it</NuxtLink
+        >How you can reuse this data</NuxtLink
       >.
     </p>
   </div>

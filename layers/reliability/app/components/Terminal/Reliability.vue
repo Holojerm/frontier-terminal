@@ -229,7 +229,7 @@ const code = 'font-mono text-highlighted'
         <p class="max-w-3xl text-muted">
           Stretches in the last {{ data.days.long }} days with no check in which most sources
           answered, against the schedule on
-          <NuxtLink to="/about#latency" :class="link">the About page</NuxtLink>.
+          <NuxtLink to="#latency" :class="link">Data latency</NuxtLink>.
         </p>
         <TerminalGap v-if="data.building" title="Building history" :reason="buildingReason" />
         <div v-for="lane in data.building ? [] : data.freshness" :key="lane.id" class="space-y-2">

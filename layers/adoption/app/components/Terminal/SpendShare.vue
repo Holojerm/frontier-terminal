@@ -2,7 +2,7 @@
 // Implied spend share: demand-share tokens joined to each vendor's list prices, as a range
 // per lab (all tokens at input price to all at output price) beside the token share, with
 // the join's coverage per row and unpriced labs named rather than shown at zero.
-// Third-party channel, list price, disclosed as both.
+// Third-party channel, list price: /data#method-rankings says so.
 
 import type { SpendData } from '../../../shared/types/spend'
 
@@ -181,7 +181,7 @@ const stamps = useStamps()
       </TerminalExpand>
     </template>
 
-    <!-- Caveat, citation and provenance ship in every state. -->
+    <!-- Citation, provenance and the method link ship in every state. -->
     <TerminalSources
       :sources="[
         ...(spend.rankings.provenance
@@ -189,7 +189,6 @@ const stamps = useStamps()
           : []),
         ...spend.price_sources,
       ]"
-      :caveats="[{ label: 'Not revenue or market share', text: spend.caveat }]"
     >
       <a
         v-if="spend.rankings.meta.citation"
@@ -199,6 +198,11 @@ const stamps = useStamps()
         class="leading-6 underline underline-offset-2 hover:text-default"
         :title="spend.rankings.meta.citation"
         >CC BY 4.0</a
+      >
+      <NuxtLink
+        :to="methodPath('rankings')"
+        class="leading-6 underline underline-offset-2 hover:text-default"
+        >Method</NuxtLink
       >
     </TerminalSources>
   </div>

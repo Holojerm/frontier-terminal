@@ -126,6 +126,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
   <TerminalPage
     range
     title="Hiring"
+    method="hiring"
     lede="Open roles per day for each lab, from its own job board."
     :as-of="hiring?.as_of"
     :error="Boolean(error)"
@@ -183,9 +184,10 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
         </TerminalPanel>
 
         <TerminalPanel
-          v-if="archivedBoards.length || hiring.reach.length"
+          v-if="archivedBoards.length"
           id="archived"
           title="Archived job boards"
+          :more="{ label: 'How far back each board goes', to: '/data#hiring-history' }"
           note="Open roles on the Internet Archive’s weekly copies of each lab’s job board."
         >
           <div class="grid gap-3 lg:grid-cols-2">
@@ -242,12 +244,6 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
               </TerminalExpand>
             </TerminalCard>
           </div>
-          <TerminalArchiveReach
-            v-if="hiring.reach.length"
-            :reach="hiring.reach"
-            caption="How far back each lab’s hiring history reaches"
-            flow
-          />
           <template #foot>
             Source: copies of each job board in the
             <a

@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { count } from '#layers/core/shared/utils/terminal-format'
-
 definePageMeta({
   publicPage: {
     changefreq: 'weekly',
     priority: '0.6',
     title: 'Data',
     summary:
-      'Every source we read, with its last check and caveat. CSV or JSON downloads of every table (prices, open jobs, incidents, SEC facts, changes, and alerts), each row with its source URL. Tables that grow over time download the last 90 days (CC BY 4.0) by default, and the full history (CC BY-NC 4.0) on request. A data dictionary gives each column’s type, unit, and meaning.',
+      'CSV or JSON downloads of every table, grouped by subject (the labs, companies, infrastructure, track record), each row with its source URL, and each column’s type, unit, and meaning. Methods: how every figure on the site is computed, its window, and its known gaps, one section per page. Every source we read with its last check and caveat, how often we check it, the feed’s own reliability record, and every correction. Tables that grow over time download the last 90 days (CC BY 4.0) by default, and the full history (CC BY-NC 4.0) on request.',
   },
 })
 
@@ -108,20 +106,18 @@ useSeo({
   ],
 })
 
-const EXPORT_COLUMNS: TableColumn[] = [
-  { key: 'name', label: 'Table' },
-  { key: 'rows', label: 'Rows', numeric: true },
-  { key: 'columns', label: 'Columns', class: 'font-mono text-xs text-muted' },
-  { key: 'download', label: 'Download' },
-]
+// One list of tables, grouped by subject (data-subjects.ts).
+const groups = computed(() => groupBySubject(coverage.value?.exports ?? []))
 
-// Three questions: how to take the data, where it comes from and how well we read it, and
-// what a reader may do with it. Downloads come first: the coverage table runs to every
+const mcpUrl = `${site.appUrl}/mcp`
+
+// Three questions: how to take the data, how each figure is worked out, and where it comes
+// from and how well we read it. Downloads come first: the coverage table runs to every
 // source and would push them out of view.
 const tabs = [
   { value: 'downloads', label: 'Downloads' },
-  { value: 'sources', label: 'Sources' },
-  { value: 'licensing', label: 'Licensing' },
+  { value: 'methods', label: 'Methods' },
+  { value: 'sources', label: 'Sources & reliability' },
 ]
 const stamps = useStamps()
 </script>
@@ -129,7 +125,7 @@ const stamps = useStamps()
 <template>
   <TerminalPage
     title="Data"
-    lede="Every table we hold as a CSV or JSON download, and every source we read. Each row has its source URL and the time we fetched it."
+    lede="Every table we hold as a CSV or JSON download, how each figure is worked out, and every source we read. Each row has its source URL and the time we fetched it."
     :as-of="coverage?.as_of"
     :error="Boolean(error)"
     error-title="Row counts didn’t load"
@@ -138,91 +134,57 @@ const stamps = useStamps()
     <TerminalTabs :tabs="tabs">
       <template #downloads>
         <TerminalPanel
-          id="tables"
+          id="dictionary"
           title="Tables"
-          :note="`Tables that grow over time download the last ${LICENSE_WINDOW_DAYS} days. Full history has every row, each with its license.`"
-          flush
+          note="Every table by subject, with its downloads. Open a table for its columns."
         >
-          <!-- Everything below the coverage table hydrates when scrolled into view.
-               The server HTML is already complete; hydrating the download buttons
-               and the dictionary at load only lengthened the first long task. -->
-          <LazyTerminalTable
+          <!-- The list hydrates when scrolled into view: the server HTML is already
+               complete, and hydrating every download button at load only lengthened the
+               first long task. -->
+          <LazyTerminalDictionary
+            v-model:open="openTables"
             hydrate-on-visible
-            caption="Exportable tables with row counts and download links"
-            :columns="EXPORT_COLUMNS"
-            :rows="coverage?.exports ?? []"
-            :row-key="(t: ExportTableInfo) => t.name"
-            align="top"
-          >
-            <template #cell-name="{ row: t }">
-              <span class="font-mono text-highlighted">{{ t.name }}</span>
-              <span class="block max-w-md text-xs text-muted">{{ t.description }}</span>
-            </template>
-            <template #cell-rows="{ row: t }">{{ count(t.rows) }}</template>
-            <template #cell-columns="{ row: t }">{{ t.columns.join(', ') }}</template>
-            <template #cell-download="{ row: t }">
-              <span class="flex flex-wrap gap-2">
-                <UButton
-                  :to="`/export/${t.name}.csv`"
-                  external
-                  size="sm"
-                  variant="outline"
-                  color="neutral"
-                  icon="i-lucide-download"
-                  label="CSV"
-                />
-                <UButton
-                  :to="`/export/${t.name}.json`"
-                  external
-                  size="sm"
-                  variant="outline"
-                  color="neutral"
-                  icon="i-lucide-braces"
-                  label="JSON"
-                />
-                <UButton
-                  v-if="t.history === 'windowed'"
-                  :to="`/export/${t.name}.csv?${HISTORY_PARAM}=full`"
-                  external
-                  size="sm"
-                  variant="link"
-                  color="neutral"
-                  :aria-label="`Full history of ${t.name}, CSV, licensed ${HISTORY_LICENSE.short}`"
-                  label="Full history"
-                />
-                <UButton
-                  :to="`/export/sample/${t.name}.csv`"
-                  external
-                  size="sm"
-                  variant="link"
-                  color="neutral"
-                  :aria-label="`Sample of ${t.name}, CSV`"
-                  label="Sample"
-                />
-                <UButton
-                  :to="`#dictionary-${t.name}`"
-                  size="sm"
-                  variant="link"
-                  color="neutral"
-                  :aria-label="`Columns of ${t.name}`"
-                  label="Columns"
-                  @click="openTables = [...new Set([...openTables, t.name])]"
-                />
-              </span>
-            </template>
-          </LazyTerminalTable>
-          <template v-if="coverage" #foot>
-            Data as of the last check<template v-if="coverage.as_of"
-              >,
-              <time :datetime="coverage.as_of">{{
-                stamps.absolute(coverage.as_of)
-              }}</time></template
-            ><span v-else> (none has run yet)</span>. Counts include every row. A sample is 50 rows.
-            OpenRouter’s terms don’t allow re-serving its rankings as a free API, so
-            <span class="font-mono">rankings_daily</span> isn’t exported. The per-lab shares are on
-            <NuxtLink to="/rankings" class="text-primary underline underline-offset-2"
-              >/rankings</NuxtLink
-            >.
+            :dictionary="dictionary ?? null"
+            :groups="groups"
+          />
+          <template #foot>
+            <p>
+              The last {{ LICENSE_WINDOW_DAYS }} days are {{ DATA_LICENSE.short }} and older rows
+              {{ HISTORY_LICENSE.short }}:
+              <NuxtLink to="/license" class="text-primary underline underline-offset-2"
+                >the terms and the attribution line</NuxtLink
+              >.
+            </p>
+            <p>
+              Data as of the last check<template v-if="coverage?.as_of"
+                >,
+                <time :datetime="coverage.as_of">{{
+                  stamps.absolute(coverage.as_of)
+                }}</time></template
+              ><span v-else> (none has run yet)</span>. Counts include every row. A sample is 50
+              rows. OpenRouter’s terms don’t allow re-serving its rankings as a free API, so
+              <span class="font-mono">rankings_daily</span> isn’t exported. The per-lab shares are
+              on
+              <NuxtLink to="/rankings" class="text-primary underline underline-offset-2"
+                >/rankings</NuxtLink
+              >.
+            </p>
+            <p>
+              Machine-readable at
+              <NuxtLink
+                to="/export/dictionary.json"
+                external
+                class="font-mono text-primary underline underline-offset-2"
+                >/export/dictionary.json</NuxtLink
+              >
+              and
+              <NuxtLink
+                to="/export/dictionary.csv"
+                external
+                class="font-mono text-primary underline underline-offset-2"
+                >/export/dictionary.csv</NuxtLink
+              >, one row per table and column.
+            </p>
           </template>
         </TerminalPanel>
 
@@ -253,43 +215,9 @@ const stamps = useStamps()
                 external
                 class="font-mono text-primary underline underline-offset-2"
                 >/api/identifiers</NuxtLink
-              >. Each table’s Join on line in the dictionary below names its columns.
+              >. Each table’s Join on line in the list above names its columns.
             </p>
           </div>
-        </TerminalPanel>
-
-        <TerminalPanel
-          id="dictionary"
-          title="Data dictionary"
-          note="Each table’s grain, cadence, history, and columns."
-        >
-          <LazyTerminalDictionary
-            v-if="dictionary"
-            v-model:open="openTables"
-            hydrate-on-visible
-            :dictionary="dictionary"
-          />
-          <TerminalGap
-            v-else
-            title="Dictionary unavailable"
-            reason="We couldn’t read the column dictionary. The downloads above still work."
-          />
-          <template #foot>
-            Machine-readable at
-            <NuxtLink
-              to="/export/dictionary.json"
-              external
-              class="font-mono text-primary underline underline-offset-2"
-              >/export/dictionary.json</NuxtLink
-            >
-            and
-            <NuxtLink
-              to="/export/dictionary.csv"
-              external
-              class="font-mono text-primary underline underline-offset-2"
-              >/export/dictionary.csv</NuxtLink
-            >, one row per table and column.
-          </template>
         </TerminalPanel>
 
         <TerminalPanel
@@ -314,9 +242,33 @@ const stamps = useStamps()
               class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
             ><code>{{ site.appUrl }}/export/prices_latest.csv</code></pre>
             <p class="text-muted">
-              Swap in any table name from the list above. Tables that grow over time give the last
-              {{ LICENSE_WINDOW_DAYS }} days. Add <span class="font-mono">?history=full</span> for
-              every row, under the full-history license.
+              Swap in any table name from the list above, and add
+              <span class="font-mono">?history=full</span> for every row.
+            </p>
+          </div>
+        </TerminalPanel>
+
+        <TerminalPanel
+          id="agents"
+          title="Connect an agent"
+          note="The same queries the pages run, as MCP tools. Read-only, no account, no key."
+        >
+          <div class="flex max-w-3xl flex-col gap-3 text-sm">
+            <p class="text-default">
+              Point Claude, ChatGPT, or any MCP client at the endpoint below. Each tool returns the
+              same data as the matching API route, with every source URL and fetch time. It shares
+              the site’s cache and the same rate limit per IP address.
+            </p>
+            <pre
+              class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
+            ><code>{{ mcpUrl }}</code></pre>
+            <pre
+              class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
+            ><code>claude mcp add --transport http frontier-terminal {{ mcpUrl }}</code></pre>
+            <p class="text-muted">
+              Start with <span class="font-mono">describe</span> (the site map) or
+              <span class="font-mono">get_overview</span> (what moved). Your client lists the rest
+              when it connects.
             </p>
           </div>
         </TerminalPanel>
@@ -357,8 +309,8 @@ const stamps = useStamps()
                   >{{ i < refusesAsOf.length - 1 ? ', ' : '' }}</template
                 >. Tables that only grow are cut at that moment. Tables of current rows are rebuilt
                 from the change log and gain an
-                <span class="font-mono">as_of_verified</span> column. The data dictionary gives each
-                table’s rule, or why it answers 400.
+                <span class="font-mono">as_of_verified</span> column. Each table’s Point in time
+                line gives its rule, or why it isn’t supported.
               </li>
               <li>
                 Before our first fetch, <span class="font-mono">/api/prices</span> and
@@ -400,13 +352,69 @@ const stamps = useStamps()
             for critical alerts only.
           </p>
         </TerminalPanel>
+
+        <!-- Not lazy: its code block is a keyboard tab stop only once mounted. -->
+        <TerminalBulkFeed
+          :schema-version="dictionary?.schema_version"
+          :changelog="dictionary?.changelog ?? []"
+        />
+      </template>
+
+      <template #methods>
+        <TerminalMethods>
+          <template #prices>
+            <!-- Not lazy: its scroll box gets a keyboard tab stop only once mounted,
+                 and with no links in its rows nothing else makes it reachable. -->
+            <section
+              v-if="prices?.reach?.length"
+              id="price-history"
+              aria-labelledby="price-history-heading"
+              class="scroll-mt-24 space-y-2"
+            >
+              <h3 id="price-history-heading" class="text-sm text-highlighted">
+                How far price history goes back
+              </h3>
+              <TerminalArchiveReach :reach="prices.reach" flow />
+              <p class="text-xs text-muted">
+                From the Internet Archive’s copies of each lab’s pricing page. Rows from an archived
+                copy are marked on each SKU’s page, in
+                <span class="font-mono">/api/prices/&lt;key&gt;</span>, and in the
+                <span class="font-mono">archived_prices</span> table.
+              </p>
+            </section>
+          </template>
+          <template #hiring>
+            <section
+              v-if="hiring?.reach?.length"
+              id="hiring-history"
+              aria-labelledby="hiring-history-heading"
+              class="scroll-mt-24 space-y-2"
+            >
+              <h3 id="hiring-history-heading" class="text-sm text-highlighted">
+                How far hiring history goes back
+              </h3>
+              <TerminalArchiveReach
+                :reach="hiring.reach"
+                caption="How far back each lab’s hiring history reaches"
+                flow
+              />
+              <p class="text-xs text-muted">
+                From the Internet Archive’s copies of each lab’s job board. Open roles per copy, on
+                the whole board and per department, are in the
+                <span class="font-mono">archived_hiring</span> table and in
+                <span class="font-mono">/api/hiring/history</span> (each lab’s
+                <span class="font-mono">archived</span> points).
+              </p>
+            </section>
+          </template>
+        </TerminalMethods>
       </template>
 
       <template #sources>
         <TerminalPanel
           id="coverage"
           title="Coverage"
-          note="Each source, its last check, and the terms we read it under."
+          note="Each source, its last check, its caveat, and the terms we read it under."
           flush
         >
           <TerminalCoveragePanel v-if="coverage" :coverage="coverage" />
@@ -414,72 +422,71 @@ const stamps = useStamps()
         </TerminalPanel>
 
         <TerminalPanel
-          v-if="prices?.reach?.length"
-          id="price-history"
-          title="How far price history goes back"
-          note="From the Internet Archive’s copies of each lab’s pricing page."
-          flush
+          id="latency"
+          title="Data latency"
+          note="How often we check each kind of source."
         >
-          <!-- Not lazy: its scroll box gets a keyboard tab stop only once mounted,
-               and with no links in its rows nothing else makes it reachable. -->
-          <TerminalArchiveReach :reach="prices.reach" />
-          <template #foot>
-            Rows from an archived copy are marked on each SKU’s page, in
-            <span class="font-mono">/api/prices/&lt;key&gt;</span>, and in the
-            <span class="font-mono">archived_prices</span> table under
-            <NuxtLink to="#tables" class="text-primary underline underline-offset-2"
-              >Downloads</NuxtLink
-            >, under {{ HISTORY_LICENSE.short }}.
-          </template>
-        </TerminalPanel>
-
-        <TerminalPanel
-          v-if="hiring?.reach?.length"
-          id="hiring-history"
-          title="How far hiring history goes back"
-          note="From the Internet Archive’s copies of each lab’s job board."
-          flush
-        >
-          <!-- Not lazy, like the price-reach table above. -->
-          <TerminalArchiveReach
-            :reach="hiring.reach"
-            caption="How far back each lab’s hiring history reaches"
-          />
-          <template #foot>
-            Open roles per copy, on the whole board and per department, are in the
-            <span class="font-mono">archived_hiring</span> table under
-            <NuxtLink to="#tables" class="text-primary underline underline-offset-2"
-              >Downloads</NuxtLink
-            >
-            and in
-            <span class="font-mono">/api/hiring/history</span> (each lab’s
-            <span class="font-mono">archived</span> points), under {{ HISTORY_LICENSE.short }}.
-          </template>
+          <dl class="grid max-w-3xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dt class="text-muted">SEC filings</dt>
+            <dd class="text-default">
+              We check EDGAR every 30 minutes. That covers the full-text search for new S-1s, the
+              filings of each company we track, and XBRL (the SEC’s tagged financial data) for each
+              company whose total revenue we show. Segment revenue (Google Cloud, inside Alphabet)
+              is read from each 10-Q and 10-K every 6 hours.
+            </dd>
+            <dt class="text-muted">Prices and models</dt>
+            <dd class="text-default">
+              We read the labs’ model catalogs every 5 minutes and their price lists every 30
+              minutes.
+            </dd>
+            <dt class="text-muted">Status pages and newsrooms</dt>
+            <dd class="text-default">
+              We read the labs’ status pages and newsroom feeds every 15 minutes.
+            </dd>
+            <dt class="text-muted">Everything else</dt>
+            <dd class="text-default">
+              We check every other source, hiring included, every hour. EDGAR and the price lists
+              get that check too, so a stuck feed still gets picked up. Daily series (package
+              downloads, OpenRouter’s rankings), the Google careers feed and filed documents are
+              read every 6 hours.
+            </dd>
+            <dt class="text-muted">Pages</dt>
+            <dd class="text-default">
+              Pages refresh within five minutes of a new check. Each page shows the time of the
+              check it reflects.
+            </dd>
+            <dt class="text-muted">Confidential filings</dt>
+            <dd class="text-default">
+              A confidential draft registration doesn’t appear on EDGAR until the company makes it
+              public. We report the public filing when it appears.
+            </dd>
+          </dl>
         </TerminalPanel>
 
         <!-- Fetches its own payload (/api/reliability). -->
         <LazyTerminalReliability hydrate-on-visible />
-      </template>
 
-      <template #licensing>
-        <TerminalPanel id="license" title="Terms">
-          <p class="max-w-2xl text-sm text-default">
-            The last {{ LICENSE_WINDOW_DAYS }} days are {{ DATA_LICENSE.short }}. Older rows are
-            {{ HISTORY_LICENSE.short }}, except what we published before
-            {{ LICENSE_SPLIT_EFFECTIVE }}, which stays {{ DATA_LICENSE.short }}. A full-history
-            download labels each row in a <span class="font-mono">license</span> column. The
-            underlying facts belong to their publishers.
-            <NuxtLink to="/license" class="text-primary underline underline-offset-2"
-              >Full terms and the attribution line</NuxtLink
-            >.
-          </p>
+        <TerminalPanel
+          id="corrections"
+          title="Corrections"
+          note="Every fix that changed or restored a published number. History is never rewritten."
+        >
+          <ul class="max-w-3xl space-y-3 text-sm">
+            <li v-for="c in CORRECTIONS" :key="c.on + c.area">
+              <p class="text-muted"><span class="font-mono">{{ c.on }}</span> · {{ c.area }}</p>
+              <p class="text-default">
+                {{ c.what }}
+                <a
+                  :href="c.fix"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-primary underline underline-offset-2"
+                  >The fix</a
+                >
+              </p>
+            </li>
+          </ul>
         </TerminalPanel>
-
-        <!-- Not lazy, like the price-reach table. -->
-        <TerminalBulkFeed
-          :schema-version="dictionary?.schema_version"
-          :changelog="dictionary?.changelog ?? []"
-        />
       </template>
     </TerminalTabs>
   </TerminalPage>

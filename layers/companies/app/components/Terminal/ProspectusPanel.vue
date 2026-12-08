@@ -40,7 +40,7 @@ const superseded = computed(() => {
   const s = statement.value.superseded
   if (!s.length) return null
   const filings = [...new Set(s.map((p) => filingLabel(p)))]
-  return `${s.length} period${s.length === 1 ? '' : 's'} also reported in the ${filings.join(' and the ')}. Each column above comes from the newest filing that reports it. The prospectus_statements export has both.`
+  return `${s.length} period${s.length === 1 ? '' : 's'} also reported in the ${filings.join(' and the ')}. Each column above comes from the newest filing that reports it.`
 })
 
 // ── commitments ────────────────────────────────────────────────────────────

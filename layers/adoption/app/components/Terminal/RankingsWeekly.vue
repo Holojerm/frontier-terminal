@@ -123,16 +123,13 @@ const rows = computed(() =>
       :sources="
         rankings.provenance ? [{ label: rankings.source.label, ...rankings.provenance }] : []
       "
-      :caveats="[
-        {
-          label: 'OpenRouter share, not market share',
-          text:
-            rankings.source.caveat ??
-            'One aggregator’s traffic. Treat it as a rough read on demand.',
-        },
-      ]"
     >
       <span v-if="rankings.meta.citation">{{ rankings.meta.citation }}</span>
+      <NuxtLink
+        :to="methodPath('rankings')"
+        class="leading-6 underline underline-offset-2 hover:text-default"
+        >Method</NuxtLink
+      >
     </TerminalSources>
   </div>
 </template>

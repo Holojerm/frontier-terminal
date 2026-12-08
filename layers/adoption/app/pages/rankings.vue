@@ -61,6 +61,7 @@ const tabs = computed(() => [
   <TerminalPage
     range
     title="Demand"
+    method="rankings"
     lede="OpenRouter tokens per lab, enterprise adoption, SDK downloads, and coding-agent activity. None of them is market share."
     :as-of="rankings?.as_of"
     :error="Boolean(error)"
@@ -120,7 +121,7 @@ const tabs = computed(() => [
             v-if="rankings.status === 'ok'"
             id="regions"
             title="Share by region"
-            note="The same tokens by where each lab is based: the US, China or the EU. OpenRouter’s traffic only, not market share."
+            note="The same tokens by where each lab is based: the US, China or the EU."
           >
             <TerminalRankingsRegions :rankings="rankings" />
           </TerminalPanel>
