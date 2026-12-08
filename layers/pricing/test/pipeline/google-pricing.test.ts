@@ -309,6 +309,18 @@ describe('parseGooglePricing on the 2026-11-02 Markdoc page', () => {
     }
   })
 
+  it('keys a code printed as an API resource name (`models/…`) under the model id', () => {
+    // 2026-11-19 the page printed `models/genie-4` for a day, then `genie-4`: two SKU keys,
+    // and /releases listed genie-4 twice.
+    const prefixed = markdoc.replace('`gemini-3.8-live`', '`models/gemini-3.8-live`')
+    expect(prefixed).not.toBe(markdoc)
+    const { rows } = parseGooglePricingPage(prefixed, MARKDOC_PROV)
+    expect(rows.some((r) => r.model_slug.startsWith('models/'))).toBe(false)
+    expect(
+      rows.filter((r) => r.model_slug === 'gemini-3.8-live').map((r) => r.input_per_mtok),
+    ).toEqual([0.75])
+  })
+
   it('prints notes as the HTML rendering did: no emphasis, links or footnote markers', () => {
     const batch = byKey.get('gemini-3-flash-preview|batch|null|null')!
     expect(batch.notes).toContain('cached_input: Same as Standard | $0.05 (text / image / video)')

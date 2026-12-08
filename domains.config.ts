@@ -159,6 +159,8 @@ export const DOMAIN_LAYERS = {
       'server/utils/subscriber-mail.ts',
       // The overview strip and the alert slimming the home page and the lab page apply.
       'app/utils/overview-strip.ts',
+      // The judge's screen drops an alert that repeats one already stored that day.
+      'server/pipeline/stored-repeats.ts',
     ],
   },
   theses: {

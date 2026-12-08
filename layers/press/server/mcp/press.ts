@@ -15,8 +15,12 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'recent is every figure, newest first: lab, metric (revenue_run_rate, annualized or recurring; revenue, for a stated period; valuation; funding, one round; funding_total, raised to date), ' +
         'basis (reported, given as fact; sought, in talks or planned; projected, a forecast or target), ' +
         'currency, amount with amount_text as the headline writes it, period when the headline names one (else the figure is as of the report), title, outlet, url (the earliest copy), published_at ' +
-        '(when GDELT first read it, not when the outlet published) and outlets (how many ran the same headline). series is per lab, metric and currency, basis reported only: latest, and per quarter ' +
-        'of reporting the median, low, high and number of distinct headlines. coverage says where the read starts, how many GDELT files are read and waiting, and how many headlines the judge hasn’t read. ' +
+        '(when GDELT first read it, not when the outlet published) and outlets (how many ran the same headline). ' +
+        'An amount a headline gives only for comparison (up from $X a year ago) is left out, and revenue a headline gives as a run rate is listed as revenue_run_rate. ' +
+        'series is per lab, metric, currency and period_kind, basis reported only. period_kind is what a revenue figure covers (month, quarter, half, nine-month, annual, run-rate), or null when the headline doesn’t say; null for other metrics. ' +
+        'recent is the median, low and high of the reports in the 30 days up to the newest (from, to, reports), and is the figure to quote: latest is the newest report from any outlet. ' +
+        'quarters has, per quarter of reporting, the median, low, high and number of distinct headlines. Revenue with no stated period has recent null and no quarters. ' +
+        'coverage says where the read starts, how many GDELT files are read and waiting, and how many headlines the judge hasn’t read. ' +
         'A headline is one outlet’s claim, often citing unnamed sources; GDELT misses Bloomberg, Reuters, the WSJ and the FT. get_ground_truth scores these figures against the filings that came later. ' +
         'Not investment advice. Optional provider keeps one lab. ' +
         PROVENANCE,
@@ -51,7 +55,9 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'A report is scored only against a figure not yet filed when it was published. matched_by says how the period was chosen: stated (the headline names the year or quarter) ' +
         'or nearest (the closest not-yet-filed figure within tolerance_pct, since most headlines name no year). ' +
         'A filed figure with derived_from is one filed period minus another with the same start (a quarter no filing prints). ' +
-        'States: matched, missed (a named period more than tolerance_pct off), restated (published on or after the filing day, not scored), open (nothing filed to check it against). ' +
+        'A headline that says what kind of period its figure covers (period_kind: quarter, half, nine-month, annual) is compared only with a filed figure of that kind; one with no period_kind only when it is within tolerance_pct. ' +
+        'States: matched, missed (a named period more than tolerance_pct off), restated (published on or after the filing day, not scored), open (nothing filed to check it against), ' +
+        'mismatch (no filing prints its period; filed_label names the longer filed period that holds it, with no error_pct). Mismatches are listed in open[], counted in tally.mismatched, and never scored. ' +
         'held_before_filing is false for a headline we read back from GDELT’s archive after the filing: the press had it first and our store did not. ' +
         'waiting[] lists reported figures no filing can score: a lab that hasn’t filed (no-filing), or run-rates, valuations and funding (not-in-filings). ' +
         'deals.reports[] checks press reports of a deal’s size (metric commitment, investment, financing or commitment_total, with the counterparty as the headline names it) ' +

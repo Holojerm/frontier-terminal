@@ -16,10 +16,18 @@ export interface DataCentersData {
     sites: number
     /** Sites this lab shares with another named user: counted in full for each. */
     shared: number
+    /**
+     * Sites counted because Epoch names the lab the owner (#confident or #likely) and a
+     * user only at #speculative, with no other user named.
+     */
+    by_owner: number
     /** The site names, largest first. */
     names: string[]
   }[]
-  /** Labs Epoch names only at #speculative: shown as a stated gap, never counted. */
+  /**
+   * Labs Epoch names as a user only at #speculative. One that also owns such a site has a
+   * `labs` row counted by owner; the rest are a stated gap.
+   */
   speculative_only: LabId[]
   /** Every site in the snapshot, largest first: Epoch's owner and users verbatim, confidence tags included. */
   site_list: {

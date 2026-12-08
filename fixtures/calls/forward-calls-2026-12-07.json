@@ -1,0 +1,3337 @@
+{
+ "_comment": "What frontierterm.com served on 2026-12-07: every forward call in /api/signals (score fields dropped; none had settled), and two call-guidance statements from /api/call-guidance whose period ends more than two years after the call: Intel’s misread $2 billion of 2030 revenue, the source of the audit’s bad call, and GE Vernova’s 2028 target. The same audit found several calls on one company, metric and period.",
+ "fetched_at": "2026-12-08T03:20:00Z",
+ "forward_calls": [
+  {
+   "id": "cien-revenue-fy2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "CIEN",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-08-01",
+    "end": "2026-10-31"
+   },
+   "label": "Ciena revenue, Q4 FY2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-03-05 call less the quarters filed",
+     "value": 1431000000,
+     "low": 1231000000,
+     "high": 1631000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by CIEN’s median guidance error (3.7%, n = 2)",
+     "value": 1656000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 1648000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 1671000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 1808000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 1853000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "FY2026 revenue guidance, low",
+     "value": 5900000000,
+     "unit": "USD",
+     "as_of": "2026-03-05",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026015006/0001628280-26-015006-index.html"
+    },
+    {
+     "label": "FY2026 revenue guidance, high",
+     "value": 6300000000,
+     "unit": "USD",
+     "as_of": "2026-03-05",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026015006/0001628280-26-015006-index.html"
+    },
+    {
+     "label": "CIEN revenue guidance error, median of 2 settled statements",
+     "value": 0.036904127098321346,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=CIEN"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-05-01 to 2025-07-31",
+     "value": 1219385000,
+     "unit": "USD",
+     "as_of": "2025-09-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000093639525000041/"
+    },
+    {
+     "label": "Revenue, 2025-08-01 to 2025-10-31",
+     "value": 1351984000,
+     "unit": "USD",
+     "as_of": "2025-12-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828025056698/"
+    },
+    {
+     "label": "Revenue, 2025-11-01 to 2026-01-31",
+     "value": 1427042000,
+     "unit": "USD",
+     "as_of": "2026-03-05",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026015152/"
+    },
+    {
+     "label": "Revenue, 2026-02-01 to 2026-04-30",
+     "value": 1570739000,
+     "unit": "USD",
+     "as_of": "2026-06-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026040767/"
+    },
+    {
+     "label": "Revenue, 2026-05-01 to 2026-07-31",
+     "value": 1671129000,
+     "unit": "USD",
+     "as_of": "2026-09-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026060361/"
+    }
+   ],
+   "note": "The March guide for fiscal 2026 less the first three quarters. The newest held; later calls are not read yet.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "mu-revenue-fy2027q1",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "MU",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 1,
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-11-30"
+   },
+   "label": "Micron revenue, Q1 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Last quarter, held flat",
+     "value": 54229000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 80237000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 65386000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Revenue, 2025-06-01 to 2025-08-31",
+     "value": 11315000000,
+     "unit": "USD",
+     "as_of": "2025-10-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/"
+    },
+    {
+     "label": "Revenue, 2025-09-01 to 2025-11-30",
+     "value": 13643000000,
+     "unit": "USD",
+     "as_of": "2025-12-18",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000046/"
+    },
+    {
+     "label": "Revenue, 2025-12-01 to 2026-02-28",
+     "value": 23860000000,
+     "unit": "USD",
+     "as_of": "2026-03-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000006/"
+    },
+    {
+     "label": "Revenue, 2026-03-01 to 2026-05-31",
+     "value": 41456000000,
+     "unit": "USD",
+     "as_of": "2026-06-25",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/"
+    },
+    {
+     "label": "Revenue, 2026-06-01 to 2026-08-31",
+     "value": 54229000000,
+     "unit": "USD",
+     "as_of": "2026-10-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/"
+    }
+   ],
+   "note": "Trend baselines only. UN Comtrade’s HS 8542 figures for Korea end at December 2025, too late for this quarter. The calls from Korea Customs Service’s 10-day, 20-day and monthly prints record themselves as they arrive.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "pr-mu-kr-semiconductors-d10-2026-11-30",
+   "rule": "prints-ratio",
+   "kind": "forecast",
+   "ticker": "MU",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 1,
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-11-30"
+   },
+   "label": "Micron revenue, Q1 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Korea’s chip exports times the median ratio of the last 4 quarters",
+     "value": 69672370865.27206,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Korea’s chip exports times last quarter’s ratio",
+     "value": 74583080386.09296,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown as Korea’s chip exports grew on the quarter",
+     "value": 74583080386.09296,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier grown as Korea’s chip exports grew on the year",
+     "value": 49795338446.3079,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 54229000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Korea’s chip exports, 2026-09",
+     "value": 60503000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T11:41:57.630Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10179763&nttSnUrl=94e483116f9b898190458b9bf79546a3"
+    },
+    {
+     "label": "Korea’s chip exports, 2026-10",
+     "value": 56702000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T11:42:12.328Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10183383&nttSnUrl=543e432d867f6dd472a69c7a3cfff59c"
+    },
+    {
+     "label": "Korea’s chip exports, 2026-11 first 10 days",
+     "value": 16632000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T11:42:08.616Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10182926&nttSnUrl=f245ffc86cc10295d215ed0379c4a630"
+    },
+    {
+     "label": "Revenue, 2026-06-01 to 2026-08-31",
+     "value": 54229000000,
+     "unit": "USD",
+     "as_of": "2026-10-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/"
+    },
+    {
+     "label": "Revenue, 2026-03-01 to 2026-05-31",
+     "value": 41456000000,
+     "unit": "USD",
+     "as_of": "2026-06-25",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/"
+    },
+    {
+     "label": "Revenue, 2025-12-01 to 2026-02-28",
+     "value": 23860000000,
+     "unit": "USD",
+     "as_of": "2026-03-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000006/"
+    },
+    {
+     "label": "Revenue, 2025-09-01 to 2025-11-30",
+     "value": 13643000000,
+     "unit": "USD",
+     "as_of": "2025-12-18",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000046/"
+    },
+    {
+     "label": "Revenue, 2025-06-01 to 2025-08-31",
+     "value": 11315000000,
+     "unit": "USD",
+     "as_of": "2025-10-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/"
+    },
+    {
+     "label": "Revenue, 2025-03-01 to 2025-05-31",
+     "value": 9301000000,
+     "unit": "USD",
+     "as_of": "2025-06-26",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000021/"
+    },
+    {
+     "label": "Revenue, 2024-12-01 to 2025-02-28",
+     "value": 8053000000,
+     "unit": "USD",
+     "as_of": "2025-03-21",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000009/"
+    },
+    {
+     "label": "Revenue, 2024-09-01 to 2024-11-30",
+     "value": 8709000000,
+     "unit": "USD",
+     "as_of": "2024-12-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000047/"
+    },
+    {
+     "label": "Whole month over its first 10 days, median",
+     "value": 3.9467972815165004,
+     "unit": "ratio",
+     "as_of": "2026-11-28",
+     "source_url": null
+    }
+   ],
+   "note": "From Korea’s chip exports, 2026-09 to 2026-11 (first 10 days of 2026-11, scaled).",
+   "recorded": "2026-11-28T07:10:47.583Z"
+  },
+  {
+   "id": "pr-mu-kr-semiconductors-d20-2026-11-30",
+   "rule": "prints-ratio",
+   "kind": "forecast",
+   "ticker": "MU",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 1,
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-11-30"
+   },
+   "label": "Micron revenue, Q1 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Korea’s chip exports times the median ratio of the last 4 quarters",
+     "value": 70699797409.23424,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Korea’s chip exports times last quarter’s ratio",
+     "value": 75682922914.30713,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown as Korea’s chip exports grew on the quarter",
+     "value": 75682922914.30714,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier grown as Korea’s chip exports grew on the year",
+     "value": 50529647496.652245,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 54229000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Korea’s chip exports, 2026-09",
+     "value": 60503000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T11:41:57.630Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10179763&nttSnUrl=94e483116f9b898190458b9bf79546a3"
+    },
+    {
+     "label": "Korea’s chip exports, 2026-10",
+     "value": 56702000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T11:42:12.328Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10183383&nttSnUrl=543e432d867f6dd472a69c7a3cfff59c"
+    },
+    {
+     "label": "Korea’s chip exports, 2026-11 first 20 days",
+     "value": 38466000000,
+     "unit": "USD",
+     "as_of": "2026-11-27T13:41:40.021Z",
+     "source_url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?mi=2891&bbsId=1362&nttSn=10184283&nttSnUrl=5b141dccc13a13335fe32982d23af29d"
+    },
+    {
+     "label": "Revenue, 2026-06-01 to 2026-08-31",
+     "value": 54229000000,
+     "unit": "USD",
+     "as_of": "2026-10-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/"
+    },
+    {
+     "label": "Revenue, 2026-03-01 to 2026-05-31",
+     "value": 41456000000,
+     "unit": "USD",
+     "as_of": "2026-06-25",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/"
+    },
+    {
+     "label": "Revenue, 2025-12-01 to 2026-02-28",
+     "value": 23860000000,
+     "unit": "USD",
+     "as_of": "2026-03-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000006/"
+    },
+    {
+     "label": "Revenue, 2025-09-01 to 2025-11-30",
+     "value": 13643000000,
+     "unit": "USD",
+     "as_of": "2025-12-18",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000046/"
+    },
+    {
+     "label": "Revenue, 2025-06-01 to 2025-08-31",
+     "value": 11315000000,
+     "unit": "USD",
+     "as_of": "2025-10-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/"
+    },
+    {
+     "label": "Revenue, 2025-03-01 to 2025-05-31",
+     "value": 9301000000,
+     "unit": "USD",
+     "as_of": "2025-06-26",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000021/"
+    },
+    {
+     "label": "Revenue, 2024-12-01 to 2025-02-28",
+     "value": 8053000000,
+     "unit": "USD",
+     "as_of": "2025-03-21",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000009/"
+    },
+    {
+     "label": "Revenue, 2024-09-01 to 2024-11-30",
+     "value": 8709000000,
+     "unit": "USD",
+     "as_of": "2024-12-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312524000047/"
+    },
+    {
+     "label": "Whole month over its first 20 days, median",
+     "value": 1.7766211732965673,
+     "unit": "ratio",
+     "as_of": "2026-11-28",
+     "source_url": null
+    }
+   ],
+   "note": "From Korea’s chip exports, 2026-09 to 2026-11 (first 20 days of 2026-11, scaled).",
+   "recorded": "2026-11-28T07:10:47.583Z"
+  },
+  {
+   "id": "orcl-capex-fy2027q2",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "ORCL",
+   "metric": "capex",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 2,
+   "period": {
+    "start": "2026-09-01",
+    "end": "2026-11-30"
+   },
+   "label": "Oracle capex, Q2 FY2027",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Last quarter, held flat",
+     "value": 28499000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 38562000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 40335000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Purchases of property and equipment, 2025-03-01 to 2025-05-31",
+     "value": 9080000000,
+     "unit": "USD",
+     "as_of": "2026-06-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-06-01 to 2025-08-31",
+     "value": 8502000000,
+     "unit": "USD",
+     "as_of": "2026-09-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-09-01 to 2025-11-30",
+     "value": 12033000000,
+     "unit": "USD",
+     "as_of": "2025-12-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312525315925/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-12-01 to 2026-02-28",
+     "value": 18635000000,
+     "unit": "USD",
+     "as_of": "2026-03-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526101045/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-03-01 to 2026-05-31",
+     "value": 16493000000,
+     "unit": "USD",
+     "as_of": "2026-06-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526277521/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-06-01 to 2026-08-31",
+     "value": 28499000000,
+     "unit": "USD",
+     "as_of": "2026-09-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/"
+    }
+   ],
+   "note": "No Oracle call guidance is held, so only the trend methods ran.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-amd-revenue-2026-12-31-2026-11-03",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "AMD",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "AMD revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-03 call",
+     "value": 17000000000,
+     "low": 16490000000,
+     "high": 17510000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by AMD’s median guidance error (3.4%, n = 8)",
+     "value": 17582364864.864864,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 17453031654.676258,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 16490000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/0000002488-26-000188-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 17510000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/0000002488-26-000188-index.html"
+    },
+    {
+     "label": "AMD median guidance error, 8 settled",
+     "value": 0.034256756756756754,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-03 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "amzn-capex-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "AMZN",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Amazon capex, Q4 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Cash capex guidance of about $220B less the first nine months’ gross purchases",
+     "value": 44330000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 77259000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 94108000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 87005000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 cash capex guidance (net of proceeds and incentives)",
+     "value": 220000000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://ir.aboutamazon.com/events/event-details/2026/Q3-2026-Amazoncom-Inc-Earnings-Conference-Call/default.aspx"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-04-01 to 2025-06-30",
+     "value": 32183000000,
+     "unit": "USD",
+     "as_of": "2026-07-31",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-07-01 to 2025-09-30",
+     "value": 35095000000,
+     "unit": "USD",
+     "as_of": "2026-10-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-10-01 to 2025-12-31",
+     "value": 39522000000,
+     "unit": "USD",
+     "as_of": "2026-02-06",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-01-01 to 2026-03-31",
+     "value": 44203000000,
+     "unit": "USD",
+     "as_of": "2026-04-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000014/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-04-01 to 2026-06-30",
+     "value": 54208000000,
+     "unit": "USD",
+     "as_of": "2026-07-31",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-07-01 to 2026-09-30",
+     "value": 77259000000,
+     "unit": "USD",
+     "as_of": "2026-10-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/"
+    }
+   ],
+   "note": "Scored against gross purchases of property and equipment. Amazon guides net of proceeds and incentives, so the guidance method reads low by design.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "amzn-revenue-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "AMZN",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Amazon revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-10-29 call",
+     "value": 243500000000,
+     "low": 240000000000,
+     "high": 247000000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 252162000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 201944000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 207787000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 239176000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Q4 2026 revenue guidance, low",
+     "value": 240000000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://ir.aboutamazon.com/events/event-details/2026/Q3-2026-Amazoncom-Inc-Earnings-Conference-Call/default.aspx"
+    },
+    {
+     "label": "Q4 2026 revenue guidance, high",
+     "value": 247000000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://ir.aboutamazon.com/events/event-details/2026/Q3-2026-Amazoncom-Inc-Earnings-Conference-Call/default.aspx"
+    },
+    {
+     "label": "AMZN revenue guidance error, median of 0 settled statements",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=AMZN"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-07-01 to 2025-09-30",
+     "value": 180169000000,
+     "unit": "USD",
+     "as_of": "2025-10-31",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000123/"
+    },
+    {
+     "label": "Revenue, 2025-10-01 to 2025-12-31",
+     "value": 213386000000,
+     "unit": "USD",
+     "as_of": "2026-02-06",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/"
+    },
+    {
+     "label": "Revenue, 2026-01-01 to 2026-03-31",
+     "value": 181519000000,
+     "unit": "USD",
+     "as_of": "2026-04-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000014/"
+    },
+    {
+     "label": "Revenue, 2026-04-01 to 2026-06-30",
+     "value": 200606000000,
+     "unit": "USD",
+     "as_of": "2026-07-31",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/"
+    },
+    {
+     "label": "Revenue, 2026-07-01 to 2026-09-30",
+     "value": 201944000000,
+     "unit": "USD",
+     "as_of": "2026-10-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/"
+    }
+   ],
+   "note": "Amazon’s guide for the quarter. Its fourth quarter is seasonally its largest, which the flat and quarter-trend methods ignore.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-amzn-revenue-2026-12-31-2026-10-29",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "AMZN",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Amazon revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-10-29 call",
+     "value": 243500000000,
+     "low": 240000000000,
+     "high": 247000000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by AMZN’s median guidance error (1.9%, n = 8)",
+     "value": 248113427923.2901,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 249989012230.21585,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 240000000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/0001018724-26-000038-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 247000000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/0001018724-26-000038-index.html"
+    },
+    {
+     "label": "AMZN median guidance error, 8 settled",
+     "value": 0.018946315906735577,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-10-29 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "ant-revenue-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "ANT",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Anthropic revenue, Q4 2026",
+   "resolves_from": "lab-revenue:anthropic",
+   "methods": [
+    {
+     "method": "Ramp AI Index",
+     "value": 17300000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "October run-rate of $81B a year, held flat",
+     "value": 20300000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "@anthropic-ai/sdk npm downloads",
+     "value": 28100000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "@google/genai npm downloads",
+     "value": 20900000000,
+     "low": null,
+     "high": null,
+     "control": true
+    },
+    {
+     "method": "openai npm downloads",
+     "value": 29900000000,
+     "low": null,
+     "high": null,
+     "control": true
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Q3 2026 revenue. S-1/A: $33.242B for the nine months less $16.286B for the first half",
+     "value": 16956000000,
+     "unit": "USD",
+     "as_of": "2026-11-20",
+     "source_url": null
+    }
+   ],
+   "note": "A research exercise, not investment advice. The control methods use another lab’s downloads, so a control that scores as well as the real input shows the input carries no information of its own.",
+   "recorded": "2026-11-20"
+  },
+  {
+   "id": "be-revenue-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "BE",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Bloom Energy revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-04-28 call less the quarters filed",
+     "value": 548000000,
+     "low": 348000000,
+     "high": 748000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 676000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 1236000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 1535000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 1852000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 revenue guidance, low",
+     "value": 3400000000,
+     "unit": "USD",
+     "as_of": "2026-04-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026027913/0001628280-26-027913-index.html"
+    },
+    {
+     "label": "2026 revenue guidance, high",
+     "value": 3800000000,
+     "unit": "USD",
+     "as_of": "2026-04-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026027913/0001628280-26-027913-index.html"
+    },
+    {
+     "label": "BE revenue guidance error, median of 0 settled statements",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=BE"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-07-01 to 2025-09-30",
+     "value": 519048000,
+     "unit": "USD",
+     "as_of": "2025-10-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828025046844/"
+    },
+    {
+     "label": "Revenue, 2025-10-01 to 2025-12-31",
+     "value": 777683000,
+     "unit": "USD",
+     "as_of": "2026-02-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026006516/"
+    },
+    {
+     "label": "Revenue, 2026-01-01 to 2026-03-31",
+     "value": 751054000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026028021/"
+    },
+    {
+     "label": "Revenue, 2026-04-01 to 2026-06-30",
+     "value": 1065365000,
+     "unit": "USD",
+     "as_of": "2026-07-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026050247/"
+    },
+    {
+     "label": "Revenue, 2026-07-01 to 2026-09-30",
+     "value": 1235837000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/"
+    }
+   ],
+   "note": "The April guide for 2026 less the first nine months, which already passed most of it: the guidance method shows what a stale guide implies.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-be-revenue-2026-12-31-2026-10-22",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "BE",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Bloom Energy revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-10-22 call less the quarters filed",
+     "value": 1447744000,
+     "low": 1347744000,
+     "high": 1547744000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by BE’s median guidance error (15.7%, n = 3)",
+     "value": 2152300000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 1567664143.8848925,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 4400000000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066890/0001628280-26-066890-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 4600000000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066890/0001628280-26-066890-index.html"
+    },
+    {
+     "label": "BE median guidance error, 3 settled",
+     "value": 0.156568,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "revenue, Q1 filed",
+     "value": 751054000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026028021/"
+    },
+    {
+     "label": "revenue, Q2 filed",
+     "value": 1065365000,
+     "unit": "USD",
+     "as_of": "2026-07-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026050247/"
+    },
+    {
+     "label": "revenue, Q3 filed",
+     "value": 1235837000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/"
+    }
+   ],
+   "note": "The 2026 guide less the three quarters filed.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-cbrs-revenue-2026-12-31-2026-11-12",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "CBRS",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+   },
+   "label": "Cerebras revenue, 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-12 call",
+     "value": 210800000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 216417592.5179856,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 210800000,
+     "unit": "USD",
+     "as_of": "2026-11-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/2021728/000162828026073366/0001628280-26-073366-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 210800000,
+     "unit": "USD",
+     "as_of": "2026-11-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/2021728/000162828026073366/0001628280-26-073366-index.html"
+    },
+    {
+     "label": "CBRS median guidance error, 0 settled",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-12 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "crwv-revenue-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "CRWV",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "CoreWeave revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-02-26 call less the quarters filed",
+     "value": 4186000000,
+     "low": 3686000000,
+     "high": 4686000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by CRWV’s median guidance error (4.3%, n = 2)",
+     "value": 4720000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 4631000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 3661000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 4685000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 4217000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 revenue guidance, low",
+     "value": 12000000000,
+     "unit": "USD",
+     "as_of": "2026-02-26",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "2026 revenue guidance, high",
+     "value": 13000000000,
+     "unit": "USD",
+     "as_of": "2026-02-26",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "CRWV revenue guidance error, median of 2 settled statements",
+     "value": 0.04272150291952272,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=CRWV"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-07-01 to 2025-09-30",
+     "value": 1364676000,
+     "unit": "USD",
+     "as_of": "2025-11-13",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962825000062/"
+    },
+    {
+     "label": "Revenue, 2025-10-01 to 2025-12-31",
+     "value": 1571904000,
+     "unit": "USD",
+     "as_of": "2026-03-02",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000104/"
+    },
+    {
+     "label": "Revenue, 2026-01-01 to 2026-03-31",
+     "value": 2078000000,
+     "unit": "USD",
+     "as_of": "2026-05-08",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000222/"
+    },
+    {
+     "label": "Revenue, 2026-04-01 to 2026-06-30",
+     "value": 2575000000,
+     "unit": "USD",
+     "as_of": "2026-08-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/"
+    },
+    {
+     "label": "Revenue, 2026-07-01 to 2026-09-30",
+     "value": 3661000000,
+     "unit": "USD",
+     "as_of": "2026-11-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/"
+    }
+   ],
+   "note": "The February guide for 2026 less the first nine months. A May statement read as $0.9–1.1B for the year is left out: it is below one quarter’s revenue.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "crwv-capex-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "CRWV",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "CoreWeave capex, Q4 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Q4 guidance from the 2026-05-07 call",
+     "value": 8000000000,
+     "low": 7000000000,
+     "high": 9000000000,
+     "control": false
+    },
+    {
+     "method": "2026 guidance from the same call less the first nine months",
+     "value": 9442000000,
+     "low": 7442000000,
+     "high": 11442000000,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 9441000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 13311000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 16044000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Q4 2026 capex guidance, low",
+     "value": 7000000000,
+     "unit": "USD",
+     "as_of": "2026-05-07",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "Q4 2026 capex guidance, high",
+     "value": 9000000000,
+     "unit": "USD",
+     "as_of": "2026-05-07",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "2026 capex guidance, low",
+     "value": 31000000000,
+     "unit": "USD",
+     "as_of": "2026-05-07",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "2026 capex guidance, high",
+     "value": 35000000000,
+     "unit": "USD",
+     "as_of": "2026-05-07",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-07-01 to 2025-09-30",
+     "value": 2388888000,
+     "unit": "USD",
+     "as_of": "2025-11-13",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962825000062/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-10-01 to 2025-12-31",
+     "value": 4059761000,
+     "unit": "USD",
+     "as_of": "2026-03-02",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000104/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-01-01 to 2026-03-31",
+     "value": 7695000000,
+     "unit": "USD",
+     "as_of": "2026-05-08",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000222/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-04-01 to 2026-06-30",
+     "value": 6422000000,
+     "unit": "USD",
+     "as_of": "2026-08-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-07-01 to 2026-09-30",
+     "value": 9441000000,
+     "unit": "USD",
+     "as_of": "2026-11-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/"
+    }
+   ],
+   "note": "Scored against cash purchases of property and equipment; CoreWeave may guide on an accrual basis. No settled capex guidance of its own, and too few across companies (2), for a bias adjustment.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "crwv-rpo-2026-12-31",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "CRWV",
+   "metric": "backlog",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "CoreWeave remaining performance obligations, end of 2026",
+   "resolves_from": "us-gaap:RevenueRemainingPerformanceObligation",
+   "methods": [
+    {
+     "method": "Guidance of about $100B from the 2026-05-07 call",
+     "value": 100000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "September 30 figure, held flat",
+     "value": 132300000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "September 30 figure grown at the last quarter’s rate",
+     "value": 168788000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Year-end backlog guidance",
+     "value": 100000000000,
+     "unit": "USD",
+     "as_of": "2026-05-07",
+     "source_url": "https://investors.coreweave.com/events-and-presentations/default.aspx"
+    },
+    {
+     "label": "Remaining performance obligations at 2026-03-31",
+     "value": 98800000000,
+     "unit": "USD",
+     "as_of": "2026-05-08",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000222/"
+    },
+    {
+     "label": "Remaining performance obligations at 2026-06-30",
+     "value": 103700000000,
+     "unit": "USD",
+     "as_of": "2026-08-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/"
+    },
+    {
+     "label": "Remaining performance obligations at 2026-09-30",
+     "value": 132300000000,
+     "unit": "USD",
+     "as_of": "2026-11-12",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/"
+    }
+   ],
+   "note": "The September 30 figure already passed the May guide.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gev-revenue-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "GEV",
+   "metric": "revenue",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "GE Vernova revenue, Q4 2026",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-04-22 call less the quarters filed",
+     "value": 11915000000,
+     "low": 11415000000,
+     "high": 12415000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 13516000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 12642000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 13415000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 13894000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 revenue guidance, low",
+     "value": 44500000000,
+     "unit": "USD",
+     "as_of": "2026-04-22",
+     "source_url": "https://www.gevernova.com/investors"
+    },
+    {
+     "label": "2026 revenue guidance, high",
+     "value": 45500000000,
+     "unit": "USD",
+     "as_of": "2026-04-22",
+     "source_url": "https://www.gevernova.com/investors"
+    },
+    {
+     "label": "GEV revenue guidance error, median of 1 settled statements",
+     "value": 0.04295890410958904,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=GEV"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-07-01 to 2025-09-30",
+     "value": 9969000000,
+     "unit": "USD",
+     "as_of": "2025-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681025000160/"
+    },
+    {
+     "label": "Revenue, 2025-10-01 to 2025-12-31",
+     "value": 10956000000,
+     "unit": "USD",
+     "as_of": "2026-01-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000015/"
+    },
+    {
+     "label": "Revenue, 2026-01-01 to 2026-03-31",
+     "value": 9339000000,
+     "unit": "USD",
+     "as_of": "2026-04-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000064/"
+    },
+    {
+     "label": "Revenue, 2026-04-01 to 2026-06-30",
+     "value": 11104000000,
+     "unit": "USD",
+     "as_of": "2026-07-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000148/"
+    },
+    {
+     "label": "Revenue, 2026-07-01 to 2026-09-30",
+     "value": 12642000000,
+     "unit": "USD",
+     "as_of": "2026-10-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000163/"
+    }
+   ],
+   "note": "The April guide for 2026 less the first nine months.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "googl-capex-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "GOOGL",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Alphabet capex, Q4 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "2026 guidance of $180–190B less the first nine months",
+     "value": 53047000000,
+     "low": 48047000000,
+     "high": 58047000000,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 51355000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 62142000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 59712000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 capex guidance, low",
+     "value": 180000000000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q1-Earnings-Call-2026-nW8kCrBAKS/default.aspx"
+    },
+    {
+     "label": "2026 capex guidance, high",
+     "value": 190000000000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q1-Earnings-Call-2026-nW8kCrBAKS/default.aspx"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-04-01 to 2025-06-30",
+     "value": 22446000000,
+     "unit": "USD",
+     "as_of": "2026-07-23",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-07-01 to 2025-09-30",
+     "value": 23953000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2025-10-01 to 2025-12-31",
+     "value": 27851000000,
+     "unit": "USD",
+     "as_of": "2026-02-05",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-01-01 to 2026-03-31",
+     "value": 35674000000,
+     "unit": "USD",
+     "as_of": "2026-04-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-04-01 to 2026-06-30",
+     "value": 44924000000,
+     "unit": "USD",
+     "as_of": "2026-07-23",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+    },
+    {
+     "label": "Purchases of property and equipment, 2026-07-01 to 2026-09-30",
+     "value": 51355000000,
+     "unit": "USD",
+     "as_of": "2026-10-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+    }
+   ],
+   "note": "The guidance is the newest held, from the April call. Alphabet has no settled capex guidance of its own, so the bias adjustment did not run.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "meta-capex-2026q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "META",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Meta capex, Q4 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment,us-gaap:FinanceLeasePrincipalPayments",
+   "methods": [
+    {
+     "method": "2026 guidance of $125–145B less the first nine months",
+     "value": 49176000000,
+     "low": 39176000000,
+     "high": 59176000000,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 34906000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 40441000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 39884000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "2026 capex guidance, low",
+     "value": 125000000000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://investor.atmeta.com/financials/"
+    },
+    {
+     "label": "2026 capex guidance, high",
+     "value": 145000000000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://investor.atmeta.com/financials/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2025-04-01 to 2025-06-30",
+     "value": 17012000000,
+     "unit": "USD",
+     "as_of": "2026-07-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050705/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2025-07-01 to 2025-09-30",
+     "value": 19374000000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2025-10-01 to 2025-12-31",
+     "value": 22137000000,
+     "unit": "USD",
+     "as_of": "2026-01-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2026-01-01 to 2026-03-31",
+     "value": 19840000000,
+     "unit": "USD",
+     "as_of": "2026-04-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026028526/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2026-04-01 to 2026-06-30",
+     "value": 31078000000,
+     "unit": "USD",
+     "as_of": "2026-07-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050705/"
+    },
+    {
+     "label": "Purchases of property and equipment plus finance lease principal, 2026-07-01 to 2026-09-30",
+     "value": 34906000000,
+     "unit": "USD",
+     "as_of": "2026-10-22",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
+    }
+   ],
+   "note": "Capex as Meta defines it: purchases of property and equipment plus principal payments on finance leases. One settled capex guide (2025, 1.7% above) is too few for a bias adjustment.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "msft-capex-fy2027q2",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "MSFT",
+   "metric": "capex",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 2,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Microsoft capex, Q2 FY2027",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Last quarter, held flat",
+     "value": 39367000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter grown at the last 4 quarters’ average rate",
+     "value": 46989000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "A year earlier, grown at the last quarter’s rate on the year",
+     "value": 60644000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Additions to property and equipment, 2025-04-01 to 2025-06-30",
+     "value": 17079000000,
+     "unit": "USD",
+     "as_of": "2026-07-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/"
+    },
+    {
+     "label": "Additions to property and equipment, 2025-07-01 to 2025-09-30",
+     "value": 19394000000,
+     "unit": "USD",
+     "as_of": "2026-10-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/"
+    },
+    {
+     "label": "Additions to property and equipment, 2025-10-01 to 2025-12-31",
+     "value": 29876000000,
+     "unit": "USD",
+     "as_of": "2026-01-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027207/"
+    },
+    {
+     "label": "Additions to property and equipment, 2026-01-01 to 2026-03-31",
+     "value": 30876000000,
+     "unit": "USD",
+     "as_of": "2026-04-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191507/"
+    },
+    {
+     "label": "Additions to property and equipment, 2026-04-01 to 2026-06-30",
+     "value": 35802000000,
+     "unit": "USD",
+     "as_of": "2026-07-29",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/"
+    },
+    {
+     "label": "Additions to property and equipment, 2026-07-01 to 2026-09-30",
+     "value": 39367000000,
+     "unit": "USD",
+     "as_of": "2026-10-28",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/"
+    }
+   ],
+   "note": "No capex guidance for the quarter is held, so only the trend methods ran. Finance leases are not in this line.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-pnw-capex-2026-12-31-2026-08-04",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "PNW",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+   },
+   "label": "Pinnacle West Capital capex, 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-08-04 call",
+     "value": 2750000000,
+     "low": 2600000000,
+     "high": 2900000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median capex guidance error (-0.6%, n = 27)",
+     "value": 2733470108.6956525,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 2600000000,
+     "unit": "USD",
+     "as_of": "2026-08-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/764622/000076462226000040/0000764622-26-000040-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 2900000000,
+     "unit": "USD",
+     "as_of": "2026-08-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/764622/000076462226000040/0000764622-26-000040-index.html"
+    },
+    {
+     "label": "PNW median guidance error, 0 settled",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 27 settled",
+     "value": -0.006010869565217391,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-08-04 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-pnw-capex-2026-12-31-2026-11-03",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "PNW",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+   },
+   "label": "Pinnacle West Capital capex, 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-03 call",
+     "value": 2750000000,
+     "low": 2600000000,
+     "high": 2900000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median capex guidance error (-0.6%, n = 27)",
+     "value": 2733470108.6956525,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 2600000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/764622/000076462226000051/0000764622-26-000051-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 2900000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/764622/000076462226000051/0000764622-26-000051-index.html"
+    },
+    {
+     "label": "PNW median guidance error, 0 settled",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 27 settled",
+     "value": -0.006010869565217391,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-03 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-qcom-revenue-2026-12-31-2026-11-04",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "QCOM",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 1,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Qualcomm revenue, Q1 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-04 call",
+     "value": 10800000000,
+     "low": 10400000000,
+     "high": 11200000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by QCOM’s median guidance error (2.2%, n = 9)",
+     "value": 11037386138.613861,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 11087808345.323742,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 10400000000,
+     "unit": "USD",
+     "as_of": "2026-11-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/804328/000080432826000127/0000804328-26-000127-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 11200000000,
+     "unit": "USD",
+     "as_of": "2026-11-04",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/804328/000080432826000127/0000804328-26-000127-index.html"
+    },
+    {
+     "label": "QCOM median guidance error, 9 settled",
+     "value": 0.02198019801980198,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-04 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-riot-capex-2026-12-31-2026-08-10",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "RIOT",
+   "metric": "capex",
+   "fiscal_year": 2026,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+   },
+   "label": "Riot Platforms capex, 2026",
+   "resolves_from": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-08-10 call",
+     "value": 2200000000,
+     "low": 2100000000,
+     "high": 2300000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median capex guidance error (-0.6%, n = 27)",
+     "value": 2186776086.956522,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 2100000000,
+     "unit": "USD",
+     "as_of": "2026-08-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1167419/000110465926093406/0001104659-26-093406-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 2300000000,
+     "unit": "USD",
+     "as_of": "2026-08-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1167419/000110465926093406/0001104659-26-093406-index.html"
+    },
+    {
+     "label": "RIOT median guidance error, 0 settled",
+     "value": null,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 27 settled",
+     "value": -0.006010869565217391,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-08-10 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-smci-revenue-2026-12-31-2026-11-03",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "SMCI",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 2,
+   "period": {
+    "start": "2026-10-01",
+    "end": "2026-12-31"
+   },
+   "label": "Super Micro revenue, Q2 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-03 call",
+     "value": 20500000000,
+     "low": 19500000000,
+     "high": 21500000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by SMCI’s median guidance error (-2.3%, n = 19)",
+     "value": 20019824400,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 21046302877.69784,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 19500000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000026/0001375365-26-000026-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 21500000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000026/0001375365-26-000026-index.html"
+    },
+    {
+     "label": "SMCI median guidance error, 19 settled",
+     "value": -0.0234232,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-03 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-crdo-revenue-2027-01-31-2026-12-01",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "CRDO",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 3,
+   "period": {
+    "start": "2026-11-01",
+    "end": "2027-01-31"
+   },
+   "label": "Credo revenue, Q3 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-12-01 call",
+     "value": 650000000,
+     "low": 645000000,
+     "high": 655000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by CRDO’s median guidance error (2.2%, n = 16)",
+     "value": 664435174.4186046,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.2%, n = 620)",
+     "value": 664267564.3564357,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 645000000,
+     "unit": "USD",
+     "as_of": "2026-12-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/0001628280-26-076473-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 655000000,
+     "unit": "USD",
+     "as_of": "2026-12-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/0001628280-26-076473-index.html"
+    },
+    {
+     "label": "CRDO median guidance error, 16 settled",
+     "value": 0.022207960644007155,
+     "unit": "share",
+     "as_of": "2026-12-03",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 620 settled",
+     "value": 0.02195009900990099,
+     "unit": "share",
+     "as_of": "2026-12-03",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-12-01 call.",
+   "recorded": "2026-12-03T07:10:48.460Z"
+  },
+  {
+   "id": "dell-revenue-fy2027",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "DELL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-02-01",
+    "end": "2027-01-31"
+   },
+   "label": "Dell revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-05-28 call",
+     "value": 167000000000,
+     "low": 165000000000,
+     "high": 169000000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by DELL’s median guidance error (5.8%, n = 4)",
+     "value": 176617000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (3.6%, n = 30)",
+     "value": 172941000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "First half, doubled",
+     "value": 181626000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "First half plus the second quarter twice",
+     "value": 184755000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "FY2027 revenue guidance, low",
+     "value": 165000000000,
+     "unit": "USD",
+     "as_of": "2026-05-28",
+     "source_url": "https://investors.delltechnologies.com/financial-information/financial-results"
+    },
+    {
+     "label": "FY2027 revenue guidance, high",
+     "value": 169000000000,
+     "unit": "USD",
+     "as_of": "2026-05-28",
+     "source_url": "https://investors.delltechnologies.com/financial-information/financial-results"
+    },
+    {
+     "label": "DELL revenue guidance error, median of 4 settled statements",
+     "value": 0.05758944176921705,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance?ticker=DELL"
+    },
+    {
+     "label": "Revenue guidance error, median of 30 settled statements across companies",
+     "value": 0.03557291666666667,
+     "unit": "share",
+     "as_of": "2026-11-21",
+     "source_url": "https://frontierterm.com/api/call-guidance"
+    },
+    {
+     "label": "Revenue, 2025-08-01 to 2025-10-31",
+     "value": 27005000000,
+     "unit": "USD",
+     "as_of": "2025-12-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199625000127/"
+    },
+    {
+     "label": "Revenue, 2025-11-01 to 2026-01-31",
+     "value": 33379000000,
+     "unit": "USD",
+     "as_of": "2026-03-16",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000008/"
+    },
+    {
+     "label": "Revenue, 2026-02-01 to 2026-04-30",
+     "value": 43842000000,
+     "unit": "USD",
+     "as_of": "2026-06-09",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000030/"
+    },
+    {
+     "label": "Revenue, 2026-05-01 to 2026-07-31",
+     "value": 46971000000,
+     "unit": "USD",
+     "as_of": "2026-09-08",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000046/"
+    }
+   ],
+   "note": "The fiscal year ends in January 2027. The May guide is the newest held.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-dell-revenue-2027-01-31-2026-09-01",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "DELL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-02-01",
+    "end": "2027-01-31"
+   },
+   "label": "Dell revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-09-01 call",
+     "value": 192000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by DELL’s median guidance error (2.7%, n = 21)",
+     "value": 197137655172.4138,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.4%, n = 507)",
+     "value": 196621395348.8372,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 192000000000,
+     "unit": "USD",
+     "as_of": "2026-09-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000039/0001571996-26-000039-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 192000000000,
+     "unit": "USD",
+     "as_of": "2026-09-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000039/0001571996-26-000039-index.html"
+    },
+    {
+     "label": "DELL median guidance error, 21 settled",
+     "value": 0.026758620689655174,
+     "unit": "share",
+     "as_of": "2026-11-23",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 507 settled",
+     "value": 0.024069767441860464,
+     "unit": "share",
+     "as_of": "2026-11-23",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-09-01 call.",
+   "recorded": "2026-11-23T07:10:48.972Z"
+  },
+  {
+   "id": "gb-dell-revenue-2027-01-31-2026-11-24",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "DELL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-02-01",
+    "end": "2027-01-31"
+   },
+   "label": "Dell revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-24 call",
+     "value": 202000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by DELL’s median guidance error (1.7%, n = 24)",
+     "value": 205468915569.30087,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.2%, n = 619)",
+     "value": 206440000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 202000000000,
+     "unit": "USD",
+     "as_of": "2026-11-24",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/0001571996-26-000050-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 202000000000,
+     "unit": "USD",
+     "as_of": "2026-11-24",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/0001571996-26-000050-index.html"
+    },
+    {
+     "label": "DELL median guidance error, 24 settled",
+     "value": 0.017172849352974688,
+     "unit": "share",
+     "as_of": "2026-11-25",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 619 settled",
+     "value": 0.02198019801980198,
+     "unit": "share",
+     "as_of": "2026-11-25",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-24 call.",
+   "recorded": "2026-11-25T07:10:48.822Z"
+  },
+  {
+   "id": "gb-hpe-revenue-2027-01-31-2026-11-23",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "HPE",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 1,
+   "period": {
+    "start": "2026-11-01",
+    "end": "2027-01-31"
+   },
+   "label": "Hewlett Packard Enterprise revenue, Q1 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-23 call",
+     "value": 14300000000,
+     "low": 14000000000,
+     "high": 14600000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by HPE’s median guidance error (2.0%, n = 16)",
+     "value": 14583753508.77193,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.2%, n = 619)",
+     "value": 14614316831.683168,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 14000000000,
+     "unit": "USD",
+     "as_of": "2026-11-23",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000097/0001645590-26-000097-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 14600000000,
+     "unit": "USD",
+     "as_of": "2026-11-23",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000097/0001645590-26-000097-index.html"
+    },
+    {
+     "label": "HPE median guidance error, 16 settled",
+     "value": 0.019842902711323766,
+     "unit": "share",
+     "as_of": "2026-11-25",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 619 settled",
+     "value": 0.02198019801980198,
+     "unit": "share",
+     "as_of": "2026-11-25",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-23 call.",
+   "recorded": "2026-11-25T07:10:48.822Z"
+  },
+  {
+   "id": "gb-mrvl-revenue-2027-01-31-2026-12-01",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "MRVL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-11-01",
+    "end": "2027-01-31"
+   },
+   "label": "Marvell revenue, Q4 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-12-01 call",
+     "value": 3900000000,
+     "low": 3705000000,
+     "high": 4095000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by MRVL’s median guidance error (1.0%, n = 37)",
+     "value": 3939525416.666666,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.2%, n = 620)",
+     "value": 3985605386.138614,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Last quarter, held flat",
+     "value": 3155200000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 3705000000,
+     "unit": "USD",
+     "as_of": "2026-12-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000110465926133339/0001104659-26-133339-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 4095000000,
+     "unit": "USD",
+     "as_of": "2026-12-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000110465926133339/0001104659-26-133339-index.html"
+    },
+    {
+     "label": "MRVL median guidance error, 37 settled",
+     "value": 0.010134722222222222,
+     "unit": "share",
+     "as_of": "2026-12-02",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 620 settled",
+     "value": 0.02195009900990099,
+     "unit": "share",
+     "as_of": "2026-12-02",
+     "source_url": null
+    },
+    {
+     "label": "revenue, the quarter before, filed",
+     "value": 3155200000,
+     "unit": "USD",
+     "as_of": "2026-12-01",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/"
+    }
+   ],
+   "note": "Guided on the 2026-12-01 call.",
+   "recorded": "2026-12-02T07:10:47.826Z"
+  },
+  {
+   "id": "nvda-revenue-fy2027q4",
+   "rule": "hand",
+   "kind": "forecast",
+   "ticker": "NVDA",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": 4,
+   "period": {
+    "start": "2026-11-01",
+    "end": "2027-01-31"
+   },
+   "label": "NVIDIA revenue, Q4 FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Q4 FY2026 grown at TSMC’s October revenue growth on the year",
+     "value": 108805000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Q4 FY2026 grown at Hon Hai, Quanta, Wistron and Wiwynn’s October revenue growth on the year",
+     "value": 112748000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Q2 FY2027, the newest filed, held flat",
+     "value": 96221000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Q2 FY2027 grown two quarters at its own rate on the quarter",
+     "value": 133743000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Q4 FY2026 grown at Q2 FY2027’s rate on the year",
+     "value": 140240000000,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "TSMC revenue, 2025-10",
+     "value": 367473051000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "TSMC revenue, 2026-09",
+     "value": 511857399000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "TSMC revenue, 2026-10",
+     "value": 586890319000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "hon-hai revenue, 2025-10",
+     "value": 895708525000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "hon-hai revenue, 2026-10",
+     "value": 1305319612000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "quanta revenue, 2025-10",
+     "value": 173195793000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "quanta revenue, 2026-10",
+     "value": 353250414000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "wistron revenue, 2025-10",
+     "value": 185061565000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "wistron revenue, 2026-10",
+     "value": 402614772000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "wiwynn revenue, 2025-10",
+     "value": 91264205000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "wiwynn revenue, 2026-10",
+     "value": 165131828000,
+     "unit": "TWD",
+     "as_of": "2026-11-21T07:41:38.090Z",
+     "source_url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    },
+    {
+     "label": "Revenue, 2025-05-01 to 2025-07-31",
+     "value": 46743000000,
+     "unit": "USD",
+     "as_of": "2025-08-27",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/"
+    },
+    {
+     "label": "Revenue, 2025-08-01 to 2025-10-31",
+     "value": 57006000000,
+     "unit": "USD",
+     "as_of": "2025-11-19",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000230/"
+    },
+    {
+     "label": "Revenue, 2025-11-01 to 2026-01-31",
+     "value": 68127000000,
+     "unit": "USD",
+     "as_of": "2026-02-25",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/"
+    },
+    {
+     "label": "Revenue, 2026-02-01 to 2026-04-30",
+     "value": 81615000000,
+     "unit": "USD",
+     "as_of": "2026-05-20",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/"
+    },
+    {
+     "label": "Revenue, 2026-05-01 to 2026-07-31",
+     "value": 96221000000,
+     "unit": "USD",
+     "as_of": "2026-08-26",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/"
+    }
+   ],
+   "note": "Recorded before NVIDIA filed its Q3 FY2027 quarter and before any of the quarter’s Taiwan prints. Only October is held a year apart for the server makers. A call from a quarter’s own TSMC months records itself once a full quarter of them is held beside a filed NVIDIA quarter.",
+   "recorded": "2026-11-21"
+  },
+  {
+   "id": "gb-orcl-revenue-2027-05-31-2026-03-10",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "ORCL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-06-01",
+    "end": "2027-05-31"
+   },
+   "label": "Oracle revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-03-10 call",
+     "value": 90000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 92398402877.69785,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 90000000000,
+     "unit": "USD",
+     "as_of": "2026-03-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526100148/0001193125-26-100148-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 90000000000,
+     "unit": "USD",
+     "as_of": "2026-03-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526100148/0001193125-26-100148-index.html"
+    },
+    {
+     "label": "ORCL median guidance error, 1 settled",
+     "value": 0.005328358208955224,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-03-10 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-orcl-revenue-2027-05-31-2026-06-10",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "ORCL",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-06-01",
+    "end": "2027-05-31"
+   },
+   "label": "Oracle revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-06-10 call",
+     "value": 90000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 92398402877.69785,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 90000000000,
+     "unit": "USD",
+     "as_of": "2026-06-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526265848/0001193125-26-265848-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 90000000000,
+     "unit": "USD",
+     "as_of": "2026-06-10",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526265848/0001193125-26-265848-index.html"
+    },
+    {
+     "label": "ORCL median guidance error, 1 settled",
+     "value": 0.005328358208955224,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-06-10 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-smci-revenue-2027-06-30-2026-08-11",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "SMCI",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-07-01",
+    "end": "2027-06-30"
+   },
+   "label": "Super Micro revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-08-11 call",
+     "value": 68500000000,
+     "low": 65000000000,
+     "high": 72000000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by SMCI’s median guidance error (-2.3%, n = 19)",
+     "value": 66895510800,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 70325451079.13669,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 65000000000,
+     "unit": "USD",
+     "as_of": "2026-08-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000021/0001375365-26-000021-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 72000000000,
+     "unit": "USD",
+     "as_of": "2026-08-11",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000021/0001375365-26-000021-index.html"
+    },
+    {
+     "label": "SMCI median guidance error, 19 settled",
+     "value": -0.0234232,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-08-11 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-smci-revenue-2027-06-30-2026-11-03",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "SMCI",
+   "metric": "revenue",
+   "fiscal_year": 2027,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2026-07-01",
+    "end": "2027-06-30"
+   },
+   "label": "Super Micro revenue, FY2027",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2026-11-03 call",
+     "value": 77000000000,
+     "low": 72000000000,
+     "high": 82000000000,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by SMCI’s median guidance error (-2.3%, n = 19)",
+     "value": 75196413600,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.7%, n = 161)",
+     "value": 79051966906.47482,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 72000000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000026/0001375365-26-000026-index.html"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 82000000000,
+     "unit": "USD",
+     "as_of": "2026-11-03",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000026/0001375365-26-000026-index.html"
+    },
+    {
+     "label": "SMCI median guidance error, 19 settled",
+     "value": -0.0234232,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 161 settled",
+     "value": 0.026648920863309354,
+     "unit": "share",
+     "as_of": "2026-11-22",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2026-11-03 call.",
+   "recorded": "2026-11-22T07:10:49.512Z"
+  },
+  {
+   "id": "gb-intc-revenue-2030-12-31-2023-01-26",
+   "rule": "guidance-bias",
+   "kind": "forecast",
+   "ticker": "INTC",
+   "metric": "revenue",
+   "fiscal_year": 2030,
+   "fiscal_quarter": null,
+   "period": {
+    "start": "2030-01-01",
+    "end": "2030-12-31"
+   },
+   "label": "Intel revenue, 2030",
+   "resolves_from": "us-gaap:Revenues,us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax,us-gaap:SalesRevenueNet",
+   "methods": [
+    {
+     "method": "Guidance from the 2023-01-26 call",
+     "value": 2000000000,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by INTC’s median guidance error (3.5%, n = 48)",
+     "value": 2069557931.3441677,
+     "low": null,
+     "high": null,
+     "control": false
+    },
+    {
+     "method": "Guidance adjusted by every company’s median revenue guidance error (2.4%, n = 507)",
+     "value": 2048139534.8837209,
+     "low": null,
+     "high": null,
+     "control": false
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Guidance, low",
+     "value": 2000000000,
+     "unit": "USD",
+     "as_of": "2023-01-26",
+     "source_url": "https://www.intc.com/news-events/ir-calendar/detail/20230126-q4-2022-intel-corporation-earnings-conference-call"
+    },
+    {
+     "label": "Guidance, high",
+     "value": 2000000000,
+     "unit": "USD",
+     "as_of": "2023-01-26",
+     "source_url": "https://www.intc.com/news-events/ir-calendar/detail/20230126-q4-2022-intel-corporation-earnings-conference-call"
+    },
+    {
+     "label": "INTC median guidance error, 48 settled",
+     "value": 0.03477896567208385,
+     "unit": "share",
+     "as_of": "2026-11-23",
+     "source_url": null
+    },
+    {
+     "label": "Every company’s median guidance error, 507 settled",
+     "value": 0.024069767441860464,
+     "unit": "share",
+     "as_of": "2026-11-23",
+     "source_url": null
+    }
+   ],
+   "note": "Guided on the 2023-01-26 call.",
+   "recorded": "2026-11-23T07:10:48.972Z"
+  }
+ ],
+ "guidance": [
+  {
+   "ticker": "INTC",
+   "call_date": "2023-01-26",
+   "metric": "revenue",
+   "unit": "USD",
+   "bound": "about",
+   "period": "2030",
+   "period_end": "2030-12-31",
+   "low": 2000000000,
+   "high": 2000000000,
+   "quote": "…offset a $13 billion reduction to revenue expectations to come within about $2 billion of our initial adjusted FCF guide, while still making the needed…",
+   "source": "remarks",
+   "source_url": "https://d1io3yog0oux5.cloudfront.net/_5bcd8acc7e1b5c73a62283d752dd0b96/intel/db/887/8894/prepared_remarks/Q4+22+Investor+Call+Prepared+Remarks.pdf",
+   "page_url": "https://www.intc.com/news-events/ir-calendar/detail/20230126-q4-2022-intel-corporation-earnings-conference-call",
+   "first_seen_at": "2026-11-22T22:23:40.639Z"
+  },
+  {
+   "ticker": "GEV",
+   "call_date": "2026-01-28",
+   "metric": "revenue",
+   "unit": "USD",
+   "bound": "about",
+   "period": "2028",
+   "period_end": "2028-12-31",
+   "low": 56000000000,
+   "high": 56000000000,
+   "quote": "We now project at least $56 billion of total revenue by 2028, up from $52 billion , implying a low teens growth CAGR through 2028.",
+   "source": "transcript",
+   "source_url": "https://www.gevernova.com/sites/default/files/gev_webcast_transcript_01282026.pdf",
+   "page_url": "https://www.gevernova.com/investors",
+   "first_seen_at": "2026-11-21T09:23:40.423Z"
+  }
+ ]
+}

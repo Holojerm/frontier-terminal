@@ -261,7 +261,7 @@ describe('the figure gate', () => {
     expect(await db.select().from(schema.reportedReviews)).toHaveLength(2)
 
     const again = await applyFigureReadings(db, [{ article_id: id, figures: [] }], NOW)
-    expect(again).toEqual({ accepted: 0, inserted: 0, withdrawn: 0, rejected: [] })
+    expect(again).toEqual({ accepted: 0, inserted: 0, withdrawn: 0, compared: 0, rejected: [] })
     expect((await figureReview(db)).map((r) => r.article_id)).not.toContain(id)
   })
 
@@ -285,6 +285,7 @@ describe('the figure gate', () => {
       accepted: none.length + 1,
       inserted: 1,
       withdrawn: 0,
+      compared: 0,
       rejected: [],
     })
 
@@ -294,7 +295,13 @@ describe('the figure gate', () => {
     expect(next.filter((r) => rated.has(r.article_id))).toEqual([])
 
     const again = await submitJudgeRun(db, body, { now: new Date(NOW.getTime() + 3600_000) })
-    expect(again.figures).toEqual({ accepted: 0, inserted: 0, withdrawn: 0, rejected: [] })
+    expect(again.figures).toEqual({
+      accepted: 0,
+      inserted: 0,
+      withdrawn: 0,
+      compared: 0,
+      rejected: [],
+    })
     expect(await db.select().from(schema.reportedReviews)).toHaveLength(rated.size)
     expect(await db.select().from(schema.reportedFigures)).toHaveLength(1)
   })
@@ -517,7 +524,7 @@ describe('the revenue rules', () => {
       ],
       T1,
     )
-    expect(report).toEqual({ accepted: 2, inserted: 0, withdrawn: 1, rejected: [] })
+    expect(report).toEqual({ accepted: 2, inserted: 0, withdrawn: 1, compared: 0, rejected: [] })
 
     const rows = await db.select().from(schema.reportedFigures)
     expect(rows.find((r) => r.article_id === ads)!.withdrawn_at).toBe(T1.toISOString())
