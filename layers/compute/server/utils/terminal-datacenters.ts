@@ -10,9 +10,24 @@ import { EPOCH_DATA_CENTERS, EPOCH_DATA_CENTER_TIMELINES } from '../recipes/epoc
 // ── Data-center power (Epoch AI) ────────────────────────────────────────────
 
 export const DATACENTERS_CAVEAT =
-  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. So a shared site (Colossus 2, used by Anthropic and SpaceXAI) counts for each, and the labs don’t add up to the total.'
+  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A shared site (Colossus 2, used by Anthropic and SpaceXAI) counts for each, and the total also holds sites no lab is tied to, so the labs don’t add up to it.'
 
 const ATTRIBUTED = /#(confident|likely)\b/
+const SPECULATIVE = /#speculative\b/
+
+/** Epoch's list of names ("Google #confident, …") to the tracked labs at the tags `tag` matches. */
+const labsTagged = (names: string, tag: RegExp): LabId[] => [
+  ...new Set(
+    names
+      .split(',')
+      .map((u) => u.trim())
+      .filter((u) => tag.test(u))
+      .flatMap((u) => {
+        const lab = LAB_OF_NAME[u.replace(/#\w+/g, '').trim().toLowerCase().replace(/\s+/g, '-')]
+        return lab ? [lab] : []
+      }),
+  ),
+]
 
 /** What the filed debt on the sites never shows, whatever is read. */
 const DEBT_GAPS: DataCentersData['debt_gaps'] = [
@@ -34,27 +49,38 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
   const now = rows.filter((r) => r.date === snapshot)
   const labs = new Map<LabId, DataCentersData['labs'][number]>()
   const speculative = new Set<LabId>()
+  const asUser = new Set<LabId>()
   for (const r of now) {
-    for (const u of String(recipePayload(r).users ?? '').split(',')) {
-      const lab = LAB_OF_NAME[u.replace(/#\w+/g, '').trim().toLowerCase().replace(/\s+/g, '-')]
-      if (lab && /#speculative\b/.test(u)) speculative.add(lab)
-    }
-    const p = recipePayload(r) as { users?: string; h100e?: number | null }
+    const p = recipePayload(r) as { owner?: string; users?: string; h100e?: number | null }
+    const maybe = labsTagged(p.users ?? '', SPECULATIVE)
+    for (const lab of maybe) speculative.add(lab)
     const users = (p.users ?? '')
       .split(',')
       .map((u) => u.trim())
       .filter((u) => ATTRIBUTED.test(u))
-      .map((u) => u.replace(/#\w+/g, '').trim())
-    const named = [
-      ...new Set(users.map((u) => LAB_OF_NAME[u.toLowerCase().replace(/\s+/g, '-')] ?? null)),
-    ]
-    for (const lab of named) {
-      if (!lab) continue
-      const e = labs.get(lab) ?? { lab, mw: 0, h100e: 0, sites: 0, shared: 0, names: [] }
+    const named = labsTagged(p.users ?? '', ATTRIBUTED)
+    for (const lab of named) asUser.add(lab)
+    // No user at #confident or #likely: the owner's own lab counts it, when Epoch names that
+    // lab a speculative user (Google's sites: owner Google, user Google DeepMind #speculative).
+    const byOwner =
+      users.length === 0
+        ? labsTagged(p.owner ?? '', ATTRIBUTED).filter((lab) => maybe.includes(lab))
+        : []
+    for (const lab of [...named, ...byOwner]) {
+      const e = labs.get(lab) ?? {
+        lab,
+        mw: 0,
+        h100e: 0,
+        sites: 0,
+        shared: 0,
+        by_owner: 0,
+        names: [],
+      }
       e.mw += r.value!
       e.h100e += p.h100e ?? 0
       e.sites += 1
       if (users.length > 1) e.shared += 1
+      if (byOwner.includes(lab)) e.by_owner += 1
       e.names.push(r.key)
       labs.set(lab, e)
     }
@@ -73,7 +99,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
         names: e.names.sort((a, b) => (mwOf.get(b) ?? 0) - (mwOf.get(a) ?? 0)),
       }))
       .sort((a, b) => b.mw - a.mw),
-    speculative_only: [...speculative].filter((l) => !labs.has(l)).sort(),
+    speculative_only: [...speculative].filter((l) => !asUser.has(l)).sort(),
     site_list: now
       .map((r) => {
         const p = recipePayload(r) as {

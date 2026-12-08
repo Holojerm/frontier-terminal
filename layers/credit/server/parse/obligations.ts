@@ -101,12 +101,16 @@ const BACKSTOP_DERIVATIVES = /backstop[^.]{0,300}\.\s*We account for these as cr
 
 const local = (qname: string) => qname.slice(qname.indexOf(':') + 1)
 
-/** What kind of obligation a fact is, or null when it isn't one this dataset reads. */
+/**
+ * What kind of obligation a fact is, or null when it isn't one this dataset reads. `near`
+ * is the fact's sentence with the two before it; `own` the sentence alone.
+ */
 export function classify(
   concept: string,
   dims: readonly [string, string][],
   near: string,
   doc: { backstopDerivatives: boolean } = { backstopDerivatives: false },
+  own: string = near,
 ): ObligationKind | null {
   const name = local(concept)
   const members = dims.map(([, m]) => local(m)).join(' ')
@@ -128,7 +132,11 @@ export function classify(
   ) {
     return doc.backstopDerivatives ? 'credit-backstop' : null
   }
-  if (concept === 'us-gaap:GuaranteeObligationsMaximumExposure') return 'guarantee'
+  // Broadcom tags "our maximum potential liability under the Backstop" with the generic
+  // guarantee concept; the filer's own word for it wins.
+  if (concept === 'us-gaap:GuaranteeObligationsMaximumExposure') {
+    return /\bbackstop/i.test(own) ? 'credit-backstop' : 'guarantee'
+  }
   if (concept === 'us-gaap:VariableInterestEntityEntityMaximumLossExposureAmount') {
     return 'vie-exposure'
   }
@@ -145,7 +153,8 @@ export function classify(
   return lease()
 }
 
-const BLOCK_END = /<\/(?:p|div|tr|li|h[1-6]|table)>|<br\s*\/?>/gi
+// A block ends at each of these; the captured ones also end a table row.
+const BLOCK_END = /(<\/(?:tr|table)>)|<\/(?:p|div|li|h[1-6])>|<br\s*\/?>/i
 const MARK = (n: number) => `\u0002${n}\u0003`
 const MARKS = /\u0002\d+\u0003/g
 
@@ -226,16 +235,32 @@ export function parseObligations(
       },
     )
 
-  const blocks = body
-    .split(BLOCK_END)
-    .map((b) => (b.includes('\u0002') || /backstop|commence/i.test(b) ? blockText(b) : ''))
+  const pieces = body.split(BLOCK_END)
+  const raws: string[] = []
+  // The block each table row starts at, per block; -1 for a block outside any row. A
+  // cell's own <div>s split a row into several blocks.
+  const starts: number[] = []
+  let start = -1
+  for (let i = 0; i < pieces.length; i += 2) {
+    const raw = pieces[i]!
+    const end = pieces[i + 1]?.toLowerCase()
+    const at = raws.length
+    if (/<tr\b/i.test(raw)) start = at
+    raws.push(raw)
+    starts.push(start >= 0 ? start : end === '</tr>' ? at : -1)
+    if (end) start = -1
+  }
+  const blocks = raws.map((b) =>
+    b.includes('\u0002') || /backstop|commence/i.test(b) ? blockText(b) : '',
+  )
+  const tableQuote = (i: number) => rowQuote(raws, starts, i)
   const doc = {
     backstopDerivatives: blocks.some((b) => BACKSTOP_DERIVATIVES.test(b.replace(MARKS, ''))),
   }
 
   const facts = new Map<string, ObligationFact>()
   let lastProse = ''
-  for (const text of blocks) {
+  for (const [at, text] of blocks.entries()) {
     const plain = text.replace(MARKS, '')
     if (text.includes('\u0002')) {
       const parts = sentences(text)
@@ -246,7 +271,7 @@ export function parseObligations(
           const c = ctx.get(f.context)
           if (!c) continue
           const window = parts.slice(Math.max(0, i - 2), i + 1).map((s) => s.replace(MARKS, ''))
-          const kind = classify(f.concept, c.dims, window.join(' '), doc)
+          const kind = classify(f.concept, c.dims, window.join(' '), doc, window.at(-1))
           if (!kind) continue
           const dims = c.dims
             .map(([axis, member]) => `${axis}=${member}`)
@@ -260,7 +285,7 @@ export function parseObligations(
             dims,
             as_of: c.end,
             value: f.value,
-            quote: quoteFor(window, lastProse),
+            quote: starts[at]! >= 0 ? tableQuote(at) : quoteFor(window, lastProse),
           })
         }
       })
@@ -325,6 +350,48 @@ function quoteFor(window: readonly string[], lastProse: string): string {
   if (LEASE_WORDS.test(own) || /\b(?:guarantee|backstop|exposure)/i.test(own)) return clip(own)
   const from = before.findIndex((s) => LEASE_WORDS.test(s))
   return clip([...(from < 0 ? [] : before.slice(from)), own].join(' '))
+}
+
+/** How far back a table row looks for the words above its table, in blocks. */
+const CAPTION_REACH = 400
+/** How many rows above a total its quote carries. */
+const TOTAL_PARTS = 8
+
+/**
+ * A table row's quote: the last sentence above its table, which says what the table
+ * holds and in what units ("… maximum exposure to loss in the unconsolidated data center
+ * ventures (in millions):"), then the row. A total carries the rows above it too, so the
+ * reader sees what it adds up.
+ */
+function rowQuote(raws: readonly string[], starts: readonly number[], i: number): string {
+  const plainOf = (from: number, to: number) =>
+    fold(
+      raws
+        .slice(from, to + 1)
+        .map(blockText)
+        .join(' ')
+        .replace(MARKS, ''),
+    )
+  const own = plainOf(starts[i]!, i)
+  const above: string[] = []
+  let caption = ''
+  for (let j = starts[i]! - 1; j >= Math.max(0, starts[i]! - CAPTION_REACH); j--) {
+    const s = starts[j]!
+    if (s >= 0) {
+      above.unshift(plainOf(s, j))
+      j = s
+      continue
+    }
+    const text = plainOf(j, j)
+    if (wordCount(text) >= 4) {
+      caption = sentences(text).at(-1)!
+      break
+    }
+  }
+  const parts = /^Total\b/i.test(own)
+    ? [...above.filter((r) => /\d/.test(r)).slice(-TOTAL_PARTS), own].join('; ')
+    : own
+  return clip(caption ? `${caption} … ${parts}` : parts)
 }
 
 const QUOTE_MAX = 1200
