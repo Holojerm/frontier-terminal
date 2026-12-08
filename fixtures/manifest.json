@@ -91,11 +91,11 @@
       "path": "fixtures/pricing/meta-models.md",
       "source_id": "meta-models-md",
       "source_url": "https://dev.meta.ai/docs/models.md",
-      "fetched_at": "2026-11-09T19:10:52Z",
+      "fetched_at": "2026-12-08T18:39:57Z",
       "http_status": 200,
-      "raw_bytes": 14587,
+      "raw_bytes": 14730,
       "trim": "none — committed whole",
-      "note": "Re-fetched 2026-11-06 after Meta moved the per-line availability tables off this page (the parse had failed since 14:51Z with no \"### <line> availability\" table). Seven model lines now, Muse Spark Open new and open-weight; Muse Wonder and Muse Spark are the token-priced text lines on Model API, each with a Model ID / Context window table here and its availability on its own page. Last-Modified 2026-11-06T18:55:02Z, ETag present. Registered 2026-10-12 with Meta as the fifth lab. Re-captured 2026-11-09 after Meta added Muse Ember: an eighth `## Muse Ember` section whose Model ID table prints no Context window column, and the Muse Spark sentence lost \"sub-agent tasks\" (Last-Modified 2026-11-09T19:10:52Z)."
+      "note": "Re-fetched 2026-11-06 after Meta moved the per-line availability tables off this page (the parse had failed since 14:51Z with no \"### <line> availability\" table). Seven model lines now, Muse Spark Open new and open-weight; Muse Wonder and Muse Spark are the token-priced text lines on Model API, each with a Model ID / Context window table here and its availability on its own page. Last-Modified 2026-11-06T18:55:02Z, ETag present. Registered 2026-10-12 with Meta as the fifth lab. Re-captured 2026-11-09 after Meta added Muse Ember: an eighth `## Muse Ember` section whose Model ID table prints no Context window column, and the Muse Spark sentence lost \"sub-agent tasks\" (Last-Modified 2026-11-09T19:10:52Z). Re-captured 2026-12-08 18:39Z with the Muse Ember 1.1 launch: the Muse Ember Model ID row now names `muse-ember-1.1`, `muse-ember-1.0` (Last-Modified 2026-12-08T18:33:03Z)."
     },
     {
       "path": "fixtures/pricing/meta-muse-wonder.md",
@@ -121,21 +121,21 @@
       "path": "fixtures/pricing/meta-muse-ember.md",
       "source_id": "meta-muse-ember-md",
       "source_url": "https://dev.meta.ai/docs/muse-ember.md",
-      "fetched_at": "2026-11-09T19:10:22Z",
+      "fetched_at": "2026-12-08T18:39:57Z",
       "http_status": 200,
-      "raw_bytes": 7268,
+      "raw_bytes": 8991,
       "trim": "none — committed whole",
-      "note": "Join page for meta-models-md, registered 2026-11-09 with the Muse Ember launch: the At a glance table (context window 1,048,576 tokens, which models.md does not print for this line) and the Availability table (muse-ember-1.0 on pay-as-you-go, Standard mode only). ETag present."
+      "note": "Join page for meta-models-md, registered 2026-11-09 with the Muse Ember launch: the At a glance table (context window 1,048,576 tokens, which models.md does not print for this line) and the Availability table (muse-ember-1.0 on pay-as-you-go, Standard mode only). ETag present. Re-captured 2026-12-08 18:39Z with the Muse Ember 1.1 launch: a Versions section, and the Availability table lists \"Muse Ember 1.1 (`muse-ember-1.1`)\" and a bare \"`muse-ember-1.0`\", both Standard mode (Last-Modified 2026-12-08T18:39:11Z)."
     },
     {
       "path": "fixtures/pricing/meta-pricing.md",
       "source_id": "meta-pricing-md",
       "source_url": "https://dev.meta.ai/docs/pricing-rate-limits.md",
-      "fetched_at": "2026-11-09T18:38:46Z",
+      "fetched_at": "2026-12-08T18:38:36Z",
       "http_status": 200,
-      "raw_bytes": 12671,
+      "raw_bytes": 13583,
       "trim": "none — committed whole",
-      "note": "Registered 2026-10-12; re-captured 2026-11-09 12:39Z after the page swapped its column order to Contributor then Standard (prices unchanged), and again 18:38Z after Meta added Muse Ember (`muse-ember-1.0`, Standard mode only), priced by request size in Up to 200K / Over 200K input tokens columns (Last-Modified 2026-11-09T18:37:14Z). One $/MTok table per model line (Muse Wonder, Muse Spark) with Standard and Contributor mode columns; image, audio and segmentation tables are not $/MTok and are not parsed. ETag present."
+      "note": "Registered 2026-10-12; re-captured 2026-11-09 12:39Z after the page swapped its column order to Contributor then Standard (prices unchanged), and again 18:38Z after Meta added Muse Ember (`muse-ember-1.0`, Standard mode only), priced by request size in Up to 200K / Over 200K input tokens columns (Last-Modified 2026-11-09T18:37:14Z). One $/MTok table per model line (Muse Wonder, Muse Spark) with Standard and Contributor mode columns; image, audio and segmentation tables are not $/MTok and are not parsed. ETag present. Re-captured 2026-12-08 18:38Z after Meta added Muse Ember 1.1 (Last-Modified 2026-12-08T18:36:35Z; the parse had failed since 15:55Z on \"### Muse Ember: unrecognized header Usage|Standard mode (per 1M tokens)\"): the Muse Ember section now prints one table per version, a flat Standard-only table for `muse-ember-1.1` and the up-to/over 200K table for `muse-ember-1.0`, plus a note that `muse-ember-1.1` is free through December 15, 2026."
     },
     {
       "path": "fixtures/pricing/mistral-models.html",

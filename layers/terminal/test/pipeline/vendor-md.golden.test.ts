@@ -406,6 +406,7 @@ describe('vendor-md + sec lane', () => {
     expect(out.rows.map((r) => modelKey(r.provider, r.model_slug, r.tier))).toEqual([
       modelKey('meta', 'muse-ember-1.0', null),
       modelKey('meta', 'muse-ember-1.0', 'long_context'),
+      modelKey('meta', 'muse-ember-1.1', null),
       modelKey('meta', 'muse-spark-1.1', null),
       modelKey('meta', 'muse-spark-1.2', null),
       modelKey('meta', 'muse-spark-1.2-contributor', null),
@@ -430,6 +431,16 @@ describe('vendor-md + sec lane', () => {
       cached_input_per_mtok: 0.012,
       output_per_mtok: 1.5,
       notes: 'Standard mode; long context: over 200K input tokens, billed on the whole request',
+    })
+    // Muse Ember 1.1's own table (2026-12-08): "| Cached input | $0.002 |", "| Input | $0.07 |",
+    // "| Output | $0.35 |", one rate at any context length, free for a week at launch.
+    expect(by['muse-ember-1.1']).toMatchObject({
+      tier: null,
+      input_per_mtok: 0.07,
+      cached_input_per_mtok: 0.002,
+      output_per_mtok: 0.35,
+      notes:
+        'Standard mode; list price shown; free on Model API from December 8 until 11:59pm Pacific Time on December 15, 2026 at the read',
     })
     expect(by['muse-wonder-1.0']).toMatchObject({
       input_per_mtok: 4,
@@ -476,12 +487,14 @@ describe('vendor-md + sec lane', () => {
     const current = fixtureText('fixtures/pricing/meta-pricing.md')
     const lines = current.split('\n')
     const ember = lines.indexOf('### Muse Ember')
+    const end = lines.indexOf('### Token pricing notes')
     expect(ember).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(ember)
     const swapped = lines
       .map((line, i) => {
         const cells = line.split('|')
-        // Only Muse Ember's table: the first five-cell rows after its heading.
-        if (i < ember || i > ember + 12 || cells.length !== 5) return line
+        // Only Muse Ember's size-priced table: the five-cell rows in its section.
+        if (i < ember || i > end || cells.length !== 5) return line
         return [cells[0], cells[1], cells[3], cells[2], cells[4]].join('|')
       })
       .join('\n')
@@ -492,11 +505,45 @@ describe('vendor-md + sec lane', () => {
   })
 
   test('meta: a size-priced line naming a Contributor id fails, since the table has no Contributor column', () => {
-    const text = fixtureText('fixtures/pricing/meta-pricing.md').replace(
-      'Model: `muse-ember-1.0`, in Standard mode only.',
-      'Models: `muse-ember-1.0` in Standard mode; `muse-ember-1.0-contributor` in Contributor mode.',
-    )
+    const text = fixtureText('fixtures/pricing/meta-pricing.md')
+      .replace(
+        'Models: `muse-ember-1.1` and `muse-ember-1.0`, in Standard mode only.',
+        'Models: `muse-ember-1.1` and `muse-ember-1.0` in Standard mode; `muse-ember-1.0-contributor` in Contributor mode.',
+      )
+      .replace(
+        'Muse Ember 1.0 (`muse-ember-1.0`) has two price tiers',
+        'Muse Ember 1.0 (`muse-ember-1.0`) and its Contributor id (`muse-ember-1.0-contributor`) have two price tiers',
+      )
     expect(() => parseMetaPricingMd(text)).toThrow('no column for')
+  })
+
+  test('meta: a line with one table per version prices each id from the table its lead names', () => {
+    const current = fixtureText('fixtures/pricing/meta-pricing.md')
+    // An id the Models sentence names that no table's lead prices fails.
+    const unpriced = current.replace(
+      'Models: `muse-ember-1.1` and `muse-ember-1.0`, in Standard mode only.',
+      'Models: `muse-ember-1.2`, `muse-ember-1.1` and `muse-ember-1.0`, in Standard mode only.',
+    )
+    expect(() => parseMetaPricingMd(unpriced)).toThrow(
+      'muse-ember-1.2 is named but no table prices it',
+    )
+    // A table whose lead names an id the Models sentence does not fails.
+    const stray = current.replace(
+      'Muse Ember 1.1 (`muse-ember-1.1`) rates:',
+      'Muse Ember 1.2 (`muse-ember-1.2`) rates:',
+    )
+    expect(() => parseMetaPricingMd(stray)).toThrow('not named in the Models sentence')
+    // A table whose lead names no id fails rather than guessing.
+    const bare = current.replace('Muse Ember 1.1 (`muse-ember-1.1`) rates:', 'Rates:')
+    expect(() => parseMetaPricingMd(bare)).toThrow('names no model id')
+  })
+
+  test('meta: a free-use note the parser cannot read fails, not a list price stored as today’s', () => {
+    const text = fixtureText('fixtures/pricing/meta-pricing.md').replace(
+      'is free on Model API from December 8 until 11:59pm Pacific Time on December 15, 2026. After that, the rates below apply.',
+      'is free on Model API for a limited time.',
+    )
+    expect(() => parseMetaPricingMd(text)).toThrow('a note about free use')
   })
 
   test('meta: up-to and over columns with different thresholds are not a size-priced table', () => {
@@ -541,6 +588,7 @@ describe('vendor-md + sec lane', () => {
     // open-weight lines are not API text SKUs.
     expect(out.rows.map((r) => r.model_slug)).toEqual([
       'muse-ember-1.0',
+      'muse-ember-1.1',
       'muse-spark-1.1',
       'muse-spark-1.2',
       'muse-spark-1.2-contributor',
@@ -563,8 +611,13 @@ describe('vendor-md + sec lane', () => {
       'Muse Spark 1.3 Contributor; Model API: Contributor mode',
     )
     // Muse Ember's models.md table prints no Context window; its page's At a glance does.
+    // Its Availability table names 1.1 ("Muse Ember 1.1 (`muse-ember-1.1`)") but prints the
+    // original as a bare "`muse-ember-1.0`" (2026-12-08), so that row's name is the id.
+    expect(out.rows.find((r) => r.model_slug === 'muse-ember-1.1')!.notes).toBe(
+      'Muse Ember 1.1; Model API: Standard mode',
+    )
     expect(out.rows.find((r) => r.model_slug === 'muse-ember-1.0')!.notes).toBe(
-      'Muse Ember; Model API: Standard mode',
+      'muse-ember-1.0; Model API: Standard mode',
     )
     // The catalog and the price list key the same ids, so the two pages join on
     // modelKey. The price list's one extra key is Muse Ember's long_context row,
