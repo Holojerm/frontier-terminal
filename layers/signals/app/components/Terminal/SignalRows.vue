@@ -134,7 +134,16 @@ const gridRows = (s: SignalSeriesView) =>
         </TerminalTable>
       </TerminalExpand>
     </template>
-    <template #cell-entity="{ row }">{{ row.entity.label }}</template>
+    <template #cell-entity="{ row }">
+      {{ row.entity.label }}
+      <!-- The page that shows the data the series reads. -->
+      <NuxtLink
+        v-if="row.page"
+        :to="row.page.path"
+        class="block text-xs text-muted underline underline-offset-2 hover:text-default max-sm:ml-1.5 max-sm:inline"
+        >{{ row.page.title }}</NuxtLink
+      >
+    </template>
     <template #cell-tickers="{ row }">
       <span v-if="row.tickers.length <= TICKERS_SHOWN" class="font-mono">{{
         row.tickers.join(' ')

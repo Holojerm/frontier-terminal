@@ -8,7 +8,14 @@ import { count } from 'drizzle-orm'
 import * as tables from '#server/db/schema'
 import { familyViews } from '../signals/families'
 import { forwardCallViews } from '../signals/forward-calls'
-import { cellTickers, isPooled, SIGNAL_GROUPS, SIGNALS, sourceLabel } from '../signals/registry'
+import {
+  cellTickers,
+  isPooled,
+  SIGNAL_GROUPS,
+  SIGNALS,
+  sourceLabel,
+  sourcePage,
+} from '../signals/registry'
 import { latestRun, type SeriesCoverage } from '../signals/run'
 
 export const SIGNALS_METHOD =
@@ -74,6 +81,7 @@ export async function querySignals(db: PipelineDb, ctx: QueryContext): Promise<S
       tickers: [...def.tickers],
       pooled: isPooled(def),
       source: sourceLabel(def.source),
+      page: sourcePage(def.source),
       transform: def.transform,
       frequency: def.frequency,
       test: def.test,

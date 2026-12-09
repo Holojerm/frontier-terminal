@@ -183,9 +183,11 @@ const alertNote = computed(
   >
     <template #header>
       <p class="text-sm text-muted">
-        <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2"
-          >Atom feed</NuxtLink
-        >
+        <TerminalFileLink
+          to="/alerts.xml"
+          label="Atom feed"
+          class="text-primary underline underline-offset-2"
+        />
       </p>
       <TerminalSubscribeLink />
     </template>

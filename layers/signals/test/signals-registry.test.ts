@@ -12,7 +12,9 @@ import {
   SIGNAL_GROUPS,
   SIGNALS,
   sourceLabel,
+  sourcePage,
 } from '../server/signals/registry'
+import { ROUTES } from '~~/test/lib/routes'
 
 const symbols = new Set<string>(MARKET_SYMBOLS)
 const tickersIn = (json: string) => [...json.matchAll(/"ticker":\s*"([A-Z.]+)"/g)].map((m) => m[1]!)
@@ -86,6 +88,13 @@ describe('signal registry', () => {
     for (const t of [...tickersIn(suppliers), ...tickersIn(powerSites)]) {
       expect(symbols.has(t), t).toBe(true)
     }
+  })
+
+  // /signals links each series to the page that shows its data (DESIGN.md › Links out).
+  it('sends each series to a page the sweep visits, and most series to one', () => {
+    const paged = SIGNALS.filter((s) => sourcePage(s.source))
+    for (const s of paged) expect(ROUTES, s.id).toContain(sourcePage(s.source)!.path)
+    expect(paged.length / SIGNALS.length).toBeGreaterThan(0.9)
   })
 
   it('pairs each test with its frequency, and dates each history', () => {

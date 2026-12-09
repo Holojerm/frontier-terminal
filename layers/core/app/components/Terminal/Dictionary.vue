@@ -145,48 +145,34 @@ watch(() => route.hash, followHash)
               <p class="max-w-2xl text-xs text-muted">{{ firstSentence(t.description) }}</p>
             </div>
             <span class="flex shrink-0 flex-wrap items-center gap-x-1">
-              <UButton
+              <TerminalFileLink
+                button
                 :to="`/export/${t.name}.csv`"
-                data-format="CSV"
-                external
-                size="xs"
-                variant="link"
-                color="neutral"
                 icon="i-lucide-download"
                 label="CSV"
-                :aria-label="`${t.name}, CSV`"
+                :aria-label="`CSV of ${t.name}`"
               />
-              <UButton
+              <TerminalFileLink
+                button
                 :to="`/export/${t.name}.json`"
-                data-format="JSON"
-                external
-                size="xs"
-                variant="link"
-                color="neutral"
                 icon="i-lucide-braces"
                 label="JSON"
-                :aria-label="`${t.name}, JSON`"
+                :aria-label="`JSON of ${t.name}`"
               />
-              <UButton
+              <!-- Each accessible name starts with the visible text (axe:
+                   label-content-name-mismatch). -->
+              <TerminalFileLink
                 v-if="t.history === 'windowed'"
+                button
                 :to="`/export/${t.name}.csv?${HISTORY_PARAM}=full`"
-                data-format="CSV"
-                external
-                size="xs"
-                variant="link"
-                color="neutral"
-                :aria-label="`Full history of ${t.name}, CSV, licensed ${HISTORY_LICENSE.short}`"
                 label="Full history"
+                :aria-label="`Full history (CSV) of ${t.name}, licensed ${HISTORY_LICENSE.short}`"
               />
-              <UButton
+              <TerminalFileLink
+                button
                 :to="`/export/sample/${t.name}.csv`"
-                data-format="CSV"
-                external
-                size="xs"
-                variant="link"
-                color="neutral"
-                :aria-label="`Sample of ${t.name}, CSV`"
                 label="Sample"
+                :aria-label="`Sample (CSV) of ${t.name}`"
               />
               <UButton
                 v-if="entryOf.get(t.name)"

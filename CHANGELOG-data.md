@@ -23,6 +23,14 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.49.0 (2026-12-09)
+
+No export column changed.
+
+- `/api/signals` and `get_signals` give each series a `page`: the `path` and
+  `title` of the page of the site that shows the data the series reads, or
+  null when no page shows it.
+
 ## 1.48.0 (2026-12-09)
 
 Checks on `capital_raises`, and the raises it missed. Three new tables:
