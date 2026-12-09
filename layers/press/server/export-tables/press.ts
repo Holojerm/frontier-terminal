@@ -74,7 +74,7 @@ export const PRESS_TABLES = {
   ),
   track_record_verdicts: plainTable(
     'track_record_verdicts',
-    'The judge’s rating of each track-record candidate: whether it reports the alert’s own event, with a rationale grounded in the headline and the alert’s change rows. Rows are never edited.',
+    'The judge’s rating of each track-record candidate: whether it reports the alert’s own event, with a rationale grounded in the headline and the alert’s changes. Rows are never edited.',
     tables.trackRecordVerdicts,
     {
       id: {
@@ -92,7 +92,7 @@ export const PRESS_TABLES = {
       rationale: {
         type: 'text',
         meaning:
-          'The judge’s reason, at most 400 characters, grounded against the headline and the alert’s change rows.',
+          'The judge’s reason, at most 400 characters, grounded against the headline and the alert’s changes.',
       },
       judged_at: {
         type: 'timestamp',
@@ -154,7 +154,7 @@ export const PRESS_TABLES = {
   ),
   reported_figures: plainTable(
     'reported_figures',
-    'Each lab revenue, valuation, funding or deal figure a headline in reported_articles states, as our judge model labeled it. A label is kept only when its amount and lab, and a deal’s other company, are in the headline as written. Unaudited press figures, never mixed with filed ones. A row is edited only to set withdrawn_at, when a later reading of its headline dropped the label.',
+    'Each lab revenue, valuation, funding or deal figure a headline in reported_articles states, as our judge model labeled it. A label is kept only when its amount and lab, and a deal’s other company, are in the headline as written.\n\nUnaudited press figures, never mixed with filed ones. A row is edited only to set withdrawn_at, when a later reading of its headline dropped the label.',
     tables.reportedFigures,
     {
       id: {
@@ -203,7 +203,7 @@ export const PRESS_TABLES = {
         type: 'timestamp',
         nullable: true,
         meaning:
-          'When a second reading of the headline, under the revenue rules of 2026-12-04, dropped this revenue label, in UTC: one product’s revenue, or an amount given per month. Null while the label stands. A withdrawn row is left out of every payload from then on.',
+          'When a second reading of the headline, under the revenue rules of 2026-12-04, dropped this revenue label, in UTC: one product’s revenue, or an amount given per month. Null while the label stands. A withdrawn row is left out of every API response from then on.',
       },
       source_url: {
         type: 'text',

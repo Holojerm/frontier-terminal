@@ -302,7 +302,7 @@ export interface ListedHiringData {
 }
 
 export const LISTED_HIRING_RULE =
-  'Each role is classed by its title, then its department, as the board words them: data-center operations, site, construction, facilities and power; GPU and infrastructure engineering; or other. Recruiting, finance, legal and sales roles stay other on any team.'
+  'Each role is classed by its title, then its department, as the board words them. One class is data-center operations, site, construction, facilities and power. Another is GPU and infrastructure engineering. The rest are other. Recruiting, finance, legal and sales roles stay other on any team.'
 
 /** The Monday (UTC) of the week an instant falls in, YYYY-MM-DD. */
 export function weekOf(iso: string): string {

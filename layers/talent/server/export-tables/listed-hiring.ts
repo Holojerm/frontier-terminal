@@ -16,7 +16,7 @@ const ticker = {
 export const LISTED_HIRING_TABLES = {
   listed_jobs: plainTable(
     'listed_jobs',
-    'Every role the job boards of the listed companies around the labs have listed since our first read, open or closed: CoreWeave, Nebius, Galaxy, Hut 8, Cipher Digital, Cerebras, Astera Labs, Credo, and Google’s data-center roles only. A role is open at an instant when first_seen_at is at or before it and closed_at is null or after it. role_class is our rule’s reading of the board’s own title and department.',
+    'Every role the job boards of the listed companies around the labs have listed since our first read, open or closed. The boards are CoreWeave, Nebius, Galaxy, Hut 8, Cipher Digital, Cerebras, Astera Labs, Credo, and Google’s data-center roles only.\n\nA role is open at an instant when first_seen_at is at or before it and closed_at is null or after it. The role_class column is our rule’s reading of the board’s own title and department.',
     tables.listedJobs,
     {
       board_id: { type: 'text', key: true, meaning: BOARD_MEANING },
@@ -59,13 +59,13 @@ export const LISTED_HIRING_TABLES = {
       },
     },
     [tables.listedJobs.board_id, tables.listedJobs.job_id],
-    'A role’s title, department, class and closed_at are rewritten in place as later reads list it; cut on first_seen_at and closed_at for the board at an instant.',
+    'A role’s title, department, class and closed_at are rewritten in place as later reads list it. Cut on first_seen_at and closed_at for the board at an instant.',
     undefined,
     { ticker: tables.listedJobs.ticker },
   ),
   listed_hiring_reads: plainTable(
     'listed_hiring_reads',
-    'One row per daily read of a listed company’s job board: how many roles it listed, how many our rule classes as data-center and as infrastructure work, and how many opened and closed since the read before. The counts are what the board showed at that read, never rebuilt. A failed read has no counts and says why.',
+    'One row per daily read of a listed company’s job board. It has how many roles the board listed, and how many our rule classes as data-center and as infrastructure work. It also has how many opened and closed since the read before.\n\nThe counts are what the board showed at that read, never rebuilt. A failed read has no counts and says why.',
     tables.listedHiringReads,
     {
       id: { type: 'text', key: true, meaning: '<board_id>:<read_at>.' },

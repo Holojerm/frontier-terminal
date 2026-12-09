@@ -27,7 +27,7 @@ export const HISTORY_TABLES = {
         type: 'text',
         key: true,
         meaning:
-          'SHA-256 (hex) of the entity key and the two content hashes, so the same change is never logged twice. A filed_fact change hashes its series, period, and accession instead; a guidance or guidance_check change, its filer, fiscal year and accessions; a gpu_price change, its GPU and UTC day; an adoption_series, data_center, rate_limit, capability, token_claim, pay_band or deal_score change, its rule, entity and period; a supplier_passage change, its rule, company and accession, plus the lab for each row after the first; a revenue_score change, its rule, lab and accession.',
+          'SHA-256 (hex) of the entity key and the two content hashes, so the same change is never logged twice. Some kinds hash other fields instead.\n\nA filed_fact change hashes its series, period and accession. A guidance or guidance_check change hashes its filer, fiscal year and accessions. A gpu_price change hashes its GPU and UTC day. A revenue_score change hashes its rule, lab and accession.\n\nA supplier_passage change hashes its rule, company and accession, plus the lab for each row after the first. An adoption_series, data_center, rate_limit, capability, token_claim, pay_band or deal_score change hashes its rule, entity and period.',
       },
       entity_key: {
         type: 'text',
@@ -36,7 +36,7 @@ export const HISTORY_TABLES = {
       entity_type: {
         type: 'text',
         meaning:
-          'The kind of row: model, job, incident, disclosure, disclosure_timeline, filer, revenue, filing, document, offering, statement, commitment, concentration, shares, risk_factors, recommendation, filed_fact (a hyperscaler series point a new filing moved, cited by its alert), guidance (a capex figure an earnings release printed, against the previous one, cited by its alert), guidance_check (a 10-Q or 10-K’s year-to-date capex against that figure, cited by its alert), gpu_price (the H100 or B200 rental median on two reads seven days apart, cited by its alert), adoption_series (a package-download, coding-agent or Ramp series on two periods), data_center (an Epoch AI site added or moved), rate_limit (one model’s published rate limits on two snapshots), capability (a model new to Epoch AI’s Capabilities Index that tops its weight group), token_claim (a token volume a company stated, beside its previous figure), pay_band (a posted-pay cell on two weeks), deal_score (a filed figure and the press reports of a deal’s size it scored), revenue_score (a lab’s own filing and the press reports of its revenue it scored) or supplier_passage (the new passages of one supplier filing that tie it to a lab or cloud, with one more row for each further lab they name), each cited by its alert. OpenRouter ranking rows are left out.',
+          'The kind of row. Tracked items are model, job, incident, disclosure, disclosure_timeline, filer, revenue, filing, document, offering, statement, commitment, concentration, shares, risk_factors and recommendation. Each of the other kinds is cited by its alert. OpenRouter ranking rows are left out.\n\nA filed_fact is a hyperscaler series point a new filing moved. A guidance row is a capex figure an earnings release printed, against the previous one. A guidance_check is a 10-Q or 10-K’s year-to-date capex against that figure.\n\nA gpu_price is the H100 or B200 rental median on two reads seven days apart. An adoption_series is a package-download, coding-agent or Ramp series on two periods. A data_center is an Epoch AI site added or moved. A rate_limit is one model’s published rate limits on two reads.\n\nA capability is a model new to Epoch AI’s Capabilities Index that tops its weight group. A token_claim is a token volume a company stated, beside its previous figure. A pay_band is a posted-pay cell on two weeks.\n\nA deal_score is a filed figure and the press reports of a deal’s size it scored. A revenue_score is a lab’s own filing and the press reports of its revenue it scored.\n\nA supplier_passage is the new passages of one supplier filing that tie it to a lab or cloud, with one more row for each further lab they name.',
       },
       provider: PROVIDER,
       change_type: { type: 'text', meaning: 'added, removed, or modified.' },
@@ -63,7 +63,7 @@ export const HISTORY_TABLES = {
   ),
   archived_prices: plainTable(
     'archived_prices',
-    'Price history from before we watched the labs: one row per SKU per Internet Archive copy of the lab’s own pricing page that we could read. source_url is the copy, captured_at when the Archive saw the page, fetched_at when we read the copy. Never mixed into the live tables.',
+    'Price history from the Internet Archive, before our first read. One row per SKU per copy of the lab’s own pricing page that we could read. Each row links the copy and gives when the Archive saw the page and when we read it. Never mixed into the live tables.',
     tables.archivedPrices,
     {
       id: {
@@ -84,7 +84,8 @@ export const HISTORY_TABLES = {
       provider: PROVIDER,
       content_hash: {
         type: 'text',
-        meaning: 'SHA-256 (hex) of payload. Two copies with the same hash printed the same row.',
+        meaning:
+          'SHA-256 (hex) of the row as printed. Two copies with the same hash printed the same row.',
       },
       payload: {
         type: 'json',
@@ -99,7 +100,7 @@ export const HISTORY_TABLES = {
       original_url: { type: 'text', meaning: 'The lab’s own pricing page the Archive captured.' },
       basis: {
         type: 'text',
-        meaning: 'Always archived: read from a copy, not observed by this site.',
+        meaning: 'Always archived. We read the row from a copy and never saw it live.',
       },
       source_url: {
         type: 'text',
@@ -118,7 +119,7 @@ export const HISTORY_TABLES = {
   ),
   archived_hiring: plainTable(
     'archived_hiring',
-    'Hiring history from before we read the labs’ job boards: open roles per Internet Archive copy of each lab’s own board that we could read. One board row per copy, and one row per department when the copy lists every role. source_url is the copy, captured_at when the Archive saw the board, fetched_at when we read the copy. Never mixed into the live tables.',
+    'Hiring history from the Internet Archive, before our first read. Open roles per copy of each lab’s own job board that we could read. One board row per copy, and one row per department when the copy lists every role.\n\nEach row links the copy and gives when the Archive saw the board and when we read it. Never mixed into the live tables.',
     tables.archivedHiring,
     {
       id: {
@@ -168,7 +169,7 @@ export const HISTORY_TABLES = {
       original_url: { type: 'text', meaning: 'The lab’s own job board the Archive captured.' },
       basis: {
         type: 'text',
-        meaning: 'Always archived: read from a copy, not observed by this site.',
+        meaning: 'Always archived. We read the row from a copy and never saw it live.',
       },
       source_url: {
         type: 'text',
@@ -187,7 +188,7 @@ export const HISTORY_TABLES = {
   ),
   archived_gpu_prices: plainTable(
     'archived_gpu_prices',
-    'GPU rental price history from before our GPU price checks began: one row per priced configuration per Internet Archive copy of the provider’s own price page that we could read, normalized like the live rows (recipe_observations, gpu-*). source_url is the copy, captured_at when the Archive saw the page, fetched_at when we read the copy. Never mixed into the live tables, the Compute thesis or the alerts.',
+    'GPU rental price history from the Internet Archive, before our first read. One row per priced configuration per copy of the provider’s own price page that we could read. Rows are normalized like the live ones (recipe_observations, gpu-*).\n\nEach row links the copy and gives when the Archive saw the page and when we read it. Never mixed into the live tables, the Compute thesis or the alerts.',
     tables.archivedGpuPrices,
     {
       id: {
@@ -220,7 +221,7 @@ export const HISTORY_TABLES = {
       payload: {
         type: 'json',
         meaning:
-          'The row as the page printed it, in the live gpu-* payload: provider, gpu, form_factor, counted (false for PCIe and NVL cards, left out of the median), label, gpus_per_instance, instance_usd_per_hour, region, config, and the spot price where the page printed one.',
+          'The row as the page printed it, in the fields the live gpu-* rows use. The fields are provider, gpu, form_factor, counted, label, gpus_per_instance, instance_usd_per_hour, region, config, and the spot price where the page printed one. PCIe and NVL cards have counted false and are left out of the median.',
       },
       captured_at: {
         type: 'timestamp',
@@ -233,7 +234,7 @@ export const HISTORY_TABLES = {
       },
       basis: {
         type: 'text',
-        meaning: 'Always archived: read from a copy, not observed by this site.',
+        meaning: 'Always archived. We read the row from a copy and never saw it live.',
       },
       source_url: {
         type: 'text',
@@ -252,7 +253,7 @@ export const HISTORY_TABLES = {
   ),
   archived_incidents: plainTable(
     'archived_incidents',
-    'Status-page incident history from before our status feed checks began: one row per incident any Internet Archive copy of a lab’s own status feed listed, in the state the newest such copy gives it, shaped like the live incident rows. source_url is that copy, captured_at when the Archive saw the feed, fetched_at when we read the copy. Never mixed into the live tables, the incident windows or the alerts.',
+    'Status-page incident history from the Internet Archive, before our first read. One row per incident any copy of a lab’s own status feed listed. It is in the state the newest such copy gives it, shaped like the live incident rows.\n\nEach row links that copy and gives when the Archive saw the feed and when we read it. Never mixed into the live tables, the incident windows or the alerts.',
     tables.archivedIncidents,
     {
       id: {
@@ -280,17 +281,17 @@ export const HISTORY_TABLES = {
       started_at: {
         type: 'timestamp',
         meaning:
-          'The start the feed states, in UTC: the oldest update on a Statuspage feed (to the minute), the moment the id was minted on incident.io (the live API’s created_at), Google’s begin, xAI’s pubDate.',
+          'The start the feed states, in UTC. On a Statuspage feed it is the oldest update (to the minute). On incident.io it is the moment the id was minted (the live API’s created_at). For Google it is begin, and for xAI pubDate.',
       },
       resolved_at: {
         type: 'timestamp',
         nullable: true,
         meaning:
-          'The end the feed states, in UTC. Null while the newest copy shows it open, which may mean no later copy was taken, not that it stayed open.',
+          'The end the feed states, in UTC. Null while the newest copy shows it open. That may only mean no later copy was taken.',
       },
       components: {
         type: 'json',
-        meaning: 'The components or products the feed named, sorted; [] where it named none.',
+        meaning: 'The components or products the feed named, sorted. [] where it named none.',
       },
       incident_url: { type: 'text', meaning: 'The incident’s page on the lab’s status site.' },
       capture_id: {
@@ -312,7 +313,7 @@ export const HISTORY_TABLES = {
       },
       basis: {
         type: 'text',
-        meaning: 'Always archived: read from a copy, not observed by this site.',
+        meaning: 'Always archived. We read the row from a copy and never saw it live.',
       },
       source_url: {
         type: 'text',
@@ -331,7 +332,7 @@ export const HISTORY_TABLES = {
   ),
   archived_rate_limits: plainTable(
     'archived_rate_limits',
-    'Rate-limit history from before we read the labs’ limits pages: one row per limit per Internet Archive copy of Anthropic’s rate-limit page we could read, from March 2024. Keyed as the live limits-anthropic recipe keys its rows. source_url is the copy, captured_at when the Archive saw the page. Never mixed into the live tables.',
+    'Rate-limit history from the Internet Archive, before our first read. One row per limit per copy of Anthropic’s rate-limit page we could read, from March 2024, keyed like the live limits-anthropic rows. Each links the copy and gives when the Archive saw the page. Never mixed into the live tables.',
     tables.archivedRateLimits,
     {
       id: {
@@ -356,7 +357,7 @@ export const HISTORY_TABLES = {
       model: {
         type: 'text',
         meaning:
-          'The model as the page printed it, or for a usage-tier row what the column states: spend cap, credit purchase to reach tier, max credit purchase, or wait to reach tier.',
+          'The model as the page printed it. For a usage-tier row it is what the column states (spend cap, credit purchase to reach tier, max credit purchase, or wait to reach tier).',
       },
       tier: {
         type: 'text',
@@ -366,7 +367,7 @@ export const HISTORY_TABLES = {
       metric: {
         type: 'text',
         meaning:
-          'RPM, TPM, TPD, ITPM or OTPM for a rate; USD per month, USD or days for a usage-tier row.',
+          'RPM, TPM, TPD, ITPM or OTPM for a rate. USD per month, USD or days for a usage-tier row.',
       },
       value: {
         type: 'number',
@@ -390,7 +391,7 @@ export const HISTORY_TABLES = {
       },
       basis: {
         type: 'text',
-        meaning: 'Always archived: read from a copy, not observed by this site.',
+        meaning: 'Always archived. We read the row from a copy and never saw it live.',
       },
       source_url: {
         type: 'text',
@@ -409,7 +410,7 @@ export const HISTORY_TABLES = {
   ),
   archive_captures: plainTable(
     'archive_captures',
-    'Every Internet Archive copy the price-, hiring-, GPU-price- and incident-history backfill considered: read (with how many rows it gave) or skipped, with the reason. A skipped copy gave no rows; nothing on it was guessed.',
+    'Every Internet Archive copy we considered for the price, hiring, GPU-price and incident history. Each is marked read (with how many rows it gave) or skipped, with the reason. A skipped copy gave no rows, and nothing on it was guessed.',
     tables.archiveCaptures,
     {
       id: {
@@ -441,7 +442,7 @@ export const HISTORY_TABLES = {
         type: 'text',
         nullable: true,
         meaning:
-          'Why a skipped copy was skipped, in the parser’s or the fetch’s own words. On a read job board, what it held beyond the counts (a paged list: total only); on a read status feed, what it listed that isn’t an incident row (maintenances, other products).',
+          'Why a skipped copy was skipped, in the parser’s or the fetch’s own words. On a read job board, what it held beyond the counts (a paged list gives a total only). On a read status feed, what it listed that isn’t an incident row (maintenances, other products).',
       },
       content_hash: {
         type: 'text',
@@ -463,13 +464,13 @@ export const HISTORY_TABLES = {
       rows: {
         type: 'integer',
         meaning:
-          'How many rows the copy gave, in archived_prices, archived_hiring or archived_gpu_prices (see axis). On axis status, how many incidents it listed; each is one archived_incidents row however many copies listed it.',
+          'How many rows the copy gave, in archived_prices, archived_hiring or archived_gpu_prices. For a status feed, how many incidents it listed. Each is one archived_incidents row however many copies listed it.',
       },
       covers_from: {
         type: 'timestamp',
         nullable: true,
         meaning:
-          'Axis status only: the oldest incident start the copy lists, in UTC. A feed lists only its newest incidents, so the copy speaks for incidents that started from here to captured_at. Null on other axes and on a copy that listed none.',
+          'Status feeds only. The oldest incident start the copy lists, in UTC. A feed lists only its newest incidents, so the copy speaks for incidents that started from here to captured_at. Null for other pages and for a copy that listed none.',
       },
       axis: {
         type: 'text',

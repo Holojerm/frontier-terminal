@@ -123,7 +123,7 @@ const details = computed(() =>
         <span
           v-if="row.cells[k] && stale(row.cells[k].as_of)"
           class="text-muted"
-          :title="`Last stated at ${stamps.day(row.cells[k].as_of)}; no filing since states it`"
+          :title="`Last stated at ${stamps.day(row.cells[k].as_of)}. No filing since states it.`"
         >
           <span>{{ usd(row.cells[k].value) }}</span>
           <span class="block text-xs">last stated {{ stamps.day(row.cells[k].as_of) }}</span>

@@ -12,7 +12,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Hiring',
     summary:
-      'Open roles per day at OpenAI, Anthropic, and xAI, rebuilt from each job board’s change log. Also infrastructure hiring per lab, data-center hiring at the listed neoclouds, miners and chipmakers, the department mix now against 30 days ago, each board’s caveats, and open roles back to 2023 from the Internet Archive’s copies of each board.',
+      'Open roles per day at OpenAI, Anthropic, and xAI, rebuilt from each job board’s changes. Also infrastructure hiring per lab, data-center hiring at the listed neoclouds, miners and chipmakers, and the department mix against 30 days ago. Open roles go back to 2023 in Internet Archive copies.',
   },
 })
 

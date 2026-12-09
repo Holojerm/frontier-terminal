@@ -178,7 +178,7 @@ describe('home fundamentals', () => {
       ],
     } as unknown as RevenueData
     expect(revenueFigure(parentOnly).gap?.reason).toBe(
-      'No lab files revenue for itself yet; 1 lab report inside a public parent.',
+      'No lab files revenue for itself yet. 1 lab report inside a public parent.',
     )
     const issuer = {
       providers: [

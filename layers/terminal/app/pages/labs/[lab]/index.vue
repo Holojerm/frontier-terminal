@@ -13,7 +13,7 @@ definePageMeta({
     priority: '0.9',
     title: 'Lab',
     summary:
-      'One frontier lab across everything we track: the listed companies tied to it, with their hiring and earnings-call guidance, disclosed revenue and press reports scored against it, OpenRouter demand and implied spend share, Ramp adoption and package downloads, API prices, new SKUs and capability at release, open roles and posted pay, status-page incidents, measured latency, misalignment disclosures, rate limits, data-center power, and the alerts that cite it.',
+      'One frontier lab across everything we track. That covers the listed companies tied to it, disclosed revenue, demand and spend share, adoption, API prices and releases. Also open roles and pay, incidents and latency, misalignment disclosures, rate limits, data-center power, and the alerts that cite it.',
   },
 })
 

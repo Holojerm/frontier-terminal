@@ -218,7 +218,7 @@ export function probesFigure(
       label,
       EMPTY.notReadable,
       row.other_series.length
-        ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there; earlier probes are kept apart.`
+        ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`
         : 'A reading needs one complete UTC day of probes. The first probes are in.',
     )
   }
