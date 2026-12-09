@@ -116,7 +116,15 @@ async function storeRender(
     statusText: rendered.statusText,
     headers: rendered.headers,
   })
-  if (!isStorableResponse({ statusCode: rendered.status, headers, body })) return response
+  if (!isStorableResponse({ statusCode: rendered.status, headers, body })) {
+    if (response.headers.has(DEGRADED_HEADER)) {
+      // A data request failed mid-render. Not kept here, and not by the
+      // reader's browser either, so the next load renders again.
+      response.headers.set('cache-control', 'no-store')
+      logEvent('warn', 'degraded_render', { path: pathForLog(event.path) })
+    }
+    return response
+  }
 
   // Says which path served this. A cache whose hit rate cannot be observed is
   // a cache nobody notices has stopped working.
