@@ -1,12 +1,5 @@
 {
-  "layers/alerts/app/utils/alert-display.ts": {
-    "long-paragraph": 6,
-    "repeated-sentence": 1
-  },
   "layers/core/server/export-tables/runs.ts": {
     "avoid-word": 1
-  },
-  "layers/credit/app/pages/credit.vue": {
-    "repeated-sentence": 1
   }
 }
