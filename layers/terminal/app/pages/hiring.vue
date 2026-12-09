@@ -56,7 +56,7 @@ const chart = computed(() => {
 // The reader's starred labs first, for every per-lab card on the page.
 const labsFirst = computed(() => watchlist.first(hiring.value?.providers ?? [], (p) => p.provider))
 const archivedBoards = computed(() => labsFirst.value.filter((p) => p.archived.length > 0))
-const infraOf = (a: ArchivedHiringPoint) => a.clusters?.[0]?.open_roles ?? null
+const infraOf = (a: ArchivedHiringPoint) => archivedClusterRoles(a)
 const archivedSeries = (p: HiringHistoryProvider) => {
   const infra = p.archived.map(infraOf)
   return [
@@ -232,7 +232,14 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                   <template #cell-total="{ row: a }">{{ count(a.total) }}</template>
                   <template #cell-infra="{ row: a }">
                     <span v-if="infraOf(a) !== null">{{ count(infraOf(a)!) }}</span>
-                    <span v-else class="text-muted" title="This copy lists only the board’s total"
+                    <span
+                      v-else
+                      class="text-muted"
+                      :title="
+                        a.clusters?.length
+                          ? 'Not labeled: no department on this board matches'
+                          : 'This copy lists only the board’s total'
+                      "
                       >—</span
                     >
                   </template>

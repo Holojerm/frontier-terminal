@@ -36,3 +36,11 @@ export function newestFullWeek<W extends AdoptionWeek>(weekly: readonly W[]): W 
   for (let i = weekly.length - 1; i >= 0; i--) if (!weekly[i]!.partial) return weekly[i]!
   return null
 }
+
+/**
+ * The week a weekly share leads with: the newest with all seven days, else
+ * the newest there is. A share over a week's first day is that day's mix.
+ */
+export function headlineWeek<W extends { days: number }>(weekly: readonly W[]): W | null {
+  return weekly.findLast((w) => w.days === 7) ?? weekly.at(-1) ?? null
+}
