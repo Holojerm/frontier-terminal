@@ -27,7 +27,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         await deps.serve(
           'datacenters',
           () => queryDataCenters(deps.db),
-          await dataCentersStamp(deps.db),
+          () => dataCentersStamp(deps.db),
         ),
       ),
   )
@@ -53,7 +53,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'power-sites',
         () => queryPowerSites(deps.db),
-        await powerSitesStamp(deps.db),
+        () => powerSitesStamp(deps.db),
       )
       if (!provider) return json(data)
       return json({
@@ -87,7 +87,11 @@ export function registerComputeTools({ server, deps }: McpKit): void {
     },
     async () =>
       json(
-        await deps.serve('grid-load', () => queryGridLoad(deps.db), await gridLoadStamp(deps.db)),
+        await deps.serve(
+          'grid-load',
+          () => queryGridLoad(deps.db),
+          () => gridLoadStamp(deps.db),
+        ),
       ),
   )
 
@@ -111,7 +115,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'prints',
         (ctx) => queryPrints(deps.db, ctx),
-        await printsStamp(deps.db),
+        () => printsStamp(deps.db),
       )
       if (!entity) return json(data)
       return json({ ...data, series: data.series.filter((s) => s.entity.id === entity) })
@@ -143,7 +147,7 @@ export function registerGpuPriceTools({ server, deps }: McpKit): void {
         await deps.serve(
           'gpu-prices',
           (ctx) => queryGpuPrices(deps.db, ctx),
-          await gpuRunsStamp(deps.db),
+          () => gpuRunsStamp(deps.db),
         ),
       ),
   )

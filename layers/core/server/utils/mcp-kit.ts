@@ -85,7 +85,7 @@ export function makeRead(deps: McpDeps) {
     name: string,
     as_of: string | undefined,
     query: (ctx: QueryContext) => Promise<T>,
-    variant?: string,
+    variant?: Variant,
     asOf: RebuiltAsOf = 'snapshot',
   ) => {
     if (as_of === undefined) return deps.serve(name, query, variant)

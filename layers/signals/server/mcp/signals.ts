@@ -24,7 +24,7 @@ export function registerSignalTools({ server, deps }: McpKit): void {
         await deps.serve(
           'signals',
           (ctx) => querySignals(deps.db, ctx),
-          await signalsStamp(deps.db),
+          () => signalsStamp(deps.db),
         ),
       ),
   )

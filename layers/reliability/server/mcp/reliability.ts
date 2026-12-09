@@ -30,7 +30,7 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
       const incidents = await deps.serve(
         'incidents',
         (ctx) => queryIncidents(deps.db, ctx),
-        await incidentArchiveStamp(deps.db),
+        () => incidentArchiveStamp(deps.db),
       )
       if (!provider) return json(incidents)
       const { archived } = incidents
@@ -70,7 +70,7 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
       const probes = await deps.serve(
         'probes',
         (ctx) => queryProbes(deps.db, ctx),
-        await probesStamp(deps.db),
+        () => probesStamp(deps.db),
       )
       if (!provider) return json(probes)
       return json({ ...probes, labs: probes.labs.filter((l) => l.lab === provider) })
