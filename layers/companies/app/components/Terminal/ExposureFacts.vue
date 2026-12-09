@@ -109,12 +109,10 @@ const stamps = useStamps()
         {{ r.period }}<span v-if="r.derived" class="text-muted"> · derived</span>
       </template>
       <template #cell-filing="{ row: r }">
-        <a
-          :href="r.filing.filing_url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <TerminalSourceLink
+          :url="r.filing.filing_url"
           class="underline underline-offset-2 hover:text-default"
-          >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
+          >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</TerminalSourceLink
         >
       </template>
     </TerminalTable>
@@ -137,12 +135,10 @@ const stamps = useStamps()
           {{ r.period }}<span v-if="r.derived" class="text-muted"> · derived</span>
         </template>
         <template #cell-filing="{ row: r }">
-          <a
-            :href="r.filing.filing_url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <TerminalSourceLink
+            :url="r.filing.filing_url"
             class="underline underline-offset-2 hover:text-default"
-            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
+            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</TerminalSourceLink
           >
         </template>
       </TerminalTable>

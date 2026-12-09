@@ -296,15 +296,13 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
           <template #cell-error="{ row }">{{ signedPercent(row.error_pct) }}</template>
           <template #cell-lead="{ row }">{{ row.lead_days }}</template>
           <template #cell-filing="{ row }">
-            <a
-              :href="row.filed.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
+            <TerminalSourceLink
+              :url="row.filed.filing_url"
               class="underline underline-offset-2 hover:text-primary"
             >
+              {{ row.filed.form }}
               <time :datetime="row.filed.first_filed">{{ stamps.day(row.filed.first_filed) }}</time>
-            </a>
-            <span class="block text-xs text-muted">{{ row.filed.form }}</span>
+            </TerminalSourceLink>
           </template>
           <template #cell-first="{ row }">
             <TerminalPressReportCell :report="row.reports[0]!" stamp />

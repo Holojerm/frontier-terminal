@@ -110,14 +110,13 @@ const columns: TableColumn[] = [
         flow
       >
         <template #cell-saw="{ row }">
-          <a
-            :href="row.saw_source_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-primary"
-          >
-            <TerminalStamp :at="row.saw_at" />
-          </a>
+          <TerminalStamp :at="row.saw_at" />
+          <span class="block font-sans">
+            <TerminalSourceLink
+              :url="row.saw_source_url"
+              class="inline-block leading-6 underline underline-offset-2 hover:text-primary"
+            />
+          </span>
         </template>
         <template #cell-headline="{ row }">
           <UIcon

@@ -96,13 +96,9 @@ const recorded = (c: ForwardCallView) =>
           <ul v-if="row.inputs.length" class="space-y-1 text-xs text-muted">
             <li v-for="(i, n) in row.inputs" :key="n">
               {{ i.label }}:
-              <a
-                v-if="i.source_url"
-                :href="i.source_url"
-                class="underline"
-                target="_blank"
-                rel="noopener"
-                >{{ inputValue(i) }}</a
+              <TerminalSourceLink v-if="i.source_url" :url="i.source_url" class="underline">{{
+                inputValue(i)
+              }}</TerminalSourceLink
               ><template v-else>{{ inputValue(i) }}</template>
               <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
             </li>
@@ -116,13 +112,9 @@ const recorded = (c: ForwardCallView) =>
     </template>
     <template #cell-actual="{ row }">
       <template v-if="row.actual">
-        <a
-          :href="row.actual.filing_url"
-          class="font-mono underline"
-          target="_blank"
-          rel="noopener"
-          >{{ figures.usd(row.actual.value) }}</a
-        >
+        <TerminalSourceLink :url="row.actual.filing_url" class="font-mono underline">{{
+          figures.usd(row.actual.value)
+        }}</TerminalSourceLink>
         <span class="block text-xs text-muted">
           {{ row.actual.in_range ? 'inside' : 'outside' }} the range, {{ row.actual.form }}
           {{ stamps.day(row.actual.filed) }}

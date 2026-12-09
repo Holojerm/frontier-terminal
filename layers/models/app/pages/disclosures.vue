@@ -189,12 +189,10 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, Gap
               }}</NuxtLink>
             </template>
             <template #cell-title="{ row: r }">
-              <a
-                :href="r.entry_url"
-                target="_blank"
-                rel="noopener noreferrer"
+              <TerminalSourceLink
+                :url="r.entry_url"
                 class="text-highlighted underline underline-offset-2"
-                >{{ r.title }}</a
+                >{{ r.title }}</TerminalSourceLink
               >
               <span class="block text-xs text-muted">{{ r.summary }}</span>
               <span
@@ -301,12 +299,10 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, Gap
               }}</NuxtLink>
             </template>
             <template #cell-title="{ row: n }">
-              <a
-                :href="n.entry_url"
-                target="_blank"
-                rel="noopener noreferrer"
+              <TerminalSourceLink
+                :url="n.entry_url"
                 class="text-highlighted underline underline-offset-2"
-                >{{ n.title }}</a
+                >{{ n.title }}</TerminalSourceLink
               >
               <span class="block text-xs text-muted">{{ n.summary }}</span>
             </template>

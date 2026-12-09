@@ -105,13 +105,11 @@ const stamps = useStamps()
         <template v-else>
           <p class="text-sm text-muted">
             {{ relationLine(p) }}
-            <a
+            <TerminalSourceLink
               v-if="p.filer?.resolved_from"
-              :href="p.filer.resolved_from.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
+              :url="p.filer.resolved_from.filing_url"
               class="underline underline-offset-2 hover:text-default"
-              >{{ p.filer.resolved_from.accession_no }}</a
+              >{{ p.filer.resolved_from.accession_no }}</TerminalSourceLink
             >
           </p>
 
@@ -141,13 +139,11 @@ const stamps = useStamps()
               >
               filed <time :datetime="r.filed">{{ stamps.day(r.filed) }}</time>
               ·
-              <a
-                :href="r.filing_url"
-                target="_blank"
-                rel="noopener noreferrer"
+              <TerminalSourceLink
+                :url="r.filing_url"
                 class="underline underline-offset-2 hover:text-default"
                 :title="`Accession ${r.accession_no} · ${r.basis === 'xbrl' ? 'tag' : 'row'} ${r.tag}`"
-                >EDGAR</a
+                >EDGAR</TerminalSourceLink
               >
             </template>
           </TerminalTable>

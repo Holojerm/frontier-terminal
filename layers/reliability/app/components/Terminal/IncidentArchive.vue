@@ -110,12 +110,10 @@ const rows = computed(() =>
         <template #cell-source="{ row: r }">
           <ul v-if="r.feeds.length" class="space-y-1">
             <li v-for="f in r.feeds" :key="f.url">
-              <a
-                :href="f.archive_url"
-                target="_blank"
-                rel="noopener noreferrer"
+              <TerminalSourceLink
+                :url="f.archive_url"
                 class="font-mono text-xs break-all underline underline-offset-2"
-                >{{ f.url.replace(/^https:\/\//, '') }}</a
+                >{{ f.url.replace(/^https:\/\//, '') }}</TerminalSourceLink
               >
             </li>
           </ul>

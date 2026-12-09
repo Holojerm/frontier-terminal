@@ -45,13 +45,11 @@ const reviewText = computed(
 <template>
   <span class="flex flex-wrap items-baseline gap-x-2">
     <span v-if="row && read" class="relative inline-flex items-baseline whitespace-nowrap">
-      <a
-        :href="row.source_url"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TerminalSourceLink
+        :url="row.source_url"
         :title="read.tip"
         class="font-mono text-xs text-default underline decoration-dotted underline-offset-2 hover:text-highlighted"
-        >{{ row.model_slug }}</a
+        >{{ row.model_slug }}</TerminalSourceLink
       >
       <time :datetime="read.datetime" class="sr-only">{{ read.text }}</time>
       <TerminalCaveatMark

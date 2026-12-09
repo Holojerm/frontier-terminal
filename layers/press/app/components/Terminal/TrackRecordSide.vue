@@ -40,12 +40,10 @@ const reason = computed(() => {
 
 <template>
   <template v-if="side.hit">
-    <a
-      :href="side.hit.url"
-      target="_blank"
-      rel="noopener noreferrer"
+    <TerminalSourceLink
+      :url="side.hit.url"
       class="text-default underline underline-offset-2 hover:text-primary"
-      >{{ side.hit.title }}</a
+      >{{ side.hit.title }}</TerminalSourceLink
     >
     <span class="block text-xs text-muted">
       {{ side.hit.outlet }} ·

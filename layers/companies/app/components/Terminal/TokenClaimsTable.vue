@@ -45,13 +45,9 @@ const stamps = useStamps()
     <template #cell-company="{ row: r }">
       <span v-if="!scoped" class="text-highlighted">{{ r.company }}</span>
       <span class="block text-xs text-muted">
-        <a
-          :href="r.source_url"
-          class="underline underline-offset-2"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ r.origin === 'call' ? 'Earnings call' : 'Own site' }}</a
-        >
+        <TerminalSourceLink :url="r.source_url" class="underline underline-offset-2">{{
+          r.origin === 'call' ? 'Earnings call' : 'Own site'
+        }}</TerminalSourceLink>
       </span>
     </template>
     <template #cell-figure="{ row: r }">

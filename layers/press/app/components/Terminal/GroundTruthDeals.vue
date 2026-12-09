@@ -119,12 +119,10 @@ const reasons = computed(() => {
               <span class="block text-xs text-muted">
                 {{ row.filed.filer }} {{ row.filed.form }}, {{ readable(row.filed.period) }}, filed
                 {{ stamps.day(row.filed.first_filed) }}.
-                <a
-                  :href="row.filed.filing_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <TerminalSourceLink
+                  :url="row.filed.filing_url"
                   class="underline underline-offset-2 hover:text-primary"
-                  >Filing</a
+                  >Filing</TerminalSourceLink
                 >
               </span>
             </template>

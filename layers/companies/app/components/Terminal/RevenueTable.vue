@@ -55,13 +55,11 @@ const stamps = useStamps()
       </span>
     </template>
     <template #cell-filing="{ row: p }">
-      <a
-        :href="p.periods[0]!.filing_url"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TerminalSourceLink
+        :url="p.periods[0]!.filing_url"
         class="underline underline-offset-2 hover:text-default"
         :title="`Accession ${p.periods[0]!.accession_no} · tag ${p.periods[0]!.tag}`"
-        >{{ p.periods[0]!.form }}</a
+        >{{ p.periods[0]!.form }}</TerminalSourceLink
       >
       filed <time :datetime="p.periods[0]!.filed">{{ stamps.day(p.periods[0]!.filed) }}</time>
     </template>

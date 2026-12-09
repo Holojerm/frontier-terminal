@@ -77,14 +77,11 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
         rankings.provenance ? [{ label: rankings.source.label, ...rankings.provenance }] : []
       "
     >
-      <a
+      <TerminalSourceLink
         v-if="!rankings.provenance"
-        :href="rankings.source.url"
-        target="_blank"
-        rel="noopener noreferrer"
+        :url="rankings.source.url"
         class="leading-6 underline underline-offset-2 hover:text-default"
-        >{{ rankings.source.url }}</a
-      >
+      />
       <span v-if="rankings.meta.as_of">
         dataset as of
         <TerminalStamp :at="rankings.meta.as_of" />

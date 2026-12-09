@@ -216,12 +216,10 @@ const diffCounts = (changes: { kind: string }[]) => {
           <q>{{ c.statement }}</q>
           <span>
             ·
-            <a
-              :href="c.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
+            <TerminalSourceLink
+              :url="c.filing_url"
               class="underline underline-offset-2 hover:text-default"
-              >{{ filingLabel(c) }}</a
+              >{{ filingLabel(c) }}</TerminalSourceLink
             ></span
           >
         </li>
