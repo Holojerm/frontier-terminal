@@ -156,3 +156,9 @@ targets, Link text and Links out; Viewport and touch › Length).
 
 Read it out loud. If you wouldn't say it to someone across the table, rewrite it. Then search
 the diff for `—`, `;`, `, not `, and the words above.
+
+`bun run copy:check` (in `bun run ci`) does that search on the copy it can find in source, and
+counts words per paragraph and sentence. It fails on a violation that `copy.baseline.json`
+doesn't already allow. `--list` prints every one it finds today. When you fix copy, lower the
+baseline with `bun run copy:check --shrink`. It reads less than a visitor does (its limits are
+in the header of `scripts/lib/copy.ts`), so a pass isn't a reason to skip reading the page.

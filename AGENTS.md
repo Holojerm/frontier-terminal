@@ -195,6 +195,7 @@ bun run test:a11y     # Playwright: axe over every public route (light + dark) a
 bun run autoimports:check # Files a bun script or the browser suites' fill load must import auto-imports
                       # explicitly: bun injects none, and vitest + typecheck can't see the ReferenceError
 bun run surfaces:check -- --matrix # Which surfaces each product route and table reaches
+bun run copy:check -- --list # Wording rules (voice.md › Limits) against copy.baseline.json, which only shrinks (--shrink)
 bun run perf          # Page-load harness: --bust skips the HTML cache, --out/--compare for before/after
 bun run db:migrate:remote # Production D1 (Workers Builds runs it via deploy:ci; a manual deploy doesn't)
 bun run keys:issue -- --client "<name>" --tier research|systematic --months 12 [--remote]
