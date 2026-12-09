@@ -16,7 +16,7 @@
 // vanishing. Straight notes are returned apart, for debt_offerings, where their spread is
 // read; everything else is a RaiseTerms row for capital_raises.
 
-import { CLOSED, readNotes, type ReleaseNote } from './pricing-release'
+import { CLOSED, parsePricingRelease, PRICED, readNotes, type ReleaseNote } from './pricing-release'
 import type { RaiseInstrument } from '../../shared/utils/credit-raises'
 import { excerpt, firstDate, isoDate, money } from './values'
 
@@ -551,6 +551,171 @@ export function parseCurrentReport(text: string, filed: string): RaiseRead {
     notes: [],
     raises: [],
   }
+}
+
+// ─────────────────────────────────────────────
+// Reports of foreign private issuers (6-K)
+// ─────────────────────────────────────────────
+
+/** Words a 6-K's headline uses when it reports money raised; one without any reports something else. */
+const FINANCING_WORDS =
+  /\b(?:notes|debentures|offering|private placement|financing|facility|credit agreement|loan|raises)\b/i
+
+const AMOUNT_TEXT = String.raw`((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?`
+
+/**
+ * Convertible notes a release sizes by series, priced ("$3.0 billion aggregate original
+ * principal amount of 0.50% convertible notes due 2030 (the “2030 Notes”)") or closed ("the
+ * aggregate original principal amount of the 2030 Notes is $3.45 billion"). Notes it only
+ * names, such as older notes exchanged for shares, have no size here and are left out.
+ */
+function convertibleSeries(text: string, event: 'priced' | 'closed', date: string): RaiseTerms[] {
+  // The coupon as the release writes it ("2.625"), by the series' year.
+  const coupons = new Map<string, string>()
+  const defined =
+    /(\d{1,2}(?:\.\d{1,3})?)%\s+convertible\s+(?:senior\s+)?notes\s+due\s+(\d{4})\s+\(the\s+[“"](\d{4})\s+Notes[”"]/gi
+  for (const m of text.matchAll(defined)) coupons.set(m[3]!, m[1]!)
+  const sized = new Map<string, { amount: { currency: string; amount: number }; at: number }>()
+  const closedRe = new RegExp(
+    String.raw`aggregate (?:original )?principal amount of the (\d{4}) Notes (?:to date )?is ` +
+      AMOUNT_TEXT,
+    'gi',
+  )
+  const pricedRe = new RegExp(
+    AMOUNT_TEXT +
+      String.raw`\s+(?:in\s+)?aggregate (?:original )?principal amount of (?:its\s+)?(\d{1,2}(?:\.\d{1,3})?)%\s+convertible\s+(?:senior\s+)?notes\s+due\s+(\d{4})`,
+    'gi',
+  )
+  if (event === 'closed') {
+    for (const m of text.matchAll(closedRe)) {
+      const amount = money(`${m[2]}${m[3]} ${m[4] ?? ''}`)
+      if (amount && coupons.has(m[1]!)) sized.set(m[1]!, { amount, at: m.index })
+    }
+  }
+  if (sized.size === 0) {
+    for (const m of text.matchAll(pricedRe)) {
+      const amount = money(`${m[1]}${m[2]} ${m[3] ?? ''}`)
+      if (amount && !sized.has(m[5]!)) {
+        coupons.set(m[5]!, m[4]!)
+        sized.set(m[5]!, { amount, at: m.index })
+      }
+    }
+  }
+  const terms =
+    sized.size === 1
+      ? conversionTerms(text)
+      : { conversion_price: null, conversion_premium_pct: null }
+  return [...sized].map(([year, { amount, at }]) => ({
+    ...blank,
+    instrument: 'convertible-notes',
+    event,
+    date,
+    currency: amount.currency,
+    amount: amount.amount,
+    amount_basis: 'principal',
+    coupon: coupons.has(year) ? Number(coupons.get(year)) : null,
+    // The year only, as the pricing-release reader keeps a maturity the release gives no day for.
+    maturity: `${year}-07-01`,
+    ...terms,
+    label: `${coupons.get(year)}% convertible notes due ${year}`,
+    quote: excerpt(sentenceAround(text, at), 240),
+  }))
+}
+
+/**
+ * A facility a release says the company entered into, with its size before or after the
+ * word: "entered into a $3.5 billion senior secured facility provided by Citi", "entered
+ * into its first senior secured debt facility for approximately $775 million".
+ */
+function releaseFacility(text: string, date: string): RaiseTerms | null {
+  const m = new RegExp(
+    String.raw`\bentered into (?:an? |its |the )?(?:first |new )?(?:` +
+      AMOUNT_TEXT +
+      String.raw`\s+)?((?:[\w-]+\s+){0,4}?(?:facility|credit agreement|loan agreement|term loan))(?:\s+for (?:approximately |up to )?` +
+      AMOUNT_TEXT +
+      ')?',
+    'i',
+  ).exec(text)
+  if (!m || /amend|incremental|restated/i.test(m[4]!)) return null
+  const amount = m[1]
+    ? money(`${m[1]}${m[2]} ${m[3] ?? ''}`)
+    : m[5]
+      ? money(`${m[5]}${m[6]} ${m[7] ?? ''}`)
+      : null
+  if (!amount) return null
+  return {
+    ...blank,
+    instrument: 'loan',
+    event: 'signed',
+    date,
+    currency: amount.currency,
+    amount: amount.amount,
+    amount_basis: 'commitment',
+    label: m[4]!.trim().toLowerCase(),
+    quote: excerpt(sentenceAround(text, m.index), 240),
+  }
+}
+
+/**
+ * A 6-K, read from its exhibits: a foreign private issuer files no 8-K, so a 144A note it
+ * closes or prices, a loan it signs or shares it places privately are reported in a press
+ * release furnished on a 6-K (Nebius). The headline decides whether it reports money raised
+ * at all: results, a meeting or a partnership is not a raise, and nor is an offering only
+ * proposed (the pricing that follows is its own 6-K). Convertible notes sized by series
+ * come first, then the shapes a current report's items take, then a facility signed.
+ */
+export function parseForeignReport(text: string, filed: string): RaiseRead {
+  const start = Math.max(0, text.search(/Exhibit\s+99\.\d/i))
+  const body = text.slice(start)
+  const head = body.slice(0, 600)
+  const none = (detail: string): RaiseRead => ({
+    verdict: 'not-a-raise',
+    detail,
+    notes: [],
+    raises: [],
+  })
+  if (!FINANCING_WORDS.test(head)) {
+    return none('a 6-K that reports no financing: results, a meeting or another notice')
+  }
+  const date = firstDate(head) ?? filed
+  const closing = /\bclos(?:ing|ed|es)\b|\bcompleted?\b/i.test(head)
+  if (/\bproposed\b/i.test(head) && !closing && !PRICED.test(head)) {
+    return none('a proposed offering: the 6-K that prices it is read instead')
+  }
+  const converts = convertibleSeries(body, closing ? 'closed' : 'priced', date)
+  if (converts.length) return { verdict: 'read', detail: null, notes: [], raises: converts }
+  const current = parseCurrentReport(body, filed)
+  if (current.verdict === 'read') return current
+  const facility = releaseFacility(body, date)
+  if (facility) return { verdict: 'read', detail: null, notes: [], raises: [facility] }
+  const priced = parsePricingRelease(body, filed)
+  if (priced.notes.length) {
+    return {
+      verdict: 'unread',
+      detail: 'a 6-K pricing straight notes: their spread is read from a closing or term sheet',
+      notes: [],
+      raises: [],
+    }
+  }
+  return {
+    verdict: 'unread',
+    detail: 'a 6-K that names a financing in a shape the reader doesn’t know',
+    notes: [],
+    raises: [],
+  }
+}
+
+/** The exhibits a filing's EDGAR index page lists as press releases or reports (EX-99.x). */
+export function indexExhibits(html: string): string[] {
+  const out: string[] = []
+  for (const row of html.split(/<tr\b/i).slice(1)) {
+    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]!)
+    const type = cells[3]?.replace(/<[^>]+>|&nbsp;/g, '').trim() ?? ''
+    if (!/^EX-99/i.test(type)) continue
+    const href = /href="[^"]*\/([^"/]+\.htm)"/i.exec(cells[2] ?? '')
+    if (href) out.push(href[1]!)
+  }
+  return out
 }
 
 // ─────────────────────────────────────────────

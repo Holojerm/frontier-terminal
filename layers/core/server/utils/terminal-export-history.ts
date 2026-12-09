@@ -276,6 +276,24 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
     'first_seen_at',
     tables.capitalRaises.first_seen_at,
   ),
+  financing_lines: windowed(
+    ['period_end'],
+    'period_end, the day the statement’s column ends',
+    'fetched_at',
+    tables.financingLines.period_end,
+  ),
+  atm_sales: windowed(
+    ['period_end'],
+    'period_end, the day the sales’ period ends',
+    'fetched_at',
+    tables.atmSales.period_end,
+  ),
+  form_d_filings: windowed(
+    ['filed'],
+    'filed, the day the notice was filed',
+    'fetched_at',
+    tables.formDFilings.filed,
+  ),
   power_site_ties: whole(
     'rows are restamped to newer filings and ended in place, so the table holds the ties as read now.',
     null,

@@ -17,6 +17,8 @@ import { runPowerSiteReads, type PowerReadReport } from '#layers/compute/server/
 import { runPrintReads, type PrintReadReport } from '#layers/compute/server/prints/ingest'
 import { runCreditReads, type CreditReadReport } from '#layers/credit/server/ingest'
 import { runObligationReads, type ObligationReadReport } from '#layers/credit/server/obligations'
+import { runCashFlowReads, type CashFlowReadReport } from '#layers/credit/server/cash-flow'
+import { runFormDReads, type FormDReadReport } from '#layers/credit/server/form-d'
 import { runRaiseReads, type RaiseReadReport } from '#layers/credit/server/raises'
 import {
   runSupplierReads,
@@ -103,6 +105,10 @@ export interface FixtureFillReport {
   obligations: ObligationReadReport
   /** The committed 8-Ks and prospectus supplements (fixtures/credit/raises/), listed by feeds built from them. */
   raises: RaiseReadReport
+  /** The committed 10-Qs' cash-flow statements and at-the-market sales (fixtures/credit/cash-flow/, atm-sales/). */
+  financing: CashFlowReadReport
+  /** The committed Form D notices of the private companies (fixtures/credit/form-d/). */
+  form_d: FormDReadReport
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
@@ -168,6 +174,8 @@ function raisesFetcher(read: FixtureFillDeps['read']): SourceFetcher {
   >()
   for (const f of manifestFixtures) {
     if (!f.path.startsWith('fixtures/credit/raises/') || f.path.includes('-index-')) continue
+    // A 6-K is read through its filing index, which isn't committed: its parser has its own tests.
+    if (f.path.includes('-6-k-')) continue
     const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/([^/]+)$/.exec(f.source_url)
     const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
     if (!m || !date) continue
@@ -202,6 +210,74 @@ function raisesFetcher(read: FixtureFillDeps['read']): SourceFetcher {
       recent.filingDate!.push(r.date)
       recent.primaryDocument!.push(r.primary)
       recent.items!.push(r.items)
+    }
+    const text = JSON.stringify({ cik, filings: { recent } })
+    return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
+ * EDGAR submissions feeds answered from the committed periodic reports under
+ * fixtures/credit/cash-flow/ and fixtures/credit/atm-sales/: a company's feed lists each report
+ * whose primary document is committed, filed on the date in its file name. The summary, the
+ * statement and the primary document are answered by URL.
+ */
+function cashFlowFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const docs = manifestFixtures.filter((f) => f.path.startsWith('fixtures/credit/atm-sales/'))
+  return async (source) => {
+    const cik = /^https:\/\/data\.sec\.gov\/submissions\/CIK(\d{10})\.json$/.exec(source.url)?.[1]
+    if (!cik) return byUrl(source)
+    const recent = {
+      form: [],
+      accessionNumber: [],
+      filingDate: [],
+      reportDate: [],
+      primaryDocument: [],
+    } as Record<string, string[]>
+    for (const f of docs) {
+      const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/([^/]+)$/.exec(f.source_url)
+      const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
+      const form = /-(10-q|10-k|20-f)-/.exec(f.path)?.[1]?.toUpperCase()
+      if (!m || !date || !form || Number(m[1]) !== Number(cik)) continue
+      recent.form!.push(form)
+      recent.accessionNumber!.push(`${m[2]}-${m[3]}-${m[4]}`)
+      recent.filingDate!.push(date)
+      recent.reportDate!.push(date)
+      recent.primaryDocument!.push(m[5]!)
+    }
+    const text = JSON.stringify({ cik, filings: { recent } })
+    return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
+ * EDGAR submissions feeds answered from the committed Form D notices under
+ * fixtures/credit/form-d/: a filer's feed lists each, a D or D/A as its file name says, filed
+ * on the date in it. The notice itself is answered by URL.
+ */
+function formDFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const notices = manifestFixtures.filter((f) => f.path.startsWith('fixtures/credit/form-d/'))
+  return async (source) => {
+    const cik = /^https:\/\/data\.sec\.gov\/submissions\/CIK(\d{10})\.json$/.exec(source.url)?.[1]
+    if (!cik) return byUrl(source)
+    const recent = {
+      form: [],
+      accessionNumber: [],
+      filingDate: [],
+      reportDate: [],
+      primaryDocument: [],
+    } as Record<string, string[]>
+    for (const f of notices) {
+      const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/primary_doc\.xml$/.exec(f.source_url)
+      const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
+      if (!m || !date || Number(m[1]) !== Number(cik)) continue
+      recent.form!.push(f.path.includes('-d-a-') ? 'D/A' : 'D')
+      recent.accessionNumber!.push(`${m[2]}-${m[3]}-${m[4]}`)
+      recent.filingDate!.push(date)
+      recent.reportDate!.push('')
+      recent.primaryDocument!.push('xslFormDX01/primary_doc.xml')
     }
     const text = JSON.stringify({ cik, filings: { recent } })
     return { ok: true, status: 200, text, bytes: text.length }
@@ -315,6 +391,19 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     allFeeds: true,
     filingsPerRun: 50,
   })
+  const financing = await runCashFlowReads(db, {
+    raw,
+    fetcher: cashFlowFetcher(deps.read),
+    now: now(),
+    allFeeds: true,
+    filingsPerRun: 50,
+  })
+  const form_d = await runFormDReads(db, {
+    raw,
+    fetcher: formDFetcher(deps.read),
+    now: now(),
+    filingsPerRun: 50,
+  })
   const theses = await evaluateTheses(db, { sourcesYaml, now })
   return {
     polls,
@@ -326,6 +415,8 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     credit,
     obligations,
     raises,
+    financing,
+    form_d,
     theses,
   }
 }

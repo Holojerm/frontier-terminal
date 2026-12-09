@@ -23,6 +23,27 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.48.0 (2026-12-09)
+
+Checks on `capital_raises`, and the raises it missed. Three new tables:
+
+- `financing_lines`: each money-raising line of the companies' cash-flow
+  statements in their 10-Qs, 10-Ks and 20-Fs since 2024 (borrowing, short-term
+  borrowing, share sales, partners' money), per column as filed, with its XBRL
+  element and label.
+- `atm_sales`: the shares each company says it sold at the market, and for how
+  much, per period, gross or net of fees as the filing says.
+- `form_d_filings`: the Form D notices of the private companies that file them
+  (Crusoe, Lambda), with each offering's size, amount sold to date and
+  investors.
+
+`capital_raises` gains the raises a foreign filer reports on 6-K: Nebius's
+convertibles and secured facilities. `/api/credit/raises` and
+`get_capital_raises` add, per company, the cash-flow check (what each statement
+says was borrowed and sold, beside the raises read, flagged where more than
+$250 million and a fifth of it is unexplained), the at-the-market sales and the
+periodic reports read, plus the private companies' rounds.
+
 ## 1.47.0 (2026-12-09)
 
 Two daily number rules that broke on production. No export column changed;

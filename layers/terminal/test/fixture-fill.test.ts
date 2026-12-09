@@ -103,6 +103,27 @@ describe('the fixture fill', () => {
     expect(coreweave.filings.not_a_raise).toBeGreaterThan(0)
   })
 
+  it('gives /credit the cash-flow check, the at-the-market sales and the Form D rounds', async () => {
+    expect(report.financing.rate_limited).toBe(false)
+    expect(report.financing.read.map((r) => r.status)).toEqual(
+      report.financing.read.map(() => 'read'),
+    )
+    expect(report.form_d.read.map((r) => r.status)).toEqual(report.form_d.read.map(() => 'read'))
+    const data = await queryRaises(db)
+    const hut = data.issuers.find((i) => i.ticker === 'HUT')!
+    const nine = hut.financing.find((f) => f.period_end === '2026-09-30' && f.months === 9)!
+    expect(nine.filed.debt).toBe(7_700_000_000)
+    expect(nine.filed.atm).toBe(120_120_000 + 144_088_000)
+    expect(hut.atm_sales.length).toBeGreaterThan(0)
+    const oracle = data.issuers.find((i) => i.ticker === 'ORCL')!
+    expect(oracle.atm_sales.map((a) => a.amount)).toEqual([19_900_000_000])
+    const crusoe = data.private.find((p) => p.entity_id === 'crusoe')!
+    // The 2024 amendment and the three notices since: four offerings, one notice each.
+    expect(crusoe.offerings).toHaveLength(4)
+    expect(crusoe.sold_usd).toBeGreaterThan(3_108_543_889)
+    expect(data.private.find((p) => p.entity_id === 'lambda')!.sold_usd).toBe(0)
+  })
+
   it('gives /revenue a lab’s prospectus, both registration filings read', async () => {
     const { issuers } = await queryProspectus(db, ctx())
     expect(issuers.map((i) => i.provider)).toEqual(['anthropic'])

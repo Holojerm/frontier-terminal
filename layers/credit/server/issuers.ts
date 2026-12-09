@@ -56,3 +56,35 @@ export const CREDIT_ISSUERS: readonly CreditIssuer[] = [
 export const ISSUER_BY_CIK: ReadonlyMap<string, CreditIssuer> = new Map(
   CREDIT_ISSUERS.map((i) => [String(Number(i.cik)), i]),
 )
+
+/**
+ * The private companies on the platform that file Form D under their own name, each CIK read
+ * off EDGAR's company search (`found`), never typed from memory. The others file none: OpenAI,
+ * Together AI, Verda, Mistral, DeepSeek and Moonshot AI have no Form D filer of their own (the
+ * funds and SPVs that carry their names are investors, not the company), and Anthropic, xAI
+ * (through SpaceX) and Cerebras are listed.
+ */
+export interface PrivateFiler {
+  /** The entity_id the identifiers table and every other tool use. */
+  entity_id: string
+  name: string
+  /** Ten digits, zero-padded. */
+  cik: string
+  /** Where the CIK was read, with the name EDGAR gives it. */
+  found: string
+}
+
+export const PRIVATE_FILERS: readonly PrivateFiler[] = [
+  {
+    entity_id: 'crusoe',
+    name: 'Crusoe',
+    cik: '0001924674',
+    found: 'https://efts.sec.gov/LATEST/search-index?keysTyped=crusoe (Crusoe Inc.)',
+  },
+  {
+    entity_id: 'lambda',
+    name: 'Lambda',
+    cik: '0001954966',
+    found: 'https://efts.sec.gov/LATEST/search-index?keysTyped=lambda (Lambda, Inc./DE)',
+  },
+]

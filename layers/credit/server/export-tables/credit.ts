@@ -1,6 +1,8 @@
 // New-issue debt, as read from the issuers' own SEC filings. Part of EXPORT_TABLES
 // (server/registries/export-tables.ts), which fixes the order.
 
+import { eq } from 'drizzle-orm'
+
 import * as tables from '#server/db/schema'
 import {
   byColumn,
@@ -362,5 +364,178 @@ export const CREDIT_TABLES = {
     },
     [tables.capitalRaises.id],
     byColumn(tables.capitalRaises.first_seen_at),
+  ),
+  financing_lines: plainTable(
+    'financing_lines',
+    'One row per money-raising line of a cash-flow statement, per column, as filed in a 10-Q, 10-K or 20-F since 2024: the check on capital_raises. Borrowing, share sales and partners’ money are kept, repayments and employee plans are not. Where filings repeat a period, take the newest.',
+    tables.financingLines,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>|<XBRL element>|<period_end>|<months>.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      element: {
+        type: 'text',
+        meaning:
+          'The line’s XBRL element: us-gaap:ProceedsFromIssuanceOfLongTermDebt, or a company’s own (hut:ProceedsFromLoansAndNotesPayables).',
+      },
+      label: { type: 'text', meaning: 'The line as the statement prints it.' },
+      bucket: {
+        type: 'text',
+        meaning:
+          'debt (borrowing over a year), short-term (commercial paper and other short borrowing, often net), equity (shares, preferred, warrants and SAFEs sold) or partners (money a partner put into a project the company consolidates).',
+      },
+      atm: {
+        type: 'boolean',
+        meaning: 'The label says the shares were sold at the market.',
+      },
+      period_end: { type: 'date', meaning: 'The day the column’s span ends.' },
+      months: {
+        type: 'integer',
+        meaning: 'The column’s span in months, 3, 6, 9 or 12, to period_end.',
+      },
+      value: {
+        type: 'number',
+        unit: 'USD',
+        meaning:
+          'The line as filed, gross or net of fees as the company prints it. A net short-term line can be negative.',
+      },
+      raw_key: {
+        type: 'text',
+        meaning: 'Where the statement’s bytes are kept in our object store.',
+      },
+      ...provenance('cash-flow statement page the line was read from'),
+    },
+    [tables.financingLines.id],
+    byColumn(tables.financingLines.fetched_at),
+  ),
+  atm_sales: plainTable(
+    'atm_sales',
+    'One row per sentence of a 10-Q, 10-K or 20-F since 2024 that states shares sold at the market in a period. A program’s cap is in capital_raises, and this is what was sold under it. A sale restated in a later filing is its own row.',
+    tables.atmSales,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>#<n>, n from 1 in the filing’s order.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      period_start: { type: 'date', meaning: 'The first day of the period the sales fall in.' },
+      period_end: {
+        type: 'date',
+        meaning:
+          'The last day of the period. For sales after the balance-sheet date, the day the filing was filed.',
+      },
+      months: {
+        type: 'integer',
+        nullable: true,
+        meaning:
+          '3, 6, 9 or 12 where the filing says "N months ended". Null for a range it names or sales after the balance-sheet date.',
+      },
+      shares: { type: 'number', nullable: true, meaning: 'Shares sold in the period.' },
+      currency: { type: 'text', meaning: 'USD, EUR and so on.' },
+      amount: {
+        type: 'number',
+        unit: 'the sale’s currency',
+        meaning: 'The proceeds, as amount_basis says.',
+      },
+      amount_basis: {
+        type: 'text',
+        meaning: 'gross-proceeds (before fees) or net-proceeds (after them), as the filing says.',
+      },
+      quote: { type: 'text', meaning: 'The filing’s words the sales were read from.' },
+      raw_key: {
+        type: 'text',
+        meaning: 'Where the filing’s bytes are kept in our object store.',
+      },
+      ...provenance('filing’s primary document the sales were read from'),
+    },
+    [tables.atmSales.id],
+    byColumn(tables.atmSales.fetched_at),
+  ),
+  form_d_filings: plainTable(
+    'form_d_filings',
+    'One row per Form D or D/A filed since 2024 by Crusoe or Lambda, due within 15 days of a first unregistered sale. The newest notice with an offering_key states that offering. Its amount_sold is the total to date. Only notices read are served.',
+    tables.formDFilings,
+    {
+      accession_no: { type: 'text', key: true, meaning: 'The notice’s EDGAR accession number.' },
+      entity_id: { type: 'text', meaning: 'Our id for the company: crusoe, lambda.' },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      issuer: { type: 'text', meaning: 'The company’s name as we track it.' },
+      form: { type: 'text', meaning: 'D, or D/A for an amendment.' },
+      filed: { type: 'date', meaning: 'The day the notice was filed.' },
+      status: { type: 'text', meaning: 'read: every row served is.' },
+      detail: { type: 'text', nullable: true, meaning: 'Why a read failed. Null when read.' },
+      offering_key: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The accession number of the offering’s first notice (its own for a D).',
+      },
+      first_sale: {
+        type: 'date',
+        nullable: true,
+        meaning: 'The day of the first sale, as stated. Null when it has yet to occur.',
+      },
+      more_than_one_year: {
+        type: 'boolean',
+        nullable: true,
+        meaning: 'The notice says the offering will last more than a year.',
+      },
+      securities: {
+        type: 'text',
+        nullable: true,
+        meaning:
+          'What is offered, comma-separated as the form’s boxes name it (equity, debt, option and so on).',
+      },
+      exemptions: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The exemptions claimed, comma-separated (06b is Rule 506(b), 06c Rule 506(c)).',
+      },
+      total_offering: {
+        type: 'number',
+        unit: 'USD',
+        nullable: true,
+        meaning: 'The offering’s size. Null where the notice says indefinite.',
+      },
+      amount_sold: { type: 'number', unit: 'USD', nullable: true, meaning: 'Sold to date.' },
+      remaining: {
+        type: 'number',
+        unit: 'USD',
+        nullable: true,
+        meaning: 'Left to sell. Null where the size is indefinite.',
+      },
+      investors: {
+        type: 'integer',
+        nullable: true,
+        meaning: 'How many investors have bought so far.',
+      },
+      clarification: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The notice’s own clarification of what it reports, in its words.',
+      },
+      raw_key: {
+        type: 'text',
+        nullable: true,
+        meaning: 'Where the notice’s bytes are kept in our object store.',
+      },
+      ...provenance('notice as EDGAR renders it'),
+    },
+    [tables.formDFilings.accession_no],
+    'a notice is filled in place when it is read, so the table’s past isn’t kept.',
+    undefined,
+    undefined,
+    eq(tables.formDFilings.status, 'read'),
   ),
 } satisfies Record<string, ExportTable>
