@@ -104,8 +104,7 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
         <TerminalGap
           v-else-if="!clusterLabeled(clusterOf(p)!)"
           inline
-          title="Not labeled"
-          reason="No department on this board matches the list below, so its infrastructure roles can’t be counted."
+          title="No department on this board matches the list below."
         />
         <template v-else>
           <p class="text-xs text-muted">{{ shareOfBoard(p, clusterOf(p)!.now) }}</p>
