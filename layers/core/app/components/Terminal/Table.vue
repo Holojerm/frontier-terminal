@@ -4,6 +4,11 @@
 // keeps its label and its `keep` columns and states the gap in one spanning
 // cell, never a run of dashes that reads as zeros.
 //
+// A column with no cell slot prints the row's own value: a string or number as it is, a
+// `Measured` as its value or its stated gap, and nothing at all for a missing one. There is
+// no stand-in: a cell that is empty is empty (and marked, so a phone drops its label), and
+// a missing figure a reader should be told about is a `Measured` with its gap.
+//
 // A secondary table scrolls in a box capped at 70svh (dvh follows the mobile URL
 // bar, so capped boxes resized mid-swipe and the page jumped). The primary table
 // (`flow`) runs as long as its rows, so the page never scrolls a box inside a
@@ -12,6 +17,7 @@
 // also hide the focus ring.
 
 import type { TableBand, TableColumn } from '#layers/core/app/types/terminal-ui'
+import { isMeasured, type Measured } from '../../../shared/utils/empty-states'
 
 const props = withDefaults(
   defineProps<{
@@ -123,8 +129,9 @@ const stacked = computed(() =>
         // A labelled inline cell: its label runs in front of it on the shared line.
         'max-sm:[&>tbody>tr>[data-tag]]:basis-auto max-sm:[&>tbody>tr>[data-tag]]:before:mr-1.5 max-sm:[&>tbody>tr>[data-tag]]:before:font-sans max-sm:[&>tbody>tr>[data-tag]]:before:text-xs max-sm:[&>tbody>tr>[data-tag]]:before:text-muted max-sm:[&>tbody>tr>[data-tag]]:before:content-[attr(data-tag)]',
         // A labelled cell with nothing to state (its one child is marked `data-empty`) drops
-        // out of the shared line: a phone prints the figures a row has, not a run of dashes.
-        'max-sm:[&>tbody>tr>[data-tag]:has(>[data-empty]:only-child)]:hidden',
+        // out, on the shared line or its own: a phone prints the figures a row has, not a
+        // run of labels with nothing beside them.
+        'max-sm:[&>tbody>tr>[data-tag]:has(>[data-empty]:only-child)]:hidden max-sm:[&>tbody>tr>[data-label]:has(>[data-empty]:only-child)]:hidden',
         'max-sm:[&>tbody>tr>[data-label]]:relative max-sm:[&>tbody>tr>[data-label]]:pl-28',
         'max-sm:[&>tbody>tr>[data-label]]:before:absolute max-sm:[&>tbody>tr>[data-label]]:before:left-0 max-sm:[&>tbody>tr>[data-label]]:before:w-24 max-sm:[&>tbody>tr>[data-label]]:before:truncate max-sm:[&>tbody>tr>[data-label]]:before:font-sans max-sm:[&>tbody>tr>[data-label]]:before:text-xs max-sm:[&>tbody>tr>[data-label]]:before:leading-5 max-sm:[&>tbody>tr>[data-label]]:before:text-muted max-sm:[&>tbody>tr>[data-label]]:before:content-[attr(data-label)]',
       ]
@@ -210,13 +217,27 @@ const cellsOf = (row: T): Cell[] => {
 
 const classes = computed(() => new Map(props.columns.map((c) => [c.key, cellClass(c)])))
 
-const value = (row: T, key: string) => {
+/** What a column with no slot prints: the value, its stated gap, or nothing. Never a stand-in. */
+type Plain =
+  | { kind: 'text'; text: string }
+  | { kind: 'measured'; of: Measured<unknown> }
+  | { kind: 'empty' }
+
+const plain = (row: T, key: string): Plain => {
   const v = (row as Record<string, unknown>)[key]
-  return v === null || v === undefined || v === '' ? '—' : String(v)
+  if (isMeasured(v)) return { kind: 'measured', of: v }
+  return v === null || v === undefined || v === ''
+    ? { kind: 'empty' }
+    : { kind: 'text', text: String(v) }
 }
 
-const headerKey = computed(() => props.rowHeader ?? props.columns[0]?.key ?? '')
-const nameOf = (row: T) => props.rowName?.(row) ?? value(row, headerKey.value)
+/** A row's name in a folded gap line: `rowName`, else its row header as text. */
+const nameOf = (row: T) => {
+  if (props.rowName) return props.rowName(row)
+  const key = props.rowHeader ?? props.columns[0]?.key
+  const cell = key === undefined ? undefined : plain(row, key)
+  return cell?.kind === 'text' ? cell.text : undefined
+}
 
 /** Gap rows sharing one gap, folded into a line; each keeps its anchor. */
 type Fold = { key: string; rows: T[] }
@@ -380,9 +401,13 @@ const indexOf = computed(() => new Map(props.rows.map((r, i) => [r, i])))
             :class="cell.gap ? 'text-xs text-muted' : classes.get(cell.key)"
           >
             <slot v-if="cell.gap" name="gap" :row="row" />
-            <slot v-else :name="`cell-${cell.key}`" :row="row" :index="indexOf.get(row) ?? 0">{{
-              value(row, cell.key)
-            }}</slot>
+            <slot v-else :name="`cell-${cell.key}`" :row="row" :index="indexOf.get(row)!">
+              <template v-for="p in [plain(row, cell.key)]" :key="p.kind">
+                <template v-if="p.kind === 'text'">{{ p.text }}</template>
+                <TerminalMeasured v-else-if="p.kind === 'measured'" :of="p.of" />
+                <span v-else data-empty></span>
+              </template>
+            </slot>
           </component>
         </tr>
       </tbody>
@@ -414,7 +439,7 @@ const indexOf = computed(() => new Map(props.rows.map((r, i) => [r, i])))
             </template>
             <span v-else class="flex flex-wrap gap-x-3">
               <template v-for="row in f.rows" :key="rowKey(row)">
-                <slot :name="`cell-${cell.key}`" :row="row" :index="indexOf.get(row) ?? 0" />
+                <slot :name="`cell-${cell.key}`" :row="row" :index="indexOf.get(row)!" />
               </template>
             </span>
           </component>

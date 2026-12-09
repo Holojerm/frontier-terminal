@@ -14,12 +14,15 @@ export interface SheetDownload {
   package: string
   registry: string
   kind: 'SDK' | 'Agent'
-  /** Null when fewer than 28 days are on record; the row states the gap. */
+  /** Null when fewer than 28 days are on record; the row states `gap` in its place. */
   last: string | null
-  /** Against the 28 days before, or '—' when there is no full prior window. */
-  change: string
-  through: string
+  /** Against the 28 days before, or why there is none. Null on a gap row. */
+  change: Measured | null
+  /** The last day counted; null before any day is. */
+  through: string | null
   ref: number | null
+  /** Why the package has no 28-day figures (downloadWindowGap), as /rankings words it. */
+  gap: Gap | null
 }
 
 export interface SheetPay {
@@ -197,16 +200,19 @@ export function buildRecipeSections(
     .filter((d) => d.lab === lab)
     .sort((a, b) => (b.last_28d ?? -1) - (a.last_28d ?? -1))
     .map((d) => {
-      const ch = pctChange(d.prior_28d, d.last_28d)
+      const gap = downloadWindowGap(d)
       return {
         key: d.recipe_id,
         package: d.package,
         registry: d.registry,
         kind: d.kind === 'agent' ? 'Agent' : 'SDK',
         last: d.last_28d === null ? null : compactCount(d.last_28d),
-        change: ch === null ? '—' : pctLabel(ch),
-        through: d.through ?? '',
+        change: gap
+          ? null
+          : measured(downloadChangeGap(d), () => pctLabel(pctChange(d.prior_28d, d.last_28d)!)),
+        through: d.through,
         ref: d.source ? cite(d.source, `${d.registry} ${d.package}`) : null,
+        gap,
       }
     })
   if (ad && downloads.length) {

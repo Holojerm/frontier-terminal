@@ -23,11 +23,12 @@ const router = useRouter()
 
 const isTab = (v: unknown): v is string =>
   typeof v === 'string' && props.tabs.some((t) => t.value === v)
-const first = computed(() => (isTab(props.home) ? props.home : (props.tabs[0]?.value ?? '')))
+// Undefined only for a page that passes no tabs, which then has none open.
+const first = computed(() => (isTab(props.home) ? props.home : props.tabs[0]?.value))
 
 const active = computed({
   get: () => (isTab(route.query.tab) ? route.query.tab : first.value),
-  set: (v: string) => {
+  set: (v: string | undefined) => {
     void router.replace({
       query: { ...route.query, tab: v === first.value ? undefined : v },
       hash: route.hash,

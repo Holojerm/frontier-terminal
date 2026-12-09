@@ -131,7 +131,7 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
           :name="`Caveat and terms for ${s.label}`"
           :text="auditNote(s)!"
         />
-        <span v-else class="text-xs text-muted">—</span>
+        <span v-else data-empty></span>
       </template>
     </TerminalTable>
 
@@ -190,7 +190,7 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
             :name="`Caveat for ${r.recipe_id}`"
             :text="auditNote(r)!"
           />
-          <span v-else class="text-xs text-muted">—</span>
+          <span v-else data-empty></span>
         </template>
       </TerminalTable>
     </div>

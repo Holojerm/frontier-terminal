@@ -3,7 +3,7 @@
 // share of US, Chinese and EU labs on one chart (three lines, DESIGN.md's limit). Untracked
 // labs stay `other` in the figures and the table.
 
-import type { RankingsData } from '../../../shared/types/rankings'
+import type { RankingsData, RegionShare } from '../../../shared/types/rankings'
 
 const props = defineProps<{ rankings: RankingsData }>()
 
@@ -28,6 +28,14 @@ const series = computed(() =>
   })),
 )
 
+// With no rankings in the window no group has a share; otherwise a group without one had
+// no lab above OpenRouter's cut.
+const unread = computed(() => props.rankings.shares.every((s) => s.share === null))
+const headline = (r: RegionShare) =>
+  measured(regionShareGap(r.share, { display: r.display, unread: unread.value }), () =>
+    sharePct(r.share!),
+  )
+
 const labsOf = (labs: readonly LabId[]) => labs.map((l) => LAB_DISPLAY[l]).join(', ')
 
 const columns: TableColumn[] = [
@@ -39,7 +47,14 @@ const rows = computed(() =>
   [...weeks.value].reverse().map((w) => ({
     week: w.week,
     days: String(w.days),
-    ...Object.fromEntries(SHARE_REGIONS.map((r) => [r, sharePct(w.share[r])])),
+    ...Object.fromEntries(
+      SHARE_REGIONS.map((r) => [
+        r,
+        measured(regionShareGap(w.share[r], { display: REGION_DISPLAY[r] }), () =>
+          sharePct(w.share[r]!),
+        ),
+      ]),
+    ),
   })),
 )
 </script>
@@ -49,7 +64,9 @@ const rows = computed(() =>
     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div v-for="r in rankings.regions" :key="r.region" class="space-y-1">
         <dt class="text-sm text-default">{{ r.display }}</dt>
-        <dd class="font-mono text-lg text-highlighted">{{ sharePct(r.share) }}</dd>
+        <dd class="font-mono text-lg text-highlighted">
+          <TerminalMeasured :of="headline(r)" />
+        </dd>
         <dd v-if="r.delta_pp !== null" class="font-mono text-xs text-muted">
           {{ r.delta_pp >= 0 ? '+' : '−' }}{{ percent(Math.abs(r.delta_pp)) }} pts on the week
           before

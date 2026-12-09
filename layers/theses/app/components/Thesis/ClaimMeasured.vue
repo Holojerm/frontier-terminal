@@ -121,7 +121,10 @@ const columns = computed(() => [
               <TerminalStamp :at="p.date" format="day" />
             </template>
             <template #cell-value="{ row: p }">{{ format(p.value) }}</template>
-            <template #cell-note="{ row: p }">{{ p.note ?? '' }}</template>
+            <template #cell-note="{ row: p }">
+              <template v-if="p.note">{{ p.note }}</template>
+              <span v-else data-empty></span>
+            </template>
           </TerminalTable>
         </TerminalExpand>
       </div>

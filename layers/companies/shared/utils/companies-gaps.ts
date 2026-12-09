@@ -91,10 +91,3 @@ export function statementCell(
 /** The dash a statement prints on a line with nothing in the period, reproduced as filed. */
 // gap-check-ignore: the filer's own dash, printed in the statement; not a missing value.
 export const STATEMENT_DASH = '—'
-
-/**
- * A cell from its resolver: the gap when there is one, else the value. Each layer keeps its
- * own copy until core's empty-states.ts holds one for all of them.
- */
-export const companiesMeasured = <T>(gap: Gap | null, value: () => T): Measured<T> =>
-  gap ? { value: null, gap } : { value: value(), gap: null }

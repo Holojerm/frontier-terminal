@@ -42,11 +42,3 @@ export function spendModelGap(
     name,
   )
 }
-
-/** Why a side of a matched SKU's price is absent: the vendor's page lists the model without it. */
-export const spendPriceSideGap = (side: 'input' | 'output', model: string): Gap =>
-  absent(
-    'notDisclosed',
-    `The lab’s page lists no ${side} price for this model.`,
-    `Why ${model} has no ${side} price`,
-  )

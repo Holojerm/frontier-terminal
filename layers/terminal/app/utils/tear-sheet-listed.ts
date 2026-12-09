@@ -3,20 +3,21 @@
 // layers/terminal/server/utils/terminal-listed-ties.ts), so these panels name only
 // companies the sheet's Listed companies table lists.
 
-import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { EMPTY, measured, type Measured } from '#layers/core/shared/utils/empty-states'
 
 export interface SheetBoard {
   key: string
   ticker: string
   company: string
-  /** Null on a board read for its data-center roles only. */
-  open: string | null
+  /** The board's total, or that we read it for its data-center roles only. Null on a gap row. */
+  open: Measured | null
   datacenter: string
-  /** Against the newest week before, or why there is none. */
-  change: string
+  /** Against the newest week before, or why there is none. Null on a gap row. */
+  change: Measured | null
   read: string
   ref: number | null
-  gap: SheetGap | null
+  /** Why the board has no figures (listedBoardGap), as /hiring words it. */
+  gap: Gap | null
 }
 
 export interface SheetCall {
@@ -64,20 +65,12 @@ export function callsInput(d: CallGuidanceData): NonNullable<ListedPanelInputs['
 
 function boardRow(b: ListedHiringBoard, cite: Cite): SheetBoard {
   const base = { key: b.id, ticker: b.ticker, company: b.company }
-  if (!b.latest) {
-    return {
-      ...base,
-      open: null,
-      datacenter: '',
-      change: '',
-      read: '',
-      ref: null,
-      gap: {
-        title: EMPTY.notReadable,
-        reason: b.failing ? `Our newest read failed on ${day(b.failing.read_at)}.` : null,
-      },
-    }
+  // The resolvers /hiring's table calls, so the two state one gap per figure.
+  const unread = listedBoardGap(b)
+  if (unread || !b.latest) {
+    return { ...base, open: null, datacenter: '', change: null, read: '', ref: null, gap: unread }
   }
+  const total = b.latest.total
   const week = b.weeks.at(-1)
   const moves = week
     ? [
@@ -89,9 +82,9 @@ function boardRow(b: ListedHiringBoard, cite: Cite): SheetBoard {
     : []
   return {
     ...base,
-    open: b.latest.total === null ? null : count(b.latest.total),
+    open: measured(total === null ? listedScopeGap(b.company, 'total') : null, () => count(total!)),
     datacenter: count(b.latest.datacenter),
-    change: moves.length ? moves.join(', ') : 'First week on record',
+    change: measured(moves.length ? null : listedFirstWeekGap(b.company), () => moves.join(', ')),
     // A failing board keeps its last good count; the read date says how old it is.
     read: b.failing
       ? `${day(b.latest.read_at)}, failing since ${day(b.failing.read_at)}`

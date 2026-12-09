@@ -46,8 +46,7 @@ const rows = computed(() =>
       .sort((a, b) => (b.last_28d ?? -1) - (a.last_28d ?? -1)),
     (d) => d.lab,
   ).map((d) => {
-    const figure = (gap: Gap | null, text: () => string): Measured =>
-      gap ? { value: null, gap } : { value: text(), gap: null }
+    const figure = measured<string>
     return {
       ...d,
       lab: LAB_DISPLAY[d.lab],
@@ -58,7 +57,7 @@ const rows = computed(() =>
       adjusted: figure(downloadAdjustedGap(d), () =>
         pctLabel(pctChange(d.normalized_prior_28d, d.normalized_last_28d)!),
       ),
-      share: figure(downloadShareGap(d), () => sharePct(d.share_28d)),
+      share: figure(downloadShareGap(d), () => sharePct(d.share_28d!)),
     }
   }),
 )
@@ -121,8 +120,8 @@ const sources = computed(() =>
         <template v-if="row.through">{{ stamps.day(row.through) }}</template>
         <span v-else data-empty />
       </template>
-      <template #gap>
-        <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />
+      <template #gap="{ row }">
+        <TerminalGap inline v-bind="downloadWindowGap(row)!" />
       </template>
     </TerminalTable>
     <TerminalSources

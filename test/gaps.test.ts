@@ -167,6 +167,18 @@ describe('the baseline', () => {
     expect(stale.map((d) => [d.file, d.rule])).toEqual([['gone.ts', 'blank-from-missing']])
   })
 
+  it('fails every violation against the empty baseline the repo ships', () => {
+    const { added, stale } = compare(now, {})
+    expect(added.map((d) => [d.file, d.rule, d.allowed])).toEqual([
+      ['a.vue', 'zero-from-missing', 0],
+      ['b.ts', 'dash-for-missing', 0],
+    ])
+    expect(stale).toEqual([])
+    expect(compare({}, {})).toEqual({ added: [], stale: [] })
+    // --shrink cannot admit one: it only lowers a count the baseline already holds.
+    expect(shrink(now, {})).toEqual({})
+  })
+
   it('shrinks to today’s counts and never raises one', () => {
     const baseline: Baseline = {
       'a.vue': { 'zero-from-missing': 5 },

@@ -75,6 +75,7 @@ export function useSiteContext(): SiteContext {
     // fleet.json is already the one place this app's identity is declared, and
     // the dashboard reads it — a second copy in runtimeConfig would be a second
     // thing to keep true.
+    // gap-check-ignore: a link the schema builders drop when empty (schema.ts filters it), not a figure.
     repoUrl: manifest.links.github ?? '',
     sameAs: config.public.sameAs,
   }

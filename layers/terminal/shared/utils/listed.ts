@@ -216,6 +216,7 @@ export function pressCounterparties(
 ): string[] {
   const n = new Map<string, number>()
   for (const r of reports) {
+    // gap-check-ignore: a tally starts at zero; no figure is missing here.
     if (r.lab === lab && r.counterparty) n.set(r.counterparty, (n.get(r.counterparty) ?? 0) + 1)
   }
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)

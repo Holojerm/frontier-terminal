@@ -50,12 +50,12 @@ const rows = computed(() =>
     parties: `${c.buyer} from ${c.seller}`,
     announced: dayStamp(c.announced),
     value: value(c),
-    capacity: computeMeasured(contractGap(c, 'capacity'), () => capacity(c)),
-    chips: computeMeasured(contractGap(c, 'chips'), () => c.gpu_model!),
-    term: computeMeasured(contractGap(c, 'term'), () => term(c)),
+    capacity: measured(contractGap(c, 'capacity'), () => capacity(c)),
+    chips: measured(contractGap(c, 'chips'), () => c.gpu_model!),
+    term: measured(contractGap(c, 'term'), () => term(c)),
     // A row with no rate states why in the table's gap cell, which spans this and the next.
     rate: c.usd_per_h100e_hour ? usdRange(c.usd_per_h100e_hour) : null,
-    against: computeMeasured(contractGap(c, 'against'), () => times(c.against_on_demand!)),
+    against: measured(contractGap(c, 'against'), () => times(c.against_on_demand!)),
     against_title: c.on_demand_then
       ? `On demand ${usdRange(c.on_demand_then.usd_per_h100e_hour)} per H100e-hour, week of ${dayStamp(c.on_demand_then.date)}${c.on_demand_then.basis === 'archived' ? ' (Internet Archive copies)' : ''}`
       : 'No on-demand price held for that week',

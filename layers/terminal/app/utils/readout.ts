@@ -72,7 +72,7 @@ export function readoutCells(
   const prices = priceGap
     ? missing('prices', 'prices', priceGap)
     : cell('prices', 'prices', {
-        value: `${money(row!.input_per_mtok)} / ${money(row!.output_per_mtok)}`,
+        value: pricePair(row!)!,
         gap: null,
         sub: `in / out · ${row!.model_slug}`,
         source: priceCitation(row!),
