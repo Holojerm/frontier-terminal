@@ -38,6 +38,10 @@ export interface IncidentProviderView {
   last_window: number
   /** Incidents started in the window_days before that. */
   prior_window: number
+  /** Minutes in the newest window with at least one incident open; overlaps count once. */
+  minutes_open_last_window: number
+  /** Median length in minutes of the newest window's incidents that state both ends; null with none. */
+  median_minutes_last_window: number | null
   /** Currently open (resolved_at null), newest first. */
   open: IncidentView[]
   /** Earliest started_at held for this provider: where the count's history begins. */

@@ -28,6 +28,11 @@ const props = defineProps<{
     to: string
   } | null
   gap?: { title: string; reason?: string } | null
+  /**
+   * Below `sm`, drop the sub-line and the sparkline: a front-page card sits two to a
+   * row on a phone. The citation stays.
+   */
+  brief?: boolean
 }>()
 
 const stamps = useStamps()
@@ -55,10 +60,13 @@ const sourcesText = computed(() => {
           v-if="spark && spark.filter((v) => v !== null).length > 1"
           :values="spark"
           class="self-center"
+          :class="brief ? 'max-sm:hidden' : undefined"
         />
       </p>
       <TerminalGap v-else-if="gap" inline :title="gap.title" :reason="gap.reason" />
-      <p v-if="sub" class="text-xs text-muted">{{ sub }}</p>
+      <p v-if="sub" class="text-xs text-muted" :class="brief ? 'max-sm:hidden' : undefined">
+        {{ sub }}
+      </p>
       <TerminalProvenanceTag
         v-if="source"
         :label="source.label"

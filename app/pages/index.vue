@@ -129,7 +129,7 @@ const depth = computed(() => (overview.data.value ? depthFigures(overview.data.v
 const figuresFor = computed<Record<string, (FundamentalFigure | null | undefined)[]>>(() => ({
   '/prices': [prices.data.value?.figure],
   '/rankings': [rankings.data.value?.figure],
-  '/releases': [releases.data.value],
+  '/releases': [withPriceRead(releases.data.value, prices.data.value?.figure)],
   '/revenue': [revenue.data.value ? revenueFigure(revenue.data.value) : null],
   '/hiring': [hiringHistory.data.value?.figure],
   '/incidents': [incidents.data.value?.figure],
@@ -199,8 +199,10 @@ const DATA_LINKS = [
       </dl>
     </section>
 
+    <!-- Two cards to a row on a phone, each the value and its citation (the sub-line and
+         sparkline wait for sm), so What changed is about two screens down, not five. -->
     <TerminalGroup v-for="group in siteGroups" :id="group.id" :key="group.id" :title="group.label">
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         <TerminalDatasetCard
           v-for="link in group.links"
           :key="link.to"

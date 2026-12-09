@@ -8,7 +8,7 @@ import {
   scoreReport,
   tallyOf,
 } from '../server/utils/terminal-ground-truth'
-import { asWritten, seriesOf } from '../server/utils/terminal-reported'
+import { asWritten, seriesOf, spread } from '../server/utils/terminal-reported'
 import { periodMaker, REGISTRATION, S1, S1A } from './anthropic-filings'
 
 // What period a press figure covers, and which amounts a headline gives only to
@@ -216,6 +216,17 @@ describe('the reported series', () => {
 
     // One report is still one report, and the count says so.
     expect(find('xai', 'valuation')!.recent).toMatchObject({ median: 250e9, reports: 1 })
+  })
+
+  it('keeps a far-off report in the median but out of the range', () => {
+    expect(spread([1.5e12, 1.5e12, 2e12, 3e12, 14e9, 90e9])).toEqual({
+      median: 1.5e12,
+      low: 1.5e12,
+      high: 3e12,
+      reports: 6,
+      outside: 2,
+    })
+    expect(spread([250e9])).toMatchObject({ low: 250e9, high: 250e9, outside: 0 })
   })
 
   it("shows OpenAI's $50 billion once, as a run rate", () => {

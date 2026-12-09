@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   dealCoverageText,
+  dealReportsText,
+  dealSplit,
   dealTallyText,
-  dealUnsettledText,
+  dealUnscoredText,
+  dealUnscoredToggle,
   waitingReports,
   waitingText,
 } from '../shared/utils/truth-lines'
@@ -15,6 +18,7 @@ const tally = {
   deals: 1,
   missed: 0,
   restated: 11,
+  restated_deals: 1,
   open: 0,
   unsettled: 898,
   held: 0,
@@ -24,7 +28,7 @@ const tally = {
 describe('truth lines', () => {
   it('counts OpenAI’s deal reports one way, with every reason a report goes unscored', () => {
     expect(dealTallyText(tally, 5)).toBe(
-      '933 press reports stated the size of a deal as fact. A later filing settles 24 reports of 1 deal, all within 5%. 898 state a figure no filing we read settles. 11 repeat a figure already filed.',
+      '933 press reports stated the size of a deal as fact. A later filing settles 24 reports of 1 deal, all within 5%. 909 not scored: 898 unsettled, 11 repeat a filed figure (1 deal).',
     )
     expect(dealTallyText({ ...tally, reports: 0 }, 5)).toBe(
       'No press report of a deal’s size has been labeled yet.',
@@ -43,8 +47,32 @@ describe('truth lines', () => {
       '3 reports of 1 deal, none within 5%',
     )
     expect(dealCoverageText({ ...tally, scored: 0 }, 5)).toBeNull()
-    expect(dealUnsettledText({ unsettled: 1646 })).toBe(
-      '1,646 unsettled: no comparable filed figure',
+  })
+
+  it('splits every deal report one way, so tile, toggle, compare and sheet add up the same', () => {
+    // /ground-truth on 2026-12-09: 1,719 reports, 49 scored, 1,646 unsettled, 24 restated.
+    const all = {
+      ...tally,
+      reports: 1719,
+      scored: 49,
+      unsettled: 1646,
+      restated: 24,
+      restated_deals: 3,
+    }
+    const t = dealSplit(all)
+    expect(t.scored + t.unscored).toBe(t.reports)
+    expect(dealUnscoredText(all)).toBe(
+      '1,670 not scored: 1,646 unsettled, 24 repeat a filed figure (3 deals)',
+    )
+    expect(dealUnscoredToggle(all)).toBe('Show the 1,670 deal reports not scored')
+    expect(dealReportsText(tally)).toBe(
+      '933 deal reports: 24 scored, 898 unsettled, 11 repeat a filed figure (1 deal)',
+    )
+    expect(dealUnscoredText({ ...tally, restated: 0, reports: 922 })).toBe(
+      '898 unsettled: no comparable filed figure',
+    )
+    expect(dealUnscoredText({ ...tally, open: 2, reports: 935 })).toBe(
+      '911 not scored: 898 unsettled, 11 repeat a filed figure (1 deal), 2 wait for a filing',
     )
   })
 

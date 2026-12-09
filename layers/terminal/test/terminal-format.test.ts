@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { fixedHalfUp } from '#layers/core/shared/utils/terminal-format'
+
 // How a stored value reads. The rule is relative inside a day, absolute
 // beyond it, exact value always one hover away — and never a relative label
 // rendered on the server, whose clock is not the reader's.
@@ -149,6 +151,10 @@ describe('compact figures', () => {
     expect(compactUsd(99.96e6)).toBe('$100M')
     expect(compactUsd(9.996e6)).toBe('$10.0M')
     expect(compactUsd(999.6)).toBe('$1.00K')
+    // Anthropic FY2025, $4,585,000,000: float toFixed printed $4.58B beside a $4.59B.
+    expect(compactUsd(4_585_000_000)).toBe('$4.59B')
+    expect(fixedHalfUp(1.005, 2)).toBe('1.01')
+    expect(fixedHalfUp(2.5e-7, 2)).toBe('0.00')
     expect(compactUsd(-7.81e9)).toBe('−$7.81B')
     expect(compactUsd(412)).toBe('$412')
     expect(compactTokens(999.7e9)).toBe('1.00T')

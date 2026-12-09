@@ -12,6 +12,7 @@ import {
   type EciModel,
 } from '../server/utils/terminal-capability'
 import { ok } from '#layers/core/test/pipeline/harness'
+import { frontierPlace } from '../shared/utils/frontier-place'
 
 // The capability read: Epoch's ECI file fetched 2026-12-05 (fixtures/manifest.json),
 // the frontier arithmetic on a hand-built file, and the payload over a store the
@@ -191,5 +192,17 @@ describe('queryCapability', () => {
     const after = await queryCapability(db, ctx(next))
     expect(after.rows.filter((r) => r.model === 'Kimi K3.1 Pro')).toHaveLength(1)
     expect(after.frontier.open).toMatchObject({ model: 'Kimi K3.1 Pro', eci: 162.5 })
+  })
+})
+
+describe('frontierPlace', () => {
+  it('reads an interval that spans the frontier as level within error, in both forms', () => {
+    // GPT-6.2 Astra, 171.4 against 172.9: the lab page said "At the frontier", the sheet "At
+    // the best closed model before it", each beside "Closed reached this score 8 days earlier".
+    expect(frontierPlace('at')).toBe('Level, within Epoch’s error')
+    expect(frontierPlace('at', 'long')).toBe(
+      'Level with the best closed model before it, within Epoch’s error',
+    )
+    expect(frontierPlace('ahead', 'long')).toBe('Ahead of the best closed model before it')
   })
 })

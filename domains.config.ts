@@ -29,6 +29,8 @@ export const DOMAIN_LAYERS = {
       // fixture fill call.
       'server/suppliers/store.ts',
       'server/suppliers/ingest.ts',
+      // The suppliers' filers, whose passages the ground truth holds deal reports to.
+      'server/suppliers/filers.ts',
       // The token-claims rule the shell's survey tick runs.
       'server/tokens/alerts.ts',
       // The SEC forms the shell's severity gates read.

@@ -113,6 +113,8 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
         window_to: null,
         last_window: 0,
         prior_window: 0,
+        minutes_open_last_window: 0,
+        median_minutes_last_window: null,
         open: [],
         coverage_from: null,
         sources: [],
@@ -127,6 +129,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     const toMs = Date.parse(ownTo)
     const lastFrom = toMs - INCIDENT_WINDOW_DAYS * DAY_MS
     const priorFrom = toMs - 2 * INCIDENT_WINDOW_DAYS * DAY_MS
+    const inLast = rows.filter((i) => startedMs(i) > lastFrom && startedMs(i) <= toMs)
     const sources: SourceRef[] = stamp
       ? [{ source_id: sourceId, label: labelOf(sourceId).label, ...stamp }]
       : []
@@ -137,8 +140,11 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
       reason: null,
       caveat: ctx.registry.sources.find((s) => s.source_id === sourceId)?.caveat ?? null,
       window_to: ownTo,
-      last_window: rows.filter((i) => startedMs(i) > lastFrom && startedMs(i) <= toMs).length,
+      last_window: inLast.length,
       prior_window: rows.filter((i) => startedMs(i) > priorFrom && startedMs(i) <= lastFrom).length,
+      // Every incident overlapping the window counts its time inside it, not just those started in it.
+      minutes_open_last_window: minutesWithIncidentOpen(rows, lastFrom, toMs),
+      median_minutes_last_window: medianIncidentMinutes(inLast),
       open: rows.filter(isIncidentOpen),
       coverage_from: rows.map((i) => i.started_at).sort(byString)[0] ?? null,
       sources,

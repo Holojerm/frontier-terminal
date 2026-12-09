@@ -16,8 +16,14 @@
 // funding round against a total, and a figure other than one already filed and
 // unchanged are other measures, never misses. A total whose filer dates its last
 // change settles reports from that day to its first balance (Measure.stoodFrom).
+//
+// A supplier whose filings the dependencies page reads (SUPPLIER_FILERS) is held to
+// the dollar figures its passages state for the same lab (scoreSupplier). A passage
+// carries the newest filing that states it, not the first, so a supplier's figure
+// never scores a report: a report made after that filing repeats it.
 
 import { FILER_NAMES, filingUrl, type StoredFact } from '../../../companies/server/exposure/series'
+import { nameKey, SUPPLIER_FILERS } from '../../../companies/server/suppliers/filers'
 
 /** Deal reports listed. The tally counts all of them. */
 export const DEAL_LIMIT = 100
@@ -42,11 +48,74 @@ const FILER_ALIASES: Readonly<Record<string, ExposureTicker>> = {
   'meta platforms': 'META',
   oracle: 'ORCL',
   'oracle cloud': 'ORCL',
+  'amazon aws': 'AMZN',
+  amzn: 'AMZN',
+  msft: 'MSFT',
+  googl: 'GOOGL',
+  goog: 'GOOGL',
+  orcl: 'ORCL',
 }
 
-/** The filer a headline's counterparty is, or null. */
+/** A headline's name for a company, as a lookup key: no "(TICKER)", no legal-form words. */
+const companyKey = (name: string) => nameKey(name.replace(/\([^)]*\)/g, ' '))
+
+/** The filer a headline's counterparty is ("Amazon.com, Inc. (AMZN)" → AMZN), or null. */
 export function filerOf(counterparty: string | null): ExposureTicker | null {
-  return counterparty ? (FILER_ALIASES[counterparty.trim().toLowerCase()] ?? null) : null
+  return counterparty ? (FILER_ALIASES[companyKey(counterparty)] ?? null) : null
+}
+
+/** Names a headline uses for a supplier filer that its company name doesn't give. */
+const SUPPLIER_ALIASES: Readonly<Record<string, string>> = {
+  riot: 'RIOT',
+  'cerebras systems': 'CBRS',
+  'taiwan semiconductor': 'TSM',
+  'taiwan semiconductor manufacturing': 'TSM',
+  'advanced micro devices': 'AMD',
+  'cipher digital': 'CIFR',
+  cipher: 'CIFR',
+  supermicro: 'SMCI',
+  'super micro computer': 'SMCI',
+  hpe: 'HPE',
+}
+
+const SUPPLIER_BY_NAME: ReadonlyMap<string, (typeof SUPPLIER_FILERS)[number]> = new Map([
+  ...SUPPLIER_FILERS.flatMap((f) => [
+    [nameKey(f.company), f] as const,
+    [f.ticker.toLowerCase(), f] as const,
+  ]),
+  ...Object.entries(SUPPLIER_ALIASES).map(
+    ([name, ticker]) => [name, SUPPLIER_FILERS.find((f) => f.ticker === ticker)!] as const,
+  ),
+])
+
+/** The supplier filer a headline's counterparty is ("NVIDIA Corporation (NVDA)" → NVDA), or null. */
+export function supplierOf(counterparty: string | null) {
+  if (!counterparty) return null
+  return SUPPLIER_BY_NAME.get(companyKey(counterparty)) ?? null
+}
+
+/**
+ * A supplier's passage that names a lab, with the dollar figures it states.
+ * `filed` is the newest filing that states it (the reader restamps a passage a
+ * later filing repeats), so it bounds the first filing from above only.
+ */
+export interface DealPassage {
+  ticker: string
+  company: string
+  relation: string
+  lab: LabId
+  figures: readonly { value: number; unit: string; meaning: string }[]
+  form: string
+  filed: string
+  accession_no: string | null
+  source_url: string
+  fetched_at: string
+}
+
+/** The passage relation that states each kind of deal, from the supplier's side. */
+const SUPPLIER_RELATION: Readonly<Partial<Record<DealMetric, string>>> = {
+  commitment: 'customer',
+  investment: 'investment',
 }
 
 interface Measure {
@@ -300,9 +369,19 @@ function nearest(amount: number, figures: readonly Figure[]): Figure | null {
 export const BALANCE_WINDOW_DAYS = 92
 
 // A stake is valued at the lab's latest price, so its value is never an amount
-// put in or committed. One funding round is one part of a total commitment.
+// put in or committed. A headline that says the stake was bought gives the price
+// paid, and "high stakes" is no stake. One funding round is one part of a total commitment.
 const STAKE = /\bstakes?\b/i
+const HIGH_STAKES = /\bhigh[- ]stakes\b/gi
+const BOUGHT =
+  /\b(?:buys|bought|acquires|acquired|takes|took|invests|invested|purchases|purchased)\b/i
 const ROUND = /\bround\b/i
+
+/** An investment headline that gives what a stake is worth. */
+const stakeValue = (deal: Pick<StoredDeal, 'metric' | 'title'>): boolean =>
+  deal.metric === 'investment' &&
+  STAKE.test(deal.title.replace(HIGH_STAKES, '')) &&
+  !BOUGHT.test(deal.title)
 
 /**
  * The quarter's figure a contract report is held to, among figures not public
@@ -328,6 +407,8 @@ function pendingQuarter(
 export interface DealContext {
   facts: readonly StoredFact[]
   aggregates: readonly FiledAggregate[]
+  /** Supplier passages that name a lab. Absent: no supplier's filings are read. */
+  passages?: readonly DealPassage[]
   tolerance_pct: number
 }
 
@@ -335,6 +416,7 @@ function unsettledWhy(
   deal: StoredDeal,
   ticker: ExposureTicker | null,
   measure: Measure | undefined,
+  supplier: boolean,
 ): { reason: DealUnsettledReason; why: string } | null {
   if (deal.currency !== 'USD') {
     return {
@@ -342,7 +424,7 @@ function unsettledWhy(
       why: 'The headline states euros. The filings we read state dollars.',
     }
   }
-  if (STAKE.test(deal.title)) {
+  if (stakeValue(deal)) {
     return {
       reason: 'different-measure',
       why: 'The headline gives what a stake is worth, not an amount put in or committed.',
@@ -356,11 +438,9 @@ function unsettledWhy(
           why: `${labName(deal.lab)} hasn’t filed its obligations with the SEC.`,
         }
   }
+  if (supplier) return null
   if (!ticker) {
-    return {
-      reason: 'no-filer',
-      why: `We don’t read ${deal.counterparty}’s filings. We read Microsoft, Alphabet, Amazon, Meta, and Oracle.`,
-    }
+    return { reason: 'no-filer', why: `We don’t read ${deal.counterparty}’s filings.` }
   }
   if (measure) {
     if (!measure.compares) return { reason: 'different-measure', why: measure.why! }
@@ -495,6 +575,68 @@ function scoreBalance(
   return scored(deal, base, next, tolerance)
 }
 
+/**
+ * A report of a deal with a supplier, against the dollar figures the supplier's
+ * passages state for the same lab and kind of deal. A figure within tolerance
+ * that was filed by the report's day is repeated; one filed later isn't scored,
+ * since an earlier filing may have stated it first. Another figure is another
+ * contract or measure.
+ */
+function scoreSupplier(
+  deal: StoredDeal,
+  base: Base,
+  filer: (typeof SUPPLIER_FILERS)[number],
+  passages: readonly DealPassage[],
+  tolerance: number,
+): GroundTruthDeal {
+  const relation = SUPPLIER_RELATION[deal.metric]
+  const lab = labName(deal.lab)
+  const stated = passages
+    .filter((p) => p.ticker === filer.ticker && p.lab === deal.lab && p.relation === relation)
+    .flatMap((p) => p.figures.filter((f) => f.unit === 'usd').map((f) => ({ p, f })))
+  const off = (s: (typeof stated)[number]) => Math.abs(errorPct(deal.amount, s.f.value))
+  const best = [...stated].sort((a, b) => off(a) - off(b) || a.p.filed.localeCompare(b.p.filed))[0]
+  if (!best) {
+    return {
+      ...base,
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: `No passage we read in ${filer.company}’s filings gives a dollar ${DEAL_NOUN[deal.metric]} figure for ${lab}.`,
+    }
+  }
+  const { p, f } = best
+  const says = `${filer.company}’s ${p.form} of ${dayStamp(p.filed)} states ${compactUsd(f.value)}`
+  if (off(best) > tolerance) {
+    return unsettled(
+      base,
+      `${says} (${f.meaning}), so the headline’s ${deal.amount_text} is another contract or measure.`,
+    )
+  }
+  if (dayOf(deal.published_at) < p.filed) {
+    return {
+      ...base,
+      state: 'unsettled',
+      reason: 'undated',
+      why: `${says}, after the report. An earlier filing may have stated it first, so the report isn’t scored.`,
+    }
+  }
+  const filed: GroundTruthDealFiled = {
+    filer: filer.company,
+    ticker: filer.ticker,
+    label: f.meaning.charAt(0).toUpperCase() + f.meaning.slice(1),
+    period: `filed ${p.filed}`,
+    value: f.value,
+    // The newest filing that states it, which is all a passage keeps.
+    first_filed: p.filed,
+    form: p.form,
+    accession_no: p.accession_no ?? '',
+    filing_url: p.accession_no ? filingUrl(filer.cik, p.accession_no) : p.source_url,
+    source_url: p.source_url,
+    fetched_at: p.fetched_at,
+  }
+  return { ...base, state: 'restated', filed, error_pct: errorPct(deal.amount, f.value) }
+}
+
 /** One deal report against the filed figures. */
 export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
   const { judged_at: _judged, basis: _basis, ...row } = deal
@@ -508,14 +650,20 @@ export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
     held_before_filing: null,
   }
   const ticker = filerOf(deal.counterparty)
+  const supplier =
+    ticker || deal.metric === 'commitment_total' ? null : supplierOf(deal.counterparty)
   const measure = DEAL_MEASURES.find(
     (m) =>
       m.lab === deal.lab &&
       m.metric === deal.metric &&
       (deal.metric === 'commitment_total' ? m.ticker === null : m.ticker === ticker),
   )
-  const why = unsettledWhy(deal, ticker, measure)
-  if (why || !measure?.compares) return { ...base, state: 'unsettled', ...why }
+  const why = unsettledWhy(deal, ticker, measure, supplier !== null)
+  if (why) return { ...base, state: 'unsettled', ...why }
+  if (supplier) {
+    return scoreSupplier(deal, base, supplier, ctx.passages ?? [], ctx.tolerance_pct)
+  }
+  if (!measure?.compares) return { ...base, state: 'unsettled' }
   if (!measure.ticker) {
     return scoreProspectus(deal, base, measure, ctx.aggregates, ctx.tolerance_pct)
   }
@@ -544,13 +692,15 @@ export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
 
 export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTally {
   const scored = deals.filter((d) => d.state === 'matched' || d.state === 'missed')
+  const restated = deals.filter((d) => d.state === 'restated')
   const count = (state: GroundTruthDeal['state']) => deals.filter((d) => d.state === state).length
   return {
     reports: deals.length,
     scored: scored.length,
     deals: new Set(scored.map((d) => filedDealKey(d.filed!))).size,
     missed: count('missed'),
-    restated: count('restated'),
+    restated: restated.length,
+    restated_deals: new Set(restated.map((d) => filedDealKey(d.filed!))).size,
     open: count('open'),
     unsettled: count('unsettled'),
     held: scored.filter((d) => d.held_before_filing).length,

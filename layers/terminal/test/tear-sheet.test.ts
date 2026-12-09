@@ -85,11 +85,26 @@ describe('cellDelta', () => {
     expect(moved({ input_before: 2, input_after: 2, output_before: 10, output_after: 8 })).toBe(
       '−20% out',
     )
-    expect(moved({ input_before: 3, input_after: 2, output_before: 15, output_after: 10 })).toBe(
+    expect(moved({ input_before: 3, input_after: 2, output_before: 15, output_after: 15 })).toBe(
       '−33.3% in',
     )
     expect(moved({ input_before: 1, input_after: 1, cached_before: 0.1, cached_after: 0.2 })).toBe(
       '+100% cached',
+    )
+  })
+  it('names every field that moved: gemini-4-carbon doubled all three on Dec 1', () => {
+    expect(
+      moved({
+        input_before: 2,
+        input_after: 4,
+        output_before: 10,
+        output_after: 20,
+        cached_before: 0.1,
+        cached_after: 0.2,
+      }),
+    ).toBe('+100% in, out, cached')
+    expect(moved({ input_before: 3, input_after: 2, output_before: 15, output_after: 12 })).toBe(
+      '−33.3% in, −20% out',
     )
   })
   it('says the price held when no price field moved', () => {

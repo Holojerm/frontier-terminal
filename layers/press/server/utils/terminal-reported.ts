@@ -67,12 +67,25 @@ const isRevenue = (metric: string) => metric === 'revenue' || metric === 'revenu
 const kindOf = (h: ReportedHeadline): RevenuePeriodKind | null =>
   isRevenue(h.metric) ? revenuePeriodKind(h) : null
 
-const spread = (amounts: readonly number[]) => ({
-  median: middle(amounts),
-  low: Math.min(...amounts),
-  high: Math.max(...amounts),
-  reports: amounts.length,
-})
+/** A report under a quarter of the median or over four times it is left out of low to high. */
+export const RANGE_BAND = 4
+
+/**
+ * The median of the reports, and the range of those within RANGE_BAND of it. One misread
+ * headline (an old round's $14B in a November headline on Anthropic) set the low end of a
+ * $1.5T median; `outside` counts the reports so left out.
+ */
+export function spread(amounts: readonly number[]) {
+  const median = middle(amounts)
+  const near = amounts.filter((a) => a >= median / RANGE_BAND && a <= median * RANGE_BAND)
+  return {
+    median,
+    low: Math.min(...near),
+    high: Math.max(...near),
+    reports: amounts.length,
+    outside: amounts.length - near.length,
+  }
+}
 
 /**
  * One series per lab, metric, currency and kind of period from `reported`

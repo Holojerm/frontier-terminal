@@ -10,6 +10,7 @@ const lab = props.data.lab
 const rankings = computed(() => props.data.rankings.data.value)
 const adoption = computed(() => props.data.adoption.data.value)
 const topModels = computed(() => rankings.value?.top_models ?? [])
+const spend = computed(() => props.data.spend.data.value)
 const labTokens = computed(() => props.data.tokens.data.value?.rows ?? [])
 const rampHasLab = computed(() => adoption.value?.ramp?.series.some((s) => s.lab === lab) ?? false)
 
@@ -73,7 +74,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.spend, 'implied spe
         note="Most-routed models, last 7 days, as a share of this lab’s OpenRouter tokens."
         :more="{ label: 'Every lab, and the 30-day series', to: '/rankings' }"
       >
-        <TerminalRankingsTopModels :providers="topModels" />
+        <TerminalRankingsTopModels :providers="topModels" :spend="spend" />
       </TerminalPanel>
 
       <TerminalPanel

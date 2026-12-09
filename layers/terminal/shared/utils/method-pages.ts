@@ -333,10 +333,10 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'counts',
         figure: 'Incidents by lab',
-        how: 'Status-page incidents in the vendor’s own words, counted by the vendor’s posted start time. A count is what the vendor chose to post, not an SLA. Duration is resolution minus start, as the feed states them.',
+        how: 'Status-page incidents in the vendor’s own words, counted by the vendor’s posted start time. A count is what the vendor chose to post, not an SLA. Duration is resolution minus start, as the feed states them. Time open is the time in the window with at least one incident open, so overlapping incidents count once, and an incident still open runs to our last read. Median length is over the window’s incidents with both times. Impact is put on one scale, minor, major or outage, from each vendor’s word: Statuspage’s none and minor, xAI’s info and Google’s low are minor; major, disruption and Google’s medium are major; critical, outage and Google’s high are outages. The vendor’s word is in the tooltip.',
         window:
           'The last 30 days against the 30 before, back from the last time we read each lab’s feed. The list covers 90 days. Status feeds are read every 15 minutes.',
-        gaps: 'Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic publishes no impact, so its impact reads “not published”. Google’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.',
+        gaps: 'Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic and DeepSeek publish no impact, so theirs reads “not published”. DeepSeek’s feed calls some incidents resolved without a resolution time, which add nothing to time open. Google’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.',
       },
       {
         id: 'limits',
@@ -392,7 +392,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'capex',
         figure: 'Capex and backlog',
-        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one. A quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record.',
+        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one. A quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record. The five-filer capex total, on /exposure and the home page, counts each filer’s quarter in the calendar quarter it ends in, so Oracle’s quarter to Aug 31 counts with the others’ to Sep 30. It moves to a new quarter once all five have filed it.',
         window:
           'Filings are checked every 30 minutes. Fiscal years end June 30 (Microsoft), May 31 (Oracle) and December 31 (the rest).',
         gaps: 'Microsoft’s and Meta’s finance leases are a second line, never added to capex. Amazon’s capex is gross of the proceeds and incentives it reports apart. From 2026 Alphabet’s backlog also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Meta tags no backlog. Each filer’s own limits are noted on its card.',
@@ -515,13 +515,13 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'history',
         figure: 'Prices over time',
         how: 'A point per day a page changed. An unchanged page keeps its last price. Before our live reads, one Internet Archive copy a week, counted the same way. A week’s median uses each provider’s newest copy in that week or the 90 days before. Archived dates are when the Archive saw the page.',
-        gaps: 'The median moves when a provider joins or a page fails, noted under the chart. A break in a line is missing data, not zero.',
+        gaps: 'The median moves when a provider joins or a page fails, noted under the chart. The archived weekly median and the live median count different providers, so the seam where live reads start is marked on the chart. A break in a line is missing data, not zero.',
       },
       {
         id: 'implied-load',
         figure: 'Implied load on Google’s fleet',
         how: 'Alphabet’s stated tokens per minute through its own model APIs, divided by each MLPerf benchmark model’s tokens per second per H100-equivalent, as a share of Epoch AI’s estimate of Google’s fleet. The low end pairs the fastest result with the top of Epoch’s range, the high end the slowest with the bottom.',
-        gaps: 'Each row assumes one model served every token, which never holds. Alphabet counts input and output tokens, the benchmark output only. Google serves on its own TPUs, and the benchmarks ran on other accelerators. Epoch’s estimate is for year end, and the fleet also trains models. It bounds a model size, it isn’t a utilization estimate.',
+        gaps: 'Each row assumes one model served every token, which never holds. Alphabet counts input and output tokens, the benchmark output only. Google serves on its own TPUs, and the benchmarks ran on other accelerators. Epoch’s estimate is for year end, and the fleet also trains models. It bounds a model size, it isn’t a utilization estimate: above 100%, Google’s average token can’t be running at that model’s size. Results on an accelerator Epoch gives no H100-equivalent rating are left out.',
       },
       {
         id: 'demand-shape',
@@ -559,8 +559,8 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'prints',
         figure: 'Hardware prints',
-        how: 'Monthly revenue of TSMC, the Taiwan server builders and their suppliers, from the Taiwan exchange’s open data and TSMC’s 6-Ks, and Korea’s chip exports (HS 8542) for the first 10 days, 20 days and whole month. Each figure is kept as first printed. A later, different figure for the same month is a new row. Year-on-year change for HS 8542 is ours, from the values.',
-        gaps: 'Taiwan history before our first read is held only for TSMC (since 2015) and Accton (since July 2023). The exchange’s archive (MOPS) is closed to automated reading. Korea Customs Service figures for January to September 2026 carry no open licence mark, so we don’t show them. 2013 to 2025 comes from UN Comtrade.',
+        how: 'Monthly revenue of TSMC, the Taiwan server builders and their suppliers, from the Taiwan exchange’s open data and TSMC’s 6-Ks. Korea’s semiconductor exports, all chip codes, from Korea Customs Service for the first 10 days, 20 days and whole month. Korea’s HS 8542 integrated-circuit exports, a narrower code, from UN Comtrade, which publishes a month several months after it ends. Each figure is kept as first printed. A later, different figure for the same month is a new row. “Released” is when the source published a figure, or when our daily read first found it where the source states no time. Year-on-year change for HS 8542 is ours, from the values.',
+        gaps: 'Taiwan history before our first read is held only for TSMC (since 2015) and Accton (since July 2023), so the other companies’ trend lines start at our first read. The exchange’s archive (MOPS) is closed to automated reading. Korea Customs Service figures for January to September 2026 carry no open licence mark, so we don’t show them. 2013 to 2025 comes from UN Comtrade.',
       },
       {
         id: 'suppliers',
@@ -625,7 +625,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'deals',
         figure: 'Deal sizes against filings',
-        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company, kept only when the amount, the lab and that company are in the headline. The filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it. A balance dated more than a quarter after the report doesn’t settle it, unless the filer dates the total’s last change before the report, as Microsoft does for its $13 billion in OpenAI. A report within 5% of a figure already filed repeats it and isn’t scored.',
+        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company, kept only when the amount, the lab and that company are in the headline. The filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it. A balance dated more than a quarter after the report doesn’t settle it, unless the filer dates the total’s last change before the report, as Microsoft does for its $13 billion in OpenAI. A report within 5% of a figure already filed repeats it and isn’t scored. A deal with a supplier whose filings the dependencies page reads is held to the dollar figures those filings state for the lab. They settle only reports made after the filing, since a supplier’s figure is kept from the newest filing that states it, not the first.',
         gaps: 'Amazon files the backlog left on its OpenAI contract, which falls as it delivers, so no headline is scored against it. Amazon files no dollar amount invested in Anthropic. A headline in euros isn’t scored against filings in dollars. Before we labeled deal sizes, a headline was kept only when it used a revenue, valuation or funding word.',
       },
       {

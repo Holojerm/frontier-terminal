@@ -393,7 +393,9 @@ does. The data below it is the content.
 - **Phones:** a table that would scroll sideways below `sm` stacks instead (`TerminalTable`
   `stack`): each row is a short block, the row header first, then one label/value line per
   cell. Columns marked `stack: 'inline'` (a time, a lab, a topic) share one unlabelled line, and
-  `stack: 'hide'` drops a secondary column. A table left to scroll sideways fades at the edge it
+  `stack: 'hide'` drops a secondary column. A row header marked `inline` starts that shared
+  line instead of taking its own, for a row that fits on one (a provider, its price, its
+  source). A table left to scroll sideways fades at the edge it
   clips, so the reader can see there is more.
 - **Scroll:** a page never scrolls a box inside a scroll for its main reading. The page's
   primary table (the release list, the incident log, the price catalog, the alerts) runs as

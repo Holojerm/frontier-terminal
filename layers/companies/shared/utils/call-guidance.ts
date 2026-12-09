@@ -6,7 +6,7 @@
 
 import type { LabId } from '../../../core/shared/types/common'
 import { EMPTY } from '../../../core/shared/utils/empty-states'
-import { grouped, roundBillions } from '../../../core/shared/utils/terminal-format'
+import { grouped, trimmed } from '../../../core/shared/utils/terminal-format'
 
 export type CallMetric =
   | 'capex'
@@ -124,20 +124,26 @@ export interface CallGuidanceData {
 // The /ground-truth panel and the tear sheet print a statement the same way.
 
 const pct = (n: number) => `${grouped(n, Number.isInteger(n) ? 0 : 1)}%`
-// Under a billion in millions: $650M, not $0.7B.
-const dollars = (n: number) => (n < 1e9 ? `$${grouped(n / 1e6)}M` : roundBillions(n))
+// Under a billion in millions: $650M, not $0.7B. A guide prints as stated, to the million
+// ($1.375B to $1.425B, never $1.4B to $1.4B); a filed figure to three significant figures.
+const dollars = (n: number, stated: boolean) => {
+  const billions = n >= 1e9
+  const v = billions ? n / 1e9 : n / 1e6
+  const text = stated ? trimmed(v, billions ? 3 : 1) : trimmed(Number(v.toPrecision(3)), 3)
+  return `$${text}${billions ? 'B' : 'M'}`
+}
 
-/** One figure in a statement's unit: '$650M', '$38B', '42%'. */
-export const callValue = (n: number, unit: CallUnit): string =>
-  unit === 'USD' ? dollars(n) : pct(n)
+/** One figure in a statement's unit: '$650M', '$38B', '$1.45B', '42%'. A filed figure by default. */
+export const callValue = (n: number, unit: CallUnit, stated = false): string =>
+  unit === 'USD' ? dollars(n, stated) : pct(n)
 
 /** What was guided, as said: 'At least $38B', '$64B to $72B', '20% growth'. */
 export function callGuided(s: Pick<CallStatement, 'bound' | 'low' | 'high' | 'unit'>): string {
   const prefix = s.bound === 'at_least' ? 'At least ' : s.bound === 'at_most' ? 'At most ' : ''
   const value =
     s.low === s.high
-      ? callValue(s.low, s.unit)
-      : `${callValue(s.low, s.unit)} to ${callValue(s.high, s.unit)}`
+      ? callValue(s.low, s.unit, true)
+      : `${callValue(s.low, s.unit, true)} to ${callValue(s.high, s.unit, true)}`
   const growth =
     s.unit === 'growth_yoy' ? ' growth' : s.unit === 'growth_qoq' ? ' sequential growth' : ''
   return `${prefix}${value}${growth}`

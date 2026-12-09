@@ -1,16 +1,16 @@
 <script setup lang="ts">
 // GPU rental list prices: per GPU the median across providers, then each provider
 // at the median of its counted rows. Two decimals so the column lines up; the exact
-// printed value ($6.155) is the tooltip.
+// printed value ($6.155) and the rows behind it are the tooltip. On a phone each
+// provider is one line: its name, price, then source.
 
 import type { GpuPricesData } from '../../../shared/types/gpu-prices'
 
 defineProps<{ gpu: GpuPricesData }>()
 
 const columns: TableColumn[] = [
-  { key: 'provider_name', label: 'Provider' },
-  { key: 'price', label: '$ per GPU-hour', numeric: true },
-  { key: 'rows', label: 'Rows counted', numeric: true },
+  { key: 'provider_name', label: 'Provider', stack: 'inline' },
+  { key: 'price', label: '$ per GPU-hour', numeric: true, stack: 'inline' },
   { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ]
 </script>
@@ -38,7 +38,11 @@ const columns: TableColumn[] = [
           stack
         >
           <template #cell-price="{ row: p }">
-            <span :title="exactUsd(p.usd_per_gpu_hour)">{{ gpuHour(p.usd_per_gpu_hour) }}</span>
+            <span
+              class="font-mono"
+              :title="`${exactUsd(p.usd_per_gpu_hour)}, the median of ${p.rows} ${p.rows === 1 ? 'row' : 'rows'} on its page`"
+              >{{ gpuHour(p.usd_per_gpu_hour) }}</span
+            >
           </template>
           <template #cell-source="{ row: p }">
             <TerminalProvenanceTag :source-url="p.source_url" :fetched-at="p.fetched_at" />

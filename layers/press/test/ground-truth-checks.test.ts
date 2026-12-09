@@ -560,6 +560,10 @@ describe('the other company', () => {
     expect(filerOf('AWS')).toBe('AMZN')
     expect(filerOf('Google Cloud')).toBe('GOOGL')
     expect(filerOf(' Microsoft ')).toBe('MSFT')
+    expect(filerOf('Amazon.com, Inc. (AMZN)')).toBe('AMZN')
+    expect(filerOf('Microsoft Corporation (MSFT)')).toBe('MSFT')
+    expect(filerOf('Oracle Corporation')).toBe('ORCL')
+    expect(filerOf('Alphabet Inc.')).toBe('GOOGL')
     expect(filerOf('Lambda')).toBeNull()
     expect(filerOf('Nvidia')).toBeNull()
     expect(filerOf(null)).toBeNull()
@@ -571,7 +575,7 @@ describe('scoring a deal report', () => {
     expect(score(LAMBDA)).toMatchObject({
       state: 'unsettled',
       reason: 'no-filer',
-      why: 'We don’t read Lambda’s filings. We read Microsoft, Alphabet, Amazon, Meta, and Oracle.',
+      why: 'We don’t read Lambda’s filings.',
       filed: null,
       error_pct: null,
     })
@@ -960,6 +964,32 @@ describe('scoring a deal report', () => {
     })
   })
 
+  it('gives an obligations figure and a stake bought for cash their own reasons, not a stake’s value', () => {
+    // Real, 2026-09-29: "equity stake" is about the government, and $518B is obligations.
+    const obligations = deal(
+      'Anthropic - $4.6 billion in revenue. $42 billion in net losses. $518 billion in obligations. Prediction: Trump announces the US is taking an equity stake in $ANTHROPIC.',
+      'investmentwatchblog.com',
+      '2026-09-29T19:30:00.000Z',
+      { metric: 'commitment_total', amount: 518e9, amount_text: '$518 billion' },
+    )
+    expect(score(obligations)).toMatchObject({
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: 'Anthropic’s S-1 filed next, on Oct 26, 2026, states no aggregate figure.',
+    })
+    // Real, 2026-04-26: "high stakes" names no stake.
+    const google = deal(
+      'Google commits up to $40 billion to Anthropic in high stakes AI arms race against Amazon',
+      'example.com',
+      '2026-04-26T03:00:00.000Z',
+      { metric: 'investment', amount: 40e9, amount_text: '$40 billion', counterparty: 'Google' },
+    )
+    expect(score(google)).toMatchObject({
+      reason: 'not-filed',
+      why: 'Alphabet’s filings state no investment figure that names Anthropic.',
+    })
+  })
+
   it('leaves out what a headline says is offered or in talks, and tallies the rest', () => {
     // Without the S-1, so the 247 Wall St. total is scored against the S-1/A.
     const all = scoreDeals([LAMBDA, GOOGLE_121, TOTAL_600, AMAZON_BET, BROADCOM], {
@@ -983,6 +1013,198 @@ describe('scoring a deal report', () => {
       held: 0,
     })
     expect(dealTally([]).median_abs_error_pct).toBeNull()
+  })
+})
+
+// Real passages from /api/suppliers, read 2026-12-08.
+const passage = (
+  ticker: string,
+  company: string,
+  relation: string,
+  figures: DealPassage['figures'],
+  form: string,
+  filedOn: string,
+  accession_no: string | null,
+): DealPassage => ({
+  ticker,
+  company,
+  relation,
+  lab: 'anthropic',
+  figures,
+  form,
+  filed: filedOn,
+  accession_no,
+  source_url: `https://www.sec.gov/${ticker.toLowerCase()}.htm`,
+  fetched_at: NOW,
+})
+const PASSAGES: DealPassage[] = [
+  passage(
+    'WULF',
+    'TeraWulf',
+    'customer',
+    [
+      {
+        value: 19e9,
+        unit: 'usd',
+        meaning: 'contracted revenue over initial 20-year lease term',
+      },
+      { value: 0.401, unit: 'gw', meaning: 'critical IT capacity leased to Anthropic' },
+    ],
+    'EX-99.1',
+    '2026-11-06',
+    null,
+  ),
+  passage(
+    'TSM',
+    'TSMC',
+    'investment',
+    [
+      {
+        value: 500e6,
+        unit: 'usd',
+        meaning: 'board-approved ceiling for buying Anthropic common shares at its IPO price',
+      },
+    ],
+    '6-K',
+    '2026-11-10',
+    '0001046179-26-000150',
+  ),
+  passage(
+    'AVGO',
+    'Broadcom',
+    'customer',
+    [
+      {
+        value: 3.5,
+        unit: 'gw',
+        meaning: 'TPU-based compute Anthropic will access through Broadcom',
+      },
+    ],
+    '8-K',
+    '2026-04-06',
+    '0001730168-26-000040',
+  ),
+]
+const SUPPLIER_CTX = { ...CTX, passages: PASSAGES }
+
+describe('a deal with a supplier whose filings we read', () => {
+  it('knows a supplier by the names a headline uses', () => {
+    expect(supplierOf('TeraWulf')?.ticker).toBe('WULF')
+    expect(supplierOf('NVIDIA Corporation (NVDA)')?.ticker).toBe('NVDA')
+    expect(supplierOf('Riot')?.ticker).toBe('RIOT')
+    expect(supplierOf('Cerebras Systems')?.ticker).toBe('CBRS')
+    expect(supplierOf('Broadcom Inc.')?.ticker).toBe('AVGO')
+    expect(supplierOf('Lambda')).toBeNull()
+    expect(supplierOf(null)).toBeNull()
+  })
+
+  // Real headlines: TeraWulf's $19B Anthropic lease, from the day it was announced.
+  const lease = (published_at: string, amount = 19e9, amount_text = '$19 billion') =>
+    scoreDeal(
+      deal(
+        'TeraWulf enters $19 billion lease agreement to build data center for Anthropic',
+        'example.com',
+        published_at,
+        {
+          metric: 'commitment',
+          amount,
+          amount_text,
+          counterparty: 'TeraWulf',
+        },
+      ),
+      SUPPLIER_CTX,
+    )
+
+  it('restates a report made after the filing that states its figure', () => {
+    expect(lease('2026-11-26T12:00:00.000Z')).toMatchObject({
+      state: 'restated',
+      reason: null,
+      error_pct: 0,
+      filed: {
+        filer: 'TeraWulf',
+        ticker: 'WULF',
+        label: 'Contracted revenue over initial 20-year lease term',
+        value: 19e9,
+        form: 'EX-99.1',
+        first_filed: '2026-11-06',
+      },
+    })
+    // Real, 2026-11-20: a stake bought at the IPO price is the price paid, not a stake's value.
+    const tsmc = deal(
+      'TSMC invests USD 500 million in Anthropic, acquires 0.03% stake at IPO price',
+      'example.com',
+      '2026-11-20T04:15:00.000Z',
+      { metric: 'investment', amount: 500e6, amount_text: 'USD 500 million', counterparty: 'TSMC' },
+    )
+    expect(scoreDeal(tsmc, SUPPLIER_CTX)).toMatchObject({
+      state: 'restated',
+      filed: { filer: 'TSMC', form: '6-K', value: 500e6 },
+    })
+  })
+
+  it('never scores a report made before the filing it is checked against', () => {
+    expect(lease('2026-07-06T14:00:00.000Z')).toMatchObject({
+      state: 'unsettled',
+      reason: 'undated',
+      why: 'TeraWulf’s EX-99.1 of Nov 6, 2026 states $19.0B, after the report. An earlier filing may have stated it first, so the report isn’t scored.',
+      filed: null,
+      error_pct: null,
+    })
+  })
+
+  it('calls another figure another contract or measure, never a miss', () => {
+    expect(lease('2026-11-26T12:00:00.000Z', 25e9, '$25 billion')).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'TeraWulf’s EX-99.1 of Nov 6, 2026 states $19.0B (contracted revenue over initial 20-year lease term), so the headline’s $25 billion is another contract or measure.',
+    })
+  })
+
+  it('says so when the supplier’s filings state no dollar figure for that kind of deal', () => {
+    // Real: Broadcom states gigawatts for Anthropic, and no financing at all.
+    const financing = { ...BROADCOM, basis: 'reported' as const }
+    expect(scoreDeal(financing, SUPPLIER_CTX)).toMatchObject({
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: 'No passage we read in Broadcom’s filings gives a dollar financing figure for Anthropic.',
+    })
+    const ipo = deal(
+      'Broadcom Bought $1 Billion Worth of Anthropic’s IPO, and It Has Tens of Billions More Riding on Its Success',
+      'example.com',
+      '2026-11-25T12:45:00.000Z',
+      { metric: 'investment', amount: 1e9, amount_text: '$1 Billion', counterparty: 'Broadcom' },
+    )
+    expect(scoreDeal(ipo, SUPPLIER_CTX)).toMatchObject({
+      reason: 'not-filed',
+      why: 'No passage we read in Broadcom’s filings gives a dollar investment figure for Anthropic.',
+    })
+    // Without the passages, it says the same rather than "a filer we don't read".
+    expect(scoreDeal(financing, CTX).reason).toBe('not-filed')
+  })
+
+  it('counts a lab’s obligations as one deal however many amendments restate them', () => {
+    const total = (published_at: string, amount: number) =>
+      scoreDeal(
+        deal('Anthropic’s computing commitments', 'example.com', published_at, {
+          metric: 'commitment_total',
+          amount,
+          amount_text: `$${amount / 1e9} billion`,
+        }),
+        SUPPLIER_CTX,
+      )
+    const rows = [
+      total('2026-11-03T12:00:00.000Z', 895.4e9),
+      total('2026-11-20T12:00:00.000Z', 900.9e9),
+      total('2026-11-24T12:00:00.000Z', 901e9),
+      lease('2026-11-26T12:00:00.000Z'),
+    ]
+    expect(rows.map((r) => [r.state, r.filed?.form])).toEqual([
+      ['restated', 'S-1/A'],
+      ['restated', '424B4'],
+      ['restated', '424B4'],
+      ['restated', 'EX-99.1'],
+    ])
+    expect(dealTally(rows)).toMatchObject({ restated: 4, restated_deals: 2, scored: 0, deals: 0 })
   })
 })
 

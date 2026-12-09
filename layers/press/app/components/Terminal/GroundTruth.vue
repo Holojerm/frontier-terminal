@@ -109,7 +109,7 @@ const tiles = computed((): Tile[] => {
       ? {
           label: `Deal sizes within ${props.truth.tolerance_pct}%`,
           value: of(d.scored - d.missed, d.scored),
-          sub: `${dealCoverageText(d, props.truth.tolerance_pct)}. ${dealUnsettledText(d)}`,
+          sub: `${dealCoverageText(d, props.truth.tolerance_pct)}. ${dealUnscoredText(d)}`,
           to: '#deals',
         }
       : { label: `Deal sizes within ${props.truth.tolerance_pct}%`, gap: none, to: '#deals' },

@@ -36,10 +36,13 @@ export interface ReportedHeadline extends Prov {
 export interface ReportedQuarter {
   quarter: string
   median: number
+  /** The lowest and highest report within a quarter to four times the median. */
   low: number
   high: number
   /** Distinct headlines. */
   reports: number
+  /** Reports left out of low to high: under a quarter of the median or over four times it. */
+  outside: number
 }
 
 /** The reports in the days up to a series' newest one. */
@@ -49,10 +52,13 @@ export interface ReportedRecent {
   /** The newest report's published_at. */
   to: string
   median: number
+  /** The lowest and highest report within a quarter to four times the median. */
   low: number
   high: number
   /** Distinct headlines. */
   reports: number
+  /** Reports left out of low to high: under a quarter of the median or over four times it. */
+  outside: number
 }
 
 /**

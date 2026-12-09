@@ -1,14 +1,27 @@
 <script setup lang="ts">
 // Each lab's most-routed models in the share window. The slug is OpenRouter's
-// permaslug verbatim — a variant ranks as its own row there, so it does here.
+// permaslug verbatim — a variant ranks as its own row there, so it does here. A slug the
+// spend join matched to a priced catalog SKU links to that SKU's price history.
 
 import type { ProviderTopModels } from '../../../shared/types/rankings'
+import type { SpendData } from '../../../shared/types/spend'
 
 const watchlist = useWatchlist()
 
 const figures = useFigures()
 
-defineProps<{ providers: ProviderTopModels[] }>()
+const props = defineProps<{ providers: ProviderTopModels[]; spend?: SpendData | null }>()
+
+const skuOf = computed(
+  () =>
+    new Map(
+      (props.spend?.providers ?? []).flatMap((p) =>
+        p.models.flatMap((m) =>
+          m.matched_key && !m.reason ? [[m.model_permaslug, m.matched_key] as const] : [],
+        ),
+      ),
+    ),
+)
 
 const COLUMNS: TableColumn[] = [
   { key: 'model_permaslug', label: 'Model', class: 'max-w-64 truncate' },
@@ -47,7 +60,14 @@ const COLUMNS: TableColumn[] = [
           nested
         >
           <template #cell-model_permaslug="{ row: m }">
-            <span class="font-mono text-default" :title="m.model_permaslug">{{
+            <NuxtLink
+              v-if="skuOf.get(m.model_permaslug)"
+              :to="`/prices/${skuOf.get(m.model_permaslug)}`"
+              class="font-mono text-default underline underline-offset-2 hover:text-highlighted"
+              :title="m.model_permaslug"
+              >{{ m.model_permaslug }}</NuxtLink
+            >
+            <span v-else class="font-mono text-default" :title="m.model_permaslug">{{
               m.model_permaslug
             }}</span>
           </template>

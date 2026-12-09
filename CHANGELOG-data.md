@@ -23,12 +23,12 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
-## 1.45.0 (2026-12-09)
+## 1.46.0 (2026-12-09)
 
 Capital raises. `capital_raises` is a new table: every raise the companies
 behind the AI build reported since 2024 other than straight notes, read from
 the filings the SEC requires (8-Ks with Item 2.03 or 3.02, and prospectus
-supplements on Forms 424B2, 424B3 and 424B5) and from the convertibles an 8-K
+supplements on Forms 424B2 to 424B7) and from the convertibles an 8-K
 pricing release prices. One row per raise per filing: convertible notes,
 mandatory convertible preferred, preferred, shares sold to the public or
 privately (with any warrants), at-the-market programs and loans signed. Each has
@@ -43,6 +43,31 @@ rule joins: `raise-floor`, a new raise on the credit axis, critical when it is
 the company's first of its kind since 2024.
 
 - `capital_raises`: new table.
+
+## 1.45.0 (2026-12-09)
+
+Numbers that disagreed between pages. No export column changed; some `/api`
+envelopes gain fields, and migration 0080 corrects stored rows.
+
+- Stored rows: nine Super Micro `filed_guidance` rows now hold the range a
+  raise or cut replaced the old one with, one "at least" outlook is bound
+  `at_least`, and a Nebius slide cell repeating a stated 2027 capex range is
+  removed; their `guidance_resolutions` are rescored. Two press reports misread
+  as Anthropic valuations ("$14B", "$90 billion IPO") are withdrawn in
+  `reported_figures`.
+- `/api/call-guidance` reads "to a new range of $X to $Y" as the new range
+  and "at least $X" as a floor.
+- `/api/reported` adds `outside` to each quarter and `recent` block: the
+  reports under a quarter or over four times the median, which `low` and
+  `high` leave out.
+- `/api/alerts` counts `total` after hiding repeats, so it matches the rows a
+  reader can page through.
+- `/api/datacenters` counts a site for the lab that uses it unless a tracked
+  owner of the site uses it too (Colossus 1 now counts for Anthropic).
+- `/api/signals` keeps the first call per company, metric, period and line:
+  hand and guidance calls are one line, prints-ratio calls another.
+- `/api/theses` marks the day a claim's set of labs or providers changed
+  (`detail.lab_set_changed`).
 
 ## 1.44.0 (2026-12-08)
 
