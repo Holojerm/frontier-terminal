@@ -15,8 +15,11 @@ import { filingUrl } from '../exposure/series'
 export const CALL_GUIDANCE_RULE =
   'What management guided, read from the company’s earnings release and its own transcript or remarks, or from our transcript of its replay, and scored against the figure a later 10-Q or 10-K filed for the same measure and period. A range is met when the filed figure is inside it, a single figure within 5% (half a point for a percentage). Error is the filed figure less the guided midpoint, over the midpoint. A segment line, an AI figure or a non-GAAP margin is listed but not scored: no filing we read states it. Quotes are at most 25 words. Not investment advice.'
 
-/** Statements in the default (all-company) view, newest call first. */
+/** Statements of each kind in the default (all-company) view: scored, then open or unscored. */
 export const CALL_GUIDANCE_LIMIT = 60
+
+const isScored = (s: Pick<CallStatement, 'state'>) =>
+  s.state === 'met' || s.state === 'above' || s.state === 'below'
 
 // A figure in a release and on the call is one statement; the transcript's quote reads best.
 const QUOTE_ORDER: readonly CallSource[] = ['transcript', 'remarks', 'audio', 'exhibit']
@@ -210,21 +213,24 @@ export async function queryCallGuidance(
           audio: count('audio'),
         },
         statements: own.length,
-        scored: own.filter((s) => s.state === 'met' || s.state === 'above' || s.state === 'below')
-          .length,
+        scored: own.filter(isScored).length,
         gap: c.gap,
       }
     })
 
+  // Scored figures lead, each kind newest call first: the newest calls are mostly still open.
   const limit = scope ? statements.length : CALL_GUIDANCE_LIMIT
+  const scored = statements.filter(isScored)
+  const rest = statements.filter((s) => !isScored(s))
+  const listed = [...scored.slice(0, limit), ...rest.slice(0, limit)]
   return {
     as_of: ctx.as_of,
     computed_at: ctx.now().toISOString(),
     rule: CALL_GUIDANCE_RULE,
     ticker,
     lab,
-    statements: statements.slice(0, limit),
-    omitted: Math.max(0, statements.length - limit),
+    statements: listed,
+    omitted: statements.length - listed.length,
     tally: callTally(statements),
     companies,
   }

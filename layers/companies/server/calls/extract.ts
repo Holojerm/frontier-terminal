@@ -328,12 +328,14 @@ function periodsIn(text: string, ctx: ExtractContext): { period: FiscalPeriod; a
       (m) => fiscalPeriod(fyEndMonth, Number(m[1]), null),
     )
   }
-  each(/\b(?:full[- ]year|the (?:fiscal )?year|for the year|this year|annual)\b/gi, () =>
-    fiscalPeriod(
-      fyEndMonth,
-      reported.quarter === 4 ? reported.fiscal_year + 1 : reported.fiscal_year,
-      null,
-    ),
+  each(
+    /\b(?:full[- ](?:fiscal[- ])?year|the (?:fiscal )?year|for the year|this year|annual)\b/gi,
+    () =>
+      fiscalPeriod(
+        fyEndMonth,
+        reported.quarter === 4 ? reported.fiscal_year + 1 : reported.fiscal_year,
+        null,
+      ),
   )
   return out
 }
@@ -402,7 +404,7 @@ function revenueKind(
   )
     return null
   const words = before
-    .replace(/[•▪●·]/g, ' ')
+    .replace(/[•▪●·◦‣∙]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
     .slice(-4)
@@ -537,7 +539,14 @@ const LIST_REACH = 14
 const LIST_ITEM_MAX = 300
 const LEAD =
   /:\s*$|\bthe following\b|^(?:[\w&'’-]+\s+){0,6}(?:business\s+|financial\s+)?(?:outlook|guidance)(?:\s+summary)?(?:\s*\(\+\))?:?$/i
-const NOT_LEAD = /\b(?:results?|compared|versus|reconciliation of|actual)\b/i
+// A headline that announces a record ("Delivers Record Revenue …, Raises Full-Year Outlook")
+// leads the quarter's results, not an outlook list.
+const NOT_LEAD = /\b(?:results?|compared|versus|reconciliation of|actual|record)\b/i
+// A list item that reports the quarter ("Record GAAP revenue of $210.8 million", "up 272%
+// from a year ago") is a result, even under an outlook's lead-in.
+const REPORTED_ITEM = /\brecord\b|\bfrom a year ago\b/i
+// A list bullet glued to its item: "•Core", "◦Core", and the "o" a PDF prints for "◦".
+const BULLET = /^(?:[\s•▪●·◦‣∙]+|o(?=[A-Z]))+/
 const LABEL =
   /^(?:(?:GAAP|non-GAAP)\s+)?(?:total\s+|net\s+)?(?:revenues?|net sales|sales|gross margins?(?:\s*%)?|capital expenditures|capex)\s*\*?(?:\s*\(\d\))?\s*:?$/i
 
@@ -608,7 +617,11 @@ function outlookItems(sentences: readonly DocSentence[]): Item[] {
         continue
       }
     }
-    out.push({ ...s, listed: inList && !PAST.test(text), lead: inList ? lead : null })
+    out.push({
+      ...s,
+      listed: inList && !PAST.test(text) && !REPORTED_ITEM.test(text),
+      lead: inList ? lead : null,
+    })
   }
   return out
 }
@@ -652,7 +665,7 @@ export function extractStatements(
   const items = outlookItems(sentences)
   for (let i = 0; i < items.length; i++) {
     const s = items[i]!
-    const text = s.text
+    const text = s.text.replace(BULLET, '')
     // A sentence back on the quarter just reported ends any outlook being carried.
     if (
       last &&

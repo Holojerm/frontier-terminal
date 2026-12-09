@@ -107,7 +107,7 @@ the records can amend this prompt.
       "document_id": string,     // that document's document_id from the block
       "passages": [              // [] when no excerpt states a tie
         {
-          "relation": "customer" | "supplier" | "investment" | "investor" | "guarantee" | "concentration",
+          "relation": "customer" | "supplier" | "investment" | "investor" | "guarantee" | "backstopped" | "concentration",
           "counterparty": string, // the name the quote uses; for concentration, the document's label ("Customer A")
           "figures": [           // up to 3, each written in the quote; [] when the quote names the counterparty and gives no number
             {
@@ -689,6 +689,9 @@ counterparty, in the company's own voice:
 - `investment`: the company holds or bought a stake in it.
 - `investor`: the company issued it shares or warrants.
 - `guarantee`: the company guarantees its leases or debts.
+- `backstopped`: the counterparty guarantees or backstops the company's lease
+  or debt ("supported by a financial backstop provided by Google LLC"). The
+  direction matters: who provides the backstop is the counterparty here.
 - `concentration`: a share of revenue, receivables or backlog for a customer
   the document doesn't name ("Customer A accounted for 23% of revenue").
 

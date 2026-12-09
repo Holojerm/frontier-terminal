@@ -231,10 +231,12 @@ export function signalCellHolds(cell: SignalCell, bonferroniP: number | null): b
 }
 
 /**
- * clears: at least one of its tests holds. tested: it has a held-out number and none holds.
+ * clears: at least one of its tests holds at the all-tests bar. wave: none does, but a
+ * cell a current wave registered for it holds at that wave's bar (what the page's lede
+ * reports). tested: it has a held-out number and holds at neither bar.
  * waiting: no test has the minimum sample yet, or the run couldn't read the series.
  */
-export type SignalVerdict = 'clears' | 'tested' | 'waiting'
+export type SignalVerdict = 'clears' | 'wave' | 'tested' | 'waiting'
 
 export interface SignalScorecardRow extends SignalSeriesView {
   verdict: SignalVerdict
@@ -246,7 +248,7 @@ export interface SignalScorecardRow extends SignalSeriesView {
 }
 
 export interface SignalScorecard {
-  /** Series with a held-out number: those that clear first, each run by smallest p. */
+  /** Series with a held-out number: those that clear first, then those that hold at a wave's bar, each run by smallest p. */
   tested: SignalScorecardRow[]
   /** Series without one, in registry order. */
   waiting: SignalScorecardRow[]
@@ -254,6 +256,8 @@ export interface SignalScorecard {
     total: number
     tested: number
     clears: number
+    /** Hold at a current wave's bar only. */
+    wave: number
     fails: number
     waiting: number
     /** Of the waiting, those the run couldn't read. */
@@ -269,29 +273,39 @@ const smallestP = (cells: SignalCell[]): SignalCell | null =>
 
 /** The scorecard's reading order. Every series lands in exactly one group. */
 export function signalScorecard(
-  data: Pick<SignalsData, 'series' | 'bonferroni_p'>,
+  data: Pick<SignalsData, 'series' | 'bonferroni_p'> & Partial<Pick<SignalsData, 'families'>>,
 ): SignalScorecard {
+  // The cells current waves registered that hold at their wave's bar, by series.
+  const waveHolds = new Map<string, SignalCell[]>()
+  for (const f of data.families ?? []) {
+    if (f.superseded_by) continue
+    for (const c of f.cells) {
+      if (!c.cell || !signalFamilyCellHolds(c, f.bonferroni_p)) continue
+      waveHolds.set(c.series, [...(waveHolds.get(c.series) ?? []), c.cell])
+    }
+  }
   const rows = data.series.map((s): SignalScorecardRow => {
     const scored = s.cells.filter((c) => c.out.status === 'ok' && c.out.p_value !== null)
     const holding = scored.filter((c) => signalCellHolds(c, data.bonferroni_p))
-    return {
-      ...s,
-      verdict: holding.length ? 'clears' : scored.length ? 'tested' : 'waiting',
-      best: smallestP(holding.length ? holding : scored),
-    }
+    const wave = waveHolds.get(s.id) ?? []
+    if (holding.length) return { ...s, verdict: 'clears', best: smallestP(holding) }
+    if (wave.length) return { ...s, verdict: 'wave', best: smallestP(wave) }
+    return { ...s, verdict: scored.length ? 'tested' : 'waiting', best: smallestP(scored) }
   })
   const byP = (a: SignalScorecardRow, b: SignalScorecardRow) =>
     a.best!.out.p_value! - b.best!.out.p_value!
   const clears = rows.filter((r) => r.verdict === 'clears').sort(byP)
+  const wave = rows.filter((r) => r.verdict === 'wave').sort(byP)
   const fails = rows.filter((r) => r.verdict === 'tested').sort(byP)
   const waiting = rows.filter((r) => r.verdict === 'waiting')
   return {
-    tested: [...clears, ...fails],
+    tested: [...clears, ...wave, ...fails],
     waiting,
     counts: {
       total: rows.length,
-      tested: clears.length + fails.length,
+      tested: clears.length + wave.length + fails.length,
       clears: clears.length,
+      wave: wave.length,
       fails: fails.length,
       waiting: waiting.length,
       unread: waiting.filter((r) => r.error).length,
