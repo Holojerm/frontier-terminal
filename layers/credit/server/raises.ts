@@ -1,7 +1,8 @@
 // The capital-raises reader, run by credit:read after the new-issue reads. It finds raises
 // in the filings the SEC requires, not in press releases a company may skip: every 8-K
-// with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), and
-// every prospectus supplement (Form 424B2/3/4/5/7). In order:
+// with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), every
+// prospectus supplement (Form 424B2/3/4/5/7), and every 6-K a foreign filer furnishes in
+// place of an 8-K (Nebius), read from its press-release exhibits. In order:
 //   1. Discovery: the EDGAR submissions feeds of the companies due this run (the obligations
 //      reader's groups, so one fetch serves both), and once each, any older page of a feed
 //      reaching back to RAISES_SINCE.
@@ -37,8 +38,10 @@ import { feedsDue } from './obligations'
 import type { ReleaseNote } from './parse/pricing-release'
 import {
   indexDocument,
+  indexExhibits,
   isFeeExhibit,
   parseCurrentReport,
+  parseForeignReport,
   parseProspectus,
   type RaiseRead,
 } from './parse/raises'
@@ -65,7 +68,11 @@ export interface RaiseCandidate {
   url: string
 }
 
-/** The feed rows that may report a raise, filed on or after `since`. Amendments are left out. */
+/**
+ * The feed rows that may report a raise, filed on or after `since`: 8-Ks with Item 2.03 or
+ * 3.02, prospectus supplements, and every 6-K (a foreign filer's report has no item numbers,
+ * so its exhibits decide). Amendments are left out.
+ */
 export function raiseCandidates(
   rows: readonly FeedRow[],
   cik: string,
@@ -76,7 +83,9 @@ export function raiseCandidates(
       (r) =>
         r.filed >= since &&
         /^[\w.-]+\.html?$/.test(r.primary) &&
-        (PROSPECTUSES.has(r.form) || (r.form === '8-K' && RAISE_ITEMS.test(r.items))),
+        (PROSPECTUSES.has(r.form) ||
+          r.form === '6-K' ||
+          (r.form === '8-K' && RAISE_ITEMS.test(r.items))),
     )
     .map((r) => ({
       accession_no: r.accession_no,
@@ -327,7 +336,46 @@ async function writeClosingNotes(
   return fresh.length
 }
 
-/** The document a filing's terms are in: its primary document, or for a fee exhibit the prospectus. */
+/** A 6-K's press releases (its EX-99 exhibits) joined, at most this many. */
+const EXHIBITS_READ = 3
+
+/** A 6-K's terms: the exhibits its index lists, joined; the cover when it lists none. */
+async function foreignReport(
+  deps: RaiseDeps,
+  f: FilingRow,
+  cover: { html: string; text: string },
+): Promise<{ html: string; text: string; url: string } | { failed: string }> {
+  const index = await fetchOrThrow(
+    deps,
+    `credit-raise-index-${f.accession_no}`,
+    archiveUrl(f.cik, f.accession_no, `${f.accession_no}-index.htm`),
+    'html',
+  )
+  if (!index.ok) return { failed: index.detail }
+  const names = indexExhibits(index.text).slice(0, EXHIBITS_READ)
+  if (names.length === 0) return { ...cover, url: f.source_url }
+  const html: string[] = []
+  for (const name of names) {
+    const doc = await fetchOrThrow(
+      deps,
+      `credit-raise-${f.accession_no}`,
+      archiveUrl(f.cik, f.accession_no, name),
+      'html',
+    )
+    if (!doc.ok) return { failed: `${name}: ${doc.detail}` }
+    html.push(doc.text)
+  }
+  return {
+    html: html.join('\n<hr/>\n'),
+    text: html.map(filingText).join('\n\n'),
+    url: archiveUrl(f.cik, f.accession_no, names[0]!),
+  }
+}
+
+/**
+ * The document a filing's terms are in: its primary document, the prospectus where that is
+ * a fee exhibit, or a 6-K's exhibits.
+ */
 async function documentOf(
   deps: RaiseDeps,
   f: FilingRow,
@@ -335,6 +383,7 @@ async function documentOf(
   const res = await fetchOrThrow(deps, `credit-raise-${f.accession_no}`, f.source_url, 'html')
   if (!res.ok) return { failed: res.detail }
   const text = filingText(res.text)
+  if (f.form === '6-K') return foreignReport(deps, f, { html: res.text, text })
   if (!PROSPECTUSES.has(f.form) || !isFeeExhibit(text)) {
     return { html: res.text, text, url: f.source_url }
   }
@@ -366,7 +415,11 @@ async function readFiling(
     return { status: 'failed', raises: [], notes: 0 }
   }
   const read: RaiseRead =
-    f.form === '8-K' ? parseCurrentReport(doc.text, f.filed) : parseProspectus(doc.text, f.filed)
+    f.form === '8-K'
+      ? parseCurrentReport(doc.text, f.filed)
+      : f.form === '6-K'
+        ? parseForeignReport(doc.text, f.filed)
+        : parseProspectus(doc.text, f.filed)
   if (read.verdict === 'not-a-raise') {
     await mark(db, f, 'not-a-raise', now, { detail: read.detail })
     return { status: 'not-a-raise', raises: [], notes: 0 }

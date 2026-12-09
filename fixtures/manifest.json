@@ -3599,6 +3599,476 @@
       "raw_bytes": 11237,
       "trim": "none, committed whole",
       "note": "Hut 8’s 424B5 of 2026-02-25: a supplement to its $1 billion at-the-market program."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/hut-10-q-2026-11-04-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001193125-26-446146",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:19Z",
+      "http_status": 200,
+      "raw_bytes": 71901,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "hut 10-Q filed 2026-11-04 (accession 0001193125-26-446146): its FilingSummary.xml, naming the cash-flow statement R6.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/hut-10-q-2026-11-04.htm",
+      "source_id": "credit-cash-flow-0001193125-26-446146",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/R6.htm",
+      "fetched_at": "2026-12-09T13:01:19Z",
+      "http_status": 200,
+      "raw_bytes": 195647,
+      "trim": "none, committed whole",
+      "note": "hut 10-Q filed 2026-11-04 (accession 0001193125-26-446146): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/amazon-10-q-2026-10-30-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001018724-26-000040",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:20Z",
+      "http_status": 200,
+      "raw_bytes": 35896,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "amazon 10-Q filed 2026-10-30 (accession 0001018724-26-000040): its FilingSummary.xml, naming the cash-flow statement R2.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/amazon-10-q-2026-10-30.htm",
+      "source_id": "credit-cash-flow-0001018724-26-000040",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/R2.htm",
+      "fetched_at": "2026-12-09T13:01:20Z",
+      "http_status": 200,
+      "raw_bytes": 94382,
+      "trim": "none, committed whole",
+      "note": "amazon 10-Q filed 2026-10-30 (accession 0001018724-26-000040): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/digital-realty-10-q-2026-10-30-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001104659-26-120710",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:21Z",
+      "http_status": 200,
+      "raw_bytes": 50570,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "digital-realty 10-Q filed 2026-10-30 (accession 0001104659-26-120710): its FilingSummary.xml, naming the cash-flow statement R8.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/digital-realty-10-q-2026-10-30.htm",
+      "source_id": "credit-cash-flow-0001104659-26-120710",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/R8.htm",
+      "fetched_at": "2026-12-09T13:01:21Z",
+      "http_status": 200,
+      "raw_bytes": 111641,
+      "trim": "none, committed whole",
+      "note": "digital-realty 10-Q filed 2026-10-30 (accession 0001104659-26-120710): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/oracle-10-q-2026-09-11-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001193125-26-389274",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:22Z",
+      "http_status": 200,
+      "raw_bytes": 38162,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "oracle 10-Q filed 2026-09-11 (accession 0001193125-26-389274): its FilingSummary.xml, naming the cash-flow statement R7.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/oracle-10-q-2026-09-11.htm",
+      "source_id": "credit-cash-flow-0001193125-26-389274",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/R7.htm",
+      "fetched_at": "2026-12-09T13:01:22Z",
+      "http_status": 200,
+      "raw_bytes": 90710,
+      "trim": "none, committed whole",
+      "note": "oracle 10-Q filed 2026-09-11 (accession 0001193125-26-389274): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/coreweave-10-q-2026-11-12-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001769628-26-000465",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:22Z",
+      "http_status": 200,
+      "raw_bytes": 64250,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "coreweave 10-Q filed 2026-11-12 (accession 0001769628-26-000465): its FilingSummary.xml, naming the cash-flow statement R6.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/coreweave-10-q-2026-11-12.htm",
+      "source_id": "credit-cash-flow-0001769628-26-000465",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/R6.htm",
+      "fetched_at": "2026-12-09T13:01:23Z",
+      "http_status": 200,
+      "raw_bytes": 144943,
+      "trim": "none, committed whole",
+      "note": "coreweave 10-Q filed 2026-11-12 (accession 0001769628-26-000465): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/alphabet-10-q-2026-10-29-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001652044-26-000084",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:23Z",
+      "http_status": 200,
+      "raw_bytes": 51652,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "alphabet 10-Q filed 2026-10-29 (accession 0001652044-26-000084): its FilingSummary.xml, naming the cash-flow statement R9.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/alphabet-10-q-2026-10-29.htm",
+      "source_id": "credit-cash-flow-0001652044-26-000084",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/R9.htm",
+      "fetched_at": "2026-12-09T13:01:24Z",
+      "http_status": 200,
+      "raw_bytes": 100525,
+      "trim": "none, committed whole",
+      "note": "alphabet 10-Q filed 2026-10-29 (accession 0001652044-26-000084): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/iren-10-q-2026-11-05-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001878848-26-000066",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:24Z",
+      "http_status": 200,
+      "raw_bytes": 60008,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "iren 10-Q filed 2026-11-05 (accession 0001878848-26-000066): its FilingSummary.xml, naming the cash-flow statement R6.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/iren-10-q-2026-11-05.htm",
+      "source_id": "credit-cash-flow-0001878848-26-000066",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/R6.htm",
+      "fetched_at": "2026-12-09T13:01:25Z",
+      "http_status": 200,
+      "raw_bytes": 131710,
+      "trim": "none, committed whole",
+      "note": "iren 10-Q filed 2026-11-05 (accession 0001878848-26-000066): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/cipher-10-q-2026-11-02-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001819989-26-000050",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:25Z",
+      "http_status": 200,
+      "raw_bytes": 53401,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "cipher 10-Q filed 2026-11-02 (accession 0001819989-26-000050): its FilingSummary.xml, naming the cash-flow statement R6.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/cipher-10-q-2026-11-02.htm",
+      "source_id": "credit-cash-flow-0001819989-26-000050",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/R6.htm",
+      "fetched_at": "2026-12-09T13:01:26Z",
+      "http_status": 200,
+      "raw_bytes": 145354,
+      "trim": "none, committed whole",
+      "note": "cipher 10-Q filed 2026-11-02 (accession 0001819989-26-000050): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/terawulf-10-q-2026-11-06-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001628280-26-071671",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:26Z",
+      "http_status": 200,
+      "raw_bytes": 45373,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "terawulf 10-Q filed 2026-11-06 (accession 0001628280-26-071671): its FilingSummary.xml, naming the cash-flow statement R7.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/terawulf-10-q-2026-11-06.htm",
+      "source_id": "credit-cash-flow-0001628280-26-071671",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/R7.htm",
+      "fetched_at": "2026-12-09T13:01:27Z",
+      "http_status": 200,
+      "raw_bytes": 152626,
+      "trim": "none, committed whole",
+      "note": "terawulf 10-Q filed 2026-11-06 (accession 0001628280-26-071671): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/applied-digital-10-q-2026-10-07-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001144879-26-000059",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:27Z",
+      "http_status": 200,
+      "raw_bytes": 56773,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "applied-digital 10-Q filed 2026-10-07 (accession 0001144879-26-000059): its FilingSummary.xml, naming the cash-flow statement R7.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/applied-digital-10-q-2026-10-07.htm",
+      "source_id": "credit-cash-flow-0001144879-26-000059",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/R7.htm",
+      "fetched_at": "2026-12-09T13:01:28Z",
+      "http_status": 200,
+      "raw_bytes": 136031,
+      "trim": "none, committed whole",
+      "note": "applied-digital 10-Q filed 2026-10-07 (accession 0001144879-26-000059): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/core-scientific-10-k-2026-03-02-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001628280-26-013305",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000162828026013305/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:28Z",
+      "http_status": 200,
+      "raw_bytes": 64464,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "core-scientific 10-K filed 2026-03-02 (accession 0001628280-26-013305): its FilingSummary.xml, naming the cash-flow statement R8.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/core-scientific-10-k-2026-03-02.htm",
+      "source_id": "credit-cash-flow-0001628280-26-013305",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000162828026013305/R8.htm",
+      "fetched_at": "2026-12-09T13:01:29Z",
+      "http_status": 200,
+      "raw_bytes": 148533,
+      "trim": "none, committed whole",
+      "note": "core-scientific 10-K filed 2026-03-02 (accession 0001628280-26-013305): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/microsoft-10-k-2026-07-29-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001193125-26-323660",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:29Z",
+      "http_status": 200,
+      "raw_bytes": 68644,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "microsoft 10-K filed 2026-07-29 (accession 0001193125-26-323660): its FilingSummary.xml, naming the cash-flow statement R6.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/microsoft-10-k-2026-07-29.htm",
+      "source_id": "credit-cash-flow-0001193125-26-323660",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/R6.htm",
+      "fetched_at": "2026-12-09T13:01:30Z",
+      "http_status": 200,
+      "raw_bytes": 92765,
+      "trim": "none, committed whole",
+      "note": "microsoft 10-K filed 2026-07-29 (accession 0001193125-26-323660): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/nebius-20-f-2026-04-30-summary.xml",
+      "source_id": "credit-cash-flow-summary-0001104659-26-052948",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926052948/FilingSummary.xml",
+      "fetched_at": "2026-12-09T13:01:30Z",
+      "http_status": 200,
+      "raw_bytes": 72403,
+      "trim": "cut to the reports up to the last financial statement",
+      "note": "nebius 20-F filed 2026-04-30 (accession 0001104659-26-052948): its FilingSummary.xml, naming the cash-flow statement R8.htm."
+    },
+    {
+      "path": "fixtures/credit/cash-flow/nebius-20-f-2026-04-30.htm",
+      "source_id": "credit-cash-flow-0001104659-26-052948",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926052948/R8.htm",
+      "fetched_at": "2026-12-09T13:01:31Z",
+      "http_status": 200,
+      "raw_bytes": 164942,
+      "trim": "none, committed whole",
+      "note": "nebius 20-F filed 2026-04-30 (accession 0001104659-26-052948): the cash-flow statement as SEC renders it."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/hut-10-q-2026-11-04.htm",
+      "source_id": "credit-cash-flow-doc-0001193125-26-446146",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm",
+      "fetched_at": "2026-12-09T13:06:21Z",
+      "http_status": 200,
+      "raw_bytes": 7080766,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "hut 10-Q filed 2026-11-04 (accession 0001193125-26-446146): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/oracle-10-q-2026-09-11.htm",
+      "source_id": "credit-cash-flow-doc-0001193125-26-389274",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/orcl-20260831.htm",
+      "fetched_at": "2026-12-09T13:06:24Z",
+      "http_status": 200,
+      "raw_bytes": 2709063,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "oracle 10-Q filed 2026-09-11 (accession 0001193125-26-389274): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/iren-10-q-2026-11-05.htm",
+      "source_id": "credit-cash-flow-doc-0001878848-26-000066",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
+      "fetched_at": "2026-12-09T13:06:27Z",
+      "http_status": 200,
+      "raw_bytes": 1530103,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "iren 10-Q filed 2026-11-05 (accession 0001878848-26-000066): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/cipher-10-q-2026-11-02.htm",
+      "source_id": "credit-cash-flow-doc-0001819989-26-000050",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm",
+      "fetched_at": "2026-12-09T13:06:28Z",
+      "http_status": 200,
+      "raw_bytes": 1886532,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "cipher 10-Q filed 2026-11-02 (accession 0001819989-26-000050): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/terawulf-10-q-2026-11-06.htm",
+      "source_id": "credit-cash-flow-doc-0001628280-26-071671",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm",
+      "fetched_at": "2026-12-09T13:06:29Z",
+      "http_status": 200,
+      "raw_bytes": 1865438,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "terawulf 10-Q filed 2026-11-06 (accession 0001628280-26-071671): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/digital-realty-10-q-2026-10-30.htm",
+      "source_id": "credit-cash-flow-doc-0001104659-26-120710",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/dlr-20260930x10q.htm",
+      "fetched_at": "2026-12-09T13:06:24Z",
+      "http_status": 200,
+      "raw_bytes": 4868223,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "digital-realty 10-Q filed 2026-10-30 (accession 0001104659-26-120710): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/atm-sales/alphabet-10-q-2026-10-29.htm",
+      "source_id": "credit-cash-flow-doc-0001652044-26-000084",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm",
+      "fetched_at": "2026-12-09T13:06:26Z",
+      "http_status": 200,
+      "raw_bytes": 2530714,
+      "trim": "cut to the passages within 6,000 characters of each at-the-market or sales-agreement mention, joined by <hr/>",
+      "note": "alphabet 10-Q filed 2026-10-29 (accession 0001652044-26-000084): its primary document, for the at-the-market sales it states."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-08-24-closing.html",
+      "source_id": "credit-raise-nebius-6-k-2026-08-24-closing",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926100347/tm2623863d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:39Z",
+      "http_status": 200,
+      "raw_bytes": 12242,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: closing of $5.75B convertible notes."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-08-20-pricing.html",
+      "source_id": "credit-raise-nebius-6-k-2026-08-20-pricing",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926098924/tm2623617d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:39Z",
+      "http_status": 200,
+      "raw_bytes": 23311,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: pricing of $5.0B convertible notes."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-08-19-proposed.html",
+      "source_id": "credit-raise-nebius-6-k-2026-08-19-proposed",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926098590/tm2623513d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:40Z",
+      "http_status": 200,
+      "raw_bytes": 19906,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: proposed offering, not a raise."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-07-17-secured-debt.html",
+      "source_id": "credit-raise-nebius-6-k-2026-07-17-secured-debt",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926084452/tm2620683d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:40Z",
+      "http_status": 200,
+      "raw_bytes": 16899,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: $775M secured debt financing."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-10-22-citi-facility.html",
+      "source_id": "credit-raise-nebius-6-k-2026-10-22-citi-facility",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926117978/tm2628078d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:41Z",
+      "http_status": 200,
+      "raw_bytes": 13690,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: $3.5B financing facility with Citi."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-03-20-closing.html",
+      "source_id": "credit-raise-nebius-6-k-2026-03-20-closing",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926032735/tm268409d4_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:41Z",
+      "http_status": 200,
+      "raw_bytes": 10672,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: closing of $4.3B convertible notes."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2025-06-02-placement.html",
+      "source_id": "credit-raise-nebius-6-k-2025-06-02-placement",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925055197/tm2516825d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:41Z",
+      "http_status": 200,
+      "raw_bytes": 24711,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: private placement of $1B convertible notes."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-08-26-agm.html",
+      "source_id": "credit-raise-nebius-6-k-2026-08-26-agm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926101076/tm2624077d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:42Z",
+      "http_status": 200,
+      "raw_bytes": 51524,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: AGM results, not a raise."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-11-12-results.html",
+      "source_id": "credit-raise-nebius-6-k-2026-11-12-results",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-1.htm",
+      "fetched_at": "2026-12-09T13:15:42Z",
+      "http_status": 200,
+      "raw_bytes": 364548,
+      "trim": "none, committed whole",
+      "note": "Nebius’s 6-K, exhibit 99.1: Q3 2026 results, not a raise."
+    },
+    {
+      "path": "fixtures/credit/form-d/crusoe-d-2026-09-17-a.xml",
+      "source_id": "credit-form-d-crusoe-d-2026-09-17-a",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1924674/000192467426000001/primary_doc.xml",
+      "fetched_at": "2026-12-09T13:17:34Z",
+      "http_status": 200,
+      "raw_bytes": 10953,
+      "trim": "none, committed whole",
+      "note": "Crusoe Inc.’s Form D of 2026-09-17, the first of two filed that day."
+    },
+    {
+      "path": "fixtures/credit/form-d/crusoe-d-2026-09-17-b.xml",
+      "source_id": "credit-form-d-crusoe-d-2026-09-17-b",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1924674/000192467426000002/primary_doc.xml",
+      "fetched_at": "2026-12-09T13:17:35Z",
+      "http_status": 200,
+      "raw_bytes": 11004,
+      "trim": "none, committed whole",
+      "note": "Crusoe Inc.’s Form D of 2026-09-17, the second filed that day: $3.11B sold of $3.90B offered, SAFEs included."
+    },
+    {
+      "path": "fixtures/credit/form-d/crusoe-d-2025-10-23.xml",
+      "source_id": "credit-form-d-crusoe-d-2025-10-23",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1924674/000192467425000004/primary_doc.xml",
+      "fetched_at": "2026-12-09T13:17:35Z",
+      "http_status": 200,
+      "raw_bytes": 10066,
+      "trim": "none, committed whole",
+      "note": "Crusoe Inc.’s Form D of 2025-10-23."
+    },
+    {
+      "path": "fixtures/credit/form-d/crusoe-d-a-2024-02-08.xml",
+      "source_id": "credit-form-d-crusoe-d-a-2024-02-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1924674/000192467424000001/primary_doc.xml",
+      "fetched_at": "2026-12-09T13:17:36Z",
+      "http_status": 200,
+      "raw_bytes": 10380,
+      "trim": "none, committed whole",
+      "note": "Crusoe Inc.’s Form D/A of 2024-02-08, an amendment."
+    },
+    {
+      "path": "fixtures/credit/form-d/lambda-d-2024-02-16.xml",
+      "source_id": "credit-form-d-lambda-d-2024-02-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1954966/000195496624000001/primary_doc.xml",
+      "fetched_at": "2026-12-09T13:17:36Z",
+      "http_status": 200,
+      "raw_bytes": 6877,
+      "trim": "none, committed whole",
+      "note": "Lambda, Inc.’s Form D of 2024-02-16."
     }
   ]
 }

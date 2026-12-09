@@ -197,6 +197,8 @@ export const DOMAIN_LAYERS = {
       'server/ingest.ts',
       'server/obligations.ts',
       'server/raises.ts',
+      'server/cash-flow.ts',
+      'server/form-d.ts',
     ],
   },
   signals: {

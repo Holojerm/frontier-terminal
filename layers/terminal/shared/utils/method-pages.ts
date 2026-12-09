@@ -483,6 +483,14 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         gaps: 'A filing the reader can’t size is listed as unread, never guessed. Raises outside SEC filings (private credit, the campus vehicles’ own debt) aren’t here.',
       },
       {
+        id: 'raise-checks',
+        figure: 'The cash-flow check',
+        how: 'Each 10-Q, 10-K and 20-F’s cash-flow statement says what the company borrowed and raised in shares. We set that beside the raises we read for the same months. A gap over $250 million and a fifth of the total is flagged. The same reports give shares sold at the market.',
+        window:
+          'Each fiscal year since 2024 and the latest year to date, from the newest report that states it.',
+        gaps: 'A statement counts loans when drawn, so a facility drawn that year widens the gap. Nebius files no quarterly XBRL, so its check is yearly. Private rounds come from Form D notices, which give no valuation.',
+      },
+      {
         id: 'off-balance',
         figure: 'Off the balance sheet',
         how: 'What each company has signed for but keeps off its balance sheet, as its own 10-Q, 10-K or 20-F states it: leases not yet started, leases signed for others, guarantees, residual value guarantees, backstops, and the most it could lose in unconsolidated entities. Each figure is at the company’s own quarter end. They overlap, so we never add them up.',

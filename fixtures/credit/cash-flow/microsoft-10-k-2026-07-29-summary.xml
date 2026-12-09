@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FilingSummary>
+  <Version>3.26.1</Version>
+  <ProcessingTime/>
+  <ReportFormat>html</ReportFormat>
+  <ContextCount>446</ContextCount>
+  <ElementCount>548</ElementCount>
+  <EntityCount>1</EntityCount>
+  <FootnotesReported>true</FootnotesReported>
+  <SegmentCount>128</SegmentCount>
+  <ScenarioCount>0</ScenarioCount>
+  <TuplesReported>false</TuplesReported>
+  <UnitCount>6</UnitCount>
+  <MyReports>
+    <Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R1.htm</HtmlFileName>
+      <LongName>75000 - Document - Document and Entity Information</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_DocumentDocumentAndEntityInformation</Role>
+      <ShortName>Document and Entity Information</ShortName>
+      <MenuCategory>Cover</MenuCategory>
+      <Position>1</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R2.htm</HtmlFileName>
+      <LongName>75010 - Statement - INCOME STATEMENTS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementINCOMESTATEMENTS</Role>
+      <ShortName>INCOME STATEMENTS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>2</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R3.htm</HtmlFileName>
+      <LongName>75020 - Statement - COMPREHENSIVE INCOME STATEMENTS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementCOMPREHENSIVEINCOMESTATEMENTS</Role>
+      <ShortName>COMPREHENSIVE INCOME STATEMENTS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>3</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R4.htm</HtmlFileName>
+      <LongName>75030 - Statement - BALANCE SHEETS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementBALANCESHEETS</Role>
+      <ShortName>BALANCE SHEETS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>4</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R5.htm</HtmlFileName>
+      <LongName>75040 - Statement - BALANCE SHEETS (Parenthetical)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementBALANCESHEETSParenthetical</Role>
+      <ShortName>BALANCE SHEETS (Parenthetical)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>5</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R6.htm</HtmlFileName>
+      <LongName>75050 - Statement - CASH FLOWS STATEMENTS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementCASHFLOWSSTATEMENTS</Role>
+      <ShortName>CASH FLOWS STATEMENTS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>6</Position>
+    </Report>
+<Report instance="msft-20260630.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R7.htm</HtmlFileName>
+      <LongName>75060 - Statement - STOCKHOLDERS' EQUITY STATEMENTS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.microsoft.com/20260630/taxonomy/role/Role_StatementSTOCKHOLDERSEQUITYSTATEMENTS</Role>
+      <ShortName>STOCKHOLDERS' EQUITY STATEMENTS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>7</Position>
+    </Report>
+  </MyReports>
+</FilingSummary>

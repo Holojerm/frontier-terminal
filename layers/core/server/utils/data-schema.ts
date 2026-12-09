@@ -595,6 +595,17 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       capital_raises: { note: 'New table.' },
     },
   },
+  {
+    version: '1.47.0',
+    date: '2026-12-09',
+    summary:
+      'Checks on capital_raises, and the raises it missed. financing_lines: each money-raising line of the companies’ cash-flow statements in their 10-Qs, 10-Ks and 20-Fs since 2024 (borrowing, short-term borrowing, share sales, partners’ money), per column as filed. atm_sales: the shares each company says it sold at the market, and for how much, per period. form_d_filings: the Form D notices of the private companies that file them (Crusoe, Lambda), with each offering’s size, amount sold and investors. capital_raises gains the raises a foreign filer reports on 6-K (Nebius’s convertibles and secured facilities). /api/credit/raises and get_capital_raises add, per company, the cash-flow check (what each statement says was borrowed and sold, beside the raises read, flagged where more than $250 million and a fifth of it is unexplained), the at-the-market sales and the periodic reports read, plus the private companies’ rounds.',
+    tables: {
+      financing_lines: { note: 'New table.' },
+      atm_sales: { note: 'New table.' },
+      form_d_filings: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
