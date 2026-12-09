@@ -65,10 +65,16 @@ const tiles = computed((): Tile[] => {
   const g = props.truth.guidance.tally
   const d = props.truth.deals.tally
   const a = props.truth.alerts.press
+  // Met is the filed figure inside the guided range, so the tile says so beside the 5% of the others.
   const outside = (above: number, below: number) =>
-    [above ? `${grouped(above)} above` : '', below ? `${grouped(below)} below` : '']
+    [
+      'Met: filed inside the range',
+      [above ? `${grouped(above)} filed above` : '', below ? `${grouped(below)} below` : '']
+        .filter(Boolean)
+        .join(', '),
+    ]
       .filter(Boolean)
-      .join(', ')
+      .join('. ')
   return [
     c?.scored
       ? {
@@ -224,7 +230,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       v-else
       id="summary"
       title="Scorecard"
-      :note="`A hit is within ${truth.tolerance_pct}% of the figure filed later.`"
+      :note="`A press report hits when within ${truth.tolerance_pct}% of the figure filed later. Guidance is met when the filed figure lands inside the guided range, or within ${truth.tolerance_pct}% of a single figure.`"
       :more="{ label: 'How we score it', to: '/data#method-ground-truth' }"
     >
       <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -363,7 +369,11 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       :tolerance-pct="truth.tolerance_pct"
     />
 
-    <TerminalGroundTruthDeals v-if="!lab || truth.deals.reports.length" :deals="truth.deals" />
+    <TerminalGroundTruthDeals
+      v-if="!lab || truth.deals.reports.length"
+      :deals="truth.deals"
+      :tolerance-pct="truth.tolerance_pct"
+    />
 
     <TerminalPanel
       v-if="truth.open.length || truth.waiting.length"

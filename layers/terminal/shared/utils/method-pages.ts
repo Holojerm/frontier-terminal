@@ -376,7 +376,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'median',
         figure: 'Days from discovery to publication',
-        how: 'The median, over reports that print both dates, of the days from the discovery date a report prints to the date it was published. A report that prints no publication date uses the earliest date the index listed beside it in any copy we hold.',
+        how: 'The median, over reports that print both dates, of the days from the discovery date a report prints to the date it was published. A report that prints no publication date uses the earliest date the index listed beside it in any copy we hold. Where the discovery line carries a note or several dates, the first date counts; where it reads “By” a date, that date counts and the days are a floor.',
         gaps: 'The index date moves when a report is revised.',
       },
     ],
@@ -572,7 +572,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'sites',
         figure: 'Data-center power per lab',
         how: 'Epoch AI’s estimates (CC BY 4.0) for sites where Epoch names the lab a confident or likely user. A shared site counts in full for each lab, so the labs don’t add up to the total.',
-        gaps: '80% of Epoch’s power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. Its data counts power already online, so a site still being built reads 0 MW.',
+        gaps: '80% of Epoch’s power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. Its data counts power already online, so a site still being built reads 0 MW, shown as planned. The site list shows the 25 largest first.',
       },
       {
         id: 'suppliers',
@@ -590,7 +590,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'grid-load',
         figure: 'Grid load where the sites are',
         how: 'Average demand on each balancing authority that holds a lab site, from EIA-930, placed by the page that names the site’s grid or by its utility in EIA-861. The newest whole month against the same month a year before.',
-        gaps: 'Grid demand, not data-center use. It moves with weather, the economy and every other customer. A plant behind a site’s meter serves it without the grid.',
+        gaps: 'Grid demand, not data-center use. It moves with weather, the economy and every other customer. A plant behind a site’s meter (the gas plant beside Meta Prometheus) serves it without the grid. A site no page places on a grid is left out. The small charts draw the last two years.',
       },
       {
         id: 'ercot',

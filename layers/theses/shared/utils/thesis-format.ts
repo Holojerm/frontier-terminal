@@ -18,7 +18,7 @@ import {
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
 import { BELOW_CUT } from '../../../adoption/shared/utils/below-cut'
-import type { ClaimStatus, ThesisDef, ThesisView, ValueFormat } from './thesis-types'
+import type { ClaimStatus, ClaimView, ThesisDef, ThesisView, ValueFormat } from './thesis-types'
 import { isIncidentOpen } from '../../../core/shared/utils/incident-state'
 
 export const thesisPath = (id: string) => `/theses/${id}`
@@ -65,6 +65,7 @@ export type ValueKind =
   | 'usd_per_mtok'
   | 'gpu_hours_per_mtok'
   | 'megawatts'
+  | 'index'
   | 'plain'
 
 const KIND_OF: Record<ValueFormat, ValueKind> = {
@@ -75,6 +76,7 @@ const KIND_OF: Record<ValueFormat, ValueKind> = {
   usd_per_mtok: 'usd_per_mtok',
   gpu_hours_per_mtok: 'gpu_hours_per_mtok',
   megawatts: 'megawatts',
+  index: 'index',
 }
 
 /** The server's format when it sent one; otherwise the detail's shape. */
@@ -105,6 +107,8 @@ export function formatValue(kind: ValueKind, v: number): string {
       return `${v.toFixed(2)} GPU-h/MTok`
     case 'megawatts':
       return `${count(Math.round(v))} MW`
+    case 'index':
+      return v.toFixed(1)
     default:
       return String(Number(v.toFixed(4)))
   }
@@ -118,6 +122,7 @@ export function formatValue(kind: ValueKind, v: number): string {
 export function formatTick(kind: ValueKind, v: number): string {
   if (kind === 'ratio') return `${Number(v.toFixed(2))}×`
   if (kind === 'gpu_hours_per_mtok') return `${Number(v.toFixed(2))} GPU-h/MTok`
+  if (kind === 'index') return String(Number(v.toFixed(1)))
   return formatValue(kind, v)
 }
 
@@ -513,7 +518,11 @@ export const thesisPages = (
 export type ThesisCardView = Pick<
   ThesisView,
   'id' | 'title' | 'ticker' | 'statement' | 'stance' | 'position' | 'opened' | 'horizon'
-> & { claims: { status: ClaimStatus }[] }
+> & {
+  claims: { status: ClaimStatus }[]
+  /** Every dataset page a claim measures, once each, in claim order. */
+  data: ClaimView['data']
+}
 
 export function thesisCardView(t: ThesisView): ThesisCardView {
   return {
@@ -526,5 +535,8 @@ export function thesisCardView(t: ThesisView): ThesisCardView {
     opened: t.opened,
     horizon: t.horizon,
     claims: t.claims.map((c) => ({ status: c.status })),
+    data: [
+      ...new Map(t.claims.flatMap((c) => c.data).map((l) => [l.to.split(/[?#]/)[0]!, l])).values(),
+    ],
   }
 }

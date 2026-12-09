@@ -52,8 +52,9 @@ const columns = computed<TableColumn[]>(() => [
 ])
 
 const GROUP: Record<SignalScorecardRow['verdict'], string> = {
-  clears: 'Clear the bar held out',
-  tested: 'Tested, don’t clear the bar',
+  clears: 'Clear the all-tests bar held out',
+  wave: 'Hold at their wave’s bar held out',
+  tested: 'Tested, clear neither bar',
   waiting: 'Waiting on history',
 }
 

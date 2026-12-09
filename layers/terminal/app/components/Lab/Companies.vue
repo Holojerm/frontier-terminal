@@ -30,12 +30,18 @@ const tied = computed<SheetFigure>(() => {
     : { label: 'Listed companies tied', value: null, delta: null, lines: [], gap: l.gap, ref: null }
 })
 const headline = computed(() => [tied.value, sheet.value.power])
+const fold = computed(() => props.data.fold.value)
 const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center power']]))
 </script>
 
 <template>
   <template v-if="compact">
-    <TearSheetSection id="companies" title="Companies" class="sm:col-span-2 print:col-span-2">
+    <TearSheetSection
+      v-if="fold.show.companies"
+      id="companies"
+      title="Companies"
+      class="sm:col-span-2 print:col-span-2"
+    >
       <LabFigures :figures="headline" :sources="sheet.sources" compact wide />
     </TearSheetSection>
   </template>
@@ -82,7 +88,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
   </LabBlock>
 
   <LabBlock
-    v-if="sheet.exposure.lines.length || sheet.exposure.gaps.length || compact"
+    v-if="compact ? fold.show.exposure : sheet.exposure.lines.length || sheet.exposure.gaps.length"
     id="exposure"
     title="Hyperscaler filings"
     note="Each line is the filer’s own number, newest value per line"
@@ -110,10 +116,10 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       <template #cell-value="{ row }">{{ row.value }}<TearSheetRef :n="row.ref" /></template>
     </TerminalTable>
     <p v-for="g in sheet.exposure.gaps" :key="g.title" :class="compact ? undefined : 'p-3'">
-      <TearSheetGap :title="g.title" :reason="g.reason" />
+      <TearSheetGap :title="g.title" :reason="compact ? null : g.reason" />
     </p>
     <p
-      v-if="!sheet.exposure.lines.length && !sheet.exposure.gaps.length"
+      v-if="!compact && !sheet.exposure.lines.length && !sheet.exposure.gaps.length"
       class="text-xs text-muted"
     >
       None of the {{ sheet.exposure.filers || 'hyperscaler' }} filers we read tags a line on
@@ -123,7 +129,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
 
   <!-- On the page, a lab with no tied company has no board or call to show: the headline says so. -->
   <LabBlock
-    v-if="compact || !sheet.boards.gap"
+    v-if="compact ? fold.show.boards : !sheet.boards.gap"
     id="listed-hiring"
     title="Hiring at listed companies"
     :note="sheet.boards.rows.length ? 'Each tied company’s job board, newest read' : null"
@@ -158,7 +164,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
         >{{ row.datacenter }}<TearSheetRef :n="row.ref"
       /></template>
       <template #gap="{ row }">
-        <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
+        <TearSheetGap :title="row.gap!.title" :reason="compact ? null : row.gap!.reason" />
       </template>
     </TerminalTable>
     <div
@@ -169,13 +175,13 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       <TearSheetGap
         v-if="sheet.boards.gap"
         :title="sheet.boards.gap.title"
-        :reason="sheet.boards.gap.reason"
+        :reason="compact ? null : sheet.boards.gap.reason"
       />
     </div>
   </LabBlock>
 
   <LabBlock
-    v-if="compact || !sheet.calls.gap"
+    v-if="compact ? fold.show.calls : !sheet.calls.gap"
     id="calls"
     title="Earnings-call guidance"
     :note="sheet.calls.rows.length ? 'What each tied company guided, against what it filed' : null"
@@ -213,7 +219,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       <TearSheetGap
         v-if="sheet.calls.gap"
         :title="sheet.calls.gap.title"
-        :reason="sheet.calls.gap.reason"
+        :reason="compact ? null : sheet.calls.gap.reason"
       />
     </div>
   </LabBlock>

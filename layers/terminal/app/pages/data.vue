@@ -109,6 +109,13 @@ useSeo({
 // One list of tables, grouped by subject (data-subjects.ts).
 const groups = computed(() => groupBySubject(coverage.value?.exports ?? []))
 
+const jumpLinks = [
+  { label: 'Use in a spreadsheet', to: '#spreadsheets' },
+  { label: 'Connect an agent', to: '#agents' },
+  { label: 'Bulk feed', to: '#bulk' },
+  { label: 'Schema versions', to: '#schema' },
+]
+
 const mcpUrl = `${site.appUrl}/mcp`
 
 // Three questions: how to take the data, how each figure is worked out, and where it comes
@@ -133,10 +140,20 @@ const stamps = useStamps()
   >
     <TerminalTabs :tabs="tabs">
       <template #downloads>
+        <!-- The ways to take the tables in bulk, one click from the top. -->
+        <nav aria-label="On this tab" class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <NuxtLink
+            v-for="l in jumpLinks"
+            :key="l.to"
+            :to="l.to"
+            class="py-1.5 text-default underline underline-offset-2 hover:text-highlighted"
+            >{{ l.label }}</NuxtLink
+          >
+        </nav>
         <TerminalPanel
           id="dictionary"
           title="Tables"
-          note="Every table by subject, with its downloads. Open a table for its columns."
+          note="Every table by subject. Open a subject for its tables and downloads, and a table for its columns."
         >
           <!-- The list hydrates when scrolled into view: the server HTML is already
                complete, and hydrating every download button at load only lengthened the

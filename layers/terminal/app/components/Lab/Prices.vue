@@ -25,6 +25,7 @@ const releaseColumns: TableColumn[] = [
 const releaseSources = computed(() =>
   [...new Map(labReleases.value.map((r) => [r.source.source_url, r.source])).values()].slice(0, 3),
 )
+const fold = computed(() => props.data.fold.value)
 const capability = computed(() => props.data.capability.data.value)
 const labCapability = computed(() => capability.value?.rows ?? [])
 const newestCapability = computed(() => capability.value?.labs[0]?.newest ?? null)
@@ -45,9 +46,16 @@ const flagship = computed(
 
 <template>
   <template v-if="compact">
-    <LabBlock id="prices" title="API prices" :note="sheet.tierNote" compact wide>
+    <LabBlock
+      v-if="fold.show.prices"
+      id="prices"
+      title="API prices"
+      :note="sheet.tierNote"
+      compact
+      wide
+    >
       <TerminalTable
-        v-if="sheet.prices.length"
+        v-if="fold.prices.length"
         :caption="`${display} list prices by class, with the newest change`"
         :columns="[
           { key: 'label', label: 'Class' },
@@ -56,10 +64,8 @@ const flagship = computed(
           { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
           { key: 'change', label: 'Last change' },
         ]"
-        :rows="sheet.prices"
+        :rows="fold.prices"
         :row-key="(r) => r.class"
-        :gap="(r) => r.gap !== null"
-        :gap-columns="['input', 'output', 'change']"
         nested
         flow
         stack
@@ -67,9 +73,6 @@ const flagship = computed(
         <template #cell-model="{ row }">
           <template v-if="row.model">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
           <span v-else class="text-muted">none</span>
-        </template>
-        <template #gap="{ row }">
-          <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
         </template>
       </TerminalTable>
       <p v-else class="text-xs text-muted">The price matrix didn’t load.</p>
@@ -108,7 +111,7 @@ const flagship = computed(
         </p>
       </template>
       <p v-else-if="sheet.releases.gap">
-        <TearSheetGap :title="sheet.releases.gap.title" :reason="sheet.releases.gap.reason" />
+        <TearSheetGap :title="sheet.releases.gap.title" />
       </p>
       <LabFigures :figures="[sheet.capability]" :sources="sheet.sources" compact />
     </LabBlock>

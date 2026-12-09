@@ -4,7 +4,12 @@ import curated from '../server/curated/suppliers.json'
 import { figureWritten, supplierExcerpts } from '../server/suppliers/excerpts'
 import { contains } from '#layers/core/server/pipeline/document-text'
 import { periodOf, runSupplierReads, supplierDocuments } from '../server/suppliers/ingest'
-import { applySupplierReadings, checkPassage, supplierReview } from '../server/suppliers/review'
+import {
+  applySupplierReadings,
+  backstoppedBy,
+  checkPassage,
+  supplierReview,
+} from '../server/suppliers/review'
 import { currentPassages, seedHandPassages, suppliersStamp } from '../server/suppliers/store'
 import { ok, wipe } from '#layers/core/test/pipeline/harness'
 
@@ -177,6 +182,20 @@ describe('the checks', () => {
     expect(figureWritten('160,000,000 shares', { value: 160e6, unit: 'shares', meaning: '' })).toBe(
       true,
     )
+  })
+
+  it('refuses a guarantee the counterparty provides: that company is backstopped', () => {
+    // Hut 8's 8-K of 2025-12-17, on its River Bend lease to Fluidstack.
+    const quote =
+      'The lease agreement is supported by a financial backstop provided by Google LLC for rent payments and certain other financial obligations thereunder.'
+    const passage = { figures: [], alias: null, counterparty: 'Google', quote }
+    expect(checkPassage({ ...passage, relation: 'guarantee' }, quote)?.reason).toBe(
+      'guarantee-reversed',
+    )
+    expect(checkPassage({ ...passage, relation: 'backstopped' }, quote)).toBeNull()
+    expect(
+      backstoppedBy('We guarantee the lease obligations of Fluidstack to Google.', 'Google'),
+    ).toBe(false)
   })
 
   it('holds a passage to the document', () => {

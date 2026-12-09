@@ -210,13 +210,6 @@ export async function queryGridLoad(db: PipelineDb): Promise<GridLoadData> {
       reason: 'The first read of EIA’s Grid Monitor files has not run.',
     })
   }
-  gaps.push({
-    id: 'behind-the-meter',
-    site: null,
-    title: 'Power made on site',
-    reason:
-      'A plant behind a site’s meter, such as the gas plant beside Meta Prometheus, serves the site without the grid, so it is not in any authority’s demand.',
-  })
   const asOf = [newestFile?.read_at, facts[0]?.fetched_at, power.as_of]
     .filter((x): x is string => Boolean(x))
     .sort()

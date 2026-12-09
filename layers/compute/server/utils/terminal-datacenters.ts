@@ -10,7 +10,7 @@ import { EPOCH_DATA_CENTERS, EPOCH_DATA_CENTER_TIMELINES } from '../recipes/epoc
 // ── Data-center power (Epoch AI) ────────────────────────────────────────────
 
 export const DATACENTERS_CAVEAT =
-  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A shared site (Colossus 2, used by Anthropic and SpaceXAI) counts for each, and the total also holds sites no lab is tied to, so the labs don’t add up to it.'
+  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A site another tracked lab owns or also uses counts only for the lab that owns it: Colossus 2 and Colossus 1, which SpaceXAI owns, count for SpaceXAI and not for Anthropic. The total also holds sites no lab is tied to, so the labs don’t add up to it.'
 
 const ATTRIBUTED = /#(confident|likely)\b/
 const SPECULATIVE = /#speculative\b/
@@ -66,6 +66,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       users.length === 0
         ? labsTagged(p.owner ?? '', ATTRIBUTED).filter((lab) => maybe.includes(lab))
         : []
+    const owners = labsTagged(p.owner ?? '', ATTRIBUTED)
     for (const lab of [...named, ...byOwner]) {
       const e = labs.get(lab) ?? {
         lab,
@@ -75,6 +76,15 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
         shared: 0,
         by_owner: 0,
         names: [],
+        elsewhere: [],
+      }
+      labs.set(lab, e)
+      // Another tracked lab's site, or one it also uses, is that lab's unless this one owns it:
+      // a site counts toward one lab's total, not two.
+      const others = [...new Set([...named, ...owners])].filter((l) => l !== lab)
+      if (others.length && !owners.includes(lab)) {
+        e.elsewhere.push({ name: r.key, mw: r.value!, labs: others })
+        continue
       }
       e.mw += r.value!
       e.h100e += p.h100e ?? 0
@@ -82,7 +92,6 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       if (users.length > 1) e.shared += 1
       if (byOwner.includes(lab)) e.by_owner += 1
       e.names.push(r.key)
-      labs.set(lab, e)
     }
   }
   const mwOf = new Map(now.map((r) => [r.key, r.value!]))
@@ -97,6 +106,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       .map((e) => ({
         ...e,
         names: e.names.sort((a, b) => (mwOf.get(b) ?? 0) - (mwOf.get(a) ?? 0)),
+        elsewhere: e.elsewhere.sort((a, b) => b.mw - a.mw),
       }))
       .sort((a, b) => b.mw - a.mw),
     speculative_only: [...speculative].filter((l) => !asUser.has(l)).sort(),
@@ -129,24 +139,6 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
 
 export const POWER_SITES_CAVEAT =
   'The sites, their power and their users are Epoch AI’s estimates (CC BY 4.0). The companies are ours. Each is read from the page cited beside it, which is a filing, a regulator’s page or the company’s own. We read the first ones by hand. When a new SEC filing names a site, a model reads it, and we keep a row only where the quote, the company, the site and any megawatt figure are in the filing word for word. We matched each company to its listed parent and ticker ourselves. A row ties a company to a site. It doesn’t say how much of the site’s power that company supplies.'
-
-/** What the table never reads, whatever Epoch adds. */
-const POWER_STANDING_GAPS: PowerSiteGap[] = [
-  {
-    id: 'pages-off-edgar',
-    site: null,
-    title: 'New utility, regulator and company pages are read by hand',
-    reason:
-      'We search new SEC filings for each site every day. A utility’s release, a regulator’s order or a company’s own page we find and read by hand. We re-read each one we cite every week. If its quote is gone, we flag it, and the row keeps the date we last saw it.',
-  },
-  {
-    id: 'outside-sec',
-    site: null,
-    title: 'Sites whose power companies don’t file with the SEC wait for a hand read',
-    reason:
-      'A site in Europe, the Gulf or Asia is powered by companies that file nothing with the SEC. It waits until we read a regulator’s or a company’s page by hand.',
-  },
-]
 
 /** Epoch's rows to the companies stored for each site: the grid where one is named, then each link. */
 function storedSites(rows: StoredTie[]) {
@@ -271,7 +263,7 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
       (a, b) => b.sites.length - a.sites.length || a.ticker.localeCompare(b.ticker),
     ),
     uncovered,
-    gaps: [...uncovered.map(uncoveredGap), ...POWER_STANDING_GAPS],
+    gaps: uncovered.map(uncoveredGap),
     source: newest ? recipeCite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
     caveat: POWER_SITES_CAVEAT,
   }

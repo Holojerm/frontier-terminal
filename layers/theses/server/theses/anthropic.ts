@@ -133,7 +133,7 @@ export const ANTHROPIC_THESIS: ThesisDef = {
       n: 7,
       text: "Developers keep building on Anthropic's API",
       signal_label:
-        'npm downloads of @anthropic-ai/sdk, trailing 28 days, divided by the median of five non-AI npm packages',
+        'npm downloads of @anthropic-ai/sdk, trailing 28 days, divided by the median of five non-AI npm packages, as an index (90-day high = 100)',
       kill_condition: '30% or more below its 90-day high for 4 straight weeks',
       // Divided: see docs/theses/anthropic.md › Revisions.
       spec: {
@@ -141,7 +141,7 @@ export const ANTHROPIC_THESIS: ThesisDef = {
         signal: 'npm-normalized-trailing-sum',
         recipe: 'npm-anthropic-sdk',
         days: 28,
-        format: 'count',
+        format: 'index',
         rule: { rule: 'sustained-drawdown', drop: 0.3, days: 90, weeks: 4 },
       },
     },

@@ -40,28 +40,56 @@ useSeo({
 const reports = computed(() => disclosures.value?.entries.filter((e) => e.kind === 'report') ?? [])
 const notices = computed(() => disclosures.value?.entries.filter((e) => e.kind === 'notice') ?? [])
 
+// While one lab has an index its name would fill a column, so the lab is named once above.
+const live = computed(() => disclosures.value?.providers.filter((p) => p.feed === 'ok') ?? [])
+const single = computed(() => (live.value.length === 1 ? live.value[0]! : null))
+const unindexed = computed(() => disclosures.value?.providers.filter((p) => p.feed !== 'ok') ?? [])
+const gapOf = (p: DisclosuresData['providers'][number]): GapRef =>
+  feedGap('disclosures', p) ?? { title: '' }
+
 // On a phone both tables stack under the title, so the days sit on screen.
-const REPORT_COLUMNS: TableColumn[] = [
-  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' },
+const REPORT_COLUMNS = computed<TableColumn[]>(() => [
+  ...(single.value
+    ? []
+    : [{ key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' as const }]),
   { key: 'title', label: 'Report', class: 'max-w-md' },
   { key: 'model', label: 'Model · observed', class: 'text-xs', stack: 'inline' },
   { key: 'discovered', label: 'Discovered', class: 'whitespace-nowrap font-mono text-xs' },
   { key: 'disclosed', label: 'Disclosed', class: 'whitespace-nowrap font-mono text-xs' },
   { key: 'days', label: 'Days', numeric: true, class: 'text-xs text-highlighted' },
   { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
-]
+])
 
-const NOTICE_COLUMNS: TableColumn[] = [
+// The page's other dates (incident, samples); discovery and publication have their columns.
+const DATE_COLUMN_LABELS = new Set([
+  'discovery',
+  'discovered',
+  'discovery date',
+  'disclosure date',
+  'first posted',
+])
+const otherDates = (lines: { label: string; value: string }[]) =>
+  lines.filter((l) => !DATE_COLUMN_LABELS.has(l.label.trim().toLowerCase()))
+
+const NOTICE_COLUMNS = computed<TableColumn[]>(() => [
   {
     key: 'listed_on',
     label: 'Listed',
     class: 'whitespace-nowrap font-mono text-xs text-muted',
     stack: 'inline',
   },
-  { key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' },
+  ...(single.value
+    ? []
+    : [{ key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' as const }]),
   { key: 'title', label: 'Notice' },
   { key: 'source', label: 'Read from', stack: 'inline' },
-]
+])
+
+const discoveryLine = (lines: { label: string; value: string }[]) =>
+  lines.find(
+    (l) =>
+      DATE_COLUMN_LABELS.has(l.label.trim().toLowerCase()) && !/posted|disclosure/i.test(l.label),
+  )?.value ?? ''
 
 const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, string> = {
   not_applicable: '—',
@@ -75,12 +103,48 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
     title="Safety disclosures"
     lede="Reports and notices the labs publish about misalignment in their own models, in each lab’s words. It shows what each lab discloses, not how often misalignment happens."
     :as-of="disclosures?.as_of"
+    method="disclosures"
     :error="Boolean(error)"
     error-title="Disclosures didn’t load"
     error-body="Try reloading in a minute."
   >
     <template v-if="disclosures">
+      <TerminalPanel v-if="single" id="labs" title="By lab">
+        <p class="text-sm text-default">
+          <NuxtLink
+            :to="`/labs/${single.provider}`"
+            class="text-highlighted underline underline-offset-2"
+            >{{ single.display }}</NuxtLink
+          >:
+          <span class="font-mono text-highlighted">{{ single.reports }}</span>
+          {{ single.reports === 1 ? 'report' : 'reports' }},
+          <span class="font-mono text-highlighted">{{ single.notices }}</span>
+          {{ single.notices === 1 ? 'notice' : 'notices' }}
+          <template v-if="single.median_days_to_disclosure !== null">
+            · median
+            <span class="font-mono text-highlighted"
+              >{{ grouped(single.median_days_to_disclosure, 0) }} days</span
+            >
+            from discovery to publication ({{ single.timed_reports }} reports with both dates)
+          </template>
+        </p>
+        <p v-if="unindexed.length" class="text-xs text-muted">
+          {{ gapOf(unindexed[0]!).title }}:
+          <template v-for="(p, i) in unindexed" :key="p.provider"
+            >{{ i ? ', ' : '' }}{{ p.display
+            }}<TerminalCaveatMark
+              v-if="gapOf(p).reason"
+              :name="gapOf(p).name ?? `Why: ${p.display}`"
+              :text="gapOf(p).reason!"
+              class="-mr-1.5 align-middle"
+          /></template>
+        </p>
+        <template #foot>
+          <TerminalSources :sources="single.sources.slice(0, 1)" />
+        </template>
+      </TerminalPanel>
       <TerminalPanel
+        v-else
         id="labs"
         title="By lab"
         note="Median days from the discovery date a report prints to the date it was published."
@@ -115,7 +179,11 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
             flow
             stack
           >
-            <template #cell-provider="{ row: r }">{{ labName(r.provider) }}</template>
+            <template #cell-provider="{ row: r }">
+              <NuxtLink :to="`/labs/${r.provider}`" class="underline underline-offset-2">{{
+                labName(r.provider)
+              }}</NuxtLink>
+            </template>
             <template #cell-title="{ row: r }">
               <a
                 :href="r.entry_url"
@@ -125,15 +193,31 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
                 >{{ r.title }}</a
               >
               <span class="block text-xs text-muted">{{ r.summary }}</span>
-              <span v-if="r.timeline?.lines.length" class="block text-xs text-muted">
-                {{ r.timeline.lines.map((l) => `${l.label}: ${l.value}`).join(' · ') }}
+              <span
+                v-if="r.timeline && otherDates(r.timeline.lines).length"
+                class="block text-xs text-muted"
+              >
+                {{
+                  otherDates(r.timeline.lines)
+                    .map((l) => `${l.label}: ${l.value}`)
+                    .join(' · ')
+                }}
               </span>
             </template>
             <template #cell-model="{ row: r }">
               {{ [r.model, r.observed_during].filter(Boolean).join(' · ') || '—' }}
             </template>
             <template #cell-discovered="{ row: r }">
-              {{ r.timeline!.discovered_on ? stamps.day(r.timeline!.discovered_on) : 'not stated' }}
+              <template v-if="r.timeline!.discovered_on">
+                {{ r.timeline!.discovered_basis === 'by' ? 'by ' : ''
+                }}{{ stamps.day(r.timeline!.discovered_on) }}
+                <TerminalCaveatMark
+                  v-if="r.timeline!.discovered_basis === 'first_stated'"
+                  :name="`How the discovery date of ${r.title} was read`"
+                  :text="`The page prints “${discoveryLine(r.timeline!.lines)}”. This is the first date on that line.`"
+                />
+              </template>
+              <template v-else>not stated</template>
             </template>
             <template #cell-disclosed="{ row: r }">
               {{ r.timeline!.disclosed_on ? stamps.day(r.timeline!.disclosed_on) : '—' }}
@@ -143,14 +227,30 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
                 text="The report page prints no disclosure date. This is the earliest date the index listed beside the report in any copy we’ve saved."
               />
             </template>
-            <template #cell-days="{ row: r }">{{ r.timeline!.days_to_disclosure ?? '—' }}</template>
+            <template #cell-days="{ row: r }">
+              <span
+                v-if="
+                  r.timeline!.days_to_disclosure !== null && r.timeline!.discovered_basis === 'by'
+                "
+                title="Discovered by this date, so at least this many days"
+                >≥ {{ r.timeline!.days_to_disclosure }}</span
+              >
+              <template v-else>{{ r.timeline!.days_to_disclosure ?? '—' }}</template>
+            </template>
             <template #cell-source="{ row: r }">
               <span class="flex flex-col gap-1">
-                <TerminalProvenanceTag :source-url="r.source_url" :fetched-at="r.fetched_at" />
+                <TerminalProvenanceTag
+                  :source-url="r.source_url"
+                  :fetched-at="r.fetched_at"
+                  label="index"
+                  named
+                />
                 <TerminalProvenanceTag
                   v-if="r.timeline"
                   :source-url="r.timeline.source_url"
                   :fetched-at="r.timeline.fetched_at"
+                  label="report"
+                  named
                 />
               </span>
             </template>
@@ -180,7 +280,11 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
             <template #cell-listed_on="{ row: n }">
               <time :datetime="n.listed_on">{{ stamps.day(n.listed_on) }}</time>
             </template>
-            <template #cell-provider="{ row: n }">{{ labName(n.provider) }}</template>
+            <template #cell-provider="{ row: n }">
+              <NuxtLink :to="`/labs/${n.provider}`" class="underline underline-offset-2">{{
+                labName(n.provider)
+              }}</NuxtLink>
+            </template>
             <template #cell-title="{ row: n }">
               <a
                 :href="n.entry_url"
@@ -198,5 +302,19 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
         </TerminalPanel>
       </template>
     </template>
+
+    <p class="text-sm">
+      <NuxtLink
+        v-if="single"
+        :to="`/labs/${single.provider}`"
+        class="text-primary underline underline-offset-2"
+        >{{ single.display }}’s lab page</NuxtLink
+      ><template v-if="single"> · </template>
+      <NuxtLink to="/alerts" class="text-primary underline underline-offset-2">Alerts</NuxtLink>
+      ·
+      <NuxtLink to="/incidents" class="text-primary underline underline-offset-2"
+        >Incidents</NuxtLink
+      >
+    </p>
   </TerminalPage>
 </template>

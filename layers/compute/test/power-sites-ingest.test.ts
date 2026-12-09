@@ -265,8 +265,8 @@ describe('the power-sites reader', () => {
     expect(colossus).toMatchObject({ id: 'site:Colossus 2' })
     expect(colossus.title).toContain('Colossus 2')
     expect(colossus.reason).toContain('MW')
-    // Beside them, what the table never reads.
-    expect(data.gaps.some((g) => g.site === null)).toBe(true)
+    // What the table never reads is on /data's Methods tab, not in the payload.
+    expect(data.gaps.some((g) => g.site === null)).toBe(false)
   })
 })
 

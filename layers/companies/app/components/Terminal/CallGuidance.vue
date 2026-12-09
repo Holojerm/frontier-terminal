@@ -28,22 +28,15 @@ const companies = computed(() => [ALL, ...(props.all?.companies.map((c) => c.tic
 
 const pct = (n: number) => `${grouped(n, Number.isInteger(n) ? 0 : 1)}%`
 
-const clock = (ms: number) => {
-  const t = Math.round(ms / 1000)
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-}
+const isScored = (s: CallStatement) =>
+  s.state === 'met' || s.state === 'above' || s.state === 'below'
+const scoredRows = computed(() => data.value?.statements.filter(isScored) ?? [])
+const otherRows = computed(() => data.value?.statements.filter((s) => !isScored(s)) ?? [])
+const otherCount = computed(() =>
+  data.value ? data.value.tally.statements - data.value.tally.scored : 0,
+)
 
-// On a phone both tables stack; a quote runs unlabelled under the row.
-const columns: TableColumn[] = [
-  { key: 'company', label: 'Company' },
-  { key: 'call', label: 'Call', class: 'whitespace-nowrap' },
-  { key: 'what', label: 'Guided' },
-  { key: 'guided', label: 'Figure', numeric: true },
-  { key: 'quote', label: 'What was said', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
-  { key: 'actual', label: 'Filed', numeric: true },
-  { key: 'result', label: 'Result' },
-]
-
+// On a phone the table stacks.
 const coverageColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'read', label: 'Documents read', numeric: true },
@@ -51,11 +44,9 @@ const coverageColumns: TableColumn[] = [
   { key: 'gap', label: 'What we can’t read', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
 ]
 
-const rowKey = (s: CallStatement) => s.id
 const coverageKey = (c: CallCoverage) => c.ticker
 const docs = (c: CallCoverage) =>
   c.documents.exhibit + c.documents.transcript + c.documents.remarks + c.documents.audio
-const stamps = useStamps()
 </script>
 
 <template>
@@ -81,85 +72,48 @@ const stamps = useStamps()
       <template v-else-if="data">
         <p v-if="picked" class="max-w-2xl text-sm text-muted">
           {{ grouped(data.tally.scored) }} of {{ grouped(data.tally.statements) }} figures scored:
-          {{ grouped(data.tally.met) }} met, {{ grouped(data.tally.above) }} above,
-          {{ grouped(data.tally.below) }} below.
+          {{ grouped(data.tally.met) }} met (filed inside the range),
+          {{ grouped(data.tally.above) }} filed above, {{ grouped(data.tally.below) }} below.
           <template v-if="data.tally.median_abs_error !== null"
             >Median miss on dollar figures {{ pct(data.tally.median_abs_error * 100) }}.</template
           >
         </p>
 
-        <TerminalTable
-          v-if="data.statements.length"
-          caption="Each figure guided on an earnings call, with the figure later filed for the same measure and period"
-          :columns="columns"
-          :rows="data.statements"
-          :row-key="rowKey"
-          align="top"
-          nested
-          stack
-        >
-          <template #cell-company="{ row }">{{ row.company }}</template>
-          <template #cell-call="{ row }">
-            <a
-              :href="row.sources[0]?.page_url ?? row.sources[0]?.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="underline underline-offset-2 hover:text-primary"
-            >
-              <time :datetime="row.call_date">{{ stamps.day(row.call_date) }}</time>
-            </a>
-            <span class="block text-xs text-muted">{{ row.call_period }}</span>
-          </template>
-          <template #cell-what="{ row }">
-            {{ callWhat(row) }}
-            <span class="block text-xs text-muted">{{ row.period }}</span>
-          </template>
-          <template #cell-guided="{ row }">{{ callGuided(row) }}</template>
-          <template #cell-quote="{ row }">
-            <span class="text-muted">“{{ row.quote }}”</span>
-            <span class="block text-xs text-muted">
-              <template v-if="row.speaker">{{ row.speaker }}, </template>
-              <a
-                v-for="(src, i) in row.sources"
-                :key="src.url"
-                :href="src.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline underline-offset-2 hover:text-primary"
-                >{{ i ? ', ' : '' }}{{ CALL_SOURCE_LABEL[src.source]
-                }}<template v-if="src.at_ms !== null"> at {{ clock(src.at_ms) }}</template
-                ><template v-else-if="src.page !== null"> p. {{ src.page }}</template></a
-              >
-            </span>
-          </template>
-          <template #cell-actual="{ row }">
-            <template v-if="row.actual">
-              <a
-                :href="row.actual.filing_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline underline-offset-2 hover:text-primary"
-                >{{ callValue(row.actual.value, row.unit) }}</a
-              >
-              <span class="block font-sans text-xs text-muted"
-                >{{ row.actual.form }}, {{ stamps.day(row.actual.filed) }}</span
-              >
-            </template>
-            <span v-else class="text-muted">—</span>
-          </template>
-          <template #cell-result="{ row }">
-            {{ callResult(row) }}
-            <span v-if="row.reason" class="block text-xs text-muted">{{ row.reason }}</span>
-          </template>
-        </TerminalTable>
+        <template v-if="data.statements.length">
+          <TerminalPager
+            v-if="scoredRows.length"
+            v-slot="{ rows }"
+            :rows="scoredRows"
+            label="Scored call guidance pages"
+          >
+            <TerminalCallGuidanceTable
+              caption="Each figure guided on an earnings call that a later filing settles, with the result"
+              :rows="rows"
+            />
+          </TerminalPager>
+          <p v-else class="text-sm text-default">No filing has settled a guided figure yet.</p>
+          <TerminalExpand
+            v-if="otherRows.length"
+            :show="`Show ${grouped(otherCount)} figures not filed yet or not scored`"
+            hide="Hide the figures not scored"
+          >
+            <TerminalPager v-slot="{ rows }" :rows="otherRows" label="Unscored call guidance pages">
+              <TerminalCallGuidanceTable
+                caption="Each figure guided on an earnings call that no filing settles yet, with the reason"
+                :rows="rows"
+              />
+            </TerminalPager>
+          </TerminalExpand>
+        </template>
         <TerminalGap
           v-else
           title="No call guidance read yet."
           reason="Each call is read within the hour of its release or transcript."
         />
         <p v-if="data.omitted" class="text-sm text-muted">
-          The newest {{ data.statements.length }} of {{ data.statements.length + data.omitted }}.
-          Pick a company for all of its calls.
+          The newest {{ grouped(scoredRows.length) }} scored and
+          {{ grouped(otherRows.length) }} unscored of
+          {{ grouped(data.statements.length + data.omitted) }}. Pick a company for all of its calls.
         </p>
 
         <TerminalExpand show="What each company posts" hide="Hide what each company posts">

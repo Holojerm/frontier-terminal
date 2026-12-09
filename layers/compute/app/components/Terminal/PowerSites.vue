@@ -36,11 +36,9 @@ const tickers = computed(() =>
   })),
 )
 
+// One heading per site (its labs and power), its companies beneath: a site with seven
+// suppliers no longer repeats its name and megawatts seven times.
 const linkColumns: TableColumn[] = [
-  { key: 'site', label: 'Site' },
-  { key: 'labs', label: 'Labs' },
-  { key: 'now', label: 'Now', numeric: true },
-  { key: 'planned', label: 'Planned', numeric: true },
   { key: 'role', label: 'Role' },
   { key: 'company', label: 'Company', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
   { key: 'stated', label: 'Stated', numeric: true, hint: 'by the page' },
@@ -54,12 +52,16 @@ const siteCells = (s: {
   planned_date: string | null
 }) => ({
   site: s.name,
-  labs: labs(s.labs),
-  now: mw(s.mw_now),
-  planned:
-    s.mw_planned === null
-      ? '—'
-      : `${mw(s.mw_planned)}${s.planned_date ? ` by ${stamps.day(s.planned_date)}` : ''}`,
+  heading: [
+    s.name,
+    labs(s.labs),
+    `${mw(s.mw_now)} now`,
+    ...(s.mw_planned === null
+      ? []
+      : [
+          `${mw(s.mw_planned)} planned${s.planned_date ? ` by ${stamps.day(s.planned_date)}` : ''}`,
+        ]),
+  ].join(' · '),
 })
 
 const gapOf = computed(() => new Map(props.data.gaps.map((g) => [g.site, g])))
@@ -130,9 +132,6 @@ const links = computed(() => {
   })
   return [...read, ...unread].sort((a, b) => b.mw_now - a.mw_now).flatMap((s) => s.rows)
 })
-
-/** What the table never reads, beside the per-site gaps already on their rows. */
-const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
 </script>
 
 <template>
@@ -150,6 +149,7 @@ const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
       :columns="linkColumns"
       :rows="links"
       :row-key="(l) => l.key"
+      :group="(l) => l.heading"
       align="top"
       nested
       stack
@@ -183,7 +183,6 @@ const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
         />
       </template>
     </TerminalTable>
-    <TerminalGap v-for="g in standing" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources
       :sources="data.source ? [data.source] : []"
       :caveats="[{ text: data.caveat, label: 'how to read this' }]"

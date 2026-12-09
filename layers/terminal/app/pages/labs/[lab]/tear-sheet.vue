@@ -28,6 +28,7 @@ const lab = labParam
 
 const data = await useLabData(lab)
 const sheet = data.sheet
+const fold = data.fold
 const display = data.display
 const appUrl = data.siteUrl
 const attribution = attributionLine(useRuntimeConfig().public.appName, appUrl)
@@ -120,6 +121,8 @@ const PRINT_INK = [
           }}</span>
         </p>
       </template>
+
+      <TearSheetNotCovered :entity="display" :items="fold.folded" />
 
       <!-- The lab page's sections, in its order. -->
       <div class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 print:grid-cols-2 print:gap-y-2">

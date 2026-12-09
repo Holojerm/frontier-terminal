@@ -35,19 +35,22 @@ const rows = computed(() =>
   })),
 )
 
-// The change on a year before, month by month, on one scale across grids.
+// The change on a year before, month by month, on one scale across grids. The small
+// charts draw the last two years: seven years of monthly noise per grid said nothing.
+const DRAWN_MONTHS = 25
 const charted = computed(() =>
   props.data.areas.filter((a) => a.monthly.some((m) => m.yoy !== null)),
 )
 const span = computed(() => {
   let top = 0
   for (const a of charted.value)
-    for (const m of a.monthly) top = Math.max(top, Math.abs(m.yoy ?? 0))
+    for (const m of a.monthly.filter((x) => x.yoy !== null).slice(-DRAWN_MONTHS))
+      top = Math.max(top, Math.abs(m.yoy ?? 0))
   return top
 })
 const charts = computed(() =>
   charted.value.map((a) => {
-    const months = a.monthly.filter((m) => m.yoy !== null)
+    const months = a.monthly.filter((m) => m.yoy !== null).slice(-DRAWN_MONTHS)
     return {
       ba: a.ba,
       title: a.short,
@@ -82,7 +85,6 @@ const sites = computed(() =>
     .sort((a, b) => b.mw_now - a.mw_now),
 )
 const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
-const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '))
 </script>
 
 <template>
@@ -110,7 +112,12 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
         </template>
       </TerminalTable>
       <div v-if="charts.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <TerminalCard v-for="c in charts" :id="`grid-load-${c.ba}`" :key="c.ba" :title="c.title">
+        <TerminalCard
+          v-for="c in charts"
+          :id="`grid-load-${c.ba}`"
+          :key="c.ba"
+          :title="`${c.title}, vs a year before`"
+        >
           <TerminalLineChart
             :gap-note="false"
             :tools="false"
@@ -150,12 +157,6 @@ const unplaced = computed(() => props.data.unplaced.map((u) => u.site).join(', '
         </template>
       </TerminalTable>
     </template>
-    <TerminalGap
-      v-if="data.unplaced.length"
-      inline
-      title="Sites not placed yet"
-      :reason="`No page we have read places ${unplaced} on a grid.`"
-    />
     <TerminalGap v-for="g in standing" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">
       <span>Source: U.S. Energy Information Administration, EIA-930 and EIA-861</span>

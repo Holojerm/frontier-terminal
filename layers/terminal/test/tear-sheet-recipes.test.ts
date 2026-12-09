@@ -161,13 +161,25 @@ const inputs: RecipeInputs = {
     labs: [
       {
         lab: 'anthropic',
-        mw: 2533,
-        h100e: 2_498_726.6,
-        sites: 5,
+        mw: 1247,
+        h100e: 1_098_726.6,
+        sites: 3,
         shared: 1,
-        names: ['New Carlisle', 'Colossus 2', 'Colossus 1', 'Lake Mariner'],
+        names: ['New Carlisle', 'Lake Mariner', 'Rainier'],
+        elsewhere: [
+          { name: 'Colossus 2', mw: 946, labs: ['xai'] },
+          { name: 'Colossus 1', mw: 340, labs: ['xai'] },
+        ],
       },
-      { lab: 'mistral', mw: 0, h100e: 0, sites: 1, shared: 0, names: ['EcoDataCenter 2'] },
+      {
+        lab: 'mistral',
+        mw: 0,
+        h100e: 0,
+        sites: 1,
+        shared: 0,
+        names: ['EcoDataCenter 2'],
+        elsewhere: [],
+      },
     ],
     speculative_only: ['google'],
     source: cite(
@@ -244,10 +256,10 @@ describe('tear sheet recipe sections', () => {
 
   it('states Epoch’s power with its sites, and carries Epoch’s license line', () => {
     expect(sheet.power).toMatchObject({
-      value: '2,533 MW',
+      value: '1,247 MW',
       lines: [
-        '2.50M H100-equivalents across 5 sites, 1 shared with another lab.',
-        'Largest: New Carlisle, Colossus 2, Colossus 1. Epoch’s data of 2026-11-23.',
+        '1.10M H100-equivalents across 3 sites, 1 shared with another user. Not counted here: Colossus 2 and Colossus 1, xAI’s sites.',
+        'Largest: New Carlisle, Lake Mariner, Rainier. Epoch’s data of 2026-11-23.',
       ],
       gap: null,
     })

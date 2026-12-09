@@ -5,7 +5,7 @@
 
 import type { ThesisCardView } from '../../../shared/utils/thesis-format'
 
-const props = defineProps<{ thesis: Omit<ThesisCardView, 'claims'> }>()
+const props = defineProps<{ thesis: Omit<ThesisCardView, 'claims' | 'data'> }>()
 const items = computed<Fact[]>(() => [
   {
     key: 'stance',

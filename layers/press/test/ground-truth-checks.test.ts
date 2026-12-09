@@ -534,8 +534,8 @@ const DEAL_FACTS: StoredFact[] = [
   ),
 ]
 
-/** Anthropic's aggregate obligations, as its S-1/A of 2026-11-02 and its 424B4 state them. */
-const aggregate = (value: number, filedOn: string, form: string, accession_no: string) => ({
+/** Anthropic's aggregate obligations, as each prospectus filing states them: its S-1 states none. */
+const aggregate = (value: number | null, filedOn: string, form: string, accession_no: string) => ({
   lab: 'anthropic' as const,
   value,
   filed: filedOn,
@@ -546,6 +546,7 @@ const aggregate = (value: number, filedOn: string, form: string, accession_no: s
   fetched_at: NOW,
 })
 const AGGREGATES: FiledAggregate[] = [
+  aggregate(null, '2026-10-26', 'S-1', '0001628280-26-067168'),
   aggregate(895.4e9, '2026-11-02', 'S-1/A', '0001628280-26-068676'),
   aggregate(900.9e9, '2026-11-19', '424B4', '0001628280-26-074944'),
 ]
@@ -623,8 +624,56 @@ describe('scoring a deal report', () => {
     })
   })
 
-  it('holds a count of all commitments to the next prospectus filing', () => {
-    const r = score(TOTAL_600)
+  it('holds a lab’s total to the prospectus on file that day, never a later amendment', () => {
+    // Before the S-1, held to the S-1, which states no aggregate.
+    expect(score(TOTAL_600)).toMatchObject({
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: 'Anthropic’s S-1 filed next, on Oct 26, 2026, states no aggregate figure.',
+      filed: null,
+    })
+    // Real: published after the S-1 and before the S-1/A that first stated $895.4B.
+    const draft = deal(
+      'Anthropic Just Committed Up to $567 Billion to Compute and Infrastructure. These 3 Industrial Stocks Build What That Money Buys.',
+      'fool.com',
+      '2026-10-30T12:00:00.000Z',
+      { metric: 'commitment_total', amount: 567e9, amount_text: '$567 Billion' },
+    )
+    expect(score(draft)).toMatchObject({
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: 'Anthropic’s S-1 on file that day, on Oct 26, 2026, states no aggregate figure.',
+    })
+    // On file that day: a repeat is restated, another figure is another measure.
+    const after = (amount: number, published_at = '2026-11-05T12:00:00.000Z') =>
+      score({ ...draft, published_at, amount, amount_text: `$${amount / 1e9} billion` })
+    expect(after(900e9)).toMatchObject({
+      state: 'restated',
+      filed: { form: 'S-1/A', first_filed: '2026-11-02' },
+    })
+    expect(after(950e9)).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'Anthropic’s S-1/A on file that day states $895B, so the headline’s $950 billion is another measure.',
+    })
+    expect(after(900.9e9, '2026-11-25T12:00:00.000Z')).toMatchObject({
+      state: 'restated',
+      filed: { form: '424B4' },
+    })
+    // Real: a pledge to build, eleven months before the first filing.
+    const pledge = deal(
+      'Anthropic to invest $50 billion to build data centers in US',
+      'example.com',
+      '2025-11-12T12:00:00.000Z',
+      { metric: 'commitment_total', amount: 50e9, amount_text: '$50 billion' },
+    )
+    expect(score(pledge)).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'Anthropic first filed its prospectus on Oct 26, 2026, more than a quarter after the report.',
+    })
+    // A report before a first filing that states the aggregate is scored against it.
+    const r = scoreDeal(TOTAL_600, { ...CTX, aggregates: AGGREGATES.slice(1) })
     expect(r).toMatchObject({
       state: 'missed',
       lead_days: 12,
@@ -647,6 +696,37 @@ describe('scoring a deal report', () => {
       reason: 'not-filed',
       why: 'OpenAI hasn’t filed its obligations with the SEC.',
     })
+  })
+
+  it('lists every prospectus filing, with the aggregate it states or none', () => {
+    const ref = (filed: string, form: string, accession_no: string) => ({
+      filed,
+      form,
+      accession_no,
+      filing_url: `https://example.com/${accession_no}/`,
+      source_url: `https://example.com/${accession_no}/doc.htm`,
+      fetched_at: NOW,
+    })
+    const s1 = ref('2026-10-26', 'S-1', 'a1')
+    const s1a = ref('2026-11-02', 'S-1/A', 'a2')
+    const out = aggregatesOf([
+      {
+        provider: 'anthropic',
+        filings: [s1a, s1],
+        commitments: [
+          {
+            ...s1a,
+            schedule: 'obligations_aggregate',
+            lines: [{ label: 'Aggregate obligations', total: 895.4e9, buckets: [] }],
+          },
+          { ...s1, schedule: 'purchase_commitments_interim', lines: [] },
+        ],
+      },
+    ])
+    expect(out.map((a) => [a.form, a.value])).toEqual([
+      ['S-1', null],
+      ['S-1/A', 895.4e9],
+    ])
   })
 
   // Reading began 2026-09-01, after Amazon first filed each of its Anthropic
@@ -737,14 +817,83 @@ describe('scoring a deal report', () => {
     )
     // Filed every quarter since 2024: by 2026 the headline repeats it.
     expect(score(msft)).toMatchObject({ state: 'restated', filed: { first_filed: '2024-10-30' } })
-    expect(score({ ...msft, amount: 20e9 })).toMatchObject({
-      state: 'missed',
-      filed: { period: 'at 2026-09-30', first_filed: '2026-10-28' },
+    // Already filed and kept by the next filing: nothing was pending, so another figure is another measure.
+    expect(score({ ...msft, amount: 20e9, amount_text: '$20 billion' })).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'Microsoft had filed $13.0B before the report, and its next filing kept it, so the headline’s $20 billion is another measure.',
+    })
+    // Before the first balance: held to it only from the quarter before it.
+    expect(score({ ...msft, published_at: '2024-07-15T12:00:00.000Z' })).toMatchObject({
+      state: 'matched',
+      filed: { period: 'at 2024-09-30', first_filed: '2024-10-30' },
+      lead_days: 107,
+    })
+    // Real: the January 2023 round, a year and a half before Microsoft first filed the total.
+    const round2023 = deal(
+      'Microsoft invests $10 billion in ChatGPT maker OpenAI',
+      'apnews.com',
+      '2023-01-23T15:00:00.000Z',
+      {
+        lab: 'openai',
+        metric: 'investment',
+        amount: 10e9,
+        amount_text: '$10 billion',
+        counterparty: 'Microsoft',
+      },
+    )
+    expect(score(round2023)).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'Microsoft’s first balance after the report is at Sep 30, 2024, more than a quarter later.',
+    })
+  })
+
+  it('never scores a stake’s value or one round against a total', () => {
+    // Real, 2025-10-28: the stake's value at the new price, not money put in.
+    const stake = deal(
+      'Microsoft to hold $135 billion stake as OpenAI restructures into public benefit corporation',
+      'cnbc.com',
+      '2025-10-28T13:00:00.000Z',
+      {
+        lab: 'openai',
+        metric: 'investment',
+        amount: 135e9,
+        amount_text: '$135 billion',
+        counterparty: 'Microsoft',
+      },
+    )
+    expect(score(stake)).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'The headline gives what a stake is worth, not an amount put in or committed.',
+    })
+    // Real, 2024-10-03: one round, not the total committed.
+    const round = deal(
+      'Microsoft Makes $750 Million Investment in OpenAI’s Latest Funding Round',
+      'example.com',
+      '2024-10-03T13:00:00.000Z',
+      {
+        lab: 'openai',
+        metric: 'investment',
+        amount: 0.75e9,
+        amount_text: '$750 Million',
+        counterparty: 'Microsoft',
+      },
+    )
+    expect(score(round)).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'The headline gives one funding round. Microsoft files the total.',
     })
   })
 
   it('leaves out what a headline says is offered or in talks, and tallies the rest', () => {
-    const all = scoreDeals([LAMBDA, GOOGLE_121, TOTAL_600, AMAZON_BET, BROADCOM], CTX)
+    // Without the S-1, so the 247 Wall St. total is scored against the S-1/A.
+    const all = scoreDeals([LAMBDA, GOOGLE_121, TOTAL_600, AMAZON_BET, BROADCOM], {
+      ...CTX,
+      aggregates: AGGREGATES.slice(1),
+    })
     expect(all.map((d) => [d.title.slice(0, 20), d.state])).toEqual([
       ['Amazon’s $18 Billion', 'unsettled'],
       ['Should You Buy Alpha', 'unsettled'],

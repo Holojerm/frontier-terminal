@@ -62,7 +62,8 @@ export function registerDisclosureTools({ server, deps }: McpKit): void {
         'public services, deceiving in their own summaries. Only OpenAI publishes one (openai.com/safety-alignment/misalignment-reports);' +
         'every other lab is reported as no_public_feed with the audit’s reason, never as zero. A count measures ' +
         'disclosure practice, not how often misalignment happens, so it is no ranking of labs. entries carries every report and notice ' +
-        'with title, summary, model and observed_during VERBATIM, and for a report its page’s dates: discovered_on, disclosed_on ' +
+        'with title, summary, model and observed_during VERBATIM, and for a report its page’s dates: discovered_on (discovered_basis ' +
+        'first_stated when it is the first of several dates on the line, by when the page bounds it), disclosed_on ' +
         '(disclosed_basis says whether the page printed it or it is the earliest date the index has shown), and ' +
         'days_to_disclosure between them. timeline_status says why a report has no dates (not_fetched, title_mismatch). Per ' +
         'provider, report and notice counts and the median days_to_disclosure over timed_reports. Optional provider filter. ' +

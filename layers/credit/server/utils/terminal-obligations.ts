@@ -27,12 +27,6 @@ export async function obligationsStamp(db: PipelineDb): Promise<string> {
 
 const STANDING_GAPS: readonly CreditGap[] = [
   {
-    id: 'tagged-only',
-    title: 'Guarantees and backstops only where tagged',
-    reason:
-      'We read a guarantee, backstop or loss exposure only where the filing tags the figure in its XBRL data (the SEC’s tagged financial data). A lease not yet started is also read from the filing’s words.',
-  },
-  {
     id: 'private-vehicles',
     title: 'The campus vehicles’ own debt is not here',
     reason:

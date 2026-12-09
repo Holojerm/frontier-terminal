@@ -113,8 +113,9 @@ export interface CallGuidanceData {
   ticker: string | null
   /** The lab whose listed ties chose the companies (?lab=), or null. */
   lab: LabId | null
+  /** Scored statements, then the open or unscored ones, each newest call first. */
   statements: CallStatement[]
-  /** How many statements the cut left out (the default view lists the newest). */
+  /** How many statements the cut left out (the default view lists the newest of each kind). */
   omitted: number
   tally: CallTally
   companies: CallCoverage[]
