@@ -11,7 +11,10 @@ const sheet = computed(() => props.data.sheet.value)
 const display = props.data.display
 const lab = props.data.lab
 const prices = computed(() => props.data.prices.data.value)
-const labSkus = computed(() => prices.value?.lab_skus ?? 0)
+// How many SKUs the lab's pages list, or why there is no count: nothing loaded, or no row read.
+const skus = computed(() =>
+  measured(skuCountGap(prices.value?.lab_skus), () => prices.value!.lab_skus),
+)
 // One row per model and day, as the sheet prints them.
 const labReleases = computed(() => sheet.value.releases.all)
 const earlierReleases = computed(() => labReleases.value.length - RELEASES_SHOWN)
@@ -141,7 +144,6 @@ const flagship = computed(
           stack
         >
           <template #cell-model="{ row }">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
-          <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
         </TerminalTable>
         <p v-if="sheet.releases.more" class="text-xs text-muted">
           {{ sheet.releases.more }} earlier on the {{ display }} page.
@@ -166,13 +168,9 @@ const flagship = computed(
       />
       <TerminalFigure
         label="SKUs listed"
-        :value="labSkus ? String(labSkus) : null"
+        :value="skus.gap ? null : String(skus.value)"
         :to="`/prices?provider=${lab}#catalog`"
-        :gap="
-          labSkus
-            ? null
-            : { title: EMPTY.notReadable, reason: 'No SKU read from this lab’s pages yet.' }
-        "
+        :gap="skus.gap"
       />
     </dl>
 
@@ -181,8 +179,11 @@ const flagship = computed(
       title="API prices"
       note="$ per million tokens."
       :more="
-        labSkus > (prices?.rows.length ?? 0)
-          ? { label: `All ${labSkus} ${display} SKUs`, to: `/prices?provider=${lab}#catalog` }
+        prices && prices.lab_skus > prices.rows.length
+          ? {
+              label: `All ${prices.lab_skus} ${display} SKUs`,
+              to: `/prices?provider=${lab}#catalog`,
+            }
           : undefined
       "
       flush
@@ -198,7 +199,7 @@ const flagship = computed(
           />
         </p>
         <TerminalPriceMatrix v-else :matrix="prices.matrix" :providers="[lab]" />
-        <div v-if="labSkus" class="border-t border-default p-3">
+        <div v-if="prices.lab_skus" class="border-t border-default p-3">
           <TerminalPriceTable :prices="prices" bare />
         </div>
       </template>
@@ -220,9 +221,7 @@ const flagship = computed(
             :row-key="(r) => r.key"
             flow
             stack
-          >
-            <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
-          </TerminalTable>
+          />
           <div v-if="earlierReleases > 0" class="border-t border-default px-3">
             <TerminalExpand
               :show="`Show ${earlierReleases} earlier release${earlierReleases === 1 ? '' : 's'}`"
@@ -235,9 +234,7 @@ const flagship = computed(
                 :row-key="(r) => r.key"
                 flow
                 stack
-              >
-                <template #cell-tier="{ row }">{{ row.tier ?? '—' }}</template>
-              </TerminalTable>
+              />
             </TerminalExpand>
           </div>
         </template>

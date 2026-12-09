@@ -137,7 +137,10 @@ function pager(first: Ref<AlertsData | undefined>, query: Ref<Record<string, unk
     }
   }
   const rows = computed(() => [...(first.value?.rows ?? []), ...older.value])
-  const remaining = computed(() => Math.max((first.value?.total ?? 0) - rows.value.length, 0))
+  // Nothing loaded is nothing left to page through.
+  const remaining = computed(() =>
+    first.value ? Math.max(first.value.total - rows.value.length, 0) : 0,
+  )
   return { rows, remaining, more, loading, failed, hasMore: computed(() => cursor.value !== null) }
 }
 

@@ -9,7 +9,6 @@ const sheet = computed(() => props.data.sheet.value)
 const display = props.data.display
 const lab = props.data.lab
 const listed = computed(() => props.data.listed.data.value)
-const listedCount = computed(() => listed.value?.counts.companies ?? 0)
 // A lab no filing ties to a listed company may still have deals the press names (Mistral, ASML).
 const pressNamed = computed(() =>
   pressCounterparties(props.data.truth.data.value?.deals.reports ?? [], lab).slice(0, 3),
@@ -48,7 +47,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
   <div v-else id="companies" class="grid gap-6">
     <TerminalNotCovered :entity="display" :items="notCovered" />
     <LabFigures :figures="headline" :sources="sheet.sources" />
-    <TerminalListed v-if="listedCount" :data="listed!" :lab="lab" />
+    <TerminalListed v-if="listed?.counts.companies" :data="listed" :lab="lab" />
     <TerminalGap
       v-else-if="pressNamed.length"
       :title="EMPTY.noneFiled"
@@ -117,13 +116,6 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
     </TerminalTable>
     <p v-for="g in sheet.exposure.gaps" :key="g.title" :class="compact ? undefined : 'p-3'">
       <TearSheetGap :title="g.title" :reason="compact ? null : g.reason" />
-    </p>
-    <p
-      v-if="!compact && !sheet.exposure.lines.length && !sheet.exposure.gaps.length"
-      class="text-xs text-muted"
-    >
-      None of the {{ sheet.exposure.filers || 'hyperscaler' }} filers we read tags a line on
-      {{ display }}.
     </p>
   </LabBlock>
 

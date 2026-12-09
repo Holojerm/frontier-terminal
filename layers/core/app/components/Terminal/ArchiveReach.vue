@@ -26,7 +26,6 @@ const COLUMNS: TableColumn[] = [
 ]
 
 const stamps = useStamps()
-const day = (iso: string | null) => (iso ? stamps.day(iso) : '—')
 const from = (r: ArchiveReach) => r.archived_from ?? r.live_from
 </script>
 
@@ -42,23 +41,35 @@ const from = (r: ArchiveReach) => r.archived_from ?? r.live_from
   >
     <template #cell-provider="{ row: r }">{{ labName(r.provider) }}</template>
     <template #cell-from="{ row: r }">
-      <time v-if="from(r)" class="font-mono" :datetime="from(r)!">{{ day(from(r)) }}</time>
+      <time v-if="from(r)" class="font-mono" :datetime="from(r)!">{{ stamps.day(from(r)!) }}</time>
       <span v-else class="text-muted">no history yet</span>
     </template>
     <template #cell-archived="{ row: r }">
       <template v-if="r.archived_parsed || r.archived_skipped">
-        <span class="font-mono">{{ day(r.archived_from) }} – {{ day(r.archived_until) }}</span>
-        <span class="text-muted">
-          · {{ r.archived_parsed }} read · {{ r.archived_skipped }} skipped</span
+        <!-- Copies that were all skipped span no dates: the counts alone. -->
+        <span v-if="r.archived_from && r.archived_until" class="font-mono"
+          >{{ stamps.day(r.archived_from) }} – {{ stamps.day(r.archived_until) }} ·
+        </span>
+        <span class="text-muted"
+          >{{ r.archived_parsed }} read · {{ r.archived_skipped }} skipped</span
         >
       </template>
       <span v-else class="text-muted">{{ r.not_covered ?? 'Not loaded yet.' }}</span>
     </template>
     <template #cell-live="{ row: r }">
       <time v-if="r.live_from" class="font-mono" :datetime="r.live_from">{{
-        day(r.live_from)
+        stamps.day(r.live_from)
       }}</time>
-      <span v-else class="text-muted">—</span>
+      <!-- Archived copies but no row of our own yet. With no history at all the row has
+           already said so, and why, in the two cells before this one. -->
+      <TerminalGap
+        v-else-if="from(r)"
+        inline
+        :title="EMPTY.notReadable"
+        reason="No fetch of ours has stored a row for this lab yet."
+        :name="`Why ${labName(r.provider)} has no first check`"
+      />
+      <span v-else data-empty></span>
     </template>
     <template #cell-gaps="{ row: r }">
       <ul v-if="r.gaps.length" class="space-y-1">
@@ -67,7 +78,9 @@ const from = (r: ArchiveReach) => r.archived_from ?? r.live_from
           {{ g.reason }}
         </li>
       </ul>
-      <span v-else>—</span>
+      <!-- A real zero, in words. Without a first check there is no "before that". -->
+      <span v-else-if="r.live_from">None</span>
+      <span v-else data-empty></span>
     </template>
   </TerminalTable>
 </template>

@@ -18,6 +18,17 @@ export function skuPriceGap(provider: string): { title: GapLabel; reason: string
     : { title: EMPTY.notDisclosed, reason: 'The lab’s page lists this model with no price.' }
 }
 
+/**
+ * Why a lab has no count of listed SKUs. `skus` is how many its price pages list; null or
+ * undefined when the prices payload didn't load. Null when it lists at least one.
+ */
+export function skuCountGap(skus: number | null | undefined): Gap | null {
+  if (skus === null || skus === undefined) return { title: EMPTY.notReadable, reason: NOT_LOADED }
+  return skus > 0
+    ? null
+    : { title: EMPTY.notReadable, reason: 'No SKU read from this lab’s pages yet.' }
+}
+
 /** The gap label for a matrix cell with no price. */
 export function priceGapTitle(cell: Pick<MatrixCell, 'provider' | 'row'>): GapLabel {
   return cell.row && UNREADABLE_PRICE_PAGES.includes(cell.provider)

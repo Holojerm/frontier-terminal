@@ -228,15 +228,15 @@ export function hostOf(url: string): string {
 }
 
 /**
- * $/Mtok as printed: '$2.00', '$0.075', '—' for absent.
+ * $/Mtok as printed: '$2.00', '$0.075'. It takes a price, never a missing one: a SKU with
+ * no price states its gap (skuPriceGap, priceCellGap) and never reaches a formatter.
  *
  * Two decimals is the default, but never at the cost of a digit the vendor
  * published: a flat toFixed(2) turns Gemini's $0.075 into "$0.07" — a price
  * quoted 7% below the source cited beside it. Values carrying more precision
  * keep it.
  */
-export function money(v: number | null): string {
-  if (v === null) return '—'
+export function money(v: number): string {
   const abs = Math.abs(v)
   if (abs !== 0 && abs < 0.01) return `$${v}`
   const wholeCents = Math.abs(v * 100 - Math.round(v * 100)) < 1e-9
@@ -310,9 +310,9 @@ export function compactTokens(n: number): string {
   return text === null ? String(n) : `${n < 0 ? '-' : ''}${text}`
 }
 
-/** '12.3%' from a 0..1 share; '—' for absent. */
-export function sharePct(share: number | null): string {
-  return share === null ? '—' : `${(share * 100).toFixed(1)}%`
+/** '12.3%' from a 0..1 share. A missing share is a gap its resolver states, not an input here. */
+export function sharePct(share: number): string {
+  return `${(share * 100).toFixed(1)}%`
 }
 
 /** '+1.2 pp' / '−0.4 pp' / '0.0 pp' — a share change in percentage points, sign visible. */
@@ -391,10 +391,10 @@ export function preciseUsd(n: number): string {
 /**
  * '$6.16': a rental price per GPU-hour at a fixed two decimals, so a column
  * of them lines up. Providers print two to four; `exactUsd` is the value as
- * printed, for the tooltip beside it. '—' for absent.
+ * printed, for the tooltip beside it. A week or provider with no price is a gap, stated by
+ * its resolver; it is not an input here.
  */
-export function gpuHour(v: number | null): string {
-  if (v === null) return '—'
+export function gpuHour(v: number): string {
   return `${v < 0 ? MINUS : ''}$${Math.abs(v).toFixed(2)}`
 }
 

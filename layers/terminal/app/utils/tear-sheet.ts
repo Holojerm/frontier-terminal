@@ -121,7 +121,7 @@ export interface TearSheet {
   /** The vendor's tier the matrix reads, stated once. */
   tierNote: string | null
   revenue: { scope: string | null; lines: SheetLine[]; gap: Gap | null }
-  exposure: { lines: SheetLine[]; gaps: SheetGap[]; filers: number }
+  exposure: { lines: SheetLine[]; gaps: SheetGap[] }
   /** Press reports against the filings: the tallies as sentences, then one line per filed figure. */
   truth: { summary: string[]; lines: SheetTruthLine[]; gap: SheetGap | null }
   /** The ties are the site's own reading of filings and cited pages, so one ref points at that table. */
@@ -560,7 +560,7 @@ export function buildTearSheet(
     catalog,
     tierNote: matrix?.tier_note ?? null,
     revenue: { scope: revenueScopeLine(rv), lines: revenueLines, gap: revenueMissing },
-    exposure: { lines: exposureLines, gaps: exposureGaps, filers: exposure?.filers.length ?? 0 },
+    exposure: { lines: exposureLines, gaps: exposureGaps },
     truth,
     listed,
     boards: around.boards,

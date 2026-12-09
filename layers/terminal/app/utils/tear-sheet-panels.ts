@@ -1,7 +1,7 @@
 // The tear sheet's lab-page panels, cut to what fits on paper. A lab a dataset doesn't
 // cover gets a stated gap, never a zero.
 
-import { NOT_LOADED, absent } from '#layers/core/shared/utils/empty-states'
+import { NOT_LOADED, absent, measured, type Measured } from '#layers/core/shared/utils/empty-states'
 import { frontierPlace } from '#layers/models/shared/utils/frontier-place'
 
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
@@ -12,10 +12,11 @@ export interface SheetRelease {
   key: string
   date: string
   model: string
-  /** The tier, or how many tiers listed together ('9 tiers'). */
-  tier: string | null
-  input: string
-  output: string
+  /** The tier, how many tiers listed together ('9 tiers'), or 'Listed' for a price with no tier named. */
+  tier: string
+  /** The launch price, a range across tiers; a model listed with no price states why. */
+  input: Measured<string>
+  output: Measured<string>
   /** Set on the rows the sheet prints; the page's longer list credits `source` instead. */
   ref: number | null
   source: Prov
@@ -72,11 +73,13 @@ export function releasesInput(d: ReleasesData, lab: LabId): SheetReleasesInput {
   return { rows, total: rows.length, log_from: d.lab_from?.[lab] ?? d.log_from }
 }
 
-const priceSpan = (xs: (number | null)[]) => {
+/** The prices the tiers list, low to high; the SKU's own gap when none of them lists one. */
+const priceSpan = (provider: string, xs: (number | null)[]): Measured<string> => {
   const ps = xs.filter((x): x is number => x !== null)
-  if (ps.length === 0) return money(null)
-  const [low, high] = [Math.min(...ps), Math.max(...ps)]
-  return low === high ? money(low) : `${money(low)}–${money(high)}`
+  return measured(ps.length ? null : skuPriceGap(provider), () => {
+    const [low, high] = [Math.min(...ps), Math.max(...ps)]
+    return low === high ? money(low) : `${money(low)}–${money(high)}`
+  })
 }
 
 function releasesSection(display: string, input: SheetReleasesInput | null, cite: Cite) {
@@ -92,9 +95,10 @@ function releasesSection(display: string, input: SheetReleasesInput | null, cite
       key: r.change_id,
       date: day(r.first_seen_at),
       model: r.model_slug,
-      tier: rs.length > 1 ? `${rs.length} tiers` : r.tier ? tierLabel(r.tier) : null,
-      input: priceSpan(rs.map((x) => x.input_per_mtok)),
-      output: priceSpan(rs.map((x) => x.output_per_mtok)),
+      // 'Listed' is /releases' word for a price the page puts under no tier (release-models.ts).
+      tier: rs.length > 1 ? `${rs.length} tiers` : r.tier ? tierLabel(r.tier) : 'Listed',
+      input: priceSpan(r.provider, rs.map((x) => x.input_per_mtok)),
+      output: priceSpan(r.provider, rs.map((x) => x.output_per_mtok)),
       ref: null,
       source: { source_url: r.source_url, fetched_at: r.fetched_at },
     }
