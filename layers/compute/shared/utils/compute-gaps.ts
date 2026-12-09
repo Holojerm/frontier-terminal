@@ -2,7 +2,7 @@
 // › Empty states and gaps). Each returns null exactly when the figure exists. The lab-level
 // power figure has its own resolver (power-gap.ts).
 
-import { absent, type Gap, type Measured } from '../../../core/shared/utils/empty-states'
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
 import type { ArchivedGpuPoint } from '../types/gpu-prices'
 import type { DataCentersData, FrontierContractRow, SiteDebt } from './compute-views'
 import type { ErcotMonth, GridAreaReading } from './grid-load'
@@ -133,6 +133,16 @@ export function revenuePerMwGap(q: { quarter: string; revenue_per_mw: number | n
   )
 }
 
+/** A date in the price history on which no provider we read priced the GPU. */
+export function historyMedianGap(median: number | null | undefined, gpu: string): Gap | null {
+  if (median !== null && median !== undefined) return null
+  return absent(
+    'notReadable',
+    `No provider's page we read listed an on-demand ${gpu} price on this date.`,
+    `Why the ${gpu} has no median on this date`,
+  )
+}
+
 /** An archived copy of a provider's price page that lists no on-demand price for the GPU. */
 export function archivedPriceGap(
   point: Pick<ArchivedGpuPoint, 'h100' | 'b200'>,
@@ -175,10 +185,3 @@ export function printYoyGap(series: PrintSeries, yoy: number | null): Gap | null
         : 'The Korea Customs release states no change on a year earlier.',
   )
 }
-
-/**
- * A cell from its resolver: the gap when there is one, else the value. Each layer keeps its
- * own copy until core's empty-states.ts holds one for all of them.
- */
-export const computeMeasured = <T>(gap: Gap | null, value: () => T): Measured<T> =>
-  gap ? { value: null, gap } : { value: value(), gap: null }

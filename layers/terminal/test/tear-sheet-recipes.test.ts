@@ -224,11 +224,23 @@ describe('tear sheet recipe sections', () => {
   })
 
   it('lists only the lab’s packages, largest first, with the gap for a short record', () => {
-    expect(sheet.downloads.rows.map((r) => [r.package, r.registry, r.last, r.change])).toEqual([
-      ['@anthropic-ai/sdk', 'npm', '278M', '—'],
+    expect(
+      sheet.downloads.rows.map((r) => [r.package, r.registry, r.last, r.change?.value ?? null]),
+    ).toEqual([
+      ['@anthropic-ai/sdk', 'npm', '278M', null],
       ['anthropic', 'PyPI', '200M', '+17.5%'],
-      ['new-pkg', 'npm', null, '—'],
+      ['new-pkg', 'npm', null, null],
     ])
+    // No prior window is a stated gap in the cell; no window at all is the row's gap, and
+    // both are the resolvers /rankings' table calls.
+    expect(sheet.downloads.rows[0]!.change?.gap).toEqual(
+      downloadChangeGap(inputs.adoption!.downloads.find((d) => d.package === '@anthropic-ai/sdk')!),
+    )
+    expect(sheet.downloads.rows[0]!.gap).toBeNull()
+    expect(sheet.downloads.rows[2]).toMatchObject({
+      change: null,
+      gap: downloadWindowGap({ package: 'new-pkg', last_28d: null }),
+    })
     expect(sheet.downloads.gap).toBeNull()
   })
 

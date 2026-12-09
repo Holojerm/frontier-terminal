@@ -8,7 +8,9 @@ export function useChartWidth(refKey: string, initial = 640, min = 280) {
   const box = useTemplateRef<HTMLElement>(refKey)
   const width = ref(initial)
   useResizeObserver(box, () => {
-    const w = Math.round(box.value?.clientWidth ?? 0)
+    const el = box.value
+    if (!el) return
+    const w = Math.round(el.clientWidth)
     if (w > 0) width.value = Math.max(min, w)
   })
   return width

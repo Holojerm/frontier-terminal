@@ -26,8 +26,8 @@ const rows = computed(() =>
   props.ercot.months.toReversed().map((m) => ({
     key: m.period,
     month: monthYear(m.period),
-    approved: computeMeasured(ercotFigureGap(m, 'approved_mw'), () => mw(m.approved_mw!)),
-    observed: computeMeasured(ercotFigureGap(m, 'observed_peak_mw'), () => mw(m.observed_peak_mw!)),
+    approved: measured(ercotFigureGap(m, 'approved_mw'), () => mw(m.approved_mw!)),
+    observed: measured(ercotFigureGap(m, 'observed_peak_mw'), () => mw(m.observed_peak_mw!)),
     quote: m.quote,
     source_url: m.source_url,
     fetched_at: m.fetched_at,

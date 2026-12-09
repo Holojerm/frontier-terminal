@@ -24,12 +24,12 @@ const ends = (points: ArchivedGpuPoint[]) => {
 const reachRows = computed(() =>
   props.archived.providers.map((p) => ({
     ...p,
-    ends: computeMeasured(archivedReachGap(p.points, p.provider_name), () => ends(p.points)),
+    ends: measured(archivedReachGap(p.points, p.provider_name), () => ends(p.points)),
     gaps: props.archived.gaps.filter((g) => g.provider === p.provider),
   })),
 )
 const price = (a: ArchivedGpuPoint, gpu: 'h100' | 'b200') =>
-  computeMeasured(archivedPriceGap(a, gpu), () => gpuHour(a[gpu]!))
+  measured(archivedPriceGap(a, gpu), () => gpuHour(a[gpu]!))
 
 const copyColumns: TableColumn[] = [
   { key: 'at', label: 'Copy of', class: 'font-mono whitespace-nowrap' },

@@ -91,7 +91,13 @@ const archivedColumns: TableColumn[] = [
   { key: 'source', label: 'Source', keep: true },
 ]
 
-const anyLog = computed(() => (hiring.value?.log.changes ?? 0) > 0)
+// The change log's count and span, once it has both; a board with no change yet has neither.
+const logNote = computed(() => {
+  const log = hiring.value?.log
+  return log && log.changes > 0 && log.from && log.to
+    ? `${count(log.changes)} recorded job changes, ${stamps.day(log.from)} to ${stamps.day(log.to)}.`
+    : 'No job changes recorded yet. Each board shows only its current listing.'
+})
 
 // Rows that held still say nothing; hide them unless asked.
 const movedOnly = ref(true)
@@ -107,8 +113,12 @@ const dailyColumns = computed<TableColumn[]>(() => [
 const dailyRows = computed(() =>
   chart.value.x.map((date, i) => ({
     date,
+    // A day before a board's record starts has no count: the cell is left empty (null).
     ...Object.fromEntries(
-      chart.value.series.map((x) => [x.id, x.values[i] === null ? '—' : count(x.values[i]!)]),
+      chart.value.series.map((x) => {
+        const v = x.values[i]
+        return [x.id, v === null || v === undefined ? null : count(v)]
+      }),
     ),
   })),
 )
@@ -161,15 +171,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
           <TerminalHiringSummary :history="hiring" />
         </TerminalPanel>
 
-        <TerminalPanel
-          id="series"
-          title="Open roles over time"
-          :note="
-            anyLog
-              ? `${count(hiring.log.changes)} recorded job changes, ${stamps.day(hiring.log.from ?? '')} to ${stamps.day(hiring.log.to ?? '')}.`
-              : 'No job changes recorded yet. Each board shows only its current listing.'
-          "
-        >
+        <TerminalPanel id="series" title="Open roles over time" :note="logNote">
           <TerminalLineChart
             v-if="chart.series.length && chart.x.length > 1"
             :x="chart.x"
@@ -177,7 +179,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
             :format="count"
             :x-label="dayLabel"
             :point-label="stamps.day"
-            :title="`Open roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0] ?? '')} to ${stamps.day(chart.x.at(-1) ?? '')}`"
+            :title="`Open roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}`"
           />
           <TerminalGap
             v-else

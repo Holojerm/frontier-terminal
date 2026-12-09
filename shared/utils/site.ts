@@ -10,6 +10,7 @@
 
 /** Strip trailing slashes so `appUrl` + path never produces a double slash. */
 export function normalizeOrigin(url: string | undefined): string {
+  // gap-check-ignore: an unset origin is an empty URL prefix (paths stay relative), not a figure.
   return (url || '').replace(/\/+$/, '')
 }
 

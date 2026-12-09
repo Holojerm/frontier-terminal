@@ -61,7 +61,7 @@ const offCalendar = computed(() =>
 const rpoTotal = computed(() => exposureTotal(summary.value.map((r) => r.rpo)))
 /** The total as a cell: the sum over the filers that tag the figure, or the gap with none. */
 const rpoCell = computed(() =>
-  companiesMeasured(exposureTotalGap(rpoTotal.value, 'backlog', 'value'), () =>
+  measured(exposureTotalGap(rpoTotal.value, 'backlog', 'value'), () =>
     figures.usd(rpoTotal.value!.value),
   ),
 )
@@ -83,10 +83,10 @@ const rows = computed<Row[]>(() => {
     ticker: r.ticker,
     capex: capexOf(r),
     rpo: r.rpo,
-    capexChange: companiesMeasured(exposureChangeGap(capexOf(r), 'capex', r.filer), () =>
+    capexChange: measured(exposureChangeGap(capexOf(r), 'capex', r.filer), () =>
       change(yearChange(capexOf(r))!),
     ),
-    rpoChange: companiesMeasured(exposureChangeGap(r.rpo, 'backlog', r.filer), () =>
+    rpoChange: measured(exposureChangeGap(r.rpo, 'backlog', r.filer), () =>
       change(yearChange(r.rpo)!),
     ),
     total: false,
@@ -98,10 +98,10 @@ const rows = computed<Row[]>(() => {
       ticker: null,
       capex: null,
       rpo: null,
-      capexChange: companiesMeasured(exposureTotalGap(capexTotal.value, 'capex', 'change'), () =>
+      capexChange: measured(exposureTotalGap(capexTotal.value, 'capex', 'change'), () =>
         change(capexTotal.value!.change!),
       ),
-      rpoChange: companiesMeasured(exposureTotalGap(rpoTotal.value, 'backlog', 'change'), () =>
+      rpoChange: measured(exposureTotalGap(rpoTotal.value, 'backlog', 'change'), () =>
         change(rpoTotal.value!.change!),
       ),
       total: true,

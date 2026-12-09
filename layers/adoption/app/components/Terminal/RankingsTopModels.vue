@@ -77,7 +77,15 @@ const COLUMNS: TableColumn[] = [
           <template #cell-tokens="{ row: m }">
             <span class="text-highlighted">{{ figures.tokens(m.tokens) }}</span>
           </template>
-          <template #cell-share="{ row: m }">{{ sharePct(m.share_of_provider) }}</template>
+          <template #cell-share="{ row: m }">
+            <TerminalMeasured
+              :of="
+                measured(modelShareGap(m.share_of_provider, m.model_permaslug), () =>
+                  sharePct(m.share_of_provider!),
+                )
+              "
+            />
+          </template>
         </TerminalTable>
       </TerminalCard>
     </div>

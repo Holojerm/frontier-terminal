@@ -9,7 +9,13 @@ const display = props.data.display
 const lab = props.data.lab
 const alerts = computed(() => props.data.alerts.data.value)
 const rows = computed(() => alerts.value?.rows ?? [])
-const total = computed(() => alerts.value?.total ?? 0)
+// The lab's alerts past the newest few the panel lists; none when the payload didn't load.
+const more = computed(() => {
+  const a = alerts.value
+  return a && a.total > a.rows.length
+    ? { label: `All ${a.total} on the alerts page`, to: `/alerts?lab=${lab}` }
+    : undefined
+})
 const minor = computed(() => props.data.minor.data.value)
 const appUrl = props.data.siteUrl
 </script>
@@ -55,11 +61,7 @@ const appUrl = props.data.siteUrl
     id="alerts"
     title="Alerts"
     :note="`Notable and critical alerts that cite ${display}, newest first.`"
-    :more="
-      total > rows.length
-        ? { label: `All ${total} on the alerts page`, to: `/alerts?lab=${lab}` }
-        : undefined
-    "
+    :more="more"
     :flush="rows.length > 0"
   >
     <TerminalSignalTable v-if="rows.length" :alerts="rows" flow scoped />

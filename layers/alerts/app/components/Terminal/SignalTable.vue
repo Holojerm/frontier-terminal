@@ -81,6 +81,10 @@ const columns = computed<TableColumn[]>(() => [
     <template #cell-when="{ row }">
       <TerminalStamp :at="row.alert.created_at" />
     </template>
-    <template #cell-delta="{ row }">{{ row.delta ?? '' }}</template>
+    <!-- Most alerts move no single figure: the cell is empty, not a gap. -->
+    <template #cell-delta="{ row }">
+      <template v-if="row.delta">{{ row.delta }}</template>
+      <span v-else data-empty></span>
+    </template>
   </TerminalTable>
 </template>

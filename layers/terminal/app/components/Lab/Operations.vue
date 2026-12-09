@@ -11,7 +11,6 @@ const limits = computed(() => props.data.limits.data.value)
 const fold = computed(() => props.data.fold.value)
 // The lab's newest incidents, already cut on the server; `incident_count` counts them all.
 const recent = computed(() => incidents.value?.incidents ?? [])
-const total = computed(() => incidents.value?.incident_count ?? 0)
 
 const headline = computed(() => [
   sheet.value.incidents,
@@ -71,12 +70,14 @@ const links = [
     </p>
 
     <TerminalPanel
-      v-if="recent.length"
+      v-if="incidents && recent.length"
       id="recent-incidents"
       title="Recent incidents"
-      :note="`Newest ${recent.length} of ${total} in ${incidents?.history_days} days, as the vendor posted them.`"
+      :note="`Newest ${recent.length} of ${incidents.incident_count} in ${incidents.history_days} days, as the vendor posted them.`"
       :more="
-        total > recent.length ? { label: `All ${total} incidents`, to: '/incidents' } : undefined
+        incidents.incident_count > recent.length
+          ? { label: `All ${incidents.incident_count} incidents`, to: '/incidents' }
+          : undefined
       "
       flush
     >

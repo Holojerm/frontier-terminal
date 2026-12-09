@@ -94,8 +94,9 @@ const times = computed(() => columnTimes(xs.value))
 // The rule counts toward the range: a kill line off the top of the plot is
 // the one line a reader most needs to see.
 const extent = computed(() => {
-  let max = Math.max(0, props.yMax ?? 0, props.rule?.value ?? 0)
-  let min = Math.min(0, props.rule?.value ?? 0)
+  // A bound the caller didn't set bounds nothing.
+  let max = Math.max(0, props.yMax ?? -Infinity, props.rule?.value ?? -Infinity)
+  let min = Math.min(0, props.rule?.value ?? Infinity)
   for (const s of shown.value)
     for (const v of s.values) {
       if (v === null) continue
@@ -133,12 +134,12 @@ function niceCeil(v: number): number {
 }
 
 const xAt = (i: number): number => {
-  const t0 = times.value[0] ?? 0
-  const t1 = times.value.at(-1) ?? t0
-  const span = t1 - t0
   const inner = W.value - PAD.value.l - PAD.value.r
-  if (span <= 0) return PAD.value.l + inner / 2
-  return PAD.value.l + ((times.value[i]! - t0) / span) * inner
+  const t0 = times.value[0]
+  const t1 = times.value.at(-1)
+  // No column, or one: the middle of the plot.
+  if (t0 === undefined || t1 === undefined || t1 <= t0) return PAD.value.l + inner / 2
+  return PAD.value.l + ((times.value[i]! - t0) / (t1 - t0)) * inner
 }
 const yAt = (v: number): number =>
   PAD.value.t +
@@ -191,10 +192,14 @@ const dots = computed(() =>
 // apart, never clip them). A single line needs none: the title names it.
 const endLabels = computed(() => {
   if (!endFits.value) return []
-  const ends = shown.value.map((s) => ({ label: s.label, at: lastPoint(s) }))
-  const ys = ends.map((e) => e.at?.y ?? null).filter((y): y is number => y !== null)
-  for (let a = 0; a < ys.length; a++) {
-    for (let b = a + 1; b < ys.length; b++) if (Math.abs(ys[a]! - ys[b]!) < 16) return []
+  // A series with no point in the range has no end to label.
+  const ends = shown.value.flatMap((s) => {
+    const at = lastPoint(s)
+    return at ? [{ label: s.label, at }] : []
+  })
+  for (let a = 0; a < ends.length; a++) {
+    for (let b = a + 1; b < ends.length; b++)
+      if (Math.abs(ends[a]!.at.y - ends[b]!.at.y) < 16) return []
   }
   return ends
 })
@@ -425,12 +430,7 @@ const readout = computed(() => {
         </g>
 
         <g class="fill-(--ui-text-toned)" font-size="12">
-          <text
-            v-for="e in endLabels"
-            :key="e.label"
-            :x="(e.at?.x ?? 0) + 8"
-            :y="(e.at?.y ?? 0) + 4"
-          >
+          <text v-for="e in endLabels" :key="e.label" :x="e.at.x + 8" :y="e.at.y + 4">
             {{ e.label }}
           </text>
         </g>

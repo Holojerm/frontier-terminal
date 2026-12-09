@@ -57,7 +57,8 @@ const columns: TableColumn[] = [
     </template>
     <template #cell-kill="{ row: c }">
       <template v-if="typeof c.kill_line === 'number'">{{ format(c, c.kill_line) }}</template>
-      <span v-else class="text-muted">—</span>
+      <!-- A judged claim has no kill line: no figure applies. -->
+      <span v-else data-empty></span>
     </template>
   </TerminalTable>
 </template>

@@ -61,6 +61,17 @@ export type Measured<T = string> = { value: T; gap: null } | { value: null; gap:
 export const absent = (kind: GapKind, reason: string | null = null, name?: string): Gap =>
   name === undefined ? { title: EMPTY[kind], reason } : { title: EMPTY[kind], reason, name }
 
+/**
+ * A figure from its resolver: the gap when there is one, else the value. `value` runs only
+ * when there is no gap, so it may read what the resolver just proved present.
+ */
+export const measured = <T>(gap: Gap | null, value: () => T): Measured<T> =>
+  gap ? { value: null, gap } : { value: value(), gap: null }
+
+/** True for a `Measured`, so a table cell can tell one from a plain value. */
+export const isMeasured = (v: unknown): v is Measured<unknown> =>
+  typeof v === 'object' && v !== null && 'gap' in v && 'value' in v
+
 /** What a figure says when its payload didn't load: the request failed, so nothing was read. */
 export const NOT_LOADED = 'The figure didn’t load.'
 

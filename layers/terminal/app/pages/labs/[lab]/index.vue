@@ -72,8 +72,9 @@ useSeo({
 })
 
 const pairs = COMPARE_PAIRS.filter((pair) => pair.includes(lab))
-const listedCount = computed(() => listed.value?.counts.companies ?? 0)
-const alertCount = computed(() => data.alerts.data.value?.total ?? 0)
+// Undefined until the payload loads: a tab gets no badge and is not the home tab on a count we lack.
+const listedCount = computed(() => listed.value?.counts.companies)
+const alertCount = computed(() => data.alerts.data.value?.total)
 
 // Badges count the rows a tab lists, nothing else.
 const tabs = computed(() => [
@@ -90,13 +91,13 @@ const tabs = computed(() => [
 const homeTab = computed(() => {
   const s = data.sheet.value
   const has: Record<string, boolean> = {
-    companies: listedCount.value > 0,
+    companies: !!listedCount.value,
     revenue: s.revenue.lines.length > 0,
     demand: s.demand.value !== null,
-    prices: (data.prices.data.value?.lab_skus ?? 0) > 0,
+    prices: !!data.prices.data.value?.lab_skus,
     hiring: s.hiring.value !== null,
     operations: s.incidents.value !== null,
-    alerts: alertCount.value > 0,
+    alerts: !!alertCount.value,
   }
   return tabs.value.find((t) => has[t.value])?.value
 })

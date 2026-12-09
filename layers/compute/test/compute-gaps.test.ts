@@ -4,18 +4,19 @@ import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import {
   archivedPriceGap,
   archivedReachGap,
-  computeMeasured,
   contractGap,
   ercotFigureGap,
   gridLoadGap,
   gridTickersGap,
   gridYoyGap,
+  historyMedianGap,
   printYoyGap,
   revenuePerMwGap,
   siteDebtSizeGap,
   siteH100eGap,
   siteNamesGap,
 } from '../shared/utils/compute-gaps'
+import { dealSizeGap } from '../../credit/shared/utils/credit-gaps'
 import type { FrontierContractRow } from '../shared/utils/compute-views'
 import type { ErcotMonth, GridMonth } from '../shared/utils/grid-load'
 
@@ -119,6 +120,22 @@ describe('prices and prints', () => {
     expect(revenuePerMwGap({ quarter: 'Q2 2025', revenue_per_mw: 2.1e6 })).toBeNull()
   })
 
+  it('states a history date no provider priced, and never a zero price', () => {
+    expect(historyMedianGap(2.49, 'H100')).toBeNull()
+    expect(historyMedianGap(0, 'H100')).toBeNull()
+    for (const none of [null, undefined]) {
+      const gap = historyMedianGap(none, 'B200')
+      expect(gap?.title).toBe(EMPTY.notReadable)
+      expect(gap?.reason).toMatch(/B200/)
+    }
+  })
+
+  it('gives a site’s notes the reason /credit gives the same deal', () => {
+    const deal = { principal_usd: null, ticker: 'CRWV' }
+    expect(siteDebtSizeGap(deal)?.reason).toBe(dealSizeGap(deal)?.reason)
+    expect(siteDebtSizeGap(deal)?.title).toBe(dealSizeGap(deal)?.title)
+  })
+
   it('names the GPU an archived copy does not list', () => {
     const copy = { h100: 2.49, b200: null }
     expect(archivedPriceGap(copy, 'h100')).toBeNull()
@@ -136,17 +153,5 @@ describe('prices and prints', () => {
     expect(printYoyGap('tw_revenue', null)?.reason).toMatch(/^TWSE/)
     expect(printYoyGap('kr_chip_exports', null)?.reason).toMatch(/Korea Customs/)
     expect(printYoyGap('kr_hs8542_exports', null)?.reason).toMatch(/^UN Comtrade/)
-  })
-})
-
-describe('computeMeasured', () => {
-  it('is the gap or the value, and formats only a value', () => {
-    expect(computeMeasured(null, () => '3 MW')).toEqual({ value: '3 MW', gap: null })
-    const gap = gridLoadGap({ short: 'PJM', latest: null })
-    expect(
-      computeMeasured(gap, () => {
-        throw new Error('formatted a gap')
-      }),
-    ).toEqual({ value: null, gap })
   })
 })

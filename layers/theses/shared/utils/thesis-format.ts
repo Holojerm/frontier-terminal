@@ -13,7 +13,7 @@ import {
   compactUsd,
   count,
   dayStamp,
-  money,
+  movePrice,
 } from '../../../core/shared/utils/terminal-format'
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
@@ -480,7 +480,7 @@ export function factRows(
     set(
       `${side}_before`,
       `${side === 'input' ? 'Input' : 'Output'} per Mtok`,
-      `${money(before)} → ${money(after)}`,
+      `${movePrice(before)} → ${movePrice(after)}`,
     )
   }
   price('input')

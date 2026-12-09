@@ -197,8 +197,7 @@ const sources = computed(() => {
 })
 
 const billions = (v: number) => grouped(v / 1e9, 1)
-const yoyCell = (r: PrintRow) =>
-  computeMeasured(printYoyGap(r.series, r.yoy), () => signedPercent(r.yoy!))
+const yoyCell = (r: PrintRow) => measured(printYoyGap(r.series, r.yoy), () => signedPercent(r.yoy!))
 </script>
 
 <template>
