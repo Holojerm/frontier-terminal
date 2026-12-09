@@ -46,6 +46,7 @@ export interface SheetFold {
 
 /** A figure label mid-sentence: 'Stated token volume' → 'stated token volume', 'OpenRouter share' kept. */
 export function midSentence(label: string): string {
+  // gap-check-ignore: the first word of a label, not a figure.
   const first = label.split(' ')[0] ?? ''
   return /[A-Z]/.test(first.slice(1)) ? label : label.charAt(0).toLowerCase() + label.slice(1)
 }

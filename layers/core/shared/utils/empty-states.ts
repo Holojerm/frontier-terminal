@@ -34,6 +34,36 @@ export const isGapLabel = (t: string | null | undefined): t is GapLabel =>
 export const gapLabel = (t: string | null | undefined): GapLabel =>
   isGapLabel(t) ? t : EMPTY.notCovered
 
+export type GapKind = keyof typeof EMPTY
+
+/**
+ * Why a figure is absent, as a fact a page reads instead of deciding: which of the four it
+ * is, and the reason shown behind the info control. A resolver in the layer that owns the
+ * dataset returns it for an entity (revenueGap, demandGap, powerGap), so two pages that
+ * print the same absent figure cannot word it two ways.
+ */
+export interface Gap {
+  title: GapLabel
+  /** One line saying why, naming the source. Null only when nothing is known but the kind. */
+  reason: string | null
+  /** The info control's accessible name: 'Why OpenAI has no SEC revenue'. */
+  name?: string
+}
+
+/**
+ * A figure that is either a value or a stated gap, never neither and never a stand-in. A
+ * cell typed this way cannot carry a missing value as 0, '' or a dash: with no value it
+ * has to say which gap applies. `TerminalMeasured` renders it.
+ */
+export type Measured<T = string> = { value: T; gap: null } | { value: null; gap: Gap }
+
+/** A gap of one kind: `absent('noneFiled', 'No SEC filing reports this lab’s revenue.')`. */
+export const absent = (kind: GapKind, reason: string | null = null, name?: string): Gap =>
+  name === undefined ? { title: EMPTY[kind], reason } : { title: EMPTY[kind], reason, name }
+
+/** What a figure says when its payload didn't load: the request failed, so nothing was read. */
+export const NOT_LOADED = 'The figure didn’t load.'
+
 /** One axis a page has no source for, and why. */
 export interface NotCoveredItem {
   /** What is missing, lower-case unless a name: 'SEC filings', 'public job feed'. */

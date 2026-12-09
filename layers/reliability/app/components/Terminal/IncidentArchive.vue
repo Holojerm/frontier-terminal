@@ -72,7 +72,7 @@ const rows = computed(() =>
       v-for="n in inLabOrder(archived.not_covered, (r) => r.provider)"
       :key="n.provider"
       inline
-      :title="`${n.display}: Not covered`"
+      :title="`${n.display}: ${EMPTY.notCovered}`"
       :reason="n.reason"
     />
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">

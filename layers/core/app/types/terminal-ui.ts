@@ -14,10 +14,13 @@ export interface CaveatRef {
   name?: string
 }
 
-/** A stated absence: what is missing, and why. */
+/**
+ * A stated absence with a free title: a block's state ("No alerts match these filters."), or
+ * a figure not yet moved to `Gap` (empty-states.ts), whose title is one of the four labels.
+ */
 export interface GapRef {
   title: string
-  reason?: string
+  reason?: string | null
   name?: string
 }
 

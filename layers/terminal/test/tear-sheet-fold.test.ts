@@ -70,7 +70,7 @@ describe('foldSheet', () => {
   it('files each gap under its own label, never all under Not covered', () => {
     const fold = foldSheet(empty)
     const title = (label: string) => fold.folded.find((f) => f.label === label)?.title
-    expect(title('listed companies')).toBe('None filed')
+    expect(title('listed companies')).toBe('Not readable')
     expect(title('hyperscaler filings')).toBe('None filed')
     expect(title('press reports against filings')).toBe('Not disclosed')
     expect(title('OpenRouter share')).toBe('Not readable')

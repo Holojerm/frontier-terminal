@@ -5,7 +5,14 @@
 // its source; a lead is marked only where the two figures measure the same
 // thing the same way.
 
-import { EMPTY, isGapLabel, type GapLabel } from '#layers/core/shared/utils/empty-states'
+import {
+  EMPTY,
+  NOT_LOADED,
+  absent,
+  type Gap,
+  type GapLabel,
+  type Measured,
+} from '#layers/core/shared/utils/empty-states'
 
 export const COMPARE_GROUPS = [
   { id: 'companies', label: 'Companies' },
@@ -17,7 +24,7 @@ export const COMPARE_GROUPS = [
 ] as const
 export type CompareGroup = (typeof COMPARE_GROUPS)[number]['id']
 
-export interface CompareCell extends ReadoutCell {
+export type CompareCell = ReadoutCell & {
   /** The day the figure was read: its source's fetch, or the payload's as-of. */
   asOf: string | null
 }
@@ -70,25 +77,29 @@ function leader(a: number | null, b: number | null, dir: Lead): 0 | 1 | null {
   return (dir === 'higher' ? a > b : a < b) ? 0 : 1
 }
 
-function cell(lab: LabId, anchor: string, label: string, c: Partial<CompareCell>): CompareCell {
+/** What a cell adds to its value or gap; the rest defaults to nothing. */
+type CellParts = Measured & Partial<Pick<CompareCell, 'delta' | 'sub' | 'source' | 'asOf'>>
+
+function cell(lab: LabId, anchor: string, label: string, c: CellParts): CompareCell {
   return {
     label,
-    value: null,
     delta: null,
     sub: null,
     to: `${labPath(lab)}#${anchor}`,
     source: null,
-    gap: null,
     asOf: c.source?.fetched_at ?? null,
     ...c,
   }
 }
 
+const missing = (lab: LabId, anchor: string, label: string, gap: Gap): CompareCell =>
+  cell(lab, anchor, label, { value: null, gap })
+
 const fromReadout = (r: ReadoutCell): CompareCell => ({ ...r, asOf: r.source?.fetched_at ?? null })
 
 /**
  * A lab-page figure as a compare cell, so the two print one measure in one form: its value,
- * its first line, and the one source its footnote would have named.
+ * its first line, and the one source its footnote would have named. Its gap is the figure's.
  */
 function figureCell(
   lab: LabId,
@@ -99,20 +110,23 @@ function figureCell(
   const f = build(
     (prov) => read.push({ source_url: prov.source_url, fetched_at: prov.fetched_at }) - 1,
   )
+  if (f.gap) {
+    return missing(lab, anchor, f.label, {
+      name: `Why ${LAB_DISPLAY[lab]} has no figure for ${f.label.toLowerCase()}`,
+      ...f.gap,
+    })
+  }
   return cell(lab, anchor, f.label, {
     value: f.value,
+    gap: null,
     delta: f.delta,
     sub: f.lines[0] ?? null,
     source: f.ref === null ? null : (read[f.ref] ?? null),
-    gap: f.gap
-      ? {
-          title: f.gap.title,
-          reason: f.gap.reason ?? undefined,
-          name: `Why ${LAB_DISPLAY[lab]} has no figure for ${f.label.toLowerCase()}`,
-        }
-      : null,
   })
 }
+
+/** A payload that didn't load: nothing was read, so no resolver has a row to judge. */
+const NOT_READ = absent('notReadable', NOT_LOADED)
 
 export function compareRows(
   pair: readonly [LabId, LabId],
@@ -151,21 +165,15 @@ export function compareRows(
     'companies',
     'Listed companies tied',
     both((i) => {
-      const d = input.listed[i]
       const lab = pair[i]
-      if (!d) return cell(lab, 'listed', 'Listed companies', { gap: { title: EMPTY.notReadable } })
-      if (d.counts.companies === 0) {
-        return cell(lab, 'listed', 'Listed companies', {
-          gap: {
-            title: EMPTY.noneFiled,
-            reason: `No filing or cited page we read ties a listed company to ${LAB_DISPLAY[lab]} by name.`,
-            name: `Why ${LAB_DISPLAY[lab]} has no tied companies`,
-          },
-        })
-      }
+      const gap = listedGap(input.listed[i]?.companies.length, LAB_DISPLAY[lab])
+      if (gap) return missing(lab, 'listed', 'Listed companies', gap)
+      // listedGap returns null exactly when the payload loaded and names a company.
+      const d = input.listed[i]!
       const tickers = d.companies.map((c) => c.ticker)
       return cell(lab, 'listed', 'Listed companies', {
-        value: count(d.counts.companies),
+        value: count(d.companies.length),
+        gap: null,
         sub: tickers.length
           ? `${tickers.slice(0, 4).join(' ')}${tickers.length > 4 ? ' …' : ''}`
           : null,
@@ -201,32 +209,38 @@ export function compareRows(
     both((i) => {
       const t = input.truth[i]
       const lab = pair[i]
-      if (!t) return cell(lab, 'truth', REVENUE_REPORTS, { gap: { title: EMPTY.notReadable } })
+      if (!t) return missing(lab, 'truth', REVENUE_REPORTS, NOT_READ)
       if (!t.filed) {
         // Filed revenue but no report scored against it yet: a real zero.
         const newest = s[i].revenue.newest
         if (newest) {
           return cell(lab, 'truth', REVENUE_REPORTS, {
             value: count(t.tally.reports),
+            gap: null,
             sub: 'against its filings',
             source: newest,
           })
         }
-        return cell(lab, 'truth', REVENUE_REPORTS, {
-          gap: {
-            title: EMPTY.noneFiled,
-            reason: `No SEC filing prints ${LAB_DISPLAY[lab]}’s revenue, so no press report of it can be scored.`,
-            name: `Why ${LAB_DISPLAY[lab]} has no scored revenue reports`,
-          },
-        })
+        return missing(
+          lab,
+          'truth',
+          REVENUE_REPORTS,
+          absent(
+            'noneFiled',
+            `No SEC filing prints ${LAB_DISPLAY[lab]}’s revenue, so no press report of it can be scored.`,
+            `Why ${LAB_DISPLAY[lab]} has no scored revenue reports`,
+          ),
+        )
       }
       const err = t.tally.median_abs_error_pct
       return cell(lab, 'truth', REVENUE_REPORTS, {
         value: count(t.tally.reports),
+        gap: null,
         sub:
-          t.tally.reports === 0
+          // No median without a scored report that names a period: say only what it is against.
+          t.tally.reports === 0 || err === null
             ? `against the ${t.filed.form}`
-            : `median off by ${err === null ? '—' : percent(err)} · against the ${t.filed.form}`,
+            : `median off by ${percent(err)} · against the ${t.filed.form}`,
         source: t.filed,
       })
     }),
@@ -239,21 +253,25 @@ export function compareRows(
     both((i) => {
       const t = input.truth[i]
       const lab = pair[i]
-      if (!t) return cell(lab, 'truth', DEALS, { gap: { title: EMPTY.notReadable } })
+      if (!t) return missing(lab, 'truth', DEALS, NOT_READ)
       if (t.deals.scored === 0) {
-        return cell(lab, 'truth', DEALS, {
-          gap: {
-            title: EMPTY.noneFiled,
-            reason: t.deals.reports
+        return missing(
+          lab,
+          'truth',
+          DEALS,
+          absent(
+            'noneFiled',
+            t.deals.reports
               ? `No filing has yet printed a figure for the ${plural(t.deals.reports, 'deal report')} we hold.`
               : `We hold no press report of a ${LAB_DISPLAY[lab]} deal’s size.`,
-            name: `Why ${LAB_DISPLAY[lab]} has no scored deal reports`,
-          },
-        })
+            `Why ${LAB_DISPLAY[lab]} has no scored deal reports`,
+          ),
+        )
       }
       const { within, scored } = dealWithin(t.deals)
       return cell(lab, 'truth', DEALS, {
         value: `${count(within)} of ${count(scored)}`,
+        gap: null,
         sub: `reports of ${plural(t.deals.deals, 'deal')} scored against a later filing. ${dealReportsText(t.deals)}`,
         asOf: t.filed?.fetched_at ?? null,
       })
@@ -280,22 +298,15 @@ export function compareRows(
     'Businesses paying (Ramp)',
     both((i) => {
       const lab = pair[i]
-      const v = rampValue(lab)
-      if (!ramp)
-        return cell(lab, 'enterprise', 'Businesses paying', { gap: { title: EMPTY.notReadable } })
-      if (v === null) {
-        return cell(lab, 'enterprise', 'Businesses paying', {
-          gap: {
-            title: EMPTY.notDisclosed,
-            reason: `The Ramp AI Index reports no line for ${LAB_DISPLAY[lab]}.`,
-            name: `Why ${LAB_DISPLAY[lab]} has no Ramp share`,
-          },
-        })
-      }
+      const gap = rampGap(ramp, lab, LAB_DISPLAY[lab])
+      if (gap) return missing(lab, 'enterprise', 'Businesses paying', gap)
+      // rampGap returns null exactly when the lab's line has a value in the newest month.
+      const v = rampValue(lab)!
       return cell(lab, 'enterprise', 'Businesses paying', {
         value: rampPct(v),
-        sub: `of US businesses on Ramp, ${monthYear(ramp.months[month]!)}`,
-        source: ramp.source,
+        gap: null,
+        sub: `of US businesses on Ramp, ${monthYear(ramp!.months[month]!)}`,
+        source: ramp!.source,
       })
     }),
     { index: leader(rampValue(pair[0]), rampValue(pair[1]), 'higher'), word: 'higher' },
@@ -360,16 +371,15 @@ export function compareRows(
       if (h.now === null || !c)
         return { ...fromReadout(readout[i].hiring), to: `${labPath(lab)}#hiring` }
       if (c.departments.length === 0) {
-        return cell(lab, 'hiring', 'Infrastructure roles', {
-          gap: {
-            title: EMPTY.notDisclosed,
-            reason: `No department on ${LAB_DISPLAY[lab]}’s job board is named for physical infrastructure, so these roles can’t be counted apart.`,
-            name: `Why ${LAB_DISPLAY[lab]} has no infrastructure count`,
-          },
+        // The talent layer's gap, which the lab page and the tear sheet state too.
+        return missing(lab, 'hiring', 'Infrastructure roles', {
+          ...CLUSTER_UNLABELED_GAP,
+          name: `Why ${LAB_DISPLAY[lab]} has no infrastructure count`,
         })
       }
       return cell(lab, 'hiring', 'Infrastructure roles', {
         value: count(c.now),
+        gap: null,
         sub: c.label.toLowerCase(),
         source: h.view?.sources[0] ?? null,
       })
@@ -455,7 +465,7 @@ export function splitUncovered(
   const byTitle = new Map<CompareFolded['title'], NotCoveredItem[]>()
   for (const r of rows) {
     const [x, y] = [r.cells[0].gap, r.cells[1].gap]
-    if (!x || !y || x.title !== y.title || !isGapLabel(x.title)) {
+    if (!x || !y || x.title !== y.title) {
       shown.push(r)
       continue
     }

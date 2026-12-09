@@ -228,9 +228,9 @@ const unescape = (raw: string) =>
     .replace(/\\([\s\S])/g, (_, char: string) => ESCAPES[char] ?? char)
 
 /** A `/` here starts a regular expression when the code before it cannot end a value. */
-const REGEX_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\breturn|\btypeof|\bcase)\s*$/
+export const REGEX_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\breturn|\btypeof|\bcase)\s*$/
 
-function endOfRegex(source: string, start: number): number {
+export function endOfRegex(source: string, start: number): number {
   let inClass = false
   for (let i = start + 1; i < source.length; i++) {
     const char = source[i]
