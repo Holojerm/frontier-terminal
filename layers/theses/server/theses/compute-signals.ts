@@ -308,15 +308,19 @@ interface LabSeries extends Prov {
 /**
  * The cluster summed over the labs with a feed, per date any of them has. A
  * lab counts from its first date on, at its newest point at or before the
- * date; a lab whose board starts later raises the sum from that day.
+ * date; a lab whose board starts later raises the sum from that day, and the
+ * reading says so in lab_set_changed: the sum stepped because the labs under
+ * it changed, with no lab's hiring having moved.
  */
 export function sumAcrossLabs(labs: readonly LabSeries[]): {
   date: string
   value: number
   by_lab: Partial<Record<LabId, number>>
+  lab_set_changed: { added: LabId[]; removed: LabId[] } | null
   prov: Prov
 }[] {
   const dates = [...new Set(labs.flatMap((l) => l.dates))].sort()
+  let before: LabId[] | null = null
   return dates.map((date) => {
     const by_lab: Partial<Record<LabId, number>> = {}
     for (const l of labs) {
@@ -324,13 +328,32 @@ export function sumAcrossLabs(labs: readonly LabSeries[]): {
       if (i >= 0) by_lab[l.lab] = l.series[i] ?? 0
     }
     const present = labs.filter((l) => l.lab in by_lab)
+    const counted = present.map((l) => l.lab).sort()
+    const added = before ? counted.filter((l) => !before!.includes(l)) : []
+    const removed = before ? before.filter((l) => !counted.includes(l)) : []
+    before = counted
     return {
       date,
       value: Object.values(by_lab).reduce((n, v) => n + v, 0),
       by_lab,
+      lab_set_changed: added.length || removed.length ? { added, removed } : null,
       prov: pick(newest(present)),
     }
   })
+}
+
+/**
+ * The labs joining the sum on a reading whose roles were read from another job
+ * board until then: xAI on Dec 3, 2026, when its own board was retired and its
+ * roles moved to SpaceX's. The earlier board's roles are not in the series
+ * (job ids did not carry over), so the lab joins at the new board's first read.
+ */
+export function boardChanges(
+  added: readonly LabId[],
+  boards: Readonly<Partial<Record<LabId, { from: string; to: string }>>>,
+): Partial<Record<LabId, { from: string; to: string }>> | null {
+  const moved = added.filter((lab) => boards[lab])
+  return moved.length ? Object.fromEntries(moved.map((lab) => [lab, boards[lab]!])) : null
 }
 
 /** The live hiring history: the run's shared read when there is one. */
@@ -349,6 +372,7 @@ export async function clusterRolesAcrossLabs(
   const history = await hiringHistoryFor(db, deps)
   const no_feed: Partial<Record<LabId, string>> = {}
   const labs: LabSeries[] = []
+  const moved: Partial<Record<LabId, { from: string; to: string }>> = {}
   for (const p of history.providers) {
     const source = p.sources[0]
     const cluster = p.clusters.find((c) => c.id === spec.cluster)
@@ -363,11 +387,18 @@ export async function clusterRolesAcrossLabs(
     }
     if (!cluster) throw new Error(`no ${spec.cluster} cluster on the ${p.provider} board`)
     labs.push({ lab: p.provider, dates: p.dates, series: cluster.series, ...pick(source) })
+    if (p.earlier_board) moved[p.provider] = { from: p.earlier_board.label, to: source.label }
   }
   return sumAcrossLabs(labs).map((p) => ({
     date: p.date,
     value: p.value,
-    detail: { by_lab: p.by_lab, no_feed, compare: null },
+    detail: {
+      by_lab: p.by_lab,
+      no_feed,
+      compare: null,
+      lab_set_changed: p.lab_set_changed,
+      board_changed: p.lab_set_changed ? boardChanges(p.lab_set_changed.added, moved) : null,
+    },
     ...p.prov,
   }))
 }

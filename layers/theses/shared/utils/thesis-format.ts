@@ -366,6 +366,11 @@ function computeRows(d: Record<string, unknown>): DetailRow[] {
     if (parts.length) rows.push({ label, value: parts.join('; ') })
   }
   setRow('Labs counted changed', d.lab_set_changed)
+  const boards = Object.entries(asRecord(d.board_changed) ?? {}).map(([lab, c]) => {
+    const r = asRecord(c)
+    return `${companyName(lab)}, from ${String(r?.from)} to ${String(r?.to)}`
+  })
+  if (boards.length) rows.push({ label: 'Job board changed', value: boards.join('; ') })
 
   const gpuLine = (gpu: unknown, m: unknown, providers: unknown) => {
     const value = num(m)

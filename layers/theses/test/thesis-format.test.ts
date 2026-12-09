@@ -34,6 +34,20 @@ describe('measured values', () => {
     expect(detailRows(undefined)).toEqual([])
   })
 
+  it('says which lab joined a sum and the job board it moved from', () => {
+    const rows = detailRows({
+      lab_set_changed: { added: ['xai'], removed: [] },
+      board_changed: { xai: { from: 'xAI Greenhouse jobs', to: 'SpaceX Greenhouse jobs' } },
+    })
+    expect(rows).toEqual([
+      { label: 'Labs counted changed', value: 'xAI joined' },
+      {
+        label: 'Job board changed',
+        value: 'xAI, from xAI Greenhouse jobs to SpaceX Greenhouse jobs',
+      },
+    ])
+  })
+
   it('names both token shares, so the ratio checks against /rankings', () => {
     const rows = detailRows({
       ratios: { anthropic: 3.7084 },

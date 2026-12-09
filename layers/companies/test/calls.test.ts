@@ -60,7 +60,10 @@ import {
   repairWords,
   sentencesOf,
   spokenSentences,
+  type DocSentence,
 } from '../server/calls/text'
+import { restatesRange } from '../server/utils/terminal-call-guidance'
+import { disagreeingGuidance } from '../shared/utils/call-guidance-checks'
 import { decoded, pdfPages } from '#layers/core/server/pipeline/pdf-text'
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 import { ok } from '#layers/core/test/pipeline/harness'
@@ -1202,5 +1205,231 @@ describe('the judge’s guidance review', () => {
         '2026-09-30',
       ),
     ).toMatchObject({ reason: 'period-not-ahead' })
+  })
+})
+
+// The lines the daily rule guidance-one-figure-per-call flagged on production on 2026-12-09
+// (and nine calls whose lines sat just outside the view it reads), from the documents themselves.
+describe('the lines flagged on 2026-12-09', () => {
+  const FLAGGED = JSON.parse(fixtureText('fixtures/calls/flagged-guidance-2026-12-09.json')) as {
+    stored: Parameters<typeof disagreeingGuidance>[0][number][]
+    cut_range: { ticker: string; call_date: string; source_url: string; blocks: string[] }
+    documents: {
+      ticker: string
+      call_date: string
+      kind: string
+      source_url: string
+      sentences: DocSentence[]
+    }[]
+  }
+  const spoken = (text: string): DocSentence => ({ text, page: null, at_ms: null, speaker: null })
+  const read = (ticker: string, callDate: string, sentences: readonly DocSentence[]) => {
+    const fy = callCompany(ticker).fy_end_month
+    return extractStatements(sentences, {
+      fyEndMonth: fy,
+      reported: reportedQuarter(fy, callDate),
+    })
+  }
+  /** One document's statements, by the last part of its URL. */
+  const document = (file: string) => {
+    const doc = FLAGGED.documents.find((d) => d.source_url.endsWith(file))!
+    return read(doc.ticker, doc.call_date, doc.sentences)
+  }
+  const cutRange = htmlSentences(FLAGGED.cut_range.blocks.map((b) => `<p>${b}</p>`).join(''))
+
+  it('is eight lines with two figures each, as production stored them', () => {
+    const broken = disagreeingGuidance(FLAGGED.stored)
+    expect(broken).toHaveLength(8)
+    expect(broken).toContain('LITE 2026-08-11 Revenue, Q1 FY2027: $1.225B to $1.275B and $1.25B')
+    expect(broken).toContain('COHR 2026-11-04 Revenue, FY2027: $4B and At least $100M and $3B')
+  })
+
+  it('keeps the band of a figure spoken without its dollar sign', () => {
+    const usd = document('AMD2Q26EarningsCallTranscript.pdf').filter((s) => s.unit === 'USD')
+    expect(usd).toMatchObject([{ metric: 'revenue', bound: 'range', low: 12.7e9, high: 13.3e9 }])
+    // AMD's Q1 2024 transcript prints the same band as "billion-plus, or minus".
+    expect(
+      read('AMD', '2024-04-30', [
+        spoken('We expect revenue to be approximately $5.7 billion-plus, or minus $300 million.'),
+      ]),
+    ).toMatchObject([{ bound: 'range', low: 5.4e9, high: 6e9 }])
+  })
+
+  it('reads growth against the words before the figure, not any in the sentence', () => {
+    for (const [file, yoy, quarter] of [
+      ['q22026991.htm', 41, 3],
+      ['q32026991.htm', 66, 4],
+    ] as const) {
+      const growth = document(file).filter((s) => s.unit.startsWith('growth'))
+      expect(growth).toMatchObject([
+        { unit: 'growth_yoy', low: yoy, period: { fiscal_year: 2026, quarter } },
+      ])
+    }
+    expect(document('AMD_Q3_2026_Earnings_Call.pdf')).toContainEqual(
+      expect.objectContaining({ unit: 'growth_qoq', low: 27 }),
+    )
+  })
+
+  it('gives GAAP and non-GAAP margins their own band, however "respectively" is printed', () => {
+    for (const file of [
+      'NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf',
+      'NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf',
+    ]) {
+      expect(document(file).filter((s) => s.metric === 'gross_margin')).toMatchObject([
+        { basis: 'gaap', bound: 'range', low: 74.4, high: 75.4 },
+        { basis: 'non_gaap', bound: 'range', low: 74.5, high: 75.5 },
+      ])
+    }
+    const lead = spoken('Total revenue is expected to be $54 billion, plus or minus 2%.')
+    for (const text of [
+      'GAAP and non-GAAP gross margins are expected to be 73.3%, 73.5%, respectively, plus or minus 50 basis points.',
+      'GAAP and non-GAAP gross margins are expected to be 73.3% and 73.5% respectively , plus or minus 50 basis points.',
+    ]) {
+      const margins = read('NVDA', '2025-08-27', [lead, spoken(text)]).filter(
+        (s) => s.metric === 'gross_margin',
+      )
+      expect(margins).toMatchObject([
+        { basis: 'gaap', low: 72.8, high: 73.8 },
+        { basis: 'non_gaap', low: 73, high: 74 },
+      ])
+    }
+  })
+
+  it('puts back a range the exhibit’s markup cut in two, and takes no low end alone', () => {
+    expect(cutRange).toHaveLength(1)
+    expect(read('COHR', '2026-11-04', cutRange)).toMatchObject([
+      { metric: 'revenue', bound: 'range', low: 2.55e9, high: 2.75e9 },
+    ])
+    expect(read('COHR', '2026-11-04', [spoken(FLAGGED.cut_range.blocks[0]!)])).toEqual([])
+  })
+
+  it('takes no revenue from a milestone, and names the line a dash sets off', () => {
+    const slides = document('d176836dex992.htm').filter((s) => s.unit === 'USD')
+    expect(slides).toMatchObject([
+      { metric: 'revenue', low: 2.55e9, high: 2.75e9, period: { quarter: 2 } },
+      {
+        metric: 'segment_revenue',
+        segment: 'PhotonLink',
+        bound: 'at_least',
+        low: 100e6,
+        period: { fiscal_year: 2027, quarter: 3, start: '2027-01-01', end: '2027-03-31' },
+      },
+    ])
+  })
+
+  it('reads a business line’s revenue as the line’s, not the company’s', () => {
+    const qcom = document('Q4FY26-Earnings-Conference-Call_Transcript_11-5-26_Final.pdf')
+    expect(qcom.filter((s) => s.low === 650e6)).toMatchObject([
+      { metric: 'segment_revenue', segment: 'data center', bound: 'at_least' },
+    ])
+    expect(document('ex-991x922026x8k.htm').filter((s) => s.low === 73)).toMatchObject([
+      { metric: 'segment_revenue', segment: 'Networking' },
+    ])
+    expect(
+      read('AVGO', '2026-03-04', [
+        spoken(
+          '“Our AI revenue growth is accelerating, and we expect AI semiconductor revenue to be $10.7 billion in Q2.”',
+        ),
+      ]),
+    ).toMatchObject([{ metric: 'ai_revenue', segment: 'AI semiconductor', low: 10.7e9 }])
+  })
+
+  it('takes no guide from a part, a change, another measure or another year', () => {
+    const lows = (file: string) => document(file).map((s) => s.low)
+    // "which includes approximately $25 billion", "other than the $100 million".
+    expect(lows('earnings-fy-2026-q3')).not.toContain(25e9)
+    expect(lows('Financial+Results.pdf')).not.toContain(100e6)
+    // "grow revenue by more than $6.5 billion", "~$2.9B Net Proceeds".
+    expect(lows('cls-20260331prcondensedfs.htm')).toEqual([19e9])
+    expect(document('q1fy26earningsdeck.htm')).toEqual([])
+    // "$400 million of segment EBITDA losses", "16%-18% segment EBITDA margin".
+    expect(document('gevpressrelease4q25.htm').filter((s) => s.segment === null)).toMatchObject([
+      { metric: 'revenue', unit: 'USD', low: 44e9, high: 45e9 },
+    ])
+    expect(
+      read('INTC', '2025-10-23', [
+        spoken(
+          'We continue to anticipate 2025 gross capital investment will be approximately $18 billion, and we expect to deploy more than $27 billion of capex in 2025 vs. $17 billion deployed in 2024.',
+        ),
+      ]).map((s) => s.low),
+    ).not.toContain(17e9)
+  })
+
+  it('places a figure in the period its own words name', () => {
+    // "our initial 2027 annual outlook, with revenue of $40.0 billion".
+    expect(document('cls-20260930prcondensedfs.htm').filter((s) => s.unit === 'USD')).toMatchObject(
+      [
+        { low: 21e9, period: { fiscal_year: 2026 } },
+        { low: 40e9, period: { fiscal_year: 2027 } },
+      ],
+    )
+    // "Q1 represents the trough in our annual margin trajectory … $6 billion to $7 billion … in the quarter".
+    expect(
+      document('26-February-2026-5-00-PM-ET.pdf').find((s) => s.low === 6e9)?.period,
+    ).toMatchObject({ fiscal_year: 2026, quarter: 1 })
+  })
+
+  it('folds a single figure into the range it restates, and nothing else', () => {
+    const range = { bound: 'range', low: 1.225e9, high: 1.275e9 }
+    expect(restatesRange({ bound: 'about', low: 1.25e9, high: 1.25e9 }, range)).toBe(true)
+    expect(restatesRange({ bound: 'about', low: 1.3e9, high: 1.3e9 }, range)).toBe(false)
+    // A second range is the range a raise replaced as often as a restatement.
+    expect(restatesRange({ bound: 'range', low: 1.23e9, high: 1.27e9 }, range)).toBe(false)
+    const capex = { bound: 'range', low: 30e9, high: 35e9 }
+    expect(restatesRange({ bound: 'at_least', low: 30e9, high: 30e9 }, capex)).toBe(true)
+    expect(restatesRange({ bound: 'at_least', low: 6e9, high: 6e9 }, capex)).toBe(false)
+  })
+
+  it('serves every flagged call one figure a line once its documents are read', async () => {
+    const deps = depsWith()
+    const documents = [
+      ...FLAGGED.documents,
+      { ...FLAGGED.cut_range, kind: 'exhibit', sentences: cutRange },
+    ]
+    for (const [i, d] of documents.entries()) {
+      const [doc] = await db
+        .insert(schema.callDocuments)
+        .values(
+          docRow({
+            id: `flagged-${i}`,
+            ticker: d.ticker,
+            call_date: d.call_date,
+            kind: d.kind,
+            url: d.source_url,
+            source_url: d.source_url,
+          }),
+        )
+        .returning()
+      await settleDocument(db, deps, doc!, d.sentences)
+    }
+    const ctx = queryContext(fixtureText('sources.yaml'), null)
+    const statements: CallStatement[] = []
+    for (const ticker of new Set(documents.map((d) => d.ticker)))
+      statements.push(...(await queryCallGuidance(db, ctx, { ticker })).statements)
+    expect(disagreeingGuidance(statements)).toEqual([])
+
+    const line = (ticker: string, callDate: string, unit: CallUnit, period: string) =>
+      statements.filter(
+        (s) =>
+          s.ticker === ticker &&
+          s.call_date === callDate &&
+          s.metric === 'revenue' &&
+          s.unit === unit &&
+          s.period === period,
+      )
+    // The release's range, with the midpoint its CEO quotes folded in: one document, one source.
+    const lite = line('LITE', '2026-08-11', 'USD', 'Q1 FY2027')
+    expect(lite).toMatchObject([{ bound: 'range', low: 1.225e9, high: 1.275e9 }])
+    expect(lite[0]!.sources).toHaveLength(1)
+    // The release and the transcript now state the same range: one statement, both sources.
+    const amd = line('AMD', '2026-08-04', 'USD', 'Q3 2026')
+    expect(amd).toMatchObject([{ bound: 'range', low: 12.7e9, high: 13.3e9 }])
+    expect(amd[0]!.sources.map((s) => s.source).sort()).toEqual(['exhibit', 'transcript'])
+    // The floor the CEO gave folds into the CFO's range; the quarter's capex is its own line.
+    const capex = statements.filter((s) => s.ticker === 'CRWV' && s.metric === 'capex')
+    expect(capex.map((s) => [s.period, s.low, s.high])).toEqual([
+      ['Q1 2026', 6e9, 7e9],
+      ['2026', 30e9, 35e9],
+    ])
   })
 })

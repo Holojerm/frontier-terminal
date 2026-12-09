@@ -1,6 +1,7 @@
 // The call guidance /api/call-guidance serves: each figure a company guided, with
 // the filing that later settled it. A figure in the release and on the call is one
-// row with both sources. As of T it counts what was first seen by T.
+// row with both sources, and so is a range with its midpoint said beside it. As of T it
+// counts what was first seen by T.
 
 import { and, inArray, lte, sql } from 'drizzle-orm'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
@@ -23,6 +24,27 @@ const isScored = (s: Pick<CallStatement, 'state'>) =>
 
 // A figure in a release and on the call is one statement; the transcript's quote reads best.
 const QUOTE_ORDER: readonly CallSource[] = ['transcript', 'remarks', 'audio', 'exhibit']
+
+type GuidanceRow = typeof tables.filedGuidance.$inferSelect
+type Figure = { bound: string; low: number; high: number }
+
+/**
+ * Whether `point` is the range `range` said again: a single figure inside it. A release
+ * guides "$1.225 billion to $1.275 billion" and its CEO quotes "a midpoint of $1.25
+ * billion"; a replay's transcript drops the band of "$13 billion, plus or minus $300
+ * million". Each is one guide. So is a floor the range starts at ("at least $30 billion",
+ * then "$30 billion to $35 billion"), or a ceiling it ends at. A second range is its own
+ * claim and is never folded.
+ */
+export const restatesRange = (point: Figure, range: Figure): boolean =>
+  point.low === point.high &&
+  range.bound === 'range' &&
+  range.low < range.high &&
+  (point.bound === 'about'
+    ? range.low <= point.low && point.high <= range.high
+    : point.bound === 'at_least'
+      ? point.low === range.low
+      : point.bound === 'at_most' && point.high === range.high)
 
 /** The cache key's data stamp: statements and resolutions held. */
 export async function callGuidanceStamp(db: PipelineDb): Promise<string> {
@@ -116,20 +138,50 @@ export async function queryCallGuidance(
   const producedBy = new Map(docs.map((d) => [d.id, d.produced_by]))
 
   // One statement per company, call, metric, period and figure.
-  const groups = new Map<string, (typeof rows)[number][]>()
+  const groups = new Map<string, GuidanceRow[]>()
   for (const r of rows) {
     const key = [r.ticker, r.filed, r.metric, r.segment, r.unit, r.period_end, r.low, r.high].join(
       '|',
     )
     groups.set(key, [...(groups.get(key) ?? []), r])
   }
-  const statements: CallStatement[] = []
+  const lines = new Map<string, GuidanceRow[][]>()
   for (const group of groups.values()) {
     group.sort(
       (a, b) =>
         QUOTE_ORDER.indexOf(a.source as CallSource) - QUOTE_ORDER.indexOf(b.source as CallSource),
     )
+    const r = group[0]!
+    const line = [r.ticker, r.filed, r.metric, r.segment, r.basis, r.unit, r.period_end].join('|')
+    lines.set(line, [...(lines.get(line) ?? []), group])
+  }
+  // A single figure inside the one range its call gives that line is listed under the range,
+  // as a source: the range is the guide and carries the score. With two ranges to choose
+  // from, nothing is folded.
+  const saidAgain = new Map<GuidanceRow[], GuidanceRow[]>()
+  const folded = new Set<GuidanceRow[]>()
+  for (const line of lines.values()) {
+    if (line.length < 2) continue
+    for (const group of line) {
+      const holding = line.filter((g) => restatesRange(group[0]!, g[0]!))
+      if (holding.length !== 1) continue
+      const range = holding[0]!
+      saidAgain.set(range, [...(saidAgain.get(range) ?? []), ...group])
+      folded.add(group)
+    }
+  }
+  const statements: CallStatement[] = []
+  for (const group of groups.values()) {
+    if (folded.has(group)) continue
     const lead = group[0]!
+    // A document already among the range's sources isn't listed again for its midpoint.
+    const held = new Set(group.map((r) => r.source_url))
+    const again: GuidanceRow[] = []
+    for (const r of saidAgain.get(group) ?? []) {
+      if (held.has(r.source_url)) continue
+      held.add(r.source_url)
+      again.push(r)
+    }
     const c = CALL_COMPANIES.get(lead.ticker)
     if (!c) continue
     const resolution = group.map((r) => byGuidance.get(r.id)).find(Boolean) ?? null
@@ -159,7 +211,7 @@ export async function queryCallGuidance(
       high: lead.high,
       quote: lead.sentence,
       speaker: lead.speaker,
-      sources: group.map((r) => ({
+      sources: [...group, ...again].map((r) => ({
         source: r.source as CallSource,
         url: r.source_url,
         page_url: r.page_url,
