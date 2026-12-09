@@ -8,6 +8,7 @@ const sheet = computed(() => props.data.sheet.value)
 const display = props.data.display
 const incidents = computed(() => props.data.incidents.data.value)
 const limits = computed(() => props.data.limits.data.value)
+const fold = computed(() => props.data.fold.value)
 // The lab's newest incidents, already cut on the server; `incident_count` counts them all.
 const recent = computed(() => incidents.value?.incidents ?? [])
 const total = computed(() => incidents.value?.incident_count ?? 0)
@@ -33,12 +34,11 @@ const links = [
 
 <template>
   <template v-if="compact">
-    <LabBlock id="operations" title="Operations" compact wide>
+    <LabBlock v-if="fold.show.operations" id="operations" title="Operations" compact wide>
       <LabFigures :figures="headline" :sources="sheet.sources" compact wide />
     </LabBlock>
-    <LabBlock id="limits" title="Published rate limits" compact>
+    <LabBlock v-if="fold.show.limits" id="limits" title="Published rate limits" compact>
       <TerminalTable
-        v-if="sheet.limits.rows.length"
         :caption="`${display}’s published rate-limit pages, and when a limit last changed`"
         :columns="[
           { key: 'covers', label: 'Covers' },
@@ -54,9 +54,6 @@ const links = [
       >
         <template #cell-covers="{ row }">{{ row.covers }}<TearSheetRef :n="row.ref" /></template>
       </TerminalTable>
-      <p v-else-if="sheet.limits.gap">
-        <TearSheetGap :title="sheet.limits.gap.title" :reason="sheet.limits.gap.reason" />
-      </p>
     </LabBlock>
   </template>
 

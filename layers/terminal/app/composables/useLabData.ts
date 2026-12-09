@@ -275,11 +275,14 @@ export async function useLabData(lab: LabId) {
     ),
   )
 
+  // What the sheet drops and names in its one "Not covered" line (tear-sheet-fold.ts).
+  const fold = computed(() => foldSheet(sheet.value))
+
   const failed = computed(() => anyFailed(Object.values(all)))
 
   await Promise.all(Object.values(all))
 
-  return { lab, display: LAB_DISPLAY[lab], siteUrl, ...all, summary, sheet, failed }
+  return { lab, display: LAB_DISPLAY[lab], siteUrl, ...all, summary, sheet, fold, failed }
 }
 
 export type LabData = Awaited<ReturnType<typeof useLabData>>

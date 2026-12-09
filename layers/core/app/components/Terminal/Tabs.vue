@@ -2,8 +2,8 @@
 // Tabs over a page's sections (DESIGN.md › Terminal primitives); each tab's
 // content is a named slot, `#<value>`. Every tab renders on the server and
 // stays in the document, hidden, so crawlers, find-in-page and axe see it all.
-// The open tab is `?tab=` (absent for the first), and an anchor in a closed tab
-// opens it.
+// The open tab is `?tab=` (absent for the home tab: `home`, else the first), and an
+// anchor in a closed tab opens it.
 
 export interface TerminalTab {
   value: string
@@ -12,14 +12,18 @@ export interface TerminalTab {
   badge?: string | number
 }
 
-const props = defineProps<{ tabs: TerminalTab[] }>()
+const props = defineProps<{
+  tabs: TerminalTab[]
+  /** The tab a bare URL opens, when not the first: a sparse lab opens where its data is. */
+  home?: string
+}>()
 
 const route = useRoute()
 const router = useRouter()
 
-const first = computed(() => props.tabs[0]?.value ?? '')
 const isTab = (v: unknown): v is string =>
   typeof v === 'string' && props.tabs.some((t) => t.value === v)
+const first = computed(() => (isTab(props.home) ? props.home : (props.tabs[0]?.value ?? '')))
 
 const active = computed({
   get: () => (isTab(route.query.tab) ? route.query.tab : first.value),

@@ -235,6 +235,29 @@ function belowFloorPeriods(
   }
 }
 
+/**
+ * Readings as an index: each over the high the drawdown rule measures the newest reading
+ * from (the rule's `days` before it), times 100. A drawdown is a ratio, so the status is the
+ * same and the reason and kill line read on the index (kill at 70.0 for a 30% drop).
+ */
+export function rebaseToHigh<R extends { date: string; value: number }>(
+  readings: readonly R[],
+  days: number,
+): R[] {
+  const newest = readings.reduce<R | null>((n, r) => (!n || r.date > n.date ? r : n), null)
+  if (!newest) return []
+  const from = daysBefore(newest.date, days)
+  const high = Math.max(...readings.filter((r) => r.date >= from).map((r) => r.value))
+  return high > 0 ? readings.map((r) => ({ ...r, value: (r.value / high) * 100 })) : [...readings]
+}
+
+/** The window an index claim is rebased on: its drawdown rule's, else everything it holds. */
+export function indexDays(claim: ClaimDef): number {
+  const spec = claim.spec
+  if (spec.kind === 'measured' && 'days' in spec.rule) return spec.rule.days
+  return historyDays(claim)
+}
+
 function sustainedDrawdown(
   rule: Extract<MeasuredRule, { rule: 'sustained-drawdown' }>,
   readings: readonly StoredReading[],

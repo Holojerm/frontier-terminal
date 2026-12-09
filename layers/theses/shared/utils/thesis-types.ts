@@ -56,6 +56,11 @@ export type ValueFormat =
   | 'gpu_hours_per_mtok'
   /** Electrical power, megawatts. */
   | 'megawatts'
+  /**
+   * A level with no unit a reader knows (downloads ÷ a control index): printed as an index,
+   * the high its drawdown rule measures from as 100 (status.ts › rebaseToHigh).
+   */
+  | 'index'
 
 export type SignalSpec =
   | { kind: 'measured'; signal: 'openrouter-spend-premium'; rule: MeasuredRule }
@@ -340,6 +345,8 @@ export interface ClaimView {
   verdicts: VerdictView[]
   /** Claims on filed revenue only: the press's figures for periods not yet filed. */
   early_read?: PressEarlyRead
+  /** The dataset pages the claim measures (claim-data.ts). */
+  data: { label: string; to: string }[]
 }
 
 export interface VerdictView {

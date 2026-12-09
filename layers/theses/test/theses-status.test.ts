@@ -5,6 +5,7 @@ import {
   evaluateClaim,
   MAX_READING_AGE_DAYS,
   maxReadingAgeDays,
+  rebaseToHigh,
   sinceLabSetChange,
   staleGuard,
   weeklyCheckpoints,
@@ -239,5 +240,33 @@ describe('a lab entering or leaving a median', () => {
   it('keeps readings stored before the lab set was recorded', () => {
     const series = [at('2026-10-01', null), at('2026-10-08', 'anthropic,openai')]
     expect(sinceLabSetChange(series)).toHaveLength(2)
+  })
+})
+
+describe('rebaseToHigh', () => {
+  const at = (date: string, value: number) => ({ date, value })
+
+  it('puts the high of the window before the newest reading at 100', () => {
+    const rows = [at('2026-01-01', 400), at('2026-06-01', 200), at('2026-06-20', 150)]
+    expect(rebaseToHigh(rows, 90).map((r) => r.value)).toEqual([200, 100, 75])
+  })
+
+  it('leaves the drawdown status unchanged and reads the kill line as 70', () => {
+    const drawdown: MeasuredRule = { rule: 'sustained-drawdown', drop: 0.3, days: 90, weeks: 4 }
+    const raw = weekly('2026-12-07', [
+      ...Array<number>(10).fill(5e7),
+      6e7,
+      6.78e7,
+      6e7,
+      4.5e7,
+      4.4e7,
+      4.3e7,
+      4.2e7,
+    ])
+    const before = evaluateClaim(claim(drawdown), raw, fmt)
+    const after = evaluateClaim(claim(drawdown), rebaseToHigh(raw, 90), fmt)
+    expect(before.status).toBe('broken')
+    expect(after.status).toBe(before.status)
+    expect(after.kill_line).toBeCloseTo(70)
   })
 })

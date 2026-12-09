@@ -22,10 +22,12 @@ import { daysBefore } from '#layers/adoption/server/utils/terminal-rankings'
 import { hiringHistoryFor } from './compute-signals'
 import { evaluateJudgedClaim, type StoredVerdict } from './judged-status'
 import { THESES } from './registry'
-import { presentation, readSignal, recomputable, type SignalDeps } from './signals'
+import { presentation, readSignal, recomputable, valueFormatOf, type SignalDeps } from './signals'
 import {
   evaluateClaim,
   historyDays,
+  indexDays,
+  rebaseToHigh,
   staleGuard,
   type ClaimEvaluation,
   type MeasuredClaim,
@@ -82,18 +84,22 @@ export async function storedReadings(
   return readings
 }
 
+/** A claim's readings as its page prints them: an index claim rebased on its high. */
+export function asShown<R extends { date: string; value: number }>(
+  claim: ClaimDef,
+  readings: readonly R[],
+): readonly R[] {
+  return valueFormatOf(claim) === 'index' ? rebaseToHigh(readings, indexDays(claim)) : readings
+}
+
 function evaluationOf(
   claim: MeasuredClaim,
   readings: readonly StoredReading[],
   now: Date,
 ): ClaimEvaluation {
   const { fmt, comparatorName } = presentation(claim)
-  return staleGuard(
-    claim,
-    readings,
-    evaluateClaim(claim, readings, fmt, comparatorName),
-    now.toISOString(),
-  )
+  const read = asShown(claim, readings)
+  return staleGuard(claim, read, evaluateClaim(claim, read, fmt, comparatorName), now.toISOString())
 }
 
 /** Every verdict stored for a judged claim, newest first. */

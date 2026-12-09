@@ -243,6 +243,7 @@ const BY_FORMAT: Record<ValueFormat, Formatter> = {
   usd_per_mtok: (v) => `$${v.toFixed(2)}/MTok`,
   gpu_hours_per_mtok: (v) => `${v.toFixed(2)} GPU-h/MTok`,
   megawatts: (v) => `${Math.round(v).toLocaleString('en-US')} MW`,
+  index: (v) => v.toFixed(1),
 }
 
 const formatOf = (spec: Measured): Formatter => {
