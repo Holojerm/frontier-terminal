@@ -19,23 +19,24 @@ const headline = computed(() => [
   ...sheet.value.adoption,
   sheet.value.tokens,
 ])
+const fold = computed(() => props.data.fold.value)
 const notCovered = computed(() => notCoveredOf([[sheet.value.spend, 'implied spend']]))
 </script>
 
 <template>
   <template v-if="compact">
-    <LabBlock id="demand" title="Demand" compact wide>
+    <LabBlock v-if="fold.show.demand" id="demand" title="Demand" compact wide>
       <LabFigures :figures="headline" :sources="sheet.sources" compact wide />
     </LabBlock>
     <LabBlock
+      v-if="fold.show.downloads"
       id="downloads"
       title="Package downloads"
-      :note="sheet.downloads.rows.length ? 'Last 28 days on record, against the 28 before' : null"
+      note="Last 28 days on record, against the 28 before"
       compact
       wide
     >
       <TerminalTable
-        v-if="sheet.downloads.rows.length"
         :caption="`${display} SDK and coding-agent package downloads, last 28 days`"
         :columns="[
           { key: 'package', label: 'Package', class: 'font-mono' },
@@ -58,9 +59,6 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.spend, 'implied spe
           <TearSheetGap title="No full 28 days on record" />
         </template>
       </TerminalTable>
-      <p v-else-if="sheet.downloads.gap">
-        <TearSheetGap :title="sheet.downloads.gap.title" :reason="sheet.downloads.gap.reason" />
-      </p>
     </LabBlock>
   </template>
 

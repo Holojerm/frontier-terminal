@@ -101,6 +101,21 @@ const tabs = computed(() => [
   { value: 'operations', label: 'Operations' },
   { value: 'alerts', label: 'Alerts', badge: alertCount.value || undefined },
 ])
+// A bare URL opens the first tab whose headline the lab has: Mistral, tied to no listed
+// company and filing nothing, opens on Demand or Prices rather than on two gaps.
+const homeTab = computed(() => {
+  const s = data.sheet.value
+  const has: Record<string, boolean> = {
+    companies: listedCount.value > 0,
+    revenue: s.revenue.lines.length > 0,
+    demand: s.demand.value !== null,
+    prices: (data.prices.data.value?.lab_skus ?? 0) > 0,
+    hiring: s.hiring.value !== null,
+    operations: s.incidents.value !== null,
+    alerts: alertCount.value > 0,
+  }
+  return tabs.value.find((t) => has[t.value])?.value
+})
 </script>
 
 <template>
@@ -169,7 +184,7 @@ const tabs = computed(() => [
       </div>
     </template>
 
-    <TerminalTabs :tabs="tabs">
+    <TerminalTabs :tabs="tabs" :home="homeTab">
       <template #companies
         ><div class="grid gap-6"><LabCompanies :data="data" /></div
       ></template>

@@ -8,6 +8,7 @@ const summary = computed(() => props.data.summary.value)
 const display = props.data.display
 const lab = props.data.lab
 const truth = computed(() => props.data.truth.data.value)
+const fold = computed(() => props.data.fold.value)
 
 const headline = computed<SheetFigure[]>(() => {
   const r = sheet.value.revenue
@@ -35,9 +36,14 @@ const revenueOf = computed(() => {
 
 <template>
   <template v-if="compact">
-    <LabBlock id="revenue" title="Disclosed revenue" :note="sheet.revenue.scope" compact>
+    <LabBlock
+      v-if="fold.show.revenue"
+      id="revenue"
+      title="Disclosed revenue"
+      :note="sheet.revenue.scope"
+      compact
+    >
       <TerminalTable
-        v-if="sheet.revenue.lines.length"
         :caption="`${display} revenue as filed with the SEC, newest period first`"
         :columns="[
           { key: 'period', label: 'Period' },
@@ -50,20 +56,15 @@ const revenueOf = computed(() => {
       >
         <template #cell-value="{ row }">{{ row.value }}<TearSheetRef :n="row.ref" /></template>
       </TerminalTable>
-      <p v-else-if="sheet.revenue.gap">
-        <TearSheetGap :title="sheet.revenue.gap.title" :reason="sheet.revenue.gap.reason" />
-      </p>
     </LabBlock>
     <LabBlock
+      v-if="fold.show.truth"
       id="truth"
       title="Press against filings"
       :note="sheet.truth.lines.length ? 'Each filed figure, and the reports before it' : null"
       compact
     >
-      <p v-if="sheet.truth.gap">
-        <TearSheetGap :title="sheet.truth.gap.title" :reason="sheet.truth.gap.reason" />
-      </p>
-      <p v-else class="text-xs text-muted">{{ sheet.truth.summary.join(' ') }}</p>
+      <p class="text-xs text-muted">{{ sheet.truth.summary.join(' ') }}</p>
       <TerminalTable
         v-if="sheet.truth.lines.length"
         :caption="`${display} revenue as filed, against the press reports published before the filing`"
