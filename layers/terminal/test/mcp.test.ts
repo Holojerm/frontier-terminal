@@ -238,6 +238,10 @@ describe('tools/list', () => {
     expect(tools.find((t) => t.name === 'get_capital_raises')!.description).toContain(
       'not what was drawn',
     )
+    // The cash-flow check names what widens its gap rather than netting it.
+    expect(tools.find((t) => t.name === 'get_capital_raises')!.description).toContain(
+      'never netted',
+    )
   })
 
   it('names every data tool in the server instructions', async () => {

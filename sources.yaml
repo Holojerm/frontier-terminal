@@ -3590,7 +3590,7 @@ credit_sources:
       backstop or loss exposure is read only where the filing tags it. A lease
       not yet commenced is also read from words when no tag states one.
   credit-sec-raise-filings:
-    publisher: SEC EDGAR filings (the companies' 8-Ks with Item 2.03 or 3.02, their prospectus supplements on Forms 424B2/3/4/5/7, and their submissions feeds)
+    publisher: SEC EDGAR filings (the companies' 8-Ks with Item 2.03 or 3.02, a foreign filer's 6-Ks, their prospectus supplements on Forms 424B2/3/4/5/7, and their submissions feeds)
     url: https://www.sec.gov/Archives/edgar/data/
     page: https://www.sec.gov/search-filings
     format: HTML, the 8-K's items and the supplement's cover and summary (layers/credit/server/parse/raises.ts), and the filing list from data.sec.gov/submissions/CIK##########.json and its older pages
@@ -3603,7 +3603,8 @@ credit_sources:
       programs and loans signed, with the size, price, last sale price,
       conversion terms and the filing's words. A supplement whose primary
       document is its filing-fee exhibit is read from the document its EDGAR
-      index lists for the form. The submissions feeds are the obligations
+      index lists for the form. A 6-K is read from the EX-99 exhibits its
+      index lists, at most three. The submissions feeds are the obligations
       reader's, fetched once a run; at most eight filings an hour, newest
       first, through the SEC pacer. Every filing not ruled out is kept in R2.
       Read 2026-12-09.
@@ -3613,6 +3614,52 @@ credit_sources:
       loan is what the lenders committed, not what was drawn, and a program is
       the most it may sell, not money raised. Straight notes a closing states
       are kept only where no pricing release of the same deal is stored.
+  credit-sec-cash-flow:
+    publisher: SEC EDGAR filings (the companies' 10-Q, 10-K and 20-F cash-flow statements as EDGAR renders them, their FilingSummary.xml, and their primary documents)
+    url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
+    format: HTML, the cash-flow statement's R page named by FilingSummary.xml, each financing line read with its XBRL element and columns (layers/credit/server/parse/cash-flow.ts); the primary document's text for the shares sold at the market (layers/credit/server/parse/atm-sales.ts)
+    verdict: include
+    terms: >-
+      As credit-sec-periodic-filings. Taken: for the companies in
+      layers/credit/server/issuers.ts, from each 10-Q, 10-K and 20-F filed
+      since 2024-01-01, every financing inflow that is a raise (borrowing,
+      short-term borrowing, share sales, money from partners), per column as
+      filed; and each sentence stating shares sold under an at-the-market
+      program, with the shares, proceeds, period and the sentence itself. The
+      submissions feeds are the obligations reader's, fetched once a run; at
+      most four filings an hour, newest first, three fetches each, through the
+      SEC pacer. The statement page is kept in R2, and the primary document
+      where it states a sale. Read 2026-12-09.
+    rights: ours
+    caveats: >-
+      A statement prints what was drawn and repaid in the period, so it is set
+      beside the raises read, never added to them: a loan signed shows as a
+      commitment and its draws as borrowing. Which lines count is read from
+      the XBRL element and the label, so a company's own wording can put a
+      line in the wrong bucket; each line is shown with its label. A 20-F
+      filer's quarterly statements file no XBRL, so its check is annual.
+  credit-sec-form-d:
+    publisher: SEC EDGAR filings (Form D and D/A notices, primary_doc.xml, and the filers' submissions feeds)
+    url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
+    format: XML, the notice's offering data (layers/credit/server/parse/form-d.ts), and the filing list from data.sec.gov/submissions/CIK##########.json
+    verdict: include
+    terms: >-
+      As credit-sec-periodic-filings. Taken: for the private companies on the
+      platform that file Form D (layers/credit/server/issuers.ts
+      PRIVATE_FILERS: Crusoe, CIK 1924674, and Lambda, CIK 1954966, each read
+      off EDGAR's company search), every notice filed since 2024-01-01: the
+      securities offered, the exemptions claimed, the offering's size, the
+      amount sold, the investors, the first sale and the notice's own
+      clarification. At most six notices an hour. Each notice is kept in R2.
+      OpenAI, Mistral, DeepSeek, Moonshot AI, Together AI and Verda file none
+      under a name we could find. Read 2026-12-09.
+    rights: ours
+    caveats: >-
+      A notice reports a sale of unregistered securities, not a priced round:
+      it states no valuation, amount_sold is the offering's total to date, and
+      a company can raise under an exemption that needs no notice.
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/

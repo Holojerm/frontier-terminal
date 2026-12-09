@@ -206,6 +206,59 @@ export interface UnreadRaiseFiling {
   source_url: string
 }
 
+/** Shares a 10-Q, 10-K or 20-F says were sold under an at-the-market program in a period. */
+export interface AtmSaleView {
+  period_start: string
+  period_end: string
+  /** 3, 6, 9 or 12 where the filing says "N months ended"; null for another span. */
+  months: number | null
+  shares: number | null
+  currency: string
+  amount: number
+  amount_basis: 'gross-proceeds' | 'net-proceeds'
+  quote: string
+  accession_no: string
+  form: string
+  source_url: string
+  fetched_at: string
+}
+
+/** A financing inflow on a cash-flow statement, as filed. */
+export interface FinancingLineView {
+  element: string
+  label: string
+  /** debt | short-term | equity | partners */
+  bucket: 'debt' | 'short-term' | 'equity' | 'partners'
+  atm: boolean
+  value: number
+}
+
+/**
+ * One span of a cash-flow statement (a fiscal year, or the year to date) beside the raises
+ * read for the same days. `filed` is what the company says it raised, by bucket, US dollars,
+ * gross or net as it prints each line. `read` is what the raises read from 8-Ks, 6-Ks and
+ * prospectus supplements add up to: debt is notes and convertibles sold (principal), equity
+ * is shares and preferred sold (gross) plus at-the-market sales the periodic reports state
+ * for exactly this span. Loans signed are commitments, so they stand apart, and so do
+ * commercial paper and money from partners in subsidiaries, which no raise filing reports.
+ */
+export interface FinancingSpan {
+  period_start: string
+  period_end: string
+  months: number
+  form: string
+  accession_no: string
+  filed: { debt: number; short_term: number; equity: number; atm: number; partners: number }
+  read: { debt: number; equity: number; atm_sales: number; loans_signed: number; non_usd: number }
+  /** filed debt + equity, less read debt + equity: borrowing and share sales no raise read explains. */
+  unexplained: number
+  /** unexplained over the larger of $250 million and a fifth of what was filed. */
+  flagged: boolean
+  lines: FinancingLineView[]
+  source_url: string
+  fetched_at: string
+}
+
 export interface RaiseIssuer {
   ticker: string
   name: string
@@ -215,12 +268,53 @@ export interface RaiseIssuer {
   /** Filings found since 2024 and how many are read, ruled out, unread or still to read. */
   filings: { read: number; not_a_raise: number; unread: number; pending: number }
   raises: RaiseView[]
+  /** Sales under at-the-market programs as the periodic reports state them, newest first. */
+  atm_sales: AtmSaleView[]
+  /** The cash-flow check: each fiscal year since 2024 and the latest year to date, newest first. */
+  financing: FinancingSpan[]
+  /** 10-Qs, 10-Ks and 20-Fs found, and how many are read or still to read. */
+  periodic: { read: number; none: number; pending: number }
+}
+
+/**
+ * A round a private company sold without registering it, as its newest Form D notice states
+ * it: what it offered (null when indefinite), what it had sold, to how many investors.
+ */
+export interface PrivateOffering {
+  offering_key: string
+  form: string
+  filed: string
+  /** How many notices (the first and its amendments) state this offering. */
+  notices: number
+  first_sale: string | null
+  securities: string[]
+  exemptions: string[]
+  total_offering: number | null
+  amount_sold: number
+  remaining: number | null
+  investors: number | null
+  clarification: string | null
+  accession_no: string
+  source_url: string
+  fetched_at: string
+}
+
+export interface PrivateRaiser {
+  entity_id: string
+  name: string
+  cik: string
+  /** USD: the amount sold in each offering whose first sale was since 2024, summed. */
+  sold_usd: number
+  offerings: PrivateOffering[]
+  notices: { read: number; pending: number }
 }
 
 export interface RaisesData {
   as_of: string | null
   since: string
   issuers: RaiseIssuer[]
+  /** The private companies that file Form D, with each round they reported. */
+  private: PrivateRaiser[]
   unread: UnreadRaiseFiling[]
   gaps: CreditGap[]
   caveat: string

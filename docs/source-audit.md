@@ -1362,3 +1362,37 @@ fair-access policy, US government work outside copyright, www.sec.gov/robots.txt
   index.
 - **Fixtures.** 32 filings under `fixtures/credit/raises/`, trimmed where the reader reads
   only the cover, and `layers/credit/test/credit-raises.test.ts` reads each.
+
+## Addendum, 2026-12-09: the raise checks (credit)
+
+Read for `layers/credit/server/cash-flow.ts`, `layers/credit/server/form-d.ts` and the 6-K
+branch of `layers/credit/server/raises.ts`. Entries `credit-sec-cash-flow` and
+`credit-sec-form-d` under `credit_sources` in `sources.yaml`; `credit-sec-raise-filings`
+gains the 6-K. Same terms as `credit-sec-periodic-filings`. `rights: ours`. Read 2026-12-09.
+
+- **Why a check.** The raises reader lists what the 8-Ks and prospectus supplements say. A
+  company's cash-flow statement says what it actually borrowed and sold in the period,
+  whatever filing announced it, so the two side by side show what the reader missed. Neither
+  is added to the other: a statement prints a loan's draws, a raise prints its commitment.
+- **Why the R page, not the company-facts API.** The company-facts API serves standard tags
+  only. Hut 8's borrowing is on its own element (`hut:ProceedsFromLoansAndNotesPayables`,
+  $7.70 billion in the nine months to September 2026), and so are Hut 8's and Oracle's
+  at-the-market lines. The R page EDGAR renders from the filing's XBRL carries every line
+  with its element and label.
+- **At-the-market sales.** A program's 424B5 states its cap, not what was sold. The 10-Qs
+  and 10-Ks state the sales in a sentence, read from the primary document: Oracle 141
+  million shares for $19.9 billion net in its first quarter, IREN 17.4 million shares for
+  $630 million gross after September 30, 2026.
+- **6-Ks.** Nebius files its releases as 6-K exhibits, which the 8-K reader never listed. Its
+  convertibles (the $5.75 billion closed in August 2026, the $4.34 billion closed in March
+  2026) and its secured facilities ($775 million in July, $3.5 billion in October 2026) are
+  read from them. A proposed offering is ruled out until it prices.
+- **Form D.** Of the private companies on the platform, Crusoe and Lambda file Form D; their
+  CIKs are read off EDGAR's company search. OpenAI, Mistral, DeepSeek, Moonshot AI, Together
+  AI and Verda file none under a name we found.
+- **Fixtures.** 13 filings' cash-flow statements and summaries under
+  `fixtures/credit/cash-flow/`, 7 primary documents trimmed to their at-the-market passages
+  under `fixtures/credit/atm-sales/`, 9 Nebius 6-K exhibits under `fixtures/credit/raises/`
+  and 5 notices under `fixtures/credit/form-d/`. `layers/credit/test/credit-funding.test.ts`
+  reads each. Coverage across every filing since 2024 is not yet counted: production reads
+  them a few an hour.
