@@ -16,6 +16,22 @@ const latest = (i: CreditIssuerView) =>
   i.deals.find((d) => d.offering_id === i.latest_priced) ?? i.deals.at(-1) ?? null
 const derived = (d: CreditDeal) => d.basis === 'pricing-release'
 
+const YEAR_MS = 365 * 86_400_000
+/** A deal priced more than two years before the page's data says little about credit now. */
+const stale = (d: CreditDeal | null) =>
+  d !== null &&
+  Date.parse(`${d.trade_date}T00:00:00Z`) < Date.parse(props.data.as_of ?? '') - 2 * YEAR_MS
+
+/** Why a deal shows no spread over Treasuries. */
+const noSpreadReason = (d: CreditDeal) =>
+  d.tranches.every((t) => /floating/i.test(t.label))
+    ? 'Floating-rate notes price over SOFR, not Treasuries.'
+    : 'The filing states no spread over Treasuries, and none could be worked out from the coupon.'
+
+const issuerGap = (ticker: string) => props.data.gaps.find((g) => g.id === `issuer:${ticker}`)
+/** The gaps the folded "No deal read yet" line doesn't already name. */
+const otherGaps = computed(() => props.data.gaps.filter((g) => !g.id.startsWith('issuer:')))
+
 // On a phone both tables stack, so the spreads sit under the company instead of off
 // the right edge.
 const summaryColumns: TableColumn[] = [
@@ -26,7 +42,7 @@ const summaryColumns: TableColumn[] = [
   { key: 's5', label: '5-year', numeric: true, hint: 'over Treasuries' },
   { key: 's10', label: '10-year', numeric: true, hint: 'over Treasuries' },
   { key: 'change', label: 'Change', numeric: true, hint: '5-year, vs deal before' },
-  { key: 'market', label: 'Market', numeric: true, hint: '5-year, same rating' },
+  { key: 'market', label: 'vs market', numeric: true, hint: '5-year, same rating' },
   { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 const summary = computed(() =>
@@ -43,12 +59,34 @@ const summary = computed(() =>
       s5: d ? bp(d.spread_5y) : '',
       s10: d ? bp(d.spread_10y) : '',
       change: signedBp(i.change_5y),
-      market: d ? bp(d.market_5y) : '',
+      market:
+        d && d.spread_5y !== null && d.market_5y !== null
+          ? signedBp(Math.round((d.spread_5y - d.market_5y) * 10) / 10)
+          : '—',
+      median: d?.market_5y ?? null,
+      noSpread: d !== null && d.spread_5y === null && d.spread_10y === null,
+      stale: stale(d),
       derived: d ? derived(d) : false,
       deal: d,
     }
   }),
 )
+
+// The answer the table holds: the newest deal priced furthest over its rating's market, in the last year.
+const widest = computed(() => {
+  const yearAgo = Date.parse(props.data.as_of ?? '') - YEAR_MS
+  return (
+    summary.value
+      .filter(
+        (r) =>
+          r.deal?.spread_5y != null &&
+          r.deal.market_5y != null &&
+          Date.parse(`${r.deal.trade_date}T00:00:00Z`) >= yearAgo,
+      )
+      .map((r) => ({ r, over: r.deal!.spread_5y! - r.deal!.market_5y! }))
+      .sort((a, b) => b.over - a.over)[0] ?? null
+  )
+})
 
 // The company heads each group, so a row is named by its date.
 const dealColumns: TableColumn[] = [
@@ -58,7 +96,6 @@ const dealColumns: TableColumn[] = [
   { key: 's10', label: '10-year', numeric: true },
   { key: 'size', label: 'Size', numeric: true, hint: 'USD tranches' },
   { key: 'notes', label: 'Tranches', class: 'min-w-48' },
-  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const deals = computed(() =>
   props.data.issuers.flatMap((i) =>
@@ -80,6 +117,7 @@ const deals = computed(() =>
         })
         .join('; '),
       derived: derived(d),
+      stale: stale(d),
       deal: d,
     })),
   ),
@@ -101,6 +139,13 @@ const market5 = computed(() => {
 
 <template>
   <div class="space-y-6">
+    <p v-if="widest" class="text-sm text-muted">
+      Widest against its rating in the last year:
+      <span class="text-highlighted">{{ widest.r.company }}</span>, 5-year at
+      <span class="font-mono text-highlighted">{{ bp(widest.r.deal!.spread_5y) }}</span> on
+      {{ widest.r.date }}, against a {{ widest.r.rating }} median of
+      {{ bp(widest.r.deal!.market_5y) }}.
+    </p>
     <TerminalTable
       caption="Each tracked company’s newest debt deal: its composite rating and its spread over Treasuries at 5 and 10 years the day it priced"
       :columns="summaryColumns"
@@ -109,9 +154,17 @@ const market5 = computed(() => {
       :gap="(r) => r.deal === null"
       :fold-gaps="() => 'no-deal'"
       :row-name="(r) => r.company"
+      :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
       nested
       stack
     >
+      <template #cell-date="{ row }">
+        <span
+          :title="row.stale ? 'No deal read in the two years since' : undefined"
+          :class="row.stale ? 'text-muted' : undefined"
+          >{{ row.date }}</span
+        >
+      </template>
       <template #cell-company="{ row }">
         {{ row.company }}
         <span class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
@@ -122,11 +175,39 @@ const market5 = computed(() => {
         }}</span>
       </template>
       <template #cell-s5="{ row }">
-        <span>{{ row.s5 }}</span>
-        <span v-if="row.derived" class="ml-1 text-muted">derived</span>
+        <TerminalGap
+          v-if="row.noSpread"
+          inline
+          title="No Treasury spread"
+          :reason="noSpreadReason(row.deal!)"
+          :name="`Why ${row.company} shows no spread`"
+        />
+        <span
+          v-else
+          :title="row.derived ? 'No term sheet: the coupon less the Treasury yield' : undefined"
+          >{{ row.derived && row.deal?.spread_5y !== null ? '≈' : '' }}{{ row.s5 }}</span
+        >
+      </template>
+      <template #cell-s10="{ row }">
+        <span v-if="!row.noSpread">{{ row.s10 }}</span>
+      </template>
+      <template #cell-market="{ row }">
+        <span>{{ row.market }}</span>
+        <span v-if="row.median !== null" class="block text-xs text-muted"
+          >{{ row.rating }} median {{ bp(row.median) }}</span
+        >
       </template>
       <template #gap>
         <span class="text-muted">No deal read yet</span>
+      </template>
+      <template #fold-name="{ row }">
+        {{ row.company
+        }}<TerminalCaveatMark
+          v-if="issuerGap(row.ticker)"
+          :name="`Why: no deal read for ${row.company}`"
+          :text="issuerGap(row.ticker)!.reason"
+          class="-mr-1.5 align-middle"
+        />
       </template>
       <template #cell-source="{ row }">
         <TerminalProvenanceTag
@@ -146,21 +227,29 @@ const market5 = computed(() => {
         heading="Median 5-year spread by rating"
         title="Median 5-year new-issue spread over Treasuries a month, by rating, every issuer’s term sheets"
       />
-      <p class="text-xs text-muted">
-        Every issuer’s term sheets on EDGAR, months with five deals or more in a rating.
-      </p>
     </div>
 
     <TerminalTable
+      id="deals"
       caption="Every deal of the tracked companies, newest first, with each tranche’s spread"
       :columns="dealColumns"
       :rows="deals"
       :row-key="(r) => r.key"
       :group="(r) => r.company"
+      :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
       align="top"
       nested
       stack
     >
+      <template #cell-date="{ row }">
+        {{ row.date }}
+        <span class="block">
+          <TerminalProvenanceTag
+            :source-url="row.deal.source_url"
+            :fetched-at="row.deal.fetched_at"
+          />
+        </span>
+      </template>
       <template #cell-notes="{ row }">
         <span class="text-muted">{{ row.notes }}</span>
         <span v-if="row.derived" class="mt-1 block text-xs text-muted">
@@ -176,15 +265,9 @@ const market5 = computed(() => {
           >
         </span>
       </template>
-      <template #cell-source="{ row }">
-        <TerminalProvenanceTag
-          :source-url="row.deal.source_url"
-          :fetched-at="row.deal.fetched_at"
-        />
-      </template>
     </TerminalTable>
 
-    <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
+    <TerminalGap v-for="g in otherGaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">
       <span
         >Source: each company’s SEC filings. Treasury yields: U.S. Department of the Treasury.</span

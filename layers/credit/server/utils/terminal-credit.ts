@@ -35,12 +35,6 @@ export async function creditStamp(db: PipelineDb): Promise<string> {
 
 const STANDING_GAPS: readonly CreditGap[] = [
   {
-    id: 'secondary-prices',
-    title: 'No bond trade prices or CDS',
-    reason:
-      'A spread here is what the market charged on the day a deal priced. Where the bonds trade since, and credit default swap levels, come from licensed data we don’t publish.',
-  },
-  {
     id: 'private-debt',
     title: 'Private campus debt is not here',
     reason:

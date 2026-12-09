@@ -5,6 +5,12 @@
 export interface DisclosureTimeline extends Prov {
   lines: { label: string; value: string }[]
   discovered_on: string | null
+  /**
+   * printed: the page's discovery line is one date. first_stated: the first of several
+   * dates on it, or one with a note ("Aug 20, 2026 (initial reports)"). by: the page
+   * bounds it ("By Aug 13, 2026"), so the days to disclosure are a floor. null: none stated.
+   */
+  discovered_basis: 'printed' | 'first_stated' | 'by' | null
   /** The publication date the lag is measured to. */
   disclosed_on: string | null
   /**

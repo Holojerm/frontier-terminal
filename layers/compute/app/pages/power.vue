@@ -36,13 +36,31 @@ const siteColumns: TableColumn[] = [
   { key: 'users', label: 'Users' },
   { key: 'country', label: 'Country', stack: 'inline', class: 'max-sm:text-muted' },
 ]
+// Epoch's "Oracle #confident, Google DeepMind #speculative" as names, each with its tag.
+const tagged = (list: string) =>
+  list
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const m = x.match(/^(.*?)\s*#(\w+)$/)
+      return m ? { name: m[1]!, tag: m[2]! } : { name: x, tag: null }
+    })
+
+// A site still being built reads 0 MW in Epoch's data: "planned", never a zero.
 const sites = computed(() =>
   (power.value?.site_list ?? []).map((s) => ({
     ...s,
-    power: `${count(Math.round(s.mw))} MW`,
-    h100: s.h100e === null ? '—' : count(Math.round(s.h100e)),
+    planned: s.mw === 0,
+    power: s.mw === 0 ? 'planned' : `${count(Math.round(s.mw))} MW`,
+    h100: s.h100e === null || s.h100e === 0 ? '—' : count(Math.round(s.h100e)),
+    ownerTags: tagged(s.owner),
+    userTags: tagged(s.users),
   })),
 )
+const TOP_SITES = 25
+const top = computed(() => sites.value.slice(0, TOP_SITES))
+const rest = computed(() => sites.value.slice(TOP_SITES))
 </script>
 
 <template>
@@ -51,6 +69,7 @@ const sites = computed(() =>
     title="Power"
     lede="How much data-center power each lab is bringing online, who supplies it, and the load on the grids where the sites are."
     :as-of="power?.as_of"
+    method="power"
     :error="Boolean(error)"
     error-title="Data-center power didn’t load"
     error-body="Try reloading in a minute."
@@ -83,15 +102,6 @@ const sites = computed(() =>
     </TerminalPanel>
 
     <TerminalPanel
-      v-if="grid?.areas.length"
-      id="grid-load"
-      title="Grid load where the lab sites are"
-      note="Average demand on each grid that holds a lab site, from EIA. Grid demand, not data-center use."
-    >
-      <TerminalGridLoad :data="grid" />
-    </TerminalPanel>
-
-    <TerminalPanel
       v-if="grid?.ercot.months.length"
       id="ercot-large-loads"
       title="Large loads on ERCOT"
@@ -101,25 +111,75 @@ const sites = computed(() =>
     </TerminalPanel>
 
     <TerminalPanel
+      v-if="grid?.areas.length"
+      id="grid-load"
+      title="Grid load where the lab sites are"
+      note="Average demand on each grid that holds a lab site, from EIA. Grid demand, not data-center use."
+    >
+      <TerminalGridLoad :data="grid" />
+    </TerminalPanel>
+
+    <TerminalPanel
       v-if="power?.snapshot"
       id="sites"
       title="Every site"
       :note="`${count(power.sites)} sites in Epoch’s data as of ${stamps.day(power.snapshot)}, largest first.`"
     >
       <TerminalTable
-        caption="AI data centers tracked by Epoch AI, with estimated power and named users"
+        caption="The largest AI data centers tracked by Epoch AI, with estimated power and named users"
         :columns="siteColumns"
-        :rows="sites"
+        :rows="top"
         :row-key="(s) => s.name"
         nested
         flow
         stack
-      />
+      >
+        <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
+        <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
+        <template #cell-power="{ row }">
+          <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+        </template>
+      </TerminalTable>
+      <TerminalExpand
+        v-if="rest.length"
+        :show="`The other ${count(rest.length)} sites`"
+        hide="Hide the other sites"
+      >
+        <TerminalTable
+          caption="The rest of the AI data centers tracked by Epoch AI, largest first"
+          :columns="siteColumns"
+          :rows="rest"
+          :row-key="(s) => s.name"
+          nested
+          flow
+          stack
+        >
+          <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
+          <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
+          <template #cell-power="{ row }">
+            <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
       <template #foot>
         <TerminalSources :sources="power.source ? [power.source] : []">
           <span>CC BY 4.0, Epoch AI</span>
         </TerminalSources>
       </template>
     </TerminalPanel>
+
+    <p class="text-sm">
+      <NuxtLink to="/compute" class="text-primary underline underline-offset-2"
+        >GPU prices and capacity</NuxtLink
+      >
+      ·
+      <NuxtLink to="/credit" class="text-primary underline underline-offset-2"
+        >What the builders pay to borrow</NuxtLink
+      >
+      ·
+      <NuxtLink to="/dependencies#listed" class="text-primary underline underline-offset-2"
+        >Every ticker tied to the labs</NuxtLink
+      >
+    </p>
   </TerminalPage>
 </template>
