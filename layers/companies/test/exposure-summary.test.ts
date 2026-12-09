@@ -8,6 +8,7 @@ import {
   newestWithPrior,
   yearChange,
 } from '../shared/utils/exposure-summary'
+import { overtaken } from '../shared/utils/terminal-exposure'
 import type { ExposurePoint, ExposureSeries } from '../shared/utils/terminal-exposure'
 
 const point = (end: string, value: number, months: number | null = 3): ExposurePoint => ({
@@ -103,5 +104,30 @@ describe('exposure summary', () => {
     expect(h.quarter.value).toBeCloseTo(101.8, 6)
     expect(h.prior!.value).toBeCloseTo(38.5, 6)
     expect(h.change).toBeCloseTo(101.8 / 38.5 - 1, 6)
+  })
+})
+
+describe('overtaken', () => {
+  const stake = (id: string, end: string, value: number, dims: string, ticker = 'MSFT') => ({
+    ...series(id, [point(end, value, null)]),
+    ticker,
+    group: 'openai',
+    concept: 'us-gaap:EquityMethodInvestmentOwnershipPercentage',
+    dims,
+    unit: 'pure',
+  }) as ExposureSeries
+
+  it('drops a subsequent-event figure once the same line is filed for a newer date', () => {
+    // Microsoft: 27% at Oct 28, 2025 (after its Sep 30, 2025 period) beside 24% at Sep 30, 2026.
+    const after = stake('msft-openai-after', '2025-10-28', 0.27, 'srt:SubsequentEventMember')
+    const newer = stake('msft-openai', '2026-09-30', 0.24, '')
+    expect(overtaken(after, [after, newer])).toBe(true)
+    expect(overtaken(newer, [after, newer])).toBe(false)
+  })
+
+  it('keeps it while it is the newest date, or when only another filer states the line', () => {
+    const after = stake('msft-openai-after', '2025-10-28', 0.27, 'srt:SubsequentEventMember')
+    expect(overtaken(after, [after, stake('msft-openai', '2025-09-30', 0.32, '')])).toBe(false)
+    expect(overtaken(after, [after, stake('amzn-openai', '2026-09-30', 0.1, '', 'AMZN')])).toBe(false)
   })
 })
