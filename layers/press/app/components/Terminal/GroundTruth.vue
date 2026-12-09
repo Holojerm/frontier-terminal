@@ -6,6 +6,8 @@
 // says which we had stored. With `lab` (a lab page) the payload is that lab's
 // alone (/api/ground-truth?lab=), the scorecard is its prose summary, and the
 // panels about every company (capex and call guidance) are left to /ground-truth.
+// Only a revenue report that names its period is scored. One matched by its amount
+// alone (`near`) is listed under the score and counted apart from it.
 
 import type { GroundTruthData } from '../../../shared/types/ground-truth'
 import type { LabId } from '../../../../core/shared/types/common'
@@ -95,10 +97,14 @@ const tiles = computed((): Tile[] => {
           label: 'Lab revenue, median report off by',
           value: percent(t.median_abs_error_pct),
           // No lead is stated without one: a report with no filing after it has none to take.
-          sub:
+          sub: [
             t.median_lead_days === null
               ? plural(t.reports, 'report')
               : `${plural(t.reports, 'report')}, the first a median ${plural(t.median_lead_days, 'day')} early`,
+            nearText(t.near),
+          ]
+            .filter(Boolean)
+            .join('. '),
           to: '#filed',
         }
       : { label: 'Lab revenue, median report off by', gap: none, to: '#filed' },
@@ -132,6 +138,9 @@ const tiles = computed((): Tile[] => {
   ]
 })
 
+/** The reports that name no period, counted beside the score and never in it. */
+const nearText = (n: number) => (n ? `${grouped(n)} more named no period and aren’t scored` : '')
+
 // Every press score so far is backfilled; say so beside the scores, not in a column of zeros.
 const heldText = computed(() => {
   const t = tally.value
@@ -151,8 +160,9 @@ const labSummary = computed(() => {
   const lines = [
     t.reports === 0
       ? 'No filing has printed a revenue figure the press reported first.'
-      : `${plural(t.reports, 'press report')} stated a revenue figure before a filing printed it. The median report was ${percent(t.median_abs_error_pct!)} off, a median ${plural(t.median_lead_days!, 'day')} early.`,
+      : `${plural(t.reports, 'press report')} stated a revenue figure for a named period before a filing printed it. The median report was ${percent(t.median_abs_error_pct!)} off, a median ${plural(t.median_lead_days!, 'day')} early.`,
   ]
+  if (t.near) lines.push(`${nearText(t.near)}.`)
   const coverage = dealCoverageText(d, props.truth.tolerance_pct)
   if (coverage) lines.push(`Deal sizes checked against a later filing: ${coverage}.`)
   return lines.join(' ')
@@ -232,7 +242,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       v-else
       id="summary"
       title="Scorecard"
-      :note="`A press report hits when within ${truth.tolerance_pct}% of the figure filed later. Guidance is met when the filed figure lands inside the guided range, or within ${truth.tolerance_pct}% of a single figure.`"
+      :note="`A press report that names its period hits when within ${truth.tolerance_pct}% of the figure filed later. Guidance is met when the filed figure lands inside the guided range, or within ${truth.tolerance_pct}% of a single figure.`"
       :more="{ label: 'How we score it', to: '/data#method-ground-truth' }"
     >
       <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -268,10 +278,10 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
     />
 
     <TerminalPanel
-      v-if="!lab || truth.resolutions.length"
+      v-if="!lab || truth.resolutions.length || truth.near.length"
       id="filed"
       title="Lab revenue against filings"
-      note="Revenue a headline stated before the lab’s own filing printed it. A positive error means the press was high."
+      note="Revenue a headline stated for a named period before the lab’s own filing printed it. A positive error means the press was high."
       :more="{ label: 'Every filed period', to: '/revenue' }"
     >
       <div class="space-y-3">
@@ -352,12 +362,45 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             <template #cell-amount="{ row }">{{ row.amount_text }}</template>
             <template #cell-against="{ row }">
               {{ row.filed_label }}
-              <span class="block text-xs text-muted">{{
-                row.matched_by === 'stated' ? 'named in the headline' : 'nearest filed figure'
-              }}</span>
+              <span class="block text-xs text-muted">named in the headline</span>
             </template>
             <template #cell-error="{ row }">{{ signedPercent(row.error_pct!) }}</template>
             <template #cell-lead="{ row }">{{ row.lead_days }}</template>
+          </TerminalTable>
+        </TerminalExpand>
+
+        <TerminalExpand
+          v-if="truth.near.length"
+          :show="`Show the ${plural(truth.near.length, 'report')} that named no period`"
+          hide="Hide these reports"
+        >
+          <p class="mb-2 max-w-2xl text-xs text-muted">
+            Each came within {{ truth.tolerance_pct }}% of a figure filed later. The headline named
+            no period, so its amount picked that figure and it couldn’t miss. These aren’t in the
+            score.
+          </p>
+          <TerminalTable
+            caption="Revenue reports that named no period, each with the filed figure nearest its amount and the gap"
+            :columns="openColumns"
+            :rows="truth.near"
+            :row-key="reportKey"
+            row-header="title"
+            align="top"
+            nested
+            stack
+          >
+            <template #cell-when="{ row }">
+              <TerminalStamp :at="row.published_at" />
+            </template>
+            <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
+            <template #cell-title="{ row }">
+              <TerminalPressReportCell :report="row" first-outlet />
+            </template>
+            <template #cell-amount="{ row }">{{ row.amount_text }}</template>
+            <template #cell-against="{ row }">
+              {{ row.filed_label }}, {{ precise(row.filed_val!) }}
+            </template>
+            <template #cell-error="{ row }">{{ signedPercent(row.error_pct!) }}</template>
           </TerminalTable>
         </TerminalExpand>
       </div>

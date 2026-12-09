@@ -764,14 +764,25 @@ describe('scoring a deal report', () => {
       aws('2026-05-10T12:00:00.000Z', 125e9, { found_at: '2026-05-10T13:00:00.000Z' }),
     )
     expect(high).toMatchObject({ state: 'missed', error_pct: 25, held_before_filing: true })
-    // Published after the quarter ended and before its 10-Q: held to it only within tolerance.
-    expect(score(aws('2026-07-10T12:00:00.000Z', 102e9))).toMatchObject({
-      state: 'matched',
-      lead_days: 21,
+    // Published after the quarter ended and before its 10-Q: its date picks no figure, so the
+    // amount did. Within tolerance it is near, never scored, since it could not have missed.
+    const late = score(aws('2026-07-10T12:00:00.000Z', 102e9))
+    expect(late).toMatchObject({
+      state: 'near',
+      lead_days: null,
+      held_before_filing: null,
+      filed: { period: 'Q2 2026', first_filed: '2026-07-31' },
     })
-    expect(score(aws('2026-07-10T12:00:00.000Z', 60e9))).toMatchObject({
-      state: 'open',
-      filed: null,
+    expect(late.error_pct).toBeCloseTo(2, 5)
+    // Outside tolerance it waits for the quarter it was published in, never a hit.
+    const far = score(aws('2026-07-10T12:00:00.000Z', 60e9))
+    expect(far).toMatchObject({ state: 'open', filed: null })
+    expect(dealTally([late, far])).toMatchObject({
+      reports: 2,
+      scored: 0,
+      near: 1,
+      open: 1,
+      median_abs_error_pct: null,
     })
   })
 
@@ -827,11 +838,12 @@ describe('scoring a deal report', () => {
       reason: 'different-measure',
       why: 'Microsoft had filed $13.0B before the report, and its next filing kept it, so the headline’s $20 billion is another measure.',
     })
-    // Before the first balance: held to it only from the quarter before it.
+    // Before the first balance, from the day Microsoft says the total stood: the amount picks
+    // the balance, so a report within tolerance is near and never scored.
     expect(score({ ...msft, published_at: '2024-07-15T12:00:00.000Z' })).toMatchObject({
-      state: 'matched',
+      state: 'near',
       filed: { period: 'at 2024-09-30', first_filed: '2024-10-30' },
-      lead_days: 107,
+      lead_days: null,
     })
     // Real: the January 2023 round, a year and a half before Microsoft first filed the total.
     const round2023 = deal(
@@ -853,7 +865,7 @@ describe('scoring a deal report', () => {
     })
   })
 
-  it('settles a report before a late first balance only from the day the filer says the total stood', () => {
+  it('holds a report before a late first balance to it, by amount alone, only from the day the filer says the total stood', () => {
     // Real, 2024-01-09: Microsoft first filed the $13B nine months later, and
     // its filings name no change after the January 2023 phase.
     const probe = deal(
@@ -868,10 +880,11 @@ describe('scoring a deal report', () => {
         counterparty: 'Microsoft',
       },
     )
+    // The amount picked the balance, so the report could not have missed: near, not scored.
     expect(score(probe)).toMatchObject({
-      state: 'matched',
+      state: 'near',
       error_pct: 0,
-      lead_days: 295,
+      lead_days: null,
       filed: { period: 'at 2024-09-30', first_filed: '2024-10-30' },
     })
     // Real, 2023-11-18: in that window another figure is another measure, never a miss.
@@ -917,8 +930,9 @@ describe('scoring a deal report', () => {
       dealMeasures().find((m) => m.filer === 'Amazon' && m.metric === 'financing')!.stood_from,
     ).toBeNull()
     // Many reports of one figure are one deal.
+    const contract = aws('2026-05-10T12:00:00.000Z', 100e9)
     expect(
-      dealTally([score(probe), score({ ...probe, url: 'https://example.com/b' })]),
+      dealTally([score(contract), score({ ...contract, url: 'https://example.com/b' })]),
     ).toMatchObject({
       scored: 2,
       deals: 1,

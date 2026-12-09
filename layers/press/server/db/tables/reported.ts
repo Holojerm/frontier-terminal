@@ -46,7 +46,12 @@ export const reportedReviews = sqliteTable(
     // which is read again if it holds a revenue label.
     revenue_at: text('revenue_at'),
   },
-  (t) => [index('reported_reviews_judged_idx').on(t.judged_at, t.id)],
+  (t) => [
+    index('reported_reviews_judged_idx').on(t.judged_at, t.id),
+    // Every read of the headlines looks its keys up here, 100 at a time. Unindexed,
+    // each lookup read the whole table: 323M rows a day, 40% of the database's reads.
+    index('reported_reviews_key_idx').on(t.title_key, t.judged_at),
+  ],
 )
 
 // One row per figure a headline states, as the judge labeled it and the
@@ -73,6 +78,8 @@ export const reportedFigures = sqliteTable(
   (t) => [
     index('reported_figures_lab_idx').on(t.lab, t.metric, t.published_at),
     index('reported_figures_judged_idx').on(t.judged_at, t.id),
+    // reportedStamp's max(withdrawn_at), read on every request for a press payload.
+    index('reported_figures_withdrawn_idx').on(t.withdrawn_at),
   ],
 )
 

@@ -292,7 +292,7 @@ function truthSummary(t: SheetTruthInput, display: string): string[] {
   const lines =
     r.reports > 0 && r.median_abs_error_pct !== null
       ? [
-          `${plural(r.reports, 'press report')} stated ${display}’s revenue before a filing printed it, across ${plural(r.periods, 'filed figure')}.`,
+          `${plural(r.reports, 'press report')} stated ${display}’s revenue for a named period before a filing printed it, across ${plural(r.periods, 'filed figure')}.`,
           `The median report was ${percent(r.median_abs_error_pct)} off${
             r.median_lead_days === null
               ? '.'
@@ -303,6 +303,11 @@ function truthSummary(t: SheetTruthInput, display: string): string[] {
   if (r.missed) {
     lines.push(
       `${plural(r.missed, 'report')} named a period and missed by more than ${t.tolerance_pct}%.`,
+    )
+  }
+  if (r.near) {
+    lines.push(
+      `${plural(r.near, 'report')} named no period and came within ${t.tolerance_pct}% of a later figure. They aren’t scored.`,
     )
   }
   if (t.deals.reports) lines.push(dealTallyText(t.deals, t.tolerance_pct))
@@ -424,7 +429,12 @@ export function buildTearSheet(
     ref: cite(r.filed, `${r.filed.form} filed ${day(r.filed.first_filed)}`),
   }))
   const stored = ti
-    ? ti.tally.reports + ti.tally.open + ti.tally.mismatched + ti.deals.reports + ti.waiting
+    ? ti.tally.reports +
+      ti.tally.near +
+      ti.tally.open +
+      ti.tally.mismatched +
+      ti.deals.reports +
+      ti.waiting
     : 0
   const truth = {
     summary: ti && stored ? truthSummary(ti, s.display) : [],

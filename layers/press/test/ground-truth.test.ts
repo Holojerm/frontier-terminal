@@ -105,6 +105,12 @@ const UNNAMED = headline(
   10.9e9,
   'Anthropic nears first operating profit as Claude AI drives revenue surge past $10.9 billion',
 )
+// Made up: no period named, 0.3% from the third quarter, which the S-1/A filed later.
+const NO_PERIOD = headline(
+  '2026-10-15T09:00:00.000Z',
+  16.9e9,
+  'Anthropic revenue hits $16.9 billion',
+)
 const OPENAI = headline('2026-11-11T13:30:00.000Z', 10e9, 'OpenAI revenue rises to $10 billion', {
   lab: 'openai',
 })
@@ -180,21 +186,72 @@ describe('scoring a report', () => {
     expect(r.error_pct).toBeCloseTo(0.327, 2)
   })
 
-  it('takes the nearest figure not yet filed when the headline names no year', () => {
-    // 16.8 is 3.2% from the first half (filed 10-26) and 0.9% from the third quarter (filed 11-02).
+  it('holds a headline that names its quarter or half to that period, the year from its date', () => {
     const ft = score(Q3_FT)
     expect(ft).toMatchObject({
       state: 'matched',
-      matched_by: 'nearest',
+      matched_by: 'stated',
       filed_label: 'Q3 2026',
       lead_days: 19,
     })
     expect(ft.error_pct).toBeCloseTo(-0.92, 2)
-    expect(score(Q3_POST)).toMatchObject({ state: 'matched', filed_label: 'Q3 2026' })
+    expect(score(Q3_POST)).toMatchObject({
+      state: 'matched',
+      matched_by: 'stated',
+      filed_label: 'Q3 2026',
+    })
     expect(score(H1)).toMatchObject({
       state: 'matched',
+      matched_by: 'stated',
       filed_label: 'First half of 2026',
       lead_days: 2,
+    })
+  })
+
+  // Made up, from real headlines with the period words taken out.
+  it('never scores a headline that names no period, near a figure or far from every one', () => {
+    // 16.9 is 0.3% from the third quarter (filed 11-02): the amount picked it, so it can't miss.
+    const near = headline(
+      '2026-10-14T23:30:00.000Z',
+      16.9e9,
+      'Anthropic revenue hits $16.9 billion',
+    )
+    const r = scoreReport(near, figures)
+    expect(r.report).toMatchObject({
+      state: 'near',
+      matched_by: 'nearest',
+      filed_label: 'Q3 2026',
+      lead_days: null,
+      held_before_filing: null,
+    })
+    expect(r.report.error_pct).toBeCloseTo(-0.33, 2)
+    // Not grouped under the figure, so no score counts it.
+    expect(r.filed).toBeNull()
+    expect(resolutionsOf('anthropic', [r])).toEqual([])
+    // Far from every filed figure: open, with no period to compare, never a miss.
+    expect(scoreReport(UNNAMED, figures)).toMatchObject({
+      report: { state: 'open', matched_by: null, filed_label: null, error_pct: null },
+      filed: null,
+    })
+  })
+
+  it('never scores a run rate the judge labeled revenue', () => {
+    // An ARR headline read as plain revenue, with no period word: near at best.
+    const pace = headline(
+      '2026-10-20T12:00:00.000Z',
+      17e9,
+      'Anthropic’s revenue pace tops $17 billion as Claude Code spreads',
+    )
+    expect(scoreReport(pace, figures)).toMatchObject({
+      report: { state: 'near', period_kind: null, filed_label: 'Q3 2026' },
+      filed: null,
+    })
+    // One that says ARR is a run rate whatever the judge's label, and no filing prints one.
+    const arr = headline('2026-10-20T12:00:00.000Z', 17e9, 'Anthropic ARR tops $17 billion')
+    expect(score(arr)).toMatchObject({
+      state: 'mismatch',
+      period_kind: 'run-rate',
+      error_pct: null,
     })
   })
 
@@ -208,7 +265,7 @@ describe('scoring a report', () => {
     expect(score(AFTER_S1A_STATED)).toMatchObject({ state: 'restated', matched_by: 'stated' })
   })
 
-  it('leaves a figure nothing filed is within 5% of open, with the same period shown', () => {
+  it('calls a named half more than 5% off a miss, where it was once left open', () => {
     // Made up: no outlet reported this.
     const low = headline(
       '2026-10-20T12:00:00.000Z',
@@ -217,13 +274,22 @@ describe('scoring a report', () => {
     )
     const r = score(low)
     expect(r).toMatchObject({
-      state: 'open',
-      matched_by: null,
+      state: 'missed',
+      matched_by: 'stated',
       period_kind: 'half',
       filed_label: 'First half of 2026',
-      lead_days: null,
+      lead_days: 6,
     })
     expect(r.error_pct).toBeCloseTo(-14.04, 2)
+  })
+
+  it('shows a headline that says only "quarterly" beside the latest quarter, unscored', () => {
+    // Made up: 14 is 17% under the third quarter, and the headline doesn't say which quarter.
+    const r = score(
+      headline('2026-10-20T12:00:00.000Z', 14e9, 'Anthropic quarterly revenue tops $14 billion'),
+    )
+    expect(r).toMatchObject({ state: 'open', matched_by: null, filed_label: 'Q3 2026' })
+    expect(r.error_pct).toBeCloseTo(-17.43, 2)
   })
 
   it('never compares a quarter with the half-year that holds it', () => {
@@ -267,7 +333,8 @@ describe('scoring a report', () => {
 
 describe('the ledger', () => {
   const figures = filedFigures(ROWS)
-  const all = [FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, AFTER_S1, AFTER_S1A, AFTER_S1A_STATED]
+  // H1_PRIOR is left out: the read drops an amount given only for comparison (asWritten).
+  const all = [FY25, Q3_FT, Q3_POST, H1, AFTER_S1, AFTER_S1A, AFTER_S1A_STATED]
   const scored = all.map((h) => scoreReport(h, figures))
   const resolutions = resolutionsOf('anthropic', scored)
 
@@ -418,7 +485,7 @@ describe('the payload', () => {
   }
 
   it('scores an issuer’s reports and leaves the other labs waiting', async () => {
-    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, Q2, AFTER_S1, OPENAI])
+    await seed([FY25, Q3_FT, Q3_POST, H1, H1_PRIOR, Q2, AFTER_S1, NO_PERIOD, UNNAMED, OPENAI])
 
     const data = await queryGroundTruth(db, ctx())
     expect(data.tolerance_pct).toBe(5)
@@ -429,15 +496,26 @@ describe('the payload', () => {
     ])
     expect(data.resolutions[0]!.filed.filing_url).toContain('000162828026068676')
     // The year-ago $1.1 billion in H1's headline is no report of its own.
-    expect(data.open.map((r) => [r.amount, r.state])).toEqual([[11.5e9, 'mismatch']])
+    // A headline with no period is listed where a reader sees it wasn't a hit: near when an
+    // unfiled figure was within 5%, open when none was. Neither is in the score.
+    expect(data.open.map((r) => [r.amount, r.state])).toEqual([
+      [11.5e9, 'mismatch'],
+      [10.9e9, 'open'],
+    ])
+    expect(data.near.map((r) => [r.amount, r.state, r.filed_label])).toEqual([
+      [16.9e9, 'near', 'Q3 2026'],
+    ])
     expect(data.tally).toMatchObject({
       periods: 3,
       reports: 4,
+      missed: 0,
       restated: 1,
-      open: 0,
+      open: 1,
       mismatched: 1,
+      near: 1,
       held: 0,
     })
+    expect(revenueScoreGaps(data)).toEqual([])
     expect(data.waiting).toEqual([
       expect.objectContaining({ lab: 'openai', metric: 'revenue', reason: 'no-filing' }),
     ])

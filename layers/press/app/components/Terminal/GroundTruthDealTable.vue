@@ -24,6 +24,8 @@ const resultText = (d: GroundTruthDeal) => {
       return `Missed, ${signedPercent(d.error_pct!)}`
     case 'restated':
       return 'Already filed, not scored'
+    case 'near':
+      return `Matched by amount alone, ${signedPercent(d.error_pct!)}. Unscored.`
     case 'open':
       return EMPTY.noneFiled
     default:

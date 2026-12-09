@@ -1,7 +1,7 @@
 // Checks behind this layer's number invariants (layers/press/server/invariants.ts): pure
 // functions over the served payloads, one line per row that breaks the rule.
 
-import type { GroundTruthDeals } from '../types/ground-truth'
+import type { GroundTruthData, GroundTruthDeals } from '../types/ground-truth'
 import type { ReportedSeries } from '../types/reported'
 import { dealSplit } from './truth-lines'
 
@@ -18,7 +18,7 @@ export function dealCountGaps(d: DealCounts): string[] {
   const out: string[] = []
   if (t.scored + t.unscored !== t.reports) {
     out.push(
-      `${t.reports} deal reports, but ${t.scored} scored + ${t.unsettled} unsettled + ${t.restated} restated + ${t.open} open = ${t.scored + t.unscored}`,
+      `${t.reports} deal reports, but ${t.scored} scored + ${t.unsettled} unsettled + ${t.restated} restated + ${t.near} near + ${t.open} open = ${t.scored + t.unscored}`,
     )
   }
   const listed = (...states: GroundTruthDeals['reports'][number]['state'][]) =>
@@ -30,7 +30,7 @@ export function dealCountGaps(d: DealCounts): string[] {
   if (listed('missed') !== d.tally.missed) {
     out.push(`tally says ${d.tally.missed} missed, the list holds ${listed('missed')}`)
   }
-  for (const state of ['restated', 'open', 'unsettled'] as const) {
+  for (const state of ['restated', 'near', 'open', 'unsettled'] as const) {
     if (listed(state) > d.tally[state]) {
       out.push(`tally says ${d.tally[state]} ${state}, the list holds ${listed(state)}`)
     }
@@ -39,6 +39,38 @@ export function dealCountGaps(d: DealCounts): string[] {
     out.push(
       `more deals than reports: ${d.tally.deals} of ${d.tally.scored} scored, ${d.tally.restated_deals} of ${d.tally.restated} restated`,
     )
+  }
+  return out
+}
+
+type RevenueScore = Pick<GroundTruthData, 'resolutions' | 'near' | 'tally'>
+
+/**
+ * Where the revenue score counts a report that could not have missed. Only a report that
+ * names its period is scored: one matched by its amount alone is near, listed apart and
+ * left out of the hit rate and the median error that /ground-truth, the lab page, the tear
+ * sheet and compare all print from the tally.
+ */
+export function revenueScoreGaps(d: RevenueScore): string[] {
+  const out: string[] = []
+  const scored = d.resolutions.flatMap((r) => r.reports)
+  for (const r of scored) {
+    if (r.matched_by !== 'stated' || (r.state !== 'matched' && r.state !== 'missed')) {
+      out.push(`${r.url} is scored as ${r.state} by ${r.matched_by ?? 'nothing'}`)
+    }
+  }
+  if (scored.length !== d.tally.reports) {
+    out.push(`tally says ${d.tally.reports} scored, the resolutions hold ${scored.length}`)
+  }
+  const missed = scored.filter((r) => r.state === 'missed').length
+  if (missed !== d.tally.missed) {
+    out.push(`tally says ${d.tally.missed} missed, the resolutions hold ${missed}`)
+  }
+  for (const r of d.near) {
+    if (r.state !== 'near') out.push(`${r.url} is listed as near but is ${r.state}`)
+  }
+  if (d.near.length !== d.tally.near) {
+    out.push(`tally says ${d.tally.near} near, the list holds ${d.near.length}`)
   }
   return out
 }

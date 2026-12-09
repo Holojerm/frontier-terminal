@@ -5,21 +5,22 @@
 // Beignet's 6.581% as 6.58). The marks are fund valuations (most at fair-value level 2, from a pricing
 // service), not trades.
 
-import { count, max } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { countedStamp } from '#layers/core/server/utils/row-counts'
 import { spvVehicles } from '../spv-find'
 
 type HoldingRow = typeof tables.spvHoldings.$inferSelect
 
 /** The cache key a view of the vehicles adds: the reports found and read. */
 export async function spvStamp(db: PipelineDb): Promise<string> {
-  const [[r], [h]] = await Promise.all([
-    db.select({ n: count(), at: max(tables.spvReports.fetched_at) }).from(tables.spvReports),
-    db.select({ n: count(), at: max(tables.spvHoldings.fetched_at) }).from(tables.spvHoldings),
+  const stamps = await Promise.all([
+    countedStamp(db, tables.spvReports.fetched_at),
+    countedStamp(db, tables.spvHoldings.fetched_at),
   ])
-  return `${r?.n ?? 0}:${r?.at ?? ''}:${h?.n ?? 0}:${h?.at ?? ''}`
+  return stamps.join(':')
 }
 
 const median = (xs: readonly number[]): number => {

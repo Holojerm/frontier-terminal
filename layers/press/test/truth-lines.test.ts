@@ -21,6 +21,7 @@ const tally = {
   restated_deals: 1,
   open: 0,
   unsettled: 898,
+  near: 0,
   held: 0,
   median_abs_error_pct: 23.1,
 }
@@ -70,6 +71,12 @@ describe('truth lines', () => {
     )
     expect(dealUnscoredText({ ...tally, restated: 0, reports: 922 })).toBe(
       '898 unsettled: no comparable filed figure',
+    )
+    // Matched by amount alone: counted with the unscored, never in the score.
+    const near = { ...tally, near: 3, reports: 936 }
+    expect(dealSplit(near).unscored).toBe(912)
+    expect(dealReportsText(near)).toBe(
+      '936 deal reports: 24 scored, 898 unsettled, 11 repeat a filed figure (1 deal), 3 matched by amount alone',
     )
     expect(dealUnscoredText({ ...tally, open: 2, reports: 935 })).toBe(
       '911 not scored: 898 unsettled, 11 repeat a filed figure (1 deal), 2 wait for a filing',
