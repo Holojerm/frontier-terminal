@@ -520,6 +520,7 @@ in `layers/core/app/utils/feed-gap.ts`.
 | `TerminalBar` | A share bar: one track, one fill, decorative (`aria-hidden`) — the number beside it is the reading | Three bars at three heights |
 | `TerminalPrice` | The in/out price pair in $ per million tokens | Four renderings with two label tokens |
 | `TerminalExpand` | The full table behind a reading, closed by default, kept in the document. `phone` folds on a phone only, for detail that sits beside its chart on a wide screen (a thesis reading's inputs) | Three hand-built "Show the table" toggles and a `<details>` |
+| `TerminalChartGrid` | Small multiples, one chart per item: two and three to a row from `sm`. On a phone the first three show and one control opens the rest, all of them kept in the document | A dozen one-column charts, three phone screens of the length budget |
 | `TerminalTabs` | A page's sections as tabs: `?tab=` in the URL, every tab server-rendered, anchors open their tab | Fifteen stacked panels on the lab page |
 | `TerminalPager` | A long list a page at a time: in the URL (`param`, linked and server-rendered) for a table of hundreds of rows, or in the browser for a list behind a toggle | A pager hand-built per table |
 

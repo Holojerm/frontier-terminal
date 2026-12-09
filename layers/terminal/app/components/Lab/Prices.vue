@@ -15,9 +15,12 @@ const labSkus = computed(() => prices.value?.lab_skus ?? 0)
 // One row per model and day, as the sheet prints them.
 const labReleases = computed(() => sheet.value.releases.all)
 const earlierReleases = computed(() => labReleases.value.length - RELEASES_SHOWN)
+// A model id stays on one line from `sm`. On a phone a long one wraps, or its row runs
+// past the right edge.
+const MODEL_ID = 'font-mono max-sm:wrap-anywhere sm:whitespace-nowrap'
 const releaseColumns: TableColumn[] = [
   { key: 'date', label: 'First seen', class: 'whitespace-nowrap' },
-  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+  { key: 'model', label: 'Model', class: MODEL_ID, stack: 'inline' },
   { key: 'tier', label: 'Tiers', stack: 'labelled' },
   { key: 'input', label: 'In $/Mtok', numeric: true, stack: 'labelled' },
   { key: 'output', label: 'Out $/Mtok', numeric: true, stack: 'labelled' },
@@ -77,7 +80,7 @@ const flagship = computed(
         :caption="`${display} list prices by class, with the newest change`"
         :columns="[
           { key: 'label', label: 'Class' },
-          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+          { key: 'model', label: 'Model', class: MODEL_ID, stack: 'inline' },
           { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
           { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
           { key: 'change', label: 'Last change', stack: 'labelled' },
@@ -97,7 +100,7 @@ const flagship = computed(
         v-else-if="sheet.catalog.length"
         :caption="`${display}’s dearest chat SKUs, from its price page`"
         :columns="[
-          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
+          { key: 'model', label: 'Model', class: MODEL_ID },
           { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
           { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
         ]"
@@ -126,7 +129,7 @@ const flagship = computed(
           :caption="`${display} SKUs first listed on a tracked price page, newest first`"
           :columns="[
             { key: 'date', label: 'First seen', class: 'whitespace-nowrap font-mono' },
-            { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+            { key: 'model', label: 'Model', class: MODEL_ID, stack: 'inline' },
             { key: 'tier', label: 'Tier', stack: 'labelled' },
             { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
             { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
