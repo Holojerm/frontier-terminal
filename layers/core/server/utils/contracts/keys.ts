@@ -75,6 +75,10 @@ export function sharesKey(accessionNo: string): string {
   return `shares:${accessionNo}`
 }
 
+export function equitySalesKey(accessionNo: string): string {
+  return `equity_sales:${accessionNo}`
+}
+
 export function riskFactorsKey(accessionNo: string): string {
   return `risk_factors:${accessionNo}`
 }

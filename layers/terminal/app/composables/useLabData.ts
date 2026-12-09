@@ -169,6 +169,15 @@ export async function useLabData(lab: LabId) {
     key: `lab-truth:${lab}`,
     query: { lab },
   })
+  // The lab's funding rounds as the press reported them; the series and headlines are /revenue's.
+  const reported = useFetch('/api/reported', {
+    key: `lab-reported:${lab}`,
+    transform: (d: ReportedData) => ({
+      as_of: d.as_of,
+      computed_at: d.computed_at,
+      rounds: d.rounds.filter((r) => r.lab === lab),
+    }),
+  })
   const listed = useFetch<ListedData>('/api/listed', { key: `lab-listed:${lab}`, query: { lab } })
   const probes = useFetch<ProbesData>('/api/probes', { key: `lab-probes:${lab}`, query: { lab } })
   const disclosures = useFetch('/api/disclosures', {
@@ -220,6 +229,7 @@ export async function useLabData(lab: LabId) {
     exposure,
     theses,
     truth,
+    reported,
     listed,
     probes,
     disclosures,
@@ -256,6 +266,7 @@ export async function useLabData(lab: LabId) {
         exposure: exposure.data.value,
         theses: theses.data.value,
         truth: truth.data.value ? truthInput(truth.data.value) : null,
+        rounds: reported.data.value?.rounds ?? null,
         listed: listed.data.value,
         adoption: adoption.data.value,
         pay: pay.data.value,

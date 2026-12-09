@@ -9,6 +9,7 @@ const display = props.data.display
 const lab = props.data.lab
 const truth = computed(() => props.data.truth.data.value)
 const fold = computed(() => props.data.fold.value)
+const rounds = computed(() => props.data.reported.data.value?.rounds ?? [])
 
 const headline = computed<SheetFigure[]>(() => {
   const r = sheet.value.revenue
@@ -96,6 +97,47 @@ const revenueOf = computed(() => {
         <template #cell-filed="{ row }">{{ row.filed }}<TearSheetRef :n="row.ref" /></template>
       </TerminalTable>
     </LabBlock>
+    <LabBlock
+      v-if="fold.show.rounds"
+      id="rounds"
+      title="Funding rounds the press reported"
+      note="Reported by the press, confirmed only where the lab’s own filing states the sale"
+      compact
+    >
+      <TerminalTable
+        :caption="`${display} funding rounds as the press reported them, newest first`"
+        :columns="[
+          { key: 'date', label: 'First reported' },
+          { key: 'amount', label: 'Amount', numeric: true, class: 'font-mono', stack: 'inline' },
+          {
+            key: 'valuation',
+            label: 'Valuation',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          {
+            key: 'reports',
+            label: 'Reports',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          { key: 'filing', label: 'Filing', stack: 'labelled' },
+        ]"
+        :rows="sheet.rounds"
+        :row-key="(r) => r.key"
+        nested
+        flow
+        stack
+      >
+        <template #cell-amount="{ row }">{{ row.amount }}<TearSheetRef :n="row.ref" /></template>
+        <template #cell-valuation="{ row }">{{ row.valuation ?? EMPTY.notDisclosed }}</template>
+        <template #cell-filing="{ row }"
+          >{{ row.filing }}<TearSheetRef v-if="row.filingRef !== null" :n="row.filingRef"
+        /></template>
+      </TerminalTable>
+    </LabBlock>
   </template>
 
   <div v-else id="revenue" class="grid gap-6">
@@ -111,5 +153,17 @@ const revenueOf = computed(() => {
       <TerminalRevenuePanel :revenue="revenueOf" />
     </TerminalPanel>
     <TerminalGroundTruth v-if="truth" :truth="truth" :lab="lab" />
+    <TerminalPanel
+      v-if="rounds.length"
+      id="rounds"
+      title="Funding rounds the press reported"
+      note="Reported by the press. A round is confirmed only when the lab’s own registration filing states a sale of the same size. Each round is two or more headlines that put a round of about the same size within weeks of each other."
+      :more="{ label: 'Every lab’s reported figures', to: '/revenue' }"
+    >
+      <TerminalReportedRoundsTable
+        :rounds="rounds"
+        :caption="`${display} funding rounds as the press reported them, newest first, with the filed sale that checks each`"
+      />
+    </TerminalPanel>
   </div>
 </template>

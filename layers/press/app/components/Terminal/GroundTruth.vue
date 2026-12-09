@@ -375,6 +375,12 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
       :tolerance-pct="truth.tolerance_pct"
     />
 
+    <TerminalGroundTruthRounds
+      v-if="!lab && truth.rounds.tally.rounds"
+      :rounds="truth.rounds"
+      :tolerance-pct="truth.tolerance_pct"
+    />
+
     <TerminalPanel
       v-if="truth.open.length || truth.waiting.length"
       id="unscored"

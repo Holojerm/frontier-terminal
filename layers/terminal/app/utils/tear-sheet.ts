@@ -12,6 +12,8 @@ import { SITE_STYLE } from '#layers/core/shared/utils/terminal-format'
 export const SHEET_ALERTS = 5
 /** How many revenue periods: the newest filing usually reports a quarter and its year to date. */
 export const SHEET_PERIODS = 4
+/** Reported rounds the sheet prints: the newest. */
+export const SHEET_ROUNDS = 4
 /** Catalog rows the sheet prints for a lab whose page names no price class. */
 export const SHEET_CATALOG = 4
 
@@ -104,6 +106,20 @@ export interface SheetTruthLine {
   ref: number
 }
 
+/** One funding round the press reported: two or more headlines of about one size. */
+export interface SheetRound {
+  key: string
+  date: string
+  amount: string
+  valuation: string | null
+  reports: number
+  ref: number
+  /** The check against the lab's filed sale (Confirmed, −0.7%), or None filed. */
+  filing: string
+  /** The filing's footnote, or null when none states a sale near it. */
+  filingRef: number | null
+}
+
 export interface SheetAlert {
   id: string
   date: string
@@ -124,6 +140,8 @@ export interface TearSheet {
   exposure: { lines: SheetLine[]; gaps: SheetGap[]; filers: number }
   /** Press reports against the filings: the tallies as sentences, then one line per filed figure. */
   truth: { summary: string[]; lines: SheetTruthLine[]; gap: SheetGap | null }
+  /** The lab's funding rounds as the press reported them, newest first, at most SHEET_ROUNDS. */
+  rounds: SheetRound[]
   /** The ties are the site's own reading of filings and cited pages, so one ref points at that table. */
   listed: { rows: SheetListed[]; ref: number | null; gap: Gap | null }
   /** Open roles at the listed companies tied to the lab (tear-sheet-listed.ts). */
@@ -175,6 +193,8 @@ export interface TearSheetInputs
   theses?: Pick<ThesesData, 'theses'> | null
   /** /api/ground-truth?lab=, slimmed by truthInput. */
   truth?: SheetTruthInput | null
+  /** /api/reported, narrowed to the lab's rounds. */
+  rounds?: readonly ReportedRound[] | null
   /** /api/listed?lab=. */
   listed?: Pick<ListedData, 'companies' | 'computed_at'> | null
   /** The site's origin, so a citation of one of its own tables prints in full. */
@@ -416,6 +436,27 @@ export function buildTearSheet(
         },
   }
 
+  // In its own currency: a round in euros keeps the euro sign.
+  const roundMoney = (amount: number, currency: ReportedRound['currency']) =>
+    currency === 'EUR' ? compactUsd(amount).replace('$', '€') : compactUsd(amount)
+  const rounds: SheetRound[] = (input.rounds ?? [])
+    .filter((r) => r.lab === lab)
+    .slice(0, SHEET_ROUNDS)
+    .map((r) => ({
+      key: `${r.currency}|${r.first_reported}`,
+      date: day(r.first_reported),
+      amount: roundMoney(r.amount, r.currency),
+      valuation: r.valuation === null ? null : roundMoney(r.valuation, r.currency),
+      reports: r.reports,
+      ref: cite(r.first, `${r.first.outlet}, ${day(r.first.published_at)}`),
+      filing: r.filed
+        ? r.filed.state === 'restated'
+          ? 'Already filed'
+          : `${r.filed.state === 'confirmed' ? 'Confirmed' : 'Differs'}, ${signedPercent(r.filed.error_pct)}`
+        : EMPTY.noneFiled,
+      filingRef: r.filed ? cite(r.filed, `${r.filed.form}, filed ${day(r.filed.filed)}`) : null,
+    }))
+
   const companies = input.listed?.companies ?? []
   const listed = {
     rows: companies.map((c) => ({
@@ -562,6 +603,7 @@ export function buildTearSheet(
     revenue: { scope: revenueScopeLine(rv), lines: revenueLines, gap: revenueMissing },
     exposure: { lines: exposureLines, gaps: exposureGaps, filers: exposure?.filers.length ?? 0 },
     truth,
+    rounds,
     listed,
     boards: around.boards,
     calls: around.calls,

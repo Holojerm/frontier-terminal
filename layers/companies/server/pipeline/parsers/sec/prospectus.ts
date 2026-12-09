@@ -11,6 +11,7 @@ import { archivesCik, cellText, registrationTarget, type RegistrationTarget } fr
 import { parseProspectusCommitments } from './prospectus-commitments'
 import { parseProspectusConcentration } from './prospectus-concentration'
 import { docLines, docText } from './prospectus-doc'
+import { parseProspectusEquitySales } from './prospectus-equity-sales'
 import { parseProspectusOffering } from './prospectus-offering'
 import { readStatementTable, revenueFromStatement } from './prospectus-revenue'
 import { parseProspectusRiskFactors } from './prospectus-risk-factors'
@@ -78,6 +79,9 @@ export function parseProspectus(
       parseProspectusConcentration(html, doc, target, cik, name, prov),
     ),
     shares: part('shares', null, () => parseProspectusShares(html, doc, target, cik, name, prov)),
+    equity_sales: part('equity_sales', null, () =>
+      parseProspectusEquitySales(doc, target, cik, name, prov),
+    ),
     risk_factors: part('risk_factors', null, () =>
       parseProspectusRiskFactors(doc, target, cik, name, prov),
     ),

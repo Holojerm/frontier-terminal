@@ -5,6 +5,7 @@ import {
   offeringKey,
   commitmentKey,
   concentrationKey,
+  equitySalesKey,
   riskFactorsKey,
   sharesKey,
   statementKey,
@@ -78,7 +79,7 @@ export function normalizeOfferings(rows: readonly OfferingRow[], snapshotId: str
 export function normalizeProspectusDetails(
   out: Pick<
     ProspectusOutput,
-    'statements' | 'commitments' | 'concentration' | 'shares' | 'risk_factors'
+    'statements' | 'commitments' | 'concentration' | 'shares' | 'risk_factors' | 'equity_sales'
   >,
   snapshotId: string,
 ): EntityRow[] {
@@ -124,6 +125,17 @@ export function normalizeProspectusDetails(
       : []),
     ...(rf
       ? [toEntity(riskFactorsKey(rf.accession_no), 'risk_factors', rf.provider, snapshotId, rf)]
+      : []),
+    ...(out.equity_sales
+      ? [
+          toEntity(
+            equitySalesKey(out.equity_sales.accession_no),
+            'equity_sales',
+            out.equity_sales.provider,
+            snapshotId,
+            out.equity_sales,
+          ),
+        ]
       : []),
   ])
 }

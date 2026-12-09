@@ -191,6 +191,8 @@ const FILING_INDEX_LANE: Lane = {
 const PROSPECTUS_REVENUE_LANE: Lane = {
   sides: [],
   removals: 'append-only',
+  // Each stored filing is read again once for the preferred-stock sales, which land quietly.
+  scope: 'revenue, cover, statements, commitments, customers, shares, risk factors, equity sales',
   firstIsNews: freshRegistrationKey,
   parse: (text, { prov, snapshotId, derivedKey }) => {
     const target = registrationTarget(derivedKey ?? '')
@@ -208,7 +210,8 @@ const PROSPECTUS_REVENUE_LANE: Lane = {
         (out.revenue[0] ? `, row "${out.revenue[0].tag}"` : '') +
         (out.offering || failed.has('offering') ? '' : '; cover states no price range or price') +
         `; ${out.statements[0]?.lines.length ?? 0} statement lines, ${out.commitments.length} commitment schedules, ` +
-        `${out.concentration.length} concentration tables, ${headings} risk-factor headings` +
+        `${out.concentration.length} concentration tables, ${headings} risk-factor headings, ` +
+        `${out.equity_sales?.sales.length ?? 0} preferred-stock sales` +
         (failed.size ? `; not read: ${[...failed].join(', ')}` : ''),
       problems: out.failed.map((f) => `${f.part}: ${f.error}`),
     }

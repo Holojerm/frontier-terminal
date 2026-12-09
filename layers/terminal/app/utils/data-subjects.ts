@@ -34,6 +34,7 @@ export const DATA_SUBJECTS: readonly DataSubject[] = [
       'prospectus_concentration',
       'prospectus_shares',
       'prospectus_risk_factors',
+      'prospectus_equity_sales',
     ],
   },
   {

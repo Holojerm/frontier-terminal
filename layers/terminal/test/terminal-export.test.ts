@@ -97,6 +97,7 @@ describe('the table registry', () => {
       'prospectus_concentration',
       'prospectus_shares',
       'prospectus_risk_factors',
+      'prospectus_equity_sales',
       'changes',
       'archived_prices',
       'archived_hiring',
