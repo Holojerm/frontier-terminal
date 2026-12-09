@@ -595,6 +595,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       capital_raises: { note: 'New table.' },
     },
   },
+  {
+    version: '1.47.0',
+    date: '2026-12-09',
+    summary:
+      'Two daily number rules that broke on production; no export column changed. Stored rows corrected by migration 0083: 30 filed_guidance rows the reader misread now hold what the call said (a "plus or minus" band, a year-over-year rate filed as sequential, margins given "respectively", a range cut in two by a line break, the business line or the period the figure was for, four more Super Micro ranges a raise replaced), 21 rows that were never guidance are removed (a revenue milestone, a part of a total, the figure a change was measured from, a loss or margin of another measure), and all 51 are rescored. /api/call-guidance folds a midpoint or a floor that restates the same call\'s range for the same line into that range, as one more source for it. /api/theses marks the day a lab joined a sum of open roles (detail.lab_set_changed) and the job board it moved from (detail.board_changed): xAI on Dec 3, 2026, read from SpaceX\'s board since its own was retired.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

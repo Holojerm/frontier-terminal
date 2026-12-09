@@ -1,0 +1,870 @@
+{
+ "_comment": "The eight lines guidance-one-figure-per-call flagged on production on 2026-12-09, and what they were read from. `stored` is the rows /api/call-guidance served that day. `documents` is each source document's guidance sentences and the one before each, as our reader cut them, for those calls and for nine more whose lines sat just outside the default view. `cut_range` is the two blocks an exhibit's markup split one range into. Never whole documents: the companies post those, and we publish only quotes.",
+ "stored": [
+  {
+   "id": "fe53e0f5e5bf8c0865bbefba4872f2808e8a3045694564979f80ab1776288943",
+   "ticker": "LITE",
+   "call_date": "2026-08-11",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "range",
+   "period": "Q1 FY2027",
+   "low": 1225000000,
+   "high": 1275000000,
+   "quote": "…first quarter of fiscal year 2027 revenue of $1.225 billion to $1.275 billion; Non-GAAP operating margin of 39.5% to 40.5%; and Non-GAAP diluted net income…",
+   "state": "met"
+  },
+  {
+   "id": "207d69a2ec71f7c434251c4b68dd7e5f14955ae581dfc8c7ecbeee862daafde6",
+   "ticker": "LITE",
+   "call_date": "2026-08-11",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "about",
+   "period": "Q1 FY2027",
+   "low": 1250000000,
+   "high": 1250000000,
+   "quote": "…to accelerate as AI demand drives our Q1 revenue guidance midpoint to $1.25 billion, reaching our target model more than a quarter ahead of schedule.”",
+   "state": "met"
+  },
+  {
+   "id": "d0d06542061c0b323da9e6a9e6edcfffa17b998e344561faa08d32c3c98910c7",
+   "ticker": "AMD",
+   "call_date": "2026-08-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "range",
+   "period": "Q3 2026",
+   "low": 12700000000,
+   "high": 13300000000,
+   "quote": "For the third quarter of 2026, AMD expects revenue to be approximately $13 billion, plus or minus $300 million.",
+   "state": "above"
+  },
+  {
+   "id": "5f1c59ff637ce2ddacf64c349d90573dbd8b9bd54d9de78c56dacbe726e1f86a",
+   "ticker": "AMD",
+   "call_date": "2026-08-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "about",
+   "period": "Q3 2026",
+   "low": 13000000000,
+   "high": 13000000000,
+   "quote": "We expect revenue to be approximately $13 billion, plus or minus 300 million.",
+   "state": "met"
+  },
+  {
+   "id": "adce27cade4321013805ec022c2286bbf515ba572627eed72c846aecfc133566",
+   "ticker": "NVDA",
+   "call_date": "2026-05-20",
+   "metric": "gross_margin",
+   "segment": null,
+   "basis": "gaap",
+   "unit": "percent",
+   "bound": "range",
+   "period": "Q2 FY2027",
+   "low": 74.4,
+   "high": 75.4,
+   "quote": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75.0%, respectively, plus or minus 50 basis points.",
+   "state": "met"
+  },
+  {
+   "id": "13db1e90a8e8d4db3fc0d972720853025cb300812dfe4dacd9abc5c60c076c16",
+   "ticker": "NVDA",
+   "call_date": "2026-05-20",
+   "metric": "gross_margin",
+   "segment": null,
+   "basis": "gaap",
+   "unit": "percent",
+   "bound": "range",
+   "period": "Q2 FY2027",
+   "low": 74.9,
+   "high": 75,
+   "quote": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75%, respectively, plus or minus 50 basis points.",
+   "state": "met"
+  },
+  {
+   "id": "24bc0b753549ea50d46de828cfc3a3e3043dde3c875caa74aae7d3025839b501",
+   "ticker": "NVDA",
+   "call_date": "2026-02-25",
+   "metric": "gross_margin",
+   "segment": null,
+   "basis": "gaap",
+   "unit": "percent",
+   "bound": "range",
+   "period": "Q1 FY2027",
+   "low": 74.4,
+   "high": 75.4,
+   "quote": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75.0%, respectively, plus or minus 50 basis points, inclusive of a 0.1% impact from…",
+   "state": "met"
+  },
+  {
+   "id": "0d96199612cad44dea77569019067dd5073c2658831505f05767d00a000a0c3a",
+   "ticker": "NVDA",
+   "call_date": "2026-02-25",
+   "metric": "gross_margin",
+   "segment": null,
+   "basis": "gaap",
+   "unit": "percent",
+   "bound": "range",
+   "period": "Q1 FY2027",
+   "low": 74.9,
+   "high": 75,
+   "quote": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75%, respectively, plus or minus 50 basis points.",
+   "state": "met"
+  },
+  {
+   "id": "99f3dcd87d2dcd11d4a48b5193ecb4f9295fb46bb4d113e5ee2a627c60aac42e",
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "range",
+   "period": "Q2 FY2027",
+   "low": 2550000000,
+   "high": 2750000000,
+   "quote": "…accelerates: FY27 revenue growth expected to exceed 60%, more than double FY26’s rate Near-term growth expected to continue: Q2 FY27 revenue expected at $2.55B-$2.75B Next",
+   "state": "open"
+  },
+  {
+   "id": "1a56eaecb56f887062e09f78a4a1e87cfa581e0cd79657bcdc6b9b81a09e66f8",
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "about",
+   "period": "Q2 FY2027",
+   "low": 2550000000,
+   "high": 2550000000,
+   "quote": "Revenue for the second quarter of fiscal 2027 is expected to be between $2.55 billion and",
+   "state": "open"
+  },
+  {
+   "id": "0aa23495b37cf0379c9f96c80a2d855b751a38ffb3353414d0d7c81b2fa86b3a",
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "about",
+   "period": "FY2027",
+   "low": 4000000000,
+   "high": 4000000000,
+   "quote": "milestone remains on track: First $3B revenue quarter expected by FY27-end Growth expected to extend into FY28: Clear line of sight to the first $4B…",
+   "state": "open"
+  },
+  {
+   "id": "2f4eea7e68f068ec4dc3bb87764d5ef2965dc33aff94d03fc7ff066ebffb6099",
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "at_least",
+   "period": "FY2027",
+   "low": 100000000,
+   "high": 100000000,
+   "quote": "…34% QoQ; 84% YoY New growth areas: PhotonLink™ – Revenue expected to exceed $100M in the March 2027 quarter and $250M per quarter before CY27-end",
+   "state": "open"
+  },
+  {
+   "id": "7e91cae66d517831f4f23b81aca8d2b4881daa102769e60c6efa2b0255419965",
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "about",
+   "period": "FY2027",
+   "low": 3000000000,
+   "high": 3000000000,
+   "quote": "ACCELERATING REVENUE Expect to achieve our first $3 billion revenue quarter by FY27-end Expect FY27 pro forma revenue growth to exceed 60%, more than double…",
+   "state": "open"
+  },
+  {
+   "id": "62ae2d998fad51cf84e0b755d014ea07e74fb465e6f863aef73090887c1176a3",
+   "ticker": "QCOM",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "range",
+   "period": "Q1 FY2027",
+   "low": 10400000000,
+   "high": 11200000000,
+   "quote": "We are forecasting revenues of $10.4 billion to $11.2 billion and non-GAAP EPS of $2.15 to $2.35.",
+   "state": "open"
+  },
+  {
+   "id": "3061d6600ff6f44a9909dad1cc18b4930260a9ccbc33cbe7591698ec8b5a1526",
+   "ticker": "QCOM",
+   "call_date": "2026-11-04",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "USD",
+   "bound": "at_least",
+   "period": "Q1 FY2027",
+   "low": 650000000,
+   "high": 650000000,
+   "quote": "Second, our data center business begins its ramp with revenues expected to exceed $650 million in the December quarter.",
+   "state": "open"
+  },
+  {
+   "id": "6b17dc3942efc934ceff71ca64ea554b68701540ad82041fbc3240e2295d2963",
+   "ticker": "AMD",
+   "call_date": "2026-11-03",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "growth_qoq",
+   "bound": "about",
+   "period": "Q4 2026",
+   "low": 66,
+   "high": 66,
+   "quote": "The mid-point of the revenue range represents year-over-year growth of approximately 66% and a sequential increase of approximately 27%.",
+   "state": "open"
+  },
+  {
+   "id": "53dd88ad82bf56552fa2b6c077d86520d9a60f3be4095accdff0a2c39aa55ce8",
+   "ticker": "AMD",
+   "call_date": "2026-11-03",
+   "metric": "revenue",
+   "segment": null,
+   "basis": null,
+   "unit": "growth_qoq",
+   "bound": "about",
+   "period": "Q4 2026",
+   "low": 27,
+   "high": 27,
+   "quote": "Sequentially, we expect revenue to grow by approximately 27%, driven by a sharp increase in our Data Center segment of approximately 50% growth, a decline…",
+   "state": "open"
+  }
+ ],
+ "cut_range": {
+  "ticker": "COHR",
+  "call_date": "2026-11-04",
+  "kind": "exhibit",
+  "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000119312526447200/d176836dex991.htm",
+  "blocks": [
+   "Revenue for the second quarter of fiscal 2027 is expected to be between $2.55 billion and",
+   "$2.75 billion."
+  ]
+ },
+ "documents": [
+  {
+   "ticker": "LITE",
+   "call_date": "2026-08-11",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026055726/lite_ex991xq4fy26.htm",
+   "sentences": [
+    {
+     "text": "•GAAP operating margin of 27.8%; Non-GAAP operating margin of 36.6%",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "•Forecasting first quarter of fiscal year 2027 revenue of $1.225 billion to $1.275 billion; Non-GAAP operating margin of 39.5% to 40.5%; and Non-GAAP diluted net income per share of $4.05 to $4.35",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Increasing demand for ultra-high-power CPO lasers, an initial order for ELS modules, as well as our breadth of NPO engagements are the first signs that optics are starting to penetrate in-rack connectivity, significantly upping our optical TAM,” said President and CEO Michael Hurlston.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "“Looking ahead, our trajectory continues to accelerate as AI demand drives our Q1 revenue guidance midpoint to $1.25 billion, reaching our target model more than a quarter ahead of schedule.”",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "call_date": "2026-08-04",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000121/q22026991.htm",
+   "sentences": [
+    {
+     "text": "Current Outlook",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "AMD’s outlook statements are based on current expectations.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "The following statements are forward-looking and actual results could differ materially depending on market conditions and the factors set forth under “Cautionary Statement” below.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "For the third quarter of 2026, AMD expects revenue to be approximately $13 billion, plus or minus $300 million.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "The mid-point of the revenue range represents year-over-year growth of approximately 41% and a sequential increase of approximately 13%.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "call_date": "2026-08-04",
+   "kind": "transcript",
+   "source_url": "https://d1io3yog0oux5.cloudfront.net/_5e4a6ee374b24afae0f5bbe07f5d210b/amd/db/841/9237/webcast_transcript/AMD2Q26EarningsCallTranscript.pdf",
+   "sentences": [
+    {
+     "text": "Now t urning to our third quarter 2026 outlook.",
+     "page": 77,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect revenue to be approximately $13 billion, plus or minus 300 million.",
+     "page": 77,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "At the midpoint of our guidance, revenue is expected to be up 41% year-over-year driven by very strong double digit growth in our data center segment.",
+     "page": 77,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Strong double d igit growth in our embedded segment and the decline in the client gaming segment, with growth in our client business more than offset by significant double digit decline in gaming.",
+     "page": 78,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Sequentially, we expect revenue to be up approximately 13% driven by strong double digit growth in both our data center and embedded segments, and a modest decline in our client gaming segment, with a slight growth in client, offset by strong double digit decline in gaming.",
+     "page": 78,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "call_date": "2026-05-20",
+   "kind": "transcript",
+   "source_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2027/q1/NVDA-Q1-2027-Earnings-Call-20-May-2026-5_00-PM-ET.pdf",
+   "sentences": [
+    {
+     "text": "Let me turn to the outlook for the second quarter.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Total revenue is expected to be $91 billion, plus or minus 2%.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We are continuing to work vigorously on our supply chain ecosystem to address the incredible demand we see ahead of us, giving us full confidence in the $1 trillion in Blackwell and Rubin revenue we foresee from 2025 through calendar 2027.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75%, respectively, plus or minus 50 basis points.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "call_date": "2026-02-25",
+   "kind": "transcript",
+   "source_url": "https://s201.q4cdn.com/141608511/files/doc_financials/2026/q4/NVDA-Q4-2026-Earnings-Call-25-February-2026-5_00-PM-ET.pdf",
+   "sentences": [
+    {
+     "text": "Let me first start with revenue.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Total revenue is expected to be $78 billion, plus or minus 2%.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Consistent with last quarter, we are not assuming any Data Center compute revenue from China in our outlook.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "GAAP and non-GAAP gross margins are expected to be 74.9% and 75%, respectively, plus or minus 50 basis points.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "COHR",
+   "call_date": "2026-11-04",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000119312526447200/d176836dex992.htm",
+   "sentences": [
+    {
+     "text": "30, 2026.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Q1 REVENUE (1) UP 16% QoQ | 56% YoY Full-year growth accelerates: FY27 revenue growth expected to exceed 60%, more than double FY26’s rate Near-term growth expected to continue: Q2 FY27 revenue expected at $2.55B-$2.75B Next",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "milestone remains on track: First $3B revenue quarter expected by FY27-end Growth expected to extend into FY28: Clear line of sight to the first $4B revenue quarter in FY28 KEY HIGHLIGHTS",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "DATACENTER AND COMMUNICATIONS KEY",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "HIGHLIGHTS Datacenter: Revenue increased 17% QoQ; 85% YoY Communications: Revenue increased 34% QoQ; 84% YoY New growth areas: PhotonLink™ – Revenue expected to exceed $100M in the March 2027 quarter and $250M per quarter before CY27-end",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "to investors. .",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "ACCELERATING REVENUE Expect to achieve our first $3 billion revenue quarter by FY27-end Expect FY27 pro forma revenue growth to exceed 60%, more than double our FY26 pro forma growth rate Expect first $4 billion revenue quarter in",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "QCOM",
+   "call_date": "2026-11-04",
+   "kind": "transcript",
+   "source_url": "https://s204.q4cdn.com/645488518/files/content_files/Q4FY26-Earnings-Conference-Call_Transcript_11-5-26_Final.pdf",
+   "sentences": [
+    {
+     "text": "First, non-handset revenues in QCT will grow by more than 60% year-over-year.",
+     "page": 3,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Second, our data center business begins its ramp with revenues expected to exceed $650 million in the December quarter.",
+     "page": 3,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "I will now provide our guidance for the first fiscal quarter.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We are forecasting revenues of $10.4 billion to $11.2 billion and non-GAAP EPS of $2.15 to $2.35.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Now with Apple product revenue ramp down, we do not expect December to be the high quarter for us.",
+     "page": 9,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "When you look at data center revenue, we have talked about kind of greater than $650 million in the first quarter, but we expect that to ramp as we go through the year, so that kind of defines our quarterly profile to some extent.",
+     "page": 9,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "call_date": "2026-11-03",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "sentences": [
+    {
+     "text": "Current Outlook",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "AMD’s outlook statements are based on current expectations.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "The following statements are forward-looking and actual results could differ materially depending on market conditions and the factors set forth under “Cautionary Statement” below.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "For the fourth quarter of 2026, AMD expects revenue to be approximately $17 billion, plus or minus 3%.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "The mid-point of the revenue range represents year-over-year growth of approximately 66% and a sequential increase of approximately 27%.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "call_date": "2026-11-03",
+   "kind": "transcript",
+   "source_url": "https://d1io3yog0oux5.cloudfront.net/_5e4a6ee374b24afae0f5bbe07f5d210b/amd/db/841/9247/webcast_transcript/AMD_Q3_2026_Earnings_Call.pdf",
+   "sentences": [
+    {
+     "text": "Now turning to our fourth quarter 2026 outlook.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect revenue to be approximately $17 billion, plus or minus 3%.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "The midpoint of our guidance represents approximately 66% year-over-year revenue growth, primarily driven by the acceleration of our Data Center segment.",
+     "page": 6,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Sequentially, we expect revenue to grow by approximately 27%, driven by a sharp increase in our Data Center segment of approximately 50% growth, a decline in our Client and Gaming segment of greater than 20%, and a double-digit growth in our Embedded segment.",
+     "page": 7,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "AMD",
+   "call_date": "2026-02-03",
+   "kind": "transcript",
+   "source_url": "https://d1io3yog0oux5.cloudfront.net/_5e4a6ee374b24afae0f5bbe07f5d210b/amd/db/841/9223/webcast_transcript/AMD+Fiscal+Fourth+Quarter+and+Full+Year+2025+Financial+Results.pdf",
+   "sentences": [
+    {
+     "text": "Now turning to our first quarter 2026 outlook.",
+     "page": 13,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect revenue to be approximately $9.8 billion, plus or minus $300 million, including approximately $100 million of MI308 sales to China.",
+     "page": 13,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "So given that it's a dynamic situation, we're still waiting for-- we've submitted licenses for the MI325, and we're continuing to work with customers and understanding of their customer demand.",
+     "page": 15,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We thought it prudent not to forecast any additional revenue other than the $100 million that we called out in the Q1 guide.",
+     "page": 15,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "MSFT",
+   "call_date": "2026-04-29",
+   "kind": "transcript",
+   "source_url": "https://www.microsoft.com/en-us/investor/events/fy-2026/earnings-fy-2026-q3",
+   "sentences": [
+    {
+     "text": "Next, capital expenditures.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect CapEx spend to increase to over $40 billion as we continue to bring more capacity online.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "And we expect the mix of short-lived assets to remain similar to Q3.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "For calendar year 2026, we expect to invest roughly $190 billion in capital expenditures which includes approximately $25 billion from the impact of higher component pricing.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "CRWV",
+   "call_date": "2026-02-26",
+   "kind": "transcript",
+   "source_url": "https://s205.q4cdn.com/133937190/files/doc_financials/2025/q4/CORRECTED-TRANSCRIPT-CoreWeave-Inc-CRWV-US-Q4-2025-Earnings-Call-26-February-2026-5-00-PM-ET.pdf",
+   "sentences": [
+    {
+     "text": "And finally, turning to our financial and business model.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "In 2026, we expect our CapEx will be at least $30 billion, more than 2x the CapEx in 2025.",
+     "page": 5,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We are accelerating investments deliberately to capture the contracted demand, and the long duration of those commitments give us clear cash flow visibility to deliver best-in-class cloud margins as the deployed capacity matures.",
+     "page": 8,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect 2026 CapEx of $30 billion to $35 billion, which is more than double our 2025 investment.",
+     "page": 8,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect Q1 adjusted operating income between $0 and $40 million.",
+     "page": 8,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Q1 represents the trough in our annual margin trajectory as we expect our CapEx deployment to be $6 billion to $7 billion of infrastructure in the quarter, as we continue to bring online significant further capacity beyond the approximately 260 megawatts we added in Q4.",
+     "page": 8,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "CLS",
+   "call_date": "2026-10-26",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000049/cls-20260930prcondensedfs.htm",
+   "sentences": [
+    {
+     "text": "“Driven by these strong results to date and a demand environment that continues to strengthen, we are pleased to increase our 2026 annual outlook.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We now expect revenue to reach $21.0 billion and adjusted EPS (non-GAAP)* of $11.55, representing growth of 69% and 91%, respectively.”",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "“We are also pleased to provide our initial 2027 annual outlook, with revenue of $40.0 billion, up 90%, record adjusted operating margin (non-GAAP)* of 9.0% and adjusted EPS (non-GAAP)* of $21.50.”",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "CLS",
+   "call_date": "2026-04-27",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000030/cls-20260331prcondensedfs.htm",
+   "sentences": [
+    {
+     "text": "2026 Annual Outlook and Long-Term Demand Update",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "•Revenue of $19.0 billion (previous outlook $17.0 billion) (1)",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Our previous free cash flow (non-GAAP)* outlook of $500 million remains unchanged.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "We expect to grow revenue by more than $6.5 billion in 2026 based on our latest Annual Outlook, and we now expect to grow revenue significantly more than this in 2027, as a result of improved visibility and new program wins.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "HPE",
+   "call_date": "2026-09-02",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000078/ex-991x922026x8k.htm",
+   "sentences": [
+    {
+     "text": "Fiscal 2026 Full Year Outlook",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "HPE is raising its FY26 revenue growth outlook range to 34% to 37%.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "HPE is raising revenue growth expectations for the Networking segment to 73% to 74%.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "CORZ",
+   "call_date": "2026-05-06",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000162828026031246/q1fy26earningsdeck.htm",
+   "sentences": [
+    {
+     "text": "Net of OID, fees, and funding of DSRA 2. 2026 CapEx plan of ~$2B, as of May 6, 2026, assumes no new customer contract.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "CapEx expectations may change based on the timing of the new customer contract. ~$2.9B Net Proceeds1 20% cash outlay ~$11M build cost per MW = ~$11B total build cost for 1 GW $2.2B represents the initial cash outlay, the remaining 80% would give a total project value of $11B ✓ Illustrative Uses of Proceeds Net Proceeds: ~$2.9B New Site Acquisitions: ($700–900M) Remaining Development Equity: ~$2.0–2.2B Leveraged at 80% project finance LTC Supports ~1 GW+ of new capacity development ~$2B 2026 capex2",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  },
+  {
+   "ticker": "GEV",
+   "call_date": "2026-01-28",
+   "kind": "exhibit",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000012/gevpressrelease4q25.htm",
+   "sentences": [
+    {
+     "text": "regulatory approvals have been received and the transaction is now expected to close on February 2, 2026.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "For 2026, GE Vernova now expects revenue of $44-$45 billion, up from $41-$42 billion, adjusted EBITDA margin* of 11%-13%,",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "Segment guidance is:",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "•Power: 16%-18% organic revenue* growth and 16%-18% segment EBITDA margin.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "•Wind: Organic revenue* down low-double digits and approximately $400 million of segment EBITDA losses, versus prior",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "•Electrification: Revenue of $13.5-$14.0 billion, which includes approximately $3 billion from Prolec GE, versus prior",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    },
+    {
+     "text": "guidance of approximately 20% organic revenue* growth, and maintaining 17%-19% segment EBITDA margin.",
+     "page": null,
+     "at_ms": null,
+     "speaker": null
+    }
+   ]
+  }
+ ]
+}
