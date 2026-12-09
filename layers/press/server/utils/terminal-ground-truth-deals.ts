@@ -14,7 +14,8 @@
 // and of the same date: a balance from the quarter after the report, or the
 // prospectus on file that day, never a later amendment. A stake's value, one
 // funding round against a total, and a figure other than one already filed and
-// unchanged are other measures, never misses.
+// unchanged are other measures, never misses. A total whose filer dates its last
+// change settles reports from that day to its first balance (Measure.stoodFrom).
 
 import { FILER_NAMES, filingUrl, type StoredFact } from '../../../companies/server/exposure/series'
 
@@ -60,6 +61,12 @@ interface Measure {
   /** The filed facts it reads. Absent for the prospectus, whose figures arrive as `aggregates`. */
   concept?: string
   member?: string
+  /**
+   * For a total: the first day after the last change the filer's own words
+   * date, with those words. The first balance is then the figure on every day
+   * from it until that balance, however late the balance was first filed.
+   */
+  stoodFrom?: { day: string; quote: string; source_url: string }
 }
 
 const ANTHROPIC = 'amzn:AnthropicMember'
@@ -111,6 +118,15 @@ export const DEAL_MEASURES: readonly Measure[] = [
     why: null,
     concept: 'msft:EquityMethodInvestmentsTotalFundingCommitments',
     member: OPENAI_AT_MSFT,
+    // The 10-Q that first files the $13B total names no phase after January
+    // 2023's, as the FY2023 and FY2024 10-Ks do. The month is
+    // all it gives, so the total stands from the first day after it.
+    stoodFrom: {
+      day: '2023-02-01',
+      quote: 'In January 2023 we announced the third phase of our OpenAI strategic partnership.',
+      source_url:
+        'https://www.sec.gov/Archives/edgar/data/789019/000095017024118967/msft-20240930.htm',
+    },
   },
   {
     lab: 'anthropic',
@@ -140,6 +156,7 @@ export const dealMeasures = (): GroundTruthDealMeasure[] =>
     label: m.label,
     compares: m.compares,
     why: m.why,
+    stood_from: m.stoodFrom ?? null,
   }))
 
 /**
@@ -435,7 +452,8 @@ function scoreProspectus(
  * A balance a filer reports each quarter: a report is held to the first one
  * dated on or after it and not yet filed, within a quarter. When the filer had
  * already published the balance and the next one kept it, nothing was pending,
- * so a report that doesn't repeat it states another measure.
+ * so a report that doesn't repeat it states another measure. The same holds
+ * before the first balance, from the day the filer says the total stood.
  */
 function scoreBalance(
   deal: StoredDeal,
@@ -458,6 +476,15 @@ function scoreBalance(
       base,
       `${filer} had filed ${compactUsd(known.value)} before the report, and its next filing kept it, so the headline’s ${deal.amount_text} is another measure.`,
     )
+  }
+  const stood = m.stoodFrom
+  if (!known && stood && day >= stood.day) {
+    return Math.abs(errorPct(deal.amount, next.value)) <= tolerance
+      ? scored(deal, base, next, tolerance)
+      : unsettled(
+          base,
+          `${filer}’s filings date the total’s last change before ${dayStamp(stood.day)}, and its first balance is ${compactUsd(next.value)}, so the headline’s ${deal.amount_text} is another measure.`,
+        )
   }
   if (daysBetween(day, next.end) > BALANCE_WINDOW_DAYS) {
     return unsettled(
@@ -521,6 +548,7 @@ export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTal
   return {
     reports: deals.length,
     scored: scored.length,
+    deals: new Set(scored.map((d) => filedDealKey(d.filed!))).size,
     missed: count('missed'),
     restated: count('restated'),
     open: count('open'),

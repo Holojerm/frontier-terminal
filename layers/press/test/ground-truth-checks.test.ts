@@ -849,6 +849,78 @@ describe('scoring a deal report', () => {
     })
   })
 
+  it('settles a report before a late first balance only from the day the filer says the total stood', () => {
+    // Real, 2024-01-09: Microsoft first filed the $13B nine months later, and
+    // its filings name no change after the January 2023 phase.
+    const probe = deal(
+      'European Commission probes Microsoft’s $13B OpenAI deal',
+      'example.com',
+      '2024-01-09T12:00:00.000Z',
+      {
+        lab: 'openai',
+        metric: 'investment',
+        amount: 13e9,
+        amount_text: '$13B',
+        counterparty: 'Microsoft',
+      },
+    )
+    expect(score(probe)).toMatchObject({
+      state: 'matched',
+      error_pct: 0,
+      lead_days: 295,
+      filed: { period: 'at 2024-09-30', first_filed: '2024-10-30' },
+    })
+    // Real, 2023-11-18: in that window another figure is another measure, never a miss.
+    expect(
+      score({
+        ...probe,
+        title: 'OpenAI got only a fraction of Microsoft’s $10B investment',
+        published_at: '2023-11-18T12:00:00.000Z',
+        amount: 10e9,
+        amount_text: '$10B',
+      }),
+    ).toMatchObject({
+      state: 'unsettled',
+      reason: 'different-measure',
+      why: 'Microsoft’s filings date the total’s last change before Feb 1, 2023, and its first balance is $13.0B, so the headline’s $10B is another measure.',
+    })
+    // Real, 2023-01-24: the filing dates the change only to January, so a report that month stays unsettled.
+    expect(score({ ...probe, published_at: '2023-01-24T12:00:00.000Z' })).toMatchObject({
+      state: 'unsettled',
+      why: 'Microsoft’s first balance after the report is at Sep 30, 2024, more than a quarter later.',
+    })
+    expect(dealMeasures().find((m) => m.filer === 'Microsoft')!.stood_from).toMatchObject({
+      day: '2023-02-01',
+      quote: 'In January 2023 we announced the third phase of our OpenAI strategic partnership.',
+    })
+    // A total whose filer dates no change could have moved before its first balance.
+    const loan = deal(
+      'Amazon to lend Anthropic $20 billion',
+      'example.com',
+      '2025-12-01T12:00:00.000Z',
+      {
+        metric: 'financing',
+        amount: 20e9,
+        amount_text: '$20 billion',
+        counterparty: 'Amazon',
+      },
+    )
+    expect(score(loan)).toMatchObject({
+      state: 'unsettled',
+      why: 'Amazon’s first balance after the report is at Apr 29, 2026, more than a quarter later.',
+    })
+    expect(
+      dealMeasures().find((m) => m.filer === 'Amazon' && m.metric === 'financing')!.stood_from,
+    ).toBeNull()
+    // Many reports of one figure are one deal.
+    expect(
+      dealTally([score(probe), score({ ...probe, url: 'https://example.com/b' })]),
+    ).toMatchObject({
+      scored: 2,
+      deals: 1,
+    })
+  })
+
   it('never scores a stake’s value or one round against a total', () => {
     // Real, 2025-10-28: the stake's value at the new price, not money put in.
     const stake = deal(
@@ -903,6 +975,7 @@ describe('scoring a deal report', () => {
     expect(dealTally(all)).toMatchObject({
       reports: 4,
       scored: 1,
+      deals: 1,
       missed: 1,
       restated: 0,
       open: 0,

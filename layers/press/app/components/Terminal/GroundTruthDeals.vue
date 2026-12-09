@@ -20,6 +20,7 @@ const isScored = (d: GroundTruthDeal) => d.state === 'matched' || d.state === 'm
 const scoredRows = computed(() => props.deals.reports.filter(isScored))
 const otherRows = computed(() => props.deals.reports.filter((d) => !isScored(d)))
 const unscoredCount = computed(() => props.deals.tally.reports - props.deals.tally.scored)
+const coverage = computed(() => dealCoverageText(props.deals.tally, props.tolerancePct))
 
 interface FiledGroup {
   key: string
@@ -31,11 +32,11 @@ interface FiledGroup {
   high: number
 }
 
-// One row per filed figure: a balance filed at the same value each quarter is one figure.
+// One row per filed figure, as the tally counts deals.
 const groups = computed((): FiledGroup[] => {
   const by = new Map<string, GroundTruthDeal[]>()
   for (const d of scoredRows.value) {
-    const key = `${d.filed!.filer}|${d.filed!.label}|${d.filed!.value}`
+    const key = filedDealKey(d.filed!)
     by.set(key, [...(by.get(key) ?? []), d])
   }
   return [...by].map(([key, rows]) => {
@@ -96,6 +97,14 @@ const reasons = computed(() => {
         :reason="emptyReason"
       />
       <template v-else>
+        <p class="flex flex-wrap gap-x-1 text-sm text-default tabular-nums">
+          <span class="font-medium text-highlighted">{{
+            coverage ? `${coverage}.` : 'No filed figure settles a deal report yet.'
+          }}</span>
+          <span v-if="deals.tally.unsettled" class="text-muted"
+            >{{ dealUnsettledText(deals.tally) }}.</span
+          >
+        </p>
         <template v-if="groups.length">
           <TerminalTable
             caption="Each filed figure that settles press reports of a deal’s size, with how close the reports came"
@@ -137,7 +146,6 @@ const reasons = computed(() => {
             </TerminalPager>
           </TerminalExpand>
         </template>
-        <p v-else class="text-sm text-default">No filed figure settles a deal report yet.</p>
 
         <TerminalExpand
           v-if="otherRows.length"
