@@ -51,8 +51,8 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
     <TerminalListed v-if="listedCount" :data="listed!" :lab="lab" />
     <TerminalGap
       v-else-if="pressNamed.length"
-      :title="`No filing ties a listed company to ${display} yet.`"
-      :reason="`Press reports name ${andList(pressNamed)} in ${display}’s deals.`"
+      :title="EMPTY.noneFiled"
+      :reason="`No filing ties a listed company to ${display} yet. Press reports name ${andList(pressNamed)} in ${display}’s deals.`"
       :action="{ label: 'See the deals', to: '#deals' }"
     />
   </div>

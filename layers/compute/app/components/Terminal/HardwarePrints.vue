@@ -248,9 +248,16 @@ const billions = (v: number) => grouped(v / 1e9, 1)
             {{ stamps.absolute(r.newest.published_at ?? r.newest.first_seen_at) }}
           </span>
         </template>
-        <template #gap>
-          <span v-if="t.fold">No release read yet</span>
-          <span v-else class="text-sm text-muted">No month read yet.</span>
+        <template #gap="{ rows }">
+          <TerminalGap
+            inline
+            :title="EMPTY.notReadable"
+            :reason="
+              t.fold
+                ? `We haven’t read a Korea Customs release for ${rows ? 'these periods' : 'this period'} yet.`
+                : 'We haven’t read a month of it yet.'
+            "
+          />
         </template>
       </TerminalTable>
       <TerminalSources v-if="t.sources" :sources="t.sources">

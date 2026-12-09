@@ -1,6 +1,6 @@
 import type { FloorClamp } from '../../../../talent/server/pipeline/hiring-floor'
 import { isRoutine8K, rootForm } from '../../../../companies/server/pipeline/parsers/sec/forms'
-import { requotedKey } from '#layers/pricing/server/pipeline/judge/class-map'
+import { remappedKey } from '#layers/pricing/server/pipeline/judge/class-map'
 
 // Worker-side severity rules for the judge's filing and pricing alerts, the counterpart of
 // the hiring floor (hiring-floor.ts). The prompt states the same rules, but only these
@@ -10,11 +10,13 @@ import { requotedKey } from '#layers/pricing/server/pipeline/judge/class-map'
 // A model removal that another page of the lab still lists (still-listed.ts) is a page
 // dropping a row, not a delisting: an alert citing only such removals is a ticker line.
 //
-// A class-map sentence gone from the page says one sentence is gone. When the same run
-// re-quotes the cell for the model it already held (class-map.ts › ClassMapResult.requoted),
-// the vendor reworded the sentence and still recommends the model. Example: Google cut
-// "featuring a shared 1M context window…" from Hydrogen's card, and the alert read "no
-// longer position gemini-4-hydrogen as its balanced-class pick".
+// A class-map sentence gone from the page says one sentence is gone: our quote drifted
+// and the matrix cell is under review (recommendations.ts spools it as a transcription to
+// redo). That is upkeep on our side, not news from the lab, unless the same run moved the
+// cell to another model (class-map.ts › ClassMapResult.remapped): then the vendor
+// recommends something else. A re-quote for the same model is a rewording (Google cut
+// "featuring a shared 1M context window…" from Hydrogen's card), and a cell left under
+// review is unresolved (Alibaba's models page lost all three quoted sentences at once).
 
 interface PriceFields {
   provider?: string
@@ -51,13 +53,11 @@ function minorPriceChange(change: ChangeRow, tracked: ReadonlySet<string>): bool
   )
 }
 
-/** A class-map sentence that left the page, on a cell this run re-quoted for the same model. */
-function rewording(change: ChangeRow, requoted: ReadonlySet<string>): boolean {
+/** A class-map sentence that left the page, on a cell this run did not move to another model. */
+function quoteDrift(change: ChangeRow, remapped: ReadonlySet<string>): boolean {
   if (change.entity_type !== 'recommendation') return false
-  const row = parsed<{ provider: string; class: string; model_slug: string; present?: boolean }>(
-    change.after_json,
-  )
-  return row?.present === false && requoted.has(requotedKey(row))
+  const row = parsed<{ provider: string; class: string; present?: boolean }>(change.after_json)
+  return row?.present === false && !remapped.has(remappedKey(row))
 }
 
 /** Lower every alert-tier alert the rules above cover to `info`. */
@@ -69,8 +69,8 @@ export function clampRoutineAlerts<
   tracked: ReadonlySet<string>,
   /** Ids of model removals another page of the lab still lists. */
   stillListed: ReadonlySet<string> = new Set(),
-  /** Cells this run re-quoted for the model they held (requotedKey). */
-  requoted: ReadonlySet<string> = new Set(),
+  /** Cells this run moved to a different model (remappedKey). */
+  remapped: ReadonlySet<string> = new Set(),
 ): { alerts: A[]; clamped: FloorClamp[] } {
   const byId = new Map(supplied.map((c) => [c.id, c]))
   const out: A[] = []
@@ -86,8 +86,8 @@ export function clampRoutineAlerts<
             ? 'a model dropped from one page that another page of the lab still lists'
             : cited.every((c) => minorPriceChange(c, tracked))
               ? 'a minor price change on a model the matrix does not track'
-              : cited.every((c) => rewording(c, requoted))
-                ? 'a class-map sentence the vendor reworded, re-quoted for the same model'
+              : cited.every((c) => quoteDrift(c, remapped))
+                ? 'a class-map sentence gone from the page, the cell not moved to another model'
                 : null
     if (alert.severity === 'info' || detail === null) {
       out.push(alert)

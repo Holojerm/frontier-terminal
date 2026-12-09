@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Posted US salary bands per lab, as the median band midpoint for all roles,
 // research and software engineering, with the middle half and the count
-// behind each. The change is against the cell's previous reading, the only
-// comparison the caveat allows.
+// behind each. The change is against the cell's own reading a week or more
+// before, the only comparison the caveat allows.
 
 import type { PayData } from '../../../shared/utils/pay'
 
@@ -38,10 +38,7 @@ const rows = computed(() =>
         median: figures.usd(c.median),
         range: `${figures.usd(c.p25)}–${figures.usd(c.p75)}`,
         n: `${count(c.n)}${c.key === 'all' ? ` of ${count(b.roles_on_board)}` : ''}`,
-        change:
-          ch === null
-            ? `first read ${stamps.day(b.date)}`
-            : `${pctLabel(ch)} since ${stamps.day(c.previous!.date)}`,
+        change: ch === null ? null : `${pctLabel(ch)} since ${stamps.day(c.previous!.date)}`,
         departments: c.departments,
       }
     }),
@@ -66,6 +63,16 @@ const rows = computed(() =>
           :text="`Departments: ${row.departments.join(', ')}`"
           class="ml-1"
         />
+      </template>
+      <template #cell-change="{ row }">
+        <TerminalGap
+          v-if="row.change === null"
+          inline
+          :title="EMPTY.notReadable"
+          :reason="`No earlier reading yet. A change needs a reading from ${PAY_COMPARE_DAYS} or more days before.`"
+          :name="`Why ${row.cell} has no change`"
+        />
+        <template v-else>{{ row.change }}</template>
       </template>
     </TerminalTable>
     <TerminalSources

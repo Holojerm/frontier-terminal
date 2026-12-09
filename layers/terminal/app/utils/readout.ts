@@ -112,7 +112,7 @@ export function readoutCells(
           source: rankingsSource ?? null,
         })
       : d && !d.listed
-        ? cell('demand', 'demand', { gap: { title: BELOW_CUT, reason: BELOW_CUT_REASON } })
+        ? cell('demand', 'demand', { gap: { title: EMPTY.notDisclosed, reason: BELOW_CUT_REASON } })
         : cell('demand', 'demand', { gap: { title: EMPTY.notReadable } })
 
   const h = s.hiring
@@ -126,7 +126,7 @@ export function readoutCells(
               : hiringChangeLabel({ ...h, delta: h.delta, days: h.days! }, 'short'),
           sub: h.cluster
             ? h.cluster.departments.length === 0
-              ? `${h.cluster.label.toLowerCase()} not labeled`
+              ? `${h.cluster.label}: ${EMPTY.notDisclosed.toLowerCase()}`
               : `${count(h.cluster.now)} ${h.cluster.label.toLowerCase()}`
             : null,
           source: h.view?.sources[0] ?? null,
@@ -141,7 +141,9 @@ export function readoutCells(
       ? cell('incidents', 'incidents', {
           value: String(i.last_window),
           delta: `vs ${i.prior_window}`,
-          sub: i.open.length ? `${i.open.length} open now` : 'none open',
+          sub: [INCIDENT_SCOPE[s.lab], i.open.length ? `${i.open.length} open now` : 'none open']
+            .filter(Boolean)
+            .join(' · '),
           source: i.sources[0] ?? null,
         })
       : cell('incidents', 'incidents', {

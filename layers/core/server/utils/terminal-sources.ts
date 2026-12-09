@@ -19,6 +19,7 @@ import {
   type SourceRights,
   type SourceRole,
 } from '../../shared/types/common'
+import { EMPTY, type GapLabel } from '../../shared/utils/empty-states'
 
 export interface SourceLabel {
   label: string
@@ -135,13 +136,27 @@ export const PROVIDER_ORDER = [
 // reads as the audit's reason and never as a zero.
 
 /**
+ * A sources.yaml cut, and which of the four gap labels it states (DESIGN.md › Empty states
+ * and gaps): Not covered (the default) where we don't read the axis for this lab, Not
+ * disclosed where the lab publishes no such source, Not readable where it does and we can't
+ * read it.
+ */
+export interface CutBacking {
+  cut_id: string
+  gap?: GapLabel
+}
+
+/** The gap label a cut states. */
+export const cutGap = (backing: CutBacking): GapLabel => backing.gap ?? EMPTY.notCovered
+
+/**
  * A lab's job board: `source_ids` is the board read now, its primary first, then its
  * join. `earlier` lists the boards it replaced, oldest first, when a lab's roles moved
  * to a board whose job ids did not carry over (hiringBoardAt).
  */
 export type HiringBacking =
   | { source_ids: readonly string[]; earlier?: readonly (readonly string[])[] }
-  | { cut_id: string }
+  | CutBacking
 
 /** Which hiring feeds back each lab: the board first, then its join. */
 export const HIRING_SOURCES: Readonly<Record<LabId, HiringBacking>> = {
@@ -156,9 +171,11 @@ export const HIRING_SOURCES: Readonly<Record<LabId, HiringBacking>> = {
   },
   meta: { cut_id: 'meta-hiring' },
   mistral: { source_ids: ['mistral-ashby'] },
-  deepseek: { cut_id: 'deepseek-hiring' },
-  alibaba: { cut_id: 'alibaba-hiring' },
-  moonshot: { cut_id: 'moonshot-hiring' },
+  // Meta forbids automated collection: we don't read it (Not covered).
+  // DeepSeek publishes no board; Alibaba's and Moonshot's are drawn by scripts.
+  deepseek: { cut_id: 'deepseek-hiring', gap: EMPTY.notDisclosed },
+  alibaba: { cut_id: 'alibaba-hiring', gap: EMPTY.notReadable },
+  moonshot: { cut_id: 'moonshot-hiring', gap: EMPTY.notReadable },
 }
 
 /** Every board a lab's roles have been read from, oldest first; none for a cut. */
@@ -210,32 +227,33 @@ export function hiringBoardAt(
 }
 
 /** Which status feed backs each lab. */
-export const INCIDENT_SOURCES: Readonly<Record<LabId, { source_id: string } | { cut_id: string }>> =
-  {
-    openai: { source_id: 'openai-status' },
-    anthropic: { source_id: 'anthropic-status' },
-    google: { source_id: 'google-cloud-status' },
-    xai: { source_id: 'xai-status' },
-    meta: { cut_id: 'meta-status' },
-    mistral: { source_id: 'mistral-status' },
-    deepseek: { source_id: 'deepseek-status' },
-    alibaba: { cut_id: 'alibaba-status' },
-    moonshot: { cut_id: 'moonshot-status' },
-  }
+export const INCIDENT_SOURCES: Readonly<Record<LabId, { source_id: string } | CutBacking>> = {
+  openai: { source_id: 'openai-status' },
+  anthropic: { source_id: 'anthropic-status' },
+  google: { source_id: 'google-cloud-status' },
+  xai: { source_id: 'xai-status' },
+  // Meta's API reports only its current state, no history. Alibaba's page is drawn by
+  // scripts. Moonshot's robots.txt disallows the only machine-readable path: not read.
+  meta: { cut_id: 'meta-status', gap: EMPTY.notDisclosed },
+  mistral: { source_id: 'mistral-status' },
+  deepseek: { source_id: 'deepseek-status' },
+  alibaba: { cut_id: 'alibaba-status', gap: EMPTY.notReadable },
+  moonshot: { cut_id: 'moonshot-status' },
+}
 
 /** Which disclosure index backs each lab. */
-export const DISCLOSURE_SOURCES: Readonly<
-  Record<LabId, { source_id: string } | { cut_id: string }>
-> = {
+// No lab but OpenAI publishes a disclosure index, except xAI, whose safety page answers
+// a non-browser client with a challenge page, so we can't tell.
+export const DISCLOSURE_SOURCES: Readonly<Record<LabId, { source_id: string } | CutBacking>> = {
   openai: { source_id: 'openai-misalignment-reports' },
-  anthropic: { cut_id: 'anthropic-disclosures' },
-  google: { cut_id: 'google-disclosures' },
-  xai: { cut_id: 'xai-disclosures' },
-  meta: { cut_id: 'meta-disclosures' },
-  mistral: { cut_id: 'mistral-disclosures' },
-  deepseek: { cut_id: 'deepseek-disclosures' },
-  alibaba: { cut_id: 'alibaba-disclosures' },
-  moonshot: { cut_id: 'moonshot-disclosures' },
+  anthropic: { cut_id: 'anthropic-disclosures', gap: EMPTY.notDisclosed },
+  google: { cut_id: 'google-disclosures', gap: EMPTY.notDisclosed },
+  xai: { cut_id: 'xai-disclosures', gap: EMPTY.notReadable },
+  meta: { cut_id: 'meta-disclosures', gap: EMPTY.notDisclosed },
+  mistral: { cut_id: 'mistral-disclosures', gap: EMPTY.notDisclosed },
+  deepseek: { cut_id: 'deepseek-disclosures', gap: EMPTY.notDisclosed },
+  alibaba: { cut_id: 'alibaba-disclosures', gap: EMPTY.notDisclosed },
+  moonshot: { cut_id: 'moonshot-disclosures', gap: EMPTY.notDisclosed },
 }
 
 export interface RegisteredSource {

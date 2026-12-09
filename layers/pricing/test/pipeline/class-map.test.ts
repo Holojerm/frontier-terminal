@@ -259,7 +259,7 @@ describe('a judge re-mapping', () => {
     expect(check).toMatchObject({ model_slug: 'claude-opus-6', present: true })
   })
 
-  it('stores the alert on a sentence it re-quotes for the same model as a ticker line', async () => {
+  it('stores the alert on a re-quoted sentence as a ticker line, and a re-pointed one as sent', async () => {
     // The launch rewrote two sentences. The flagship one now names Opus 6, a
     // re-pointing. The balanced one is still Sonnet 5.5's, in new words.
     const gone = await db
@@ -297,7 +297,7 @@ describe('a judge re-mapping', () => {
         headline: balanced.headline,
         from: 'notable',
         to: 'info',
-        detail: 'a class-map sentence the vendor reworded, re-quoted for the same model',
+        detail: 'a class-map sentence gone from the page, the cell not moved to another model',
       },
     ])
     const stored = await db.select().from(schema.alerts)
@@ -306,7 +306,7 @@ describe('a judge re-mapping', () => {
     expect(severityOf(flagship.headline)).toBe('notable')
   })
 
-  it('leaves that alert as sent when the re-quote is rejected', async () => {
+  it('stores that alert as a ticker line when the re-quote is rejected: the cell stays under review', async () => {
     const [lost] = await db
       .select()
       .from(schema.changes)
@@ -337,13 +337,13 @@ describe('a judge re-mapping', () => {
       { now: NOW, readRaw, clusters: [] },
     )
     expect(report.class_map.rejected.map((r) => r.reason)).toEqual(['basis-not-on-page'])
-    expect(report.clamped).toEqual([])
+    expect(report.clamped.map((c) => [c.from, c.to])).toEqual([['notable', 'info']])
     // The poll's own launch alert for claude-opus-6 is stored beside it.
     const judgeAlerts = await db
       .select()
       .from(schema.alerts)
       .where(eq(schema.alerts.rule, 'agent-judge'))
-    expect(judgeAlerts.map((a) => a.severity)).toEqual(['notable'])
+    expect(judgeAlerts.map((a) => a.severity)).toEqual(['info'])
   })
 
   it('accepts a model’s own description when its row also carries a "From" price note', async () => {

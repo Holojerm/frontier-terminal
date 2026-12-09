@@ -18,13 +18,21 @@ export async function queryReleases(db: PipelineDb, ctx: QueryContext): Promise<
     archivedModels(db),
   ])
   const log_from = earliest?.at ?? null
+  // A lab's pages join the log at different times (Mistral's on Nov 29, 2026), so "no new
+  // SKU since" dates from the lab's own first read, not from the store's.
+  const lab_from: Partial<Record<ProviderId, string>> = {}
+  for (const c of added) {
+    const p = c.provider as ProviderId
+    const at = lab_from[p]
+    if (at === undefined || Date.parse(c.detected_at) < Date.parse(at)) lab_from[p] = c.detected_at
+  }
   const { rows, excluded_baseline } = releaseEvents(
     added,
     baseline,
     (url) => sourceIdForUrl(url, ctx),
     preTrackingModels(archived, log_from),
   )
-  return { ...stampOf(ctx), rows, excluded_baseline, log_from }
+  return { ...stampOf(ctx), rows, excluded_baseline, log_from, lab_from }
 }
 
 /** Each model an archived copy of a lab's pricing page listed, with its first capture. */

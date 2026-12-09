@@ -6,6 +6,7 @@ import { and, count, eq, inArray, max, min, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { campusOf } from '../campuses'
 import { CREDIT_ISSUERS } from '../issuers'
 import {
@@ -36,7 +37,7 @@ export async function creditStamp(db: PipelineDb): Promise<string> {
 const STANDING_GAPS: readonly CreditGap[] = [
   {
     id: 'private-debt',
-    title: 'Private campus debt is not here',
+    title: `${EMPTY.notCovered}: private campus debt`,
     reason:
       'Bonds and loans of the campus vehicles (Meta’s Hyperion, the Stargate sites) are sold privately with no SEC filing. The companies that pay for those campuses are here.',
   },
@@ -165,7 +166,7 @@ export async function queryCredit(db: PipelineDb): Promise<CreditData> {
       .filter((i) => i.deals.length === 0)
       .map((i) => ({
         id: `issuer:${i.ticker}`,
-        title: `${i.name}: no deal read yet`,
+        title: `${i.name}: ${EMPTY.noneFiled}`,
         reason:
           i.filings === 'term-sheet'
             ? 'No pricing term sheet of its own since 2018 has been read. It may not have issued registered notes in that time, or its filings are still waiting to be read.'

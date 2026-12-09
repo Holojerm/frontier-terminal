@@ -17,7 +17,7 @@ import {
 } from '../../../core/shared/utils/terminal-format'
 import type { PublicPage } from '#shared/utils/site'
 import type { PressEarlyRead } from '../../../press/shared/types/ground-truth'
-import { BELOW_CUT } from '../../../adoption/shared/utils/below-cut'
+import { BELOW_CUT_GAP } from '../../../adoption/shared/utils/below-cut'
 import type { ClaimStatus, ClaimView, ThesisDef, ThesisView, ValueFormat } from './thesis-types'
 import { isIncidentOpen } from '../../../core/shared/utils/incident-state'
 
@@ -129,6 +129,8 @@ export function formatTick(kind: ValueKind, v: number): string {
 export interface DetailRow {
   label: string
   value: string
+  /** Why a gap row's labs have no figure, behind an info control. */
+  reason?: string
 }
 
 /** The context a reading carries beside its value: the window, and each lab's figure. */
@@ -205,11 +207,12 @@ export function detailRows(detail: unknown): DetailRow[] {
   if (noFeed.length) rows.push({ label: EMPTY.notCovered, value: noFeed.join(', ') })
   if (Array.isArray(d.below_cut) && d.below_cut.length) {
     rows.push({
-      label: BELOW_CUT,
+      label: BELOW_CUT_GAP.title,
       value: d.below_cut
         .filter((id) => typeof id === 'string')
         .map(companyName)
         .join(', '),
+      reason: BELOW_CUT_GAP.reason,
     })
   }
   rows.push(...capacityRows(d), ...computeRows(d))
@@ -492,7 +495,11 @@ export function factRows(
   }
   // An impact of null is a feed that publishes none (Anthropic's Atom history).
   if ('impact' in facts && facts.impact === null && 'started_at' in facts) {
-    set('impact', FACT_LABELS.impact!, 'not published')
+    rows.set('impact', {
+      label: FACT_LABELS.impact!,
+      value: EMPTY.notDisclosed,
+      reason: 'The lab’s status feed states no impact for this incident.',
+    })
   }
 
   const known = FACT_ORDER.flatMap((k) => (rows.has(k) ? [rows.get(k)!] : []))

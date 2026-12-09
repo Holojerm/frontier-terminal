@@ -106,6 +106,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
         provider,
         display: PROVIDER_DISPLAY[provider],
         feed: 'no_public_feed',
+        gap: cutGap(backing),
         reason:
           cutReason(ctx, backing.cut_id) ??
           `No public status feed is reachable for ${PROVIDER_DISPLAY[provider]}.`,

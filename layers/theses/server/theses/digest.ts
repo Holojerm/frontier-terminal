@@ -8,6 +8,7 @@
 
 import type { ClaimStatusChange, RecipeRun } from '#server/db/schema'
 import { NPM_CONTROL_RECIPES } from '#layers/adoption/server/recipes/npm-downloads'
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { absoluteStamp } from '#layers/core/shared/utils/terminal-format'
 import { THESES } from './registry'
 import { presentation } from './signals'
@@ -72,7 +73,7 @@ function eventLabel(v: VerdictView): string {
   const f = v.facts
   if (typeof f.cut_pct === 'number') return `${String(f.model_slug)} −${f.cut_pct}%`
   if (typeof f.hours === 'number') {
-    const impact = typeof f.impact === 'string' ? f.impact : 'impact not published'
+    const impact = typeof f.impact === 'string' ? f.impact : `impact ${EMPTY.notDisclosed}`
     return `"${String(f.title)}" (${f.hours}h, ${impact})`
   }
   return `"${String(f.title)}"`

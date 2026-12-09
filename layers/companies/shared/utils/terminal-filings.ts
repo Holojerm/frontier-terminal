@@ -2,6 +2,8 @@
 // payload so a filing page and the revenue panel can't disagree, and the sitemap
 // lists exactly the filings a page exists for.
 
+import { EMPTY, type GapLabel } from '../../../core/shared/utils/empty-states'
+
 export interface FilingPeriod extends RevenuePeriod {
   /** The later filing whose value for the same period the revenue panel shows instead; null when this one is shown. */
   restated_by: { accession_no: string; form: string; filed: string } | null
@@ -117,6 +119,36 @@ const FILER_NAME: Record<string, string> = { SPCX: 'SpaceX', GOOGL: 'Alphabet' }
 export function filerName(filer: Pick<RevenueFilerView, 'ticker' | 'entity_name'>): string | null {
   if (filer.ticker && FILER_NAME[filer.ticker]) return FILER_NAME[filer.ticker]!
   return filer.entity_name?.replace(/,?\s+(Inc|Corp|Corporation|PBC|LLC|Ltd|Co)\.?$/i, '') ?? null
+}
+
+/**
+ * What a lab with no revenue figure states where it would be (DESIGN.md › Empty states and
+ * gaps): None filed when no SEC filing reports it; Not readable when a filing does and we
+ * haven't read the figure from it yet. Null when the lab has a figure.
+ */
+export function revenueGap(p: {
+  disclosure: string
+  filer: Pick<RevenueFilerView, 'relation'> | null
+  periods: readonly unknown[]
+}): { title: GapLabel; reason: string } | null {
+  if (p.periods.length > 0) return null
+  if (p.disclosure === 'none')
+    return {
+      title: EMPTY.noneFiled,
+      reason:
+        'No SEC filing reports this lab’s revenue, and we don’t use run-rates from press reports.',
+    }
+  return p.filer?.relation === 'issuer'
+    ? {
+        title: EMPTY.notReadable,
+        reason:
+          'S-1 filed. We read its revenue from the statement of operations on our next check. XBRL (the SEC’s tagged financial data) follows with the first 10-Q.',
+      }
+    : {
+        title: EMPTY.notReadable,
+        reason:
+          'We know the filer but haven’t read its XBRL revenue yet. It shows up after our next EDGAR check.',
+      }
 }
 
 /**

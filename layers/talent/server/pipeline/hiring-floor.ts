@@ -14,10 +14,10 @@ import {
 //
 // The judge applies the same rubric (judge-explain.prompt.md), but the Worker enforces it:
 // a judged hiring alert below the floor is clamped to `info` at submit (judge/submit.ts),
-// whatever severity the model sent. A net cut stays critical only if it empties a
-// department: critical is the tier social.ts posts, and removals with no additions say
-// nothing about how much of the department is left. The weekly roll-up (hiring-rollup.ts)
-// uses the floor to pick its severity.
+// whatever severity the model sent. One above it is at most `notable`: critical is the
+// tier social.ts posts, and a board reading cannot tell a role filled from a role moved
+// or a hire paused, not even when a whole department goes dark. The weekly roll-up
+// (hiring-rollup.ts) uses the floor to pick its severity.
 //
 // Thresholds were set against 32 judged alert-tier hiring alerts. The 22 below the floor
 // include GTM churn of +2 on a 566-role board and a 5-of-50 marketing cut; the 10 above it
@@ -316,16 +316,12 @@ export interface FloorClamp {
   detail: string
 }
 
-/** Every provider cited lost roles on net, and no department reached zero. */
-const isCutWithoutClosure = (moves: readonly BoardMove[]): boolean =>
-  moves.every((m) => m.net < 0) && !moves.some((m) => m.material.some((r) => r.kind === 'closed'))
-
 /**
  * Clamp every alert-tier, hiring-only alert whose cited changes are below
- * the floor to `info`, and every critical net cut that empties no department
- * to `notable`. Only ever lowers a severity, so it cannot add an alert or a
- * critical (the tier social.ts posts). An alert is above the floor when any
- * provider it cites clears it.
+ * the floor to `info`, and every critical one above it to `notable`. Only
+ * ever lowers a severity, so it cannot add an alert or a critical (the tier
+ * social.ts posts). An alert is above the floor when any provider it cites
+ * clears it.
  */
 export async function clampHiringAlerts<
   A extends { severity: 'info' | 'notable' | 'critical'; headline: string; change_ids: string[] },
@@ -349,12 +345,12 @@ export async function clampHiringAlerts<
       ? moves.map((m) => `${m.provider} net ${signed(m.net)} on a board of ${m.before}`).join('; ')
       : 'no role added or removed'
     if (moves.some((m) => m.material.length > 0)) {
-      if (alert.severity === 'critical' && isCutWithoutClosure(moves)) {
+      if (alert.severity === 'critical') {
         clamped.push({
           headline: alert.headline,
           from: 'critical',
           to: 'notable',
-          detail: `a cut that empties no department (${summary})`,
+          detail: `a job-board move, never critical (${summary})`,
         })
         out.push({ ...alert, severity: 'notable' })
       } else {

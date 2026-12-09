@@ -49,6 +49,7 @@ import {
   HIRING_SOURCES,
   PROVIDER_DISPLAY,
   PROVIDER_ORDER,
+  cutGap,
   hiringBoards,
   labelOf,
 } from '#layers/core/server/utils/terminal-sources'
@@ -161,6 +162,7 @@ export async function queryHiring(db: PipelineDb, ctx: QueryContext): Promise<Hi
         provider,
         display: PROVIDER_DISPLAY[provider],
         feed: 'no_public_feed',
+        gap: cutGap(backing),
         reason:
           cutReason(ctx, backing.cut_id) ??
           `No public hiring feed exists for ${PROVIDER_DISPLAY[provider]}.`,
@@ -263,6 +265,7 @@ function archivedHiringView(
     provider,
     display: PROVIDER_DISPLAY[provider],
     feed: 'cut_id' in backing ? 'no_public_feed' : newest ? 'ok' : 'no_rows',
+    ...('cut_id' in backing ? { gap: cutGap(backing) } : {}),
     reason:
       'cut_id' in backing
         ? (cutReason(ctx, backing.cut_id) ??
@@ -387,6 +390,7 @@ export async function queryHiringHistory(
         provider,
         display: PROVIDER_DISPLAY[provider],
         feed: 'no_public_feed',
+        gap: cutGap(backing),
         reason:
           cutReason(ctx, backing.cut_id) ??
           `No public hiring feed exists for ${PROVIDER_DISPLAY[provider]}.`,

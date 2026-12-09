@@ -5,7 +5,7 @@
 // its source; a lead is marked only where the two figures measure the same
 // thing the same way.
 
-import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { EMPTY, isGapLabel, type GapLabel } from '#layers/core/shared/utils/empty-states'
 
 export const COMPARE_GROUPS = [
   { id: 'companies', label: 'Companies' },
@@ -154,6 +154,15 @@ export function compareRows(
       const d = input.listed[i]
       const lab = pair[i]
       if (!d) return cell(lab, 'listed', 'Listed companies', { gap: { title: EMPTY.notReadable } })
+      if (d.counts.companies === 0) {
+        return cell(lab, 'listed', 'Listed companies', {
+          gap: {
+            title: EMPTY.noneFiled,
+            reason: `No filing or cited page we read ties a listed company to ${LAB_DISPLAY[lab]} by name.`,
+            name: `Why ${LAB_DISPLAY[lab]} has no tied companies`,
+          },
+        })
+      }
       const tickers = d.companies.map((c) => c.ticker)
       return cell(lab, 'listed', 'Listed companies', {
         value: count(d.counts.companies),
@@ -328,7 +337,7 @@ export function compareRows(
   )
 
   // Hiring. The infrastructure count is its own row, so a board that labels no
-  // such department reads "not labeled" instead of a zero beside the other's count.
+  // such department reads "Not disclosed" instead of a zero beside the other's count.
   row(
     'roles',
     'hiring',
@@ -422,18 +431,47 @@ const UNCOVERED_AS: Record<string, string> = {
   probes: 'latency probes',
 }
 
-/** Rows neither lab is covered on: hidden, and named on one line under the table. */
-export function splitUncovered(rows: readonly CompareRow[]): {
+/** Rows that are the same gap for both labs, under one label, named in one line. */
+export interface CompareFolded {
+  title: Exclude<GapLabel, typeof EMPTY.notCovered>
+  items: NotCoveredItem[]
+}
+
+/**
+ * Rows both labs state the same gap on are hidden. Not covered rows go to the one
+ * "Not covered for …" line; the other labels each get a line of their own (`folded`), so
+ * half a table of "None filed | None filed" reads as one sentence.
+ */
+export function splitUncovered(
+  rows: readonly CompareRow[],
+  names: readonly [string, string],
+): {
   shown: CompareRow[]
   uncovered: NotCoveredItem[]
+  folded: CompareFolded[]
 } {
-  const out = (c: CompareCell) => c.gap?.title === EMPTY.notCovered
   const shown: CompareRow[] = []
   const uncovered: NotCoveredItem[] = []
+  const byTitle = new Map<CompareFolded['title'], NotCoveredItem[]>()
   for (const r of rows) {
-    if (out(r.cells[0]) && out(r.cells[1])) {
-      uncovered.push({ label: UNCOVERED_AS[r.id] ?? r.id, reason: r.cells[0].gap?.reason ?? null })
-    } else shown.push(r)
+    const [x, y] = [r.cells[0].gap, r.cells[1].gap]
+    if (!x || !y || x.title !== y.title || !isGapLabel(x.title)) {
+      shown.push(r)
+      continue
+    }
+    const label = UNCOVERED_AS[r.id] ?? r.id
+    const reason =
+      x.reason === y.reason || !y.reason
+        ? (x.reason ?? null)
+        : !x.reason
+          ? y.reason
+          : `${names[0]}: ${x.reason} ${names[1]}: ${y.reason}`
+    if (x.title === EMPTY.notCovered) uncovered.push({ label, reason })
+    else byTitle.set(x.title, [...(byTitle.get(x.title) ?? []), { label, reason }])
   }
-  return { shown, uncovered }
+  const folded = [EMPTY.noneFiled, EMPTY.notDisclosed, EMPTY.notReadable].flatMap((title) => {
+    const items = byTitle.get(title)
+    return items ? [{ title, items }] : []
+  })
+  return { shown, uncovered, folded }
 }

@@ -210,11 +210,7 @@ const pointColumns = computed<TableColumn[]>(() => [
           title="One priced observation."
           reason="A line needs two. The table below holds the one point and its source."
         />
-        <TerminalGap
-          v-else
-          title="No published price on any observation."
-          reason="The vendor’s page lists this SKU without a price."
-        />
+        <TerminalGap v-else v-bind="skuPriceGap(history.provider)" />
       </TerminalPanel>
 
       <TerminalPanel

@@ -24,4 +24,6 @@ export interface ReleasesData extends Stamp {
   excluded_baseline: number
   /** Earliest snapshot in the store; nothing could have been seen before it. */
   log_from: string | null
+  /** Each lab's first listing on a page we read: when we began reading its pages. */
+  lab_from: Partial<Record<ProviderId, string>>
 }

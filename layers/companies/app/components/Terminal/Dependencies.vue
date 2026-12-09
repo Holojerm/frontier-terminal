@@ -42,7 +42,7 @@ const nodeViews = computed(() =>
   layout.value.nodes.map((p) => {
     const n = props.graph.nodes.find((x) => x.id === p.id)!
     const f = n[measure.value]
-    return { ...p, kind: n.kind, name: n.name, value: f ? fmt(f) : 'not filed' }
+    return { ...p, kind: n.kind, name: n.name, value: f ? fmt(f) : EMPTY.noneFiled }
   }),
 )
 
@@ -394,7 +394,13 @@ const sizeRows = computed(() =>
             />
           </span>
         </template>
-        <TerminalGap v-else inline title="Not filed" />
+        <TerminalGap
+          v-else
+          inline
+          :title="EMPTY.noneFiled"
+          reason="No filing we read states its contracts."
+          :name="`Why ${r.name} has no contracts figure`"
+        />
       </template>
       <template #cell-contractsFiling="{ row: r }">
         <a
@@ -411,7 +417,13 @@ const sizeRows = computed(() =>
           {{ r.capex.value }}
           <span class="block font-sans text-xs text-muted">{{ r.capex.period }}</span>
         </template>
-        <TerminalGap v-else inline title="Not filed" />
+        <TerminalGap
+          v-else
+          inline
+          :title="EMPTY.noneFiled"
+          reason="No filing we read states its capex."
+          :name="`Why ${r.name} has no capex figure`"
+        />
       </template>
       <template #cell-capexFiling="{ row: r }">
         <a

@@ -1,6 +1,7 @@
 // Epoch AI's data-center recipes turned into panel payloads (compute-views.ts and
 // power-sites.ts in this layer's shared/utils).
 
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { campusDebtBySite, campusDebtStamp } from '#server/registries/campus-debt'
 import { pendingDocuments as pendingPowerDocuments } from '../power/ingest'
 import { attributedLabs } from '../power/sites'
@@ -269,7 +270,11 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
   }
 }
 
-/** One uncovered site's gap: what Epoch says of it, and what is waiting to be read. */
+/**
+ * One uncovered site's gap: what Epoch says of it, and what is waiting to be read. A site
+ * an SEC filing names, still unread, is Not readable; one no page we read names a
+ * power company for is Not disclosed.
+ */
 function uncoveredGap(u: PowerUncovered): PowerSiteGap {
   const mw = `${Math.round(u.mw_now).toLocaleString('en-US')} MW`
   const waiting =
@@ -279,7 +284,7 @@ function uncoveredGap(u: PowerUncovered): PowerSiteGap {
   return {
     id: `site:${u.name}`,
     site: u.name,
-    title: `${u.name}: no power company read yet`,
+    title: `${u.name}: ${u.pending === 0 ? EMPTY.notDisclosed : EMPTY.notReadable}`,
     reason: `Epoch AI puts it at ${mw} now. ${waiting}`,
   }
 }

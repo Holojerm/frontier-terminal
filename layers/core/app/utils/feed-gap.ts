@@ -1,9 +1,10 @@
 // How a per-lab feed that has nothing to show says so. Three axes share the
 // same three states (ok, an audited cut, registered but unparsed), worded by
-// layers/core/shared/utils/empty-states.ts: a cut is "Not covered", an
+// layers/core/shared/utils/empty-states.ts: a cut states the label its
+// registry entry names (`gap`, "Not covered" when it names none), an
 // unparsed feed "Not readable".
 
-import { EMPTY, type NotCoveredItem } from '../../shared/utils/empty-states'
+import { EMPTY, type GapLabel, type NotCoveredItem } from '../../shared/utils/empty-states'
 
 type FeedAxis = 'hiring' | 'incidents' | 'disclosures'
 
@@ -22,6 +23,8 @@ export const failingSince = (at: string) => `checks failing since ${at}`
 
 interface FeedRow {
   feed: 'ok' | 'no_public_feed' | 'no_rows'
+  /** The label an audited cut states; Not covered when it names none. */
+  gap?: GapLabel
   display: string
   reason?: string | null
   sources: unknown[]
@@ -32,7 +35,7 @@ export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
   if (p.feed === 'ok') return null
   if (p.feed === 'no_public_feed') {
     return {
-      title: EMPTY.notCovered,
+      title: p.gap ?? EMPTY.notCovered,
       reason: p.reason ?? undefined,
       name: `Why ${p.display} has no ${WHAT[axis]}`,
     }
@@ -46,10 +49,15 @@ export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
   }
 }
 
-/** The lab's line in a page's "Not covered for …" when it has no feed on this axis. */
+/**
+ * The lab's line in a page's "Not covered for …" when it has no feed on this axis. A cut
+ * that states another label is stated where the figure would be instead.
+ */
 export function feedNotCovered(
   axis: FeedAxis,
-  p: Pick<FeedRow, 'feed' | 'reason'> | null | undefined,
+  p: Pick<FeedRow, 'feed' | 'gap' | 'reason'> | null | undefined,
 ): NotCoveredItem | null {
-  return p?.feed === 'no_public_feed' ? { label: WHAT[axis], reason: p.reason ?? null } : null
+  return p?.feed === 'no_public_feed' && (p.gap ?? EMPTY.notCovered) === EMPTY.notCovered
+    ? { label: WHAT[axis], reason: p.reason ?? null }
+    : null
 }

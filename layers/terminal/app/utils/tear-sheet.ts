@@ -12,6 +12,8 @@ import { SITE_STYLE } from '#layers/core/shared/utils/terminal-format'
 export const SHEET_ALERTS = 5
 /** How many revenue periods: the newest filing usually reports a quarter and its year to date. */
 export const SHEET_PERIODS = 4
+/** Catalog rows the sheet prints for a lab whose page names no price class. */
+export const SHEET_CATALOG = 4
 
 export interface SheetGap {
   title: string
@@ -35,6 +37,15 @@ export interface SheetPrice {
   change: string
   gap: SheetGap | null
   ref: number | null
+}
+
+/** A SKU from the lab's catalog, printed when no class has a price. */
+export interface SheetCatalogRow {
+  key: string
+  model: string
+  input: string
+  output: string
+  ref: number
 }
 
 export interface SheetLine {
@@ -90,6 +101,8 @@ export interface TearSheet {
   lab: LabId
   display: string
   prices: SheetPrice[]
+  /** The lab's dearest chat SKUs, when no price class has a price; else empty. */
+  catalog: SheetCatalogRow[]
   /** The vendor's tier the matrix reads, stated once. */
   tierNote: string | null
   revenue: { scope: string | null; lines: SheetLine[]; gap: SheetGap | null }
@@ -136,8 +149,11 @@ export interface TearSheet {
 
 export interface TearSheetInputs
   extends Omit<LabInputs, 'spend'>, RecipeInputs, PanelInputs, ListedPanelInputs {
-  /** Only `matrix` is read; `tier_note` is printed under the price table. */
-  prices?: Pick<PricesData, 'matrix'> | null
+  /**
+   * `matrix` by class; `tier_note` is printed under the price table. `rows`, the lab's
+   * catalog, prices the sheet when no class has a price (SHEET_CATALOG).
+   */
+  prices?: (Pick<PricesData, 'matrix'> & Partial<Pick<PricesData, 'rows'>>) | null
   /** `window_days` names the incident window on the sheet. */
   incidents?: Pick<IncidentsData, 'providers' | 'window_days'> | null
   exposure?: Pick<ExposureData, 'series' | 'gaps' | 'filers'> | null
@@ -316,6 +332,22 @@ export function buildTearSheet(
     }
   })
 
+  const catalog: SheetCatalogRow[] = prices.some((p) => p.gap === null)
+    ? []
+    : labCatalogOrder(
+        (input.prices?.rows ?? []).filter(
+          (r) => r.provider === lab && !r.removed && r.output_per_mtok !== null,
+        ),
+      )
+        .slice(0, SHEET_CATALOG)
+        .map((r) => ({
+          key: r.entity_key,
+          model: r.model_slug,
+          input: money(r.input_per_mtok),
+          output: money(r.output_per_mtok),
+          ref: cite(priceCitation(r), `${s.display} pricing`),
+        }))
+
   const rv = s.revenue.view
   const revenueLines: SheetLine[] = (rv?.periods ?? []).slice(0, SHEET_PERIODS).map((p) => ({
     key: p.entity_key,
@@ -376,7 +408,7 @@ export function buildTearSheet(
     gap: stored
       ? null
       : {
-          title: 'No press report stored',
+          title: EMPTY.notDisclosed,
           reason: `We haven’t stored a press report that states ${s.display}’s revenue or a deal’s size.`,
         },
   }
@@ -402,7 +434,7 @@ export function buildTearSheet(
     gap: companies.length
       ? null
       : {
-          title: 'None tied by name',
+          title: EMPTY.noneFiled,
           reason: `No filing or cited page we read ties a listed company to ${s.display}.`,
         },
   }
@@ -436,7 +468,7 @@ export function buildTearSheet(
           lines: [],
           gap:
             d && !d.listed
-              ? { title: BELOW_CUT, reason: BELOW_CUT_REASON }
+              ? { title: EMPTY.notDisclosed, reason: BELOW_CUT_REASON }
               : { title: EMPTY.notReadable, reason: null },
           ref: null,
         }
@@ -467,7 +499,7 @@ export function buildTearSheet(
               ? [
                   `${cluster.label}: ${clusterCount(cluster)}${
                     cluster.departments.length === 0
-                      ? ' on this board.'
+                      ? `. ${CLUSTER_UNLABELED_GAP.reason}`
                       : cluster.then === null
                         ? ', no earlier count.'
                         : `, ${hiringChangeLabel({ delta: cluster.now - cluster.then, days: h.days!, since: h.since }, 'long')}.`
@@ -555,6 +587,7 @@ export function buildTearSheet(
     lab,
     display: s.display,
     prices,
+    catalog,
     tierNote: matrix?.tier_note ?? null,
     revenue: { scope: revenueScopeLine(rv), lines: revenueLines, gap: revenueGap },
     exposure: { lines: exposureLines, gaps: exposureGaps, filers: exposure?.filers.length ?? 0 },
