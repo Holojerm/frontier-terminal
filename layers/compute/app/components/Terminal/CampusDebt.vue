@@ -43,7 +43,7 @@ const rows = computed(() => {
       key: d.accession_no,
       sites: d.sites.join(', '),
       date: stamps.day(d.trade_date),
-      size: d.principal_usd === null ? '—' : compactUsd(d.principal_usd),
+      size: computeMeasured(siteDebtSizeGap(d), () => compactUsd(d.principal_usd!)),
       notes: d.notes.map(note).join('; '),
       deal: d,
     }))
@@ -77,6 +77,7 @@ const rows = computed(() => {
           >
         </p>
       </template>
+      <template #cell-size="{ row }"><TerminalMeasured :of="row.size" /></template>
       <template #cell-notes="{ row }">
         <span class="text-muted">{{ row.notes }}</span>
       </template>

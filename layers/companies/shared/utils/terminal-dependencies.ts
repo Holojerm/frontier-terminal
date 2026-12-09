@@ -148,7 +148,8 @@ export function layoutDependencies(
   const top = rMax + 12
 
   const sizeOf = (n: DependencyNode) => n[measure]?.value ?? null
-  const largest = Math.max(0, ...data.nodes.map((n) => sizeOf(n) ?? 0))
+  const sized = data.nodes.map(sizeOf).filter((v): v is number => v !== null)
+  const largest = Math.max(0, ...sized)
   const radius = (n: DependencyNode) => {
     const v = sizeOf(n)
     if (v === null || v <= 0 || largest <= 0) return R_MIN
@@ -190,11 +191,15 @@ export function layoutDependencies(
     floor = y + ROW
   }
 
-  const heaviest = Math.max(0, ...data.edges.map((e) => e.weight?.value ?? 0))
-  const pairs = new Map<string, number>()
+  const heaviest = Math.max(0, ...data.edges.flatMap((e) => (e.weight ? [e.weight.value] : [])))
+  // The pairs of nodes joined by more than one line.
+  const pairOf = (e: { from: string; to: string }) => [e.from, e.to].sort().join('|')
+  const seen = new Set<string>()
+  const doubled = new Set<string>()
   for (const e of data.edges) {
-    const k = [e.from, e.to].sort().join('|')
-    pairs.set(k, (pairs.get(k) ?? 0) + 1)
+    const k = pairOf(e)
+    if (seen.has(k)) doubled.add(k)
+    seen.add(k)
   }
 
   const edges: LaidOutEdge[] = []
@@ -210,7 +215,7 @@ export function layoutDependencies(
     const sign = a.x <= b.x ? 1 : -1
     const nx = (-dy / len) * sign
     const ny = (dx / len) * sign
-    const both = (pairs.get([e.from, e.to].sort().join('|')) ?? 1) > 1
+    const both = doubled.has(pairOf(e))
     const bow = both ? (e.kind === 'buys' ? -BOW : BOW) : 0
     const cx = (a.x + b.x) / 2 + nx * bow
     const cy = (a.y + b.y) / 2 + ny * bow
@@ -222,12 +227,15 @@ export function layoutDependencies(
     }
     const p0 = toward(a, 2)
     const p1 = toward(b, ARROW)
-    const w = e.weight?.value ?? 0
+    // An edge with no weight draws at the thinnest width.
+    const w = e.weight ? e.weight.value : null
     edges.push({
       id: e.id,
       d: `M${round(p0.x)},${round(p0.y)} Q${round(cx)},${round(cy)} ${round(p1.x)},${round(p1.y)}`,
       width: round(
-        heaviest > 0 && w > 0 ? EDGE_MIN + (EDGE_MAX - EDGE_MIN) * (w / heaviest) : EDGE_MIN,
+        heaviest > 0 && w !== null && w > 0
+          ? EDGE_MIN + (EDGE_MAX - EDGE_MIN) * (w / heaviest)
+          : EDGE_MIN,
       ),
       lx: round(0.25 * p0.x + 0.5 * cx + 0.25 * p1.x),
       ly: round(0.25 * p0.y + 0.5 * cy + 0.25 * p1.y),

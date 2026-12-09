@@ -122,7 +122,13 @@ const sameFigure = (a: ExposureSeries, b: ExposureSeries) => {
  */
 export function overtaken(s: ExposureSeries, all: readonly ExposureSeries[]): boolean {
   if (!s.dims.includes('SubsequentEvent')) return false
-  const end = s.points.at(-1)?.end ?? ''
+  // A series with no point is overtaken by any that states the line.
+  const newest = (x: ExposureSeries) => x.points.at(-1)?.end
+  const end = newest(s)
+  const reaches = (o: ExposureSeries) => {
+    const other = newest(o)
+    return end === undefined || (other !== undefined && other >= end)
+  }
   return all.some(
     (o) =>
       o !== s &&
@@ -130,6 +136,6 @@ export function overtaken(s: ExposureSeries, all: readonly ExposureSeries[]): bo
       o.ticker === s.ticker &&
       !o.dims.includes('SubsequentEvent') &&
       sameFigure(o, s) &&
-      (o.points.at(-1)?.end ?? '') >= end,
+      reaches(o),
   )
 }

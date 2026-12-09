@@ -4,7 +4,7 @@ import type { TrackRecordRow, TrackRecordSide } from '../../../shared/types/trac
 const props = defineProps<{
   side: TrackRecordSide
   row: TrackRecordRow
-  /** Both sides share one search window: the row's second side shows a dash while it is open. */
+  /** Both sides share one search window: the row's second side leaves out the date the first gives. */
   quietWindow?: boolean
 }>()
 
@@ -25,7 +25,7 @@ const reason = computed(() => {
   if (s.state === 'matched') return null
   if (s.state === 'window-open') {
     return props.quietWindow
-      ? { text: '—', detail: null }
+      ? { text: STATE_TEXT['window-open'], detail: null }
       : { text: `Searched after ${stamps.absolute(props.row.window_to)}`, detail: null }
   }
   const detail =

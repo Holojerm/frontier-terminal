@@ -26,8 +26,8 @@ const rows = computed(() =>
   props.ercot.months.toReversed().map((m) => ({
     key: m.period,
     month: monthYear(m.period),
-    approved: m.approved_mw === null ? '—' : mw(m.approved_mw),
-    observed: m.observed_peak_mw === null ? '—' : mw(m.observed_peak_mw),
+    approved: computeMeasured(ercotFigureGap(m, 'approved_mw'), () => mw(m.approved_mw!)),
+    observed: computeMeasured(ercotFigureGap(m, 'observed_peak_mw'), () => mw(m.observed_peak_mw!)),
     quote: m.quote,
     source_url: m.source_url,
     fetched_at: m.fetched_at,
@@ -101,6 +101,8 @@ const older = computed(() => stated.value.filter((s) => !newest.value.includes(s
           nested
           stack
         >
+          <template #cell-approved="{ row }"><TerminalMeasured :of="row.approved" /></template>
+          <template #cell-observed="{ row }"><TerminalMeasured :of="row.observed" /></template>
           <template #cell-source="{ row }">
             <TerminalProvenanceTag :source-url="row.source_url" :fetched-at="row.fetched_at" />
           </template>

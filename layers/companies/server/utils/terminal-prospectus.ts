@@ -116,7 +116,7 @@ export function buildStatement(rows: readonly StatementRow[]): StatementView {
   older.sort(order)
 
   // Line order and labels from the newest filing that prints each line.
-  const lines: Omit<StatementLineView, 'values'>[] = []
+  const lines: Omit<StatementLineView, 'values' | 'printed'>[] = []
   for (const row of [...shown].sort(newestFirst)) {
     for (const l of row.lines) {
       if (!lines.some((x) => x.key === l.key))
@@ -136,7 +136,11 @@ export function buildStatement(rows: readonly StatementRow[]): StatementView {
 
   return {
     periods: shown.map(view),
-    lines: lines.map((l) => ({ ...l, values: shown.map((r) => valueOf(r, l.key)) })),
+    lines: lines.map((l) => ({
+      ...l,
+      values: shown.map((r) => valueOf(r, l.key)),
+      printed: shown.map((r) => r.lines.some((x) => x.key === l.key)),
+    })),
     gross_margin: gross,
     not_printed: OPTIONAL_LINES.filter((k) => !keys.has(k)).map((k) => OPTIONAL_LABELS[k]),
     superseded: older.map((r) => ({

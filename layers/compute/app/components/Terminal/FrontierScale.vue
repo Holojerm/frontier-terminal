@@ -25,9 +25,11 @@ const value = (c: FrontierContractRow) => {
   return usd
 }
 const term = (c: FrontierContractRow) =>
-  c.term_years
-    ? `${trimmed(c.term_years)}${c.term_years_max ? `–${trimmed(c.term_years_max)}` : ''} yr`
-    : '—'
+  `${trimmed(c.term_years!)}${c.term_years_max ? `–${trimmed(c.term_years_max)}` : ''} yr`
+const capacity = (c: FrontierContractRow) =>
+  [c.capacity_mw ? `${count(c.capacity_mw)} MW` : null, c.gpus ? `${count(c.gpus)} GPUs` : null]
+    .filter(Boolean)
+    .join(', ')
 
 const columns: TableColumn[] = [
   { key: 'parties', label: 'Contract' },
@@ -48,14 +50,12 @@ const rows = computed(() =>
     parties: `${c.buyer} from ${c.seller}`,
     announced: dayStamp(c.announced),
     value: value(c),
-    capacity:
-      [c.capacity_mw ? `${count(c.capacity_mw)} MW` : null, c.gpus ? `${count(c.gpus)} GPUs` : null]
-        .filter(Boolean)
-        .join(', ') || '—',
-    chips: c.gpu_model ?? '—',
-    term: term(c),
-    rate: c.usd_per_h100e_hour ? usdRange(c.usd_per_h100e_hour) : '—',
-    against: c.against_on_demand ? times(c.against_on_demand) : '—',
+    capacity: computeMeasured(contractGap(c, 'capacity'), () => capacity(c)),
+    chips: computeMeasured(contractGap(c, 'chips'), () => c.gpu_model!),
+    term: computeMeasured(contractGap(c, 'term'), () => term(c)),
+    // A row with no rate states why in the table's gap cell, which spans this and the next.
+    rate: c.usd_per_h100e_hour ? usdRange(c.usd_per_h100e_hour) : null,
+    against: computeMeasured(contractGap(c, 'against'), () => times(c.against_on_demand!)),
     against_title: c.on_demand_then
       ? `On demand ${usdRange(c.on_demand_then.usd_per_h100e_hour)} per H100e-hour, week of ${dayStamp(c.on_demand_then.date)}${c.on_demand_then.basis === 'archived' ? ' (Internet Archive copies)' : ''}`
       : 'No on-demand price held for that week',
@@ -104,8 +104,13 @@ const newestCoreweave = computed(() => props.frontier.coreweave.at(-1) ?? null)
       <template #cell-rate="{ row: r }">
         <span class="font-mono text-highlighted">{{ r.rate }}</span>
       </template>
+      <template #cell-capacity="{ row: r }"><TerminalMeasured :of="r.capacity" /></template>
+      <template #cell-chips="{ row: r }"><TerminalMeasured :of="r.chips" /></template>
+      <template #cell-term="{ row: r }"><TerminalMeasured :of="r.term" /></template>
       <template #cell-against="{ row: r }">
-        <span :title="r.against_title">{{ r.against }}</span>
+        <TerminalMeasured v-slot="{ value }" :of="r.against">
+          <span :title="r.against_title">{{ value }}</span>
+        </TerminalMeasured>
       </template>
       <template #cell-source="{ row: r }">
         <TerminalProvenanceTag :source-url="r.source_url" :fetched-at="r.fetched_at" />

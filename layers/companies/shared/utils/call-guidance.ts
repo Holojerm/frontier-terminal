@@ -160,7 +160,9 @@ export function callResult(s: Pick<CallStatement, 'state' | 'unit' | 'error_shar
       return 'Met'
     case 'above':
     case 'below': {
-      const e = s.error_share ?? 0
+      // Scored above or below always carries its miss; without one, say the side alone.
+      if (s.error_share === null) return s.state === 'above' ? 'Above' : 'Below'
+      const e = s.error_share
       const size =
         s.unit === 'USD' ? pct(Math.abs(e) * 100) : `${grouped(Math.abs(e) * 100, 1)} pts`
       return `${size} ${s.state}`

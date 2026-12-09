@@ -27,6 +27,8 @@ const issuers = computed(() => props.data.issuers.filter((i) => i.raises.length 
 /** Raise filings found at all: 0 read beside $7.5B of term-sheet notes would mislead. */
 const found = (f: RaiseIssuer['filings']) => f.read + f.not_a_raise + f.unread + f.pending > 0
 
+/** The summary's three totals, each a figure or its gap. */
+const TOTALS = ['raised', 'committed', 'programs'] as const
 const summaryColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'raised', label: 'Sold', numeric: true, stack: 'labelled' },
@@ -40,12 +42,13 @@ const summary = computed(() =>
       key: i.ticker,
       company: i.name,
       ticker: i.ticker,
-      raised: i.totals.raised_usd,
-      committed: i.totals.committed_usd,
-      programs: i.totals.programs_usd,
+      raised: creditMeasured(raiseTotalGap(i, 'raised'), () => usd(i.totals.raised_usd)),
+      committed: creditMeasured(raiseTotalGap(i, 'committed'), () => usd(i.totals.committed_usd)),
+      programs: creditMeasured(raiseTotalGap(i, 'programs'), () => usd(i.totals.programs_usd)),
+      size: i.totals.raised_usd + i.totals.committed_usd,
       filings: i.filings,
     }))
-    .sort((a, b) => b.raised + b.committed - (a.raised + a.committed)),
+    .sort((a, b) => b.size - a.size),
 )
 
 /** The newest raises across every company: what a visitor came to see first. */
@@ -89,7 +92,7 @@ const details = computed(() =>
         date: stamps.day(r.date),
         event: EVENT_LABEL[r.event],
         kind: KIND_LABEL(r),
-        amount: raiseAmountText(r),
+        amount: creditMeasured(raiseAmountGap(r), () => raiseAmountText(r)),
         basis: BASIS_NOTE[r.amount_basis],
         label: r.label,
         terms: terms(r),
@@ -141,8 +144,8 @@ const checks = computed(() =>
         company: i.name,
         period: `${MONTHS_LABEL(f.months)} to ${stamps.day(f.period_end)}`,
         form: f.form,
-        debt: f.filed.debt,
-        equity: f.filed.equity,
+        debt: creditMeasured(cashFlowGap(f, 'debt'), () => usd(f.filed.debt)),
+        equity: creditMeasured(cashFlowGap(f, 'equity'), () => usd(f.filed.equity)),
         atm: f.filed.atm,
         read: f.read.debt + f.read.equity + f.read.atm_sales,
         unexplained: f.unexplained,
@@ -171,7 +174,7 @@ const atm = computed(() =>
       key: `${i.ticker}|${a.accession_no}|${a.period_start}|${a.period_end}|${a.amount}`,
       company: i.name,
       period: `${stamps.day(a.period_start)} to ${stamps.day(a.period_end)}`,
-      shares: a.shares,
+      shares: creditMeasured(atmSharesGap(a), () => compactCount(a.shares!)),
       amount: raiseAmountText(a),
       basis: a.amount_basis === 'net-proceeds' ? 'after fees' : 'before fees',
       quote: a.quote,
@@ -197,7 +200,7 @@ const rounds = computed(() =>
       clarification: o.clarification,
       offered: o.total_offering,
       sold: o.amount_sold,
-      investors: o.investors,
+      investors: creditMeasured(formDInvestorsGap(o), () => grouped(o.investors!)),
       notices: o.notices,
       o,
     })),
@@ -266,25 +269,19 @@ const price = (p: number) => grouped(p, 2)
         {{ row.company }}
         <span class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
       </template>
-      <template #cell-raised="{ row }">
-        <span v-if="row.raised">{{ usd(row.raised) }}</span>
-        <span v-else data-empty class="text-muted">—</span>
-      </template>
-      <template #cell-committed="{ row }">
-        <span v-if="row.committed">{{ usd(row.committed) }}</span>
-        <span v-else data-empty class="text-muted">—</span>
-      </template>
-      <template #cell-programs="{ row }">
-        <span v-if="row.programs">{{ usd(row.programs) }}</span>
-        <span v-else data-empty class="text-muted">—</span>
+      <!-- A total with nothing in it states why. On a phone the cell drops out (data-empty):
+           the row prints the totals the company has. -->
+      <template v-for="k in TOTALS" :key="k" #[`cell-${k}`]="{ row }">
+        <span :data-empty="row[k].gap ? '' : undefined"><TerminalMeasured :of="row[k]" /></span>
       </template>
       <template #cell-filings="{ row }">
-        <span
+        <TerminalGap
           v-if="!found(row.filings)"
-          class="text-muted"
-          title="No 8-K or prospectus supplement since 2024 reports a raise. Its notes come from term sheets and pricing releases."
-          >—</span
-        >
+          inline
+          :title="EMPTY.noneFiled"
+          reason="No 8-K or prospectus supplement since 2024 reports a raise. Its notes come from term sheets and pricing releases."
+          :name="`Why ${row.company} has no raise filing`"
+        />
         <template v-else>{{ row.filings.read }} read</template>
         <span v-if="row.filings.not_a_raise" class="text-muted"
           >· {{ row.filings.not_a_raise }} not a raise</span
@@ -330,8 +327,7 @@ const price = (p: number) => grouped(p, 2)
             </span>
           </template>
           <template #cell-amount="{ row }">
-            <span v-if="row.amount">{{ row.amount }}</span>
-            <span v-else class="text-muted">—</span>
+            <TerminalMeasured :of="row.amount" />
             <span v-if="row.basis" class="block text-xs text-muted">{{ row.basis }}</span>
           </template>
           <template #cell-label="{ row }">
@@ -408,20 +404,16 @@ const price = (p: number) => grouped(p, 2)
               />
             </span>
           </template>
-          <template #cell-debt="{ row }">
-            <span v-if="row.debt">{{ usd(row.debt) }}</span>
-            <span v-else class="text-muted">—</span>
-          </template>
+          <template #cell-debt="{ row }"><TerminalMeasured :of="row.debt" /></template>
           <template #cell-equity="{ row }">
-            <span v-if="row.equity">{{ usd(row.equity) }}</span>
-            <span v-else class="text-muted">—</span>
+            <TerminalMeasured :of="row.equity" />
             <span v-if="row.atm" class="block text-xs text-muted"
               >{{ usd(row.atm) }} at market</span
             >
           </template>
           <template #cell-read="{ row }">
-            <span v-if="row.read">{{ usd(row.read) }}</span>
-            <span v-else class="text-muted">—</span>
+            <!-- Our own count of what was read: with none in the period it is a real zero. -->
+            {{ usd(row.read) }}
             <span v-for="t in row.aside" :key="t" class="block text-xs text-muted">{{ t }}</span>
           </template>
           <template #cell-unexplained="{ row }">
@@ -461,8 +453,7 @@ const price = (p: number) => grouped(p, 2)
             </span>
           </template>
           <template #cell-shares="{ row }">
-            <span v-if="row.shares !== null">{{ compactCount(row.shares) }}</span>
-            <span v-else class="text-muted">—</span>
+            <TerminalMeasured :of="row.shares" />
           </template>
           <template #cell-amount="{ row }">
             {{ row.amount }}
@@ -517,8 +508,7 @@ const price = (p: number) => grouped(p, 2)
           </template>
           <template #cell-sold="{ row }">{{ usd(row.sold) }}</template>
           <template #cell-investors="{ row }">
-            <span v-if="row.investors !== null">{{ grouped(row.investors) }}</span>
-            <span v-else class="text-muted">—</span>
+            <TerminalMeasured :of="row.investors" />
           </template>
         </TerminalTable>
       </TerminalExpand>

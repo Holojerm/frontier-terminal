@@ -56,7 +56,7 @@ const statementRows = computed(() =>
     key: l.key,
     label: l.label,
     unit: l.unit,
-    ...Object.fromEntries(l.values.map((v, i) => [`p${i}`, statementValue(v, l.unit)])),
+    cells: l.values.map((_, i) => statementCell(l, i, statement.value.periods[i])),
   })),
 )
 
@@ -206,7 +206,15 @@ const diffCounts = (changes: { kind: string }[]) => {
         :row-key="(r) => r.key"
         nested
         stack
-      />
+      >
+        <!-- A line a period's filing does not print states that. On a phone the cell drops
+             out (data-empty): the row prints the periods it has. -->
+        <template v-for="(_, i) in statement.periods" :key="i" #[`cell-p${i}`]="{ row }">
+          <span :data-empty="row.cells[i]!.gap ? '' : undefined"
+            ><TerminalMeasured :of="row.cells[i]!"
+          /></span>
+        </template>
+      </TerminalTable>
       <UButton
         v-if="hiddenOnPhones > 0"
         class="flex sm:hidden"

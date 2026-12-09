@@ -6,9 +6,10 @@ const props = defineProps<{ data: ObligationsData }>()
 const usd = (v: number) => compactUsd(v)
 
 const YEAR_MS = 365 * 86_400_000
+/** When the page's data was read: NaN with none, which no figure is older than. */
+const read = computed(() => (props.data.as_of ? Date.parse(props.data.as_of) : Number.NaN))
 /** A figure the company last stated more than a year before the page's newest read. */
-const stale = (asOf: string) =>
-  Date.parse(`${asOf}T00:00:00Z`) < Date.parse(props.data.as_of ?? '') - YEAR_MS
+const stale = (asOf: string) => Date.parse(`${asOf}T00:00:00Z`) < read.value - YEAR_MS
 
 const stated = computed(() => props.data.issuers.filter((i) => i.series.length > 0))
 const seriesOf = (i: ObligationIssuer, kind: ObligationKind) =>
@@ -34,6 +35,7 @@ const summary = computed(() =>
     company: i.name,
     ticker: i.ticker,
     cells: Object.fromEntries(kinds.value.map((k) => [k, seriesOf(i, k)?.latest ?? null])),
+    issuer: i,
   })),
 )
 
@@ -144,7 +146,12 @@ const details = computed(() =>
             stamps.day(row.cells[k].as_of)
           }}</span>
         </template>
-        <span v-else data-empty class="text-muted">—</span>
+        <!-- A phone drops the cell (data-empty): the row prints the kinds the company states. -->
+        <span v-else data-empty>
+          <TerminalMeasured
+            :of="{ value: null, gap: obligationGap(row.issuer, OBLIGATION_KIND_LABELS[k]) }"
+          />
+        </span>
       </template>
     </TerminalTable>
 
