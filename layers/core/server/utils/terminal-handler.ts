@@ -23,6 +23,22 @@ export const TERMINAL_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidat
  * filing date.
  */
 export type AsOfMode = 'none' | 'snapshot' | 'pricing' | 'hiring' | 'filed'
+
+/**
+ * What changes a payload besides the stamps: the route's input (a string), or a
+ * read of its own stamp. A read is shared per isolate under the payload's name
+ * (sharedVariantStamp), retried once on a D1 overload and thrown as a 503.
+ */
+export type Variant = string | (() => Promise<string>)
+
+function resolveVariant(name: string, variant: Variant, timings?: ServerTimings): Promise<string> {
+  if (typeof variant === 'string') return Promise.resolve(variant)
+  return timed(
+    timings,
+    'variant',
+    withDatabaseFault(() => sharedVariantStamp(name, variant)),
+  )
+}
 export type RebuiltAsOf = Exclude<AsOfMode, 'none'>
 
 /**
@@ -39,15 +55,18 @@ export async function terminalPayload<T>(
   query: (context: QueryContext) => Promise<T>,
   // The cache key must include anything that changes the payload. A route
   // with input (alerts?limit=) passes it here.
-  variant = '',
+  variant: Variant = '',
   options: CacheOptions = {},
 ): Promise<T> {
-  const stamp = await timed(options.timings, 'stamp', liveStamp)
+  const [stamp, key] = await Promise.all([
+    timed(options.timings, 'stamp', liveStamp),
+    resolveVariant(name, variant, options.timings),
+  ])
   const context = queryContext(sourcesYaml, stamp.poll)
   return served(
     await cachedTerminal(
       kv,
-      cacheName(name, variant),
+      cacheName(name, key),
       stamp.key,
       withDatabaseFault(() =>
         withComputeSlot(async () =>
@@ -77,11 +96,14 @@ export async function terminalPayloadAt<T extends object | null>(
   name: string,
   at: string,
   query: (context: QueryContext) => Promise<T>,
-  variant = '',
+  variant: Variant = '',
   asOf: RebuiltAsOf = 'snapshot',
   options: CacheOptions = {},
 ): Promise<AsOfPayload<T>> {
-  const stamp = await timed(options.timings, 'stamp', liveStamp)
+  const [stamp, key] = await Promise.all([
+    timed(options.timings, 'stamp', liveStamp),
+    resolveVariant(name, variant, options.timings),
+  ])
   try {
     if (asOf === 'snapshot') await assertKnowable(db, at)
     else if (asOf !== 'filed') await assertArchiveKnowable(db, at, asOf)
@@ -97,7 +119,7 @@ export async function terminalPayloadAt<T extends object | null>(
   type Entry = { data: T & { point_in_time: PointInTimeMeta }; eventTime: boolean } | null
   const entry = await cachedTerminal<Entry>(
     kv,
-    cacheName(name, `${variant}|${AS_OF_PARAM}=${at}`),
+    cacheName(name, `${key}|${AS_OF_PARAM}=${at}`),
     stamp.key,
     async () => {
       const data = await withDatabaseFault(() => withComputeSlot(() => query(context)))()
@@ -176,8 +198,8 @@ export function refuseAsOf(event: H3Event, name: string): void {
 }
 
 interface ServeOptions {
-  /** Anything besides the stamps that changes the payload: the route's input. */
-  variant?: string
+  /** Anything besides the stamps that changes the payload. */
+  variant?: Variant
   asOf?: AsOfMode
 }
 

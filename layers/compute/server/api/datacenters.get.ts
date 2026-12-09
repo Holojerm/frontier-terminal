@@ -3,6 +3,6 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'datacenters', limit: 60, windowSeconds: 60 })
-  const variant = await dataCentersStamp(terminalDb)
+  const variant = () => dataCentersStamp(terminalDb)
   return serveTerminal(event, 'datacenters', () => queryDataCenters(terminalDb), { variant })
 })

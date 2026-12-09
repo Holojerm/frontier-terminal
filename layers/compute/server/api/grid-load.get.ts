@@ -6,6 +6,6 @@ import { gridLoadStamp, queryGridLoad } from '../power/grid-query'
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'grid-load', limit: 60, windowSeconds: 60 })
-  const variant = await gridLoadStamp(terminalDb)
+  const variant = () => gridLoadStamp(terminalDb)
   return serveTerminal(event, 'grid-load', () => queryGridLoad(terminalDb), { variant })
 })
