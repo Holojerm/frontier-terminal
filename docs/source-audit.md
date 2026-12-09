@@ -1333,3 +1333,32 @@ Checked because the owner asked whether compute is splitting in two: frontier tr
 - **Headline values bundle more than compute.** Prepayments (IREN 20%), colocation and cloud services (Nscale), pass-through data-center costs (Cerebras), and "up to" amounts that depend on delivery. Equity investments announced beside a deal (Amazon, Microsoft, NVIDIA) are not part of it.
 
 **Open.** The terms and robots.txt of the company-release sites (Anthropic, Amazon, Cision, Nscale, SpaceX) were not read, so `contracts-company-releases` is `restricted` until they are.
+
+## Addendum, 2026-12-09: capital raises (credit)
+
+Read for `layers/credit/server/raises.ts`. Entry `credit-sec-raise-filings` under
+`credit_sources` in `sources.yaml`. Same terms as `credit-sec-periodic-filings`: the SEC
+fair-access policy, US government work outside copyright, www.sec.gov/robots.txt allows
+`/Archives/edgar/data`, data.sec.gov has no robots.txt. `rights: ours`. Read 2026-12-09.
+
+- **Why these filings and not press releases.** The credit reader found 144A notes through
+  8-K press releases that say "priced". A company doesn't have to issue one, or word it that
+  way: CoreWeave's $1.25 billion and €2 billion notes of June 2026 had no such release, and
+  its $3 billion share-and-warrant offering of December 2026 was a prospectus supplement. The
+  SEC does require an 8-K within four business days of a direct financial obligation (Item
+  2.03) or an unregistered sale of equity (Item 3.02), and a 424B prospectus for a
+  registered offering, so those are what the reader lists, from each company's submissions
+  feed.
+- **Coverage, every 8-K with Item 2.03 or 3.02 and every 424B2/3/4/5/7 filed 2024-01-01 to
+  2026-12-08 by the 20 companies in `issuers.ts` (364 filings).** 8-Ks: 74 read, 16 ruled
+  out with the filing's own reason (shares paid for an acquisition, warrants given to a
+  customer, guarantees and backstops, shares issued to repay a loan), 27 left unread (13 of
+  them amendments that size no new commitment; the rest Applied Digital's equity lines and
+  subsidiary preferred units, Blue Owl's and Hut 8's amended credit agreements). 424Bs: 29
+  read; 68 preliminaries, 54 supplements to a program or prospectus already filed, 34
+  registered straight notes (read from their term sheets instead), 24 resales and hedges by
+  holders, 8 exchange offers or mergers, 3 warrants sold, 1 repayment in shares, all ruled
+  out; 26 primary documents were the filing-fee exhibit and are read through the filing
+  index.
+- **Fixtures.** 32 filings under `fixtures/credit/raises/`, trimmed where the reader reads
+  only the cover, and `layers/credit/test/credit-raises.test.ts` reads each.

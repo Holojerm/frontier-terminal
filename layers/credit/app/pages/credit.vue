@@ -5,12 +5,17 @@ definePageMeta({
     priority: '0.7',
     title: 'Credit',
     summary:
-      'What Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018: the spread over Treasuries at 5 and 10 years each pricing term sheet or 8-K states, the ratings the company printed on it, and the median spread of every issuer with the same rating that month. Below that, what the same companies have signed for but keep off their balance sheets, from their 10-Qs and 10-Ks: leases not yet started, guarantees, residual value guarantees, backstops, and the most they could lose in entities they don’t consolidate.',
+      'What Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018: the spread over Treasuries at 5 and 10 years each pricing term sheet or 8-K states, the ratings the company printed on it, and the median spread of every issuer with the same rating that month. Below that, every raise since 2024 their 8-Ks and prospectus supplements report (notes, convertibles, preferred, shares and warrants, private sales, at-the-market programs, loans), and what the same companies have signed for but keep off their balance sheets, from their 10-Qs and 10-Ks: leases not yet started, guarantees, residual value guarantees, backstops, and the most they could lose in entities they don’t consolidate.',
   },
 })
 
-const [{ data, error }, { data: obligations, error: obligationsError }] = await Promise.all([
+const [
+  { data, error },
+  { data: raises, error: raisesError },
+  { data: obligations, error: obligationsError },
+] = await Promise.all([
   useFetch<CreditData>('/api/credit'),
+  useFetch<RaisesData>('/api/credit/raises'),
   useFetch<ObligationsData>('/api/credit/obligations'),
 ])
 
@@ -41,6 +46,21 @@ useSeo({
     >
       <TerminalCreditDeals :data="data" />
     </TerminalPanel>
+    <TerminalPanel
+      v-if="raises"
+      id="raises"
+      title="Money raised"
+      note="Every raise since 2024 its 8-Ks and prospectus supplements report: notes, convertibles, preferred, shares, warrants, private sales, at-the-market programs and loans."
+    >
+      <TerminalCreditRaises :data="raises" />
+    </TerminalPanel>
+    <UAlert
+      v-else-if="raisesError"
+      color="warning"
+      variant="subtle"
+      title="The raises didn’t load"
+      description="Try reloading in a minute."
+    />
     <TerminalPanel
       v-if="obligations"
       id="off-balance-sheet"

@@ -586,6 +586,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Numbers that disagreed between pages; no export column changed. Stored rows corrected by migration 0080: nine Super Micro guidance rows now hold the range a raise or cut replaced the old one with, and one "at least" outlook is bound at_least; a Nebius slide cell repeating a stated 2027 capex range is removed; those rows are rescored; two press reports misread as Anthropic valuations ("$14B", "$90 billion IPO") are withdrawn. /api/call-guidance reads "to a new range of $X to $Y" as the new range and "at least $X" as a floor. /api/reported adds outside to each quarter and recent block: reports under a quarter or over four times the median, which low and high leave out. /api/alerts counts total after hiding repeats, so it matches the rows a reader can page through. /api/datacenters counts a site for the lab that uses it unless a tracked owner of the site uses it too (Colossus 1 now counts for Anthropic). /api/signals keeps the first call per company, metric, period and line (hand and guidance calls one line, prints-ratio calls another). /api/theses marks the day a claim\'s set of labs or providers changed (detail.lab_set_changed).',
   },
+  {
+    version: '1.46.0',
+    date: '2026-12-09',
+    summary:
+      'capital_raises: every raise the companies behind the AI build reported since 2024 other than straight notes, read from the filings the SEC requires: 8-Ks with Item 2.03 or 3.02 and prospectus supplements (Forms 424B2 to 424B7), plus the convertibles an 8-K pricing release prices. One row per raise per filing: convertible notes, mandatory convertible preferred, preferred, shares sold to the public or privately (with any warrants), at-the-market programs and loans signed, with the amount and what it is (principal, gross proceeds, a loan’s commitment or a program’s cap), shares, price, the last sale price before it, conversion terms and the filing’s words. series_key ties a convertible’s pricing to its closing. debt_offerings and debt_tranches gain the straight notes a closing 8-K states that no pricing release announced (basis closing-8k), and a derived spread for them. /api/credit/raises and get_capital_raises serve both per company, with the filings not yet read. A rule joins: raise-floor, a new raise on the credit axis, critical when it is the company’s first of its kind since 2024.',
+    tables: {
+      capital_raises: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

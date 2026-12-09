@@ -151,6 +151,7 @@ describe('tools/list', () => {
       'get_alerts',
       'get_call_guidance',
       'get_capability',
+      'get_capital_raises',
       'get_coverage',
       'get_credit',
       'get_datacenters',
@@ -233,6 +234,10 @@ describe('tools/list', () => {
     expect(tools.find((t) => t.name === 'get_off_balance_obligations')!.description).toContain(
       'never a sum',
     )
+    // A loan's commitment and a program's cap are not money raised, and the tool says so.
+    expect(tools.find((t) => t.name === 'get_capital_raises')!.description).toContain(
+      'not what was drawn',
+    )
   })
 
   it('names every data tool in the server instructions', async () => {
@@ -259,6 +264,7 @@ describe('tools/list', () => {
       'get_signals',
       'get_credit',
       'get_off_balance_obligations',
+      'get_capital_raises',
     ]) {
       expect(instructions, name).toContain(name)
     }

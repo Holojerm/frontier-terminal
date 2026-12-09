@@ -130,6 +130,7 @@ describe('the table registry', () => {
       'debt_offerings',
       'debt_tranches',
       'off_balance_obligations',
+      'capital_raises',
       'signal_results',
       'forward_calls',
       'forward_call_scores',

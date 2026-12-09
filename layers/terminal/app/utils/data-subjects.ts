@@ -50,6 +50,7 @@ export const DATA_SUBJECTS: readonly DataSubject[] = [
       'debt_offerings',
       'debt_tranches',
       'off_balance_obligations',
+      'capital_raises',
       'listed_jobs',
       'listed_hiring_reads',
     ],
