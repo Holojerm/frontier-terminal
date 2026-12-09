@@ -100,11 +100,11 @@ const filingOf = (r: Row) => {
     <span class="font-mono text-highlighted">{{ figures.usd(capexTotal.value) }}</span>
     on capex<template v-if="head">
       in the quarter to {{ stamps.day(head.quarter.end)
-      }}<template v-for="f in offCalendar" :key="f.ticker"
-        > ({{ f.filer }}’s to {{ stamps.day(f.point.end) }})</template
+      }}<template v-for="f in offCalendar" :key="f.ticker">
+        ({{ f.filer }}’s to {{ stamps.day(f.point.end) }})</template
       ></template
-    ><template v-else> in their newest quarters</template>{{
-      capexTotal.change !== null ? `, ${change(capexTotal.change)} on a year before` : ''
+    ><template v-else> in their newest quarters</template
+    >{{ capexTotal.change !== null ? `, ${change(capexTotal.change)} on a year before` : ''
     }}<template v-if="rpoTotal"
       >, and the {{ summary.filter((r) => r.rpo).length }} that tag backlog hold
       <span class="font-mono text-highlighted">{{ figures.usd(rpoTotal.value) }}</span> of

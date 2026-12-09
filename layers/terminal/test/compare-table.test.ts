@@ -114,7 +114,7 @@ describe('compareRows', () => {
     expect(deals.label).toBe('Deal sizes within 5% of a filing')
     expect(deals.cells[0].value).toBe('26 of 77')
     expect(deals.cells[0].sub).toBe(
-      'reports of 3 deals scored against a later filing, of 77 deal reports',
+      'reports of 3 deals scored against a later filing. 77 deal reports, all scored',
     )
     expect(deals.cells[1].gap?.title).toBe('None filed')
   })

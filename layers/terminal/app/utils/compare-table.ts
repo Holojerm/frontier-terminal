@@ -242,7 +242,7 @@ export function compareRows(
       const { within, scored } = dealWithin(t.deals)
       return cell(lab, 'truth', DEALS, {
         value: `${count(within)} of ${count(scored)}`,
-        sub: `reports of ${plural(t.deals.deals, 'deal')} scored against a later filing, of ${plural(t.deals.reports, 'deal report')}`,
+        sub: `reports of ${plural(t.deals.deals, 'deal')} scored against a later filing. ${dealReportsText(t.deals)}`,
         asOf: t.filed?.fetched_at ?? null,
       })
     }),
