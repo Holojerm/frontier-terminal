@@ -62,16 +62,21 @@ const newest = <T extends Prov>(rows: readonly T[]): T | null =>
 const prov = (p: Prov | null, label?: string): FundamentalFigure['source'] =>
   p ? { source_url: p.source_url, fetched_at: p.fetched_at, ...(label ? { label } : {}) } : null
 
-/** The distinct sources among `rows` (by URL, or by `key`), with the newest read; null for none. */
+/**
+ * The distinct sources among `rows` (by URL, or by `key`), with the newest read; null for none.
+ * `readAt` is when a row's page was last read: a price row's own fetched_at is when its price
+ * last changed, so a price card would look stale by however long prices held.
+ */
 function sourceCount<T extends Prov>(
   rows: readonly T[],
   noun: SourceCount['noun'],
   to: string,
   key: (r: T) => string = (r) => r.source_url,
+  readAt: (r: T) => string = (r) => r.fetched_at,
 ): SourceCount | null {
-  const last = newest(rows)
-  if (!last) return null
-  return { count: new Set(rows.map(key)).size, noun, newest: last.fetched_at, to }
+  if (!rows.length) return null
+  const last = rows.map(readAt).reduce((a, b) => (b > a ? b : a))
+  return { count: new Set(rows.map(key)).size, noun, newest: last, to }
 }
 
 /** The median press report against the filed revenue figure, cited to the newest filing scored. */
@@ -226,6 +231,7 @@ export function pricesFigure(d: PricesData): FundamentalFigure {
       ['lab’s price pages', 'labs’ price pages'],
       '/prices#catalog',
       (r) => r.provider,
+      (r) => priceCitation(r).fetched_at,
     ),
   })
 }
@@ -254,8 +260,22 @@ export function demandFigure(d: RankingsData): FundamentalFigure {
 }
 
 /**
+ * A figure whose sources are the price pages, given the newest read of them that the prices
+ * card found: a release row's fetched_at is when the model was first seen, not the last read.
+ */
+export function withPriceRead(
+  f: FundamentalFigure | null | undefined,
+  prices: FundamentalFigure | null | undefined,
+): FundamentalFigure | null | undefined {
+  const read = prices?.sources?.newest
+  if (!f?.sources || !read) return f
+  return { ...f, sources: { ...f.sources, newest: read } }
+}
+
+/**
  * The models /releases lists (a model's tiers fold into one), since tracking began, the newest
- * named, with a weekly count of first listings as the trend.
+ * named, with a weekly count of first listings as the trend. Its read time comes from the prices
+ * card (withPriceRead).
  */
 export function releasesFigure(d: ReleasesData): FundamentalFigure {
   const base = { label: 'New models', to: '/releases' }

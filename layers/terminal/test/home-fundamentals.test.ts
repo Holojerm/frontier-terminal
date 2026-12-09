@@ -7,11 +7,13 @@ import {
   gpuFigure,
   hiringFigure,
   listedFigure,
+  pricesFigure,
   releasesFigure,
   revenueFigure,
   thesisFigure,
   truthFigure,
   utilizationFigure,
+  withPriceRead,
 } from '../app/utils/home-fundamentals'
 import type { ReleasesData } from '#layers/models/shared/types/releases'
 
@@ -306,5 +308,29 @@ describe('home fundamentals', () => {
     expect(f.value).toBe('2')
     expect(f.sub).toMatch(/^First listed since Aug 25, 2026\. Newest: OpenAI gpt-7,/)
     expect(f.sources).toMatchObject({ count: 2, newest: AT })
+  })
+
+  it('dates the price cards by the newest read, not the newest price change', () => {
+    // Production on 2026-12-09: Meta's price last changed at 19:00 and every page was read since.
+    const price = (provider: string, fetched_at: string, checked_at: string) => ({
+      provider,
+      removed: false,
+      checked_at,
+      ...src(`${provider}.example`, fetched_at),
+    })
+    const prices = {
+      counts: { priced: 411, removed: 35 },
+      rows: [
+        price('meta', '2026-12-08T19:00:00Z', '2026-12-09T00:50:00Z'),
+        price('anthropic', '2026-11-30T08:00:00Z', '2026-12-09T00:58:00Z'),
+      ],
+    } as unknown as PricesData
+    const p = pricesFigure(prices)
+    expect(p.sources).toMatchObject({ count: 2, newest: '2026-12-09T00:58:00Z' })
+    const releases = withPriceRead(
+      { ...p, sources: { ...p.sources!, newest: '2026-12-08T19:00:00Z' } },
+      p,
+    )
+    expect(releases?.sources?.newest).toBe('2026-12-09T00:58:00Z')
   })
 })
