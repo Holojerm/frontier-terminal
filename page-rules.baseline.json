@@ -7,6 +7,6 @@
   "/alerts?lab=anthropic&topic=pricing&tier=critical": { "machineLinks": 1 },
   "/alerts?tab=track-record": { "machineLinks": 1 },
   "/incidents": { "pastRightEdge": 1 },
-  "/data": { "machineLinks": 233, "pastRightEdge": 1 },
+  "/data": { "machineLinks": 13, "pastRightEdge": 1 },
   "/about": { "machineLinks": 1 }
 }

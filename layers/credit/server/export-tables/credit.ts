@@ -1,6 +1,8 @@
 // New-issue debt, as read from the issuers' own SEC filings. Part of EXPORT_TABLES
 // (server/registries/export-tables.ts), which fixes the order.
 
+import { eq } from 'drizzle-orm'
+
 import * as tables from '#server/db/schema'
 import {
   byColumn,
@@ -21,7 +23,7 @@ const provenance = (what: string) =>
 export const CREDIT_TABLES = {
   debt_offerings: plainTable(
     'debt_offerings',
-    'One row per debt deal, read from the issuer’s own SEC filing: a pricing term sheet (Form FWP) for registered notes, or an 8-K pricing release for notes sold to institutions under Rule 144A. scope is tracked for the companies the site follows (Oracle, the hyperscalers, the chip makers, the data-center landlords and financiers, the neoclouds and campus builders) and sweep for every other issuer, read only for the market medians. Ratings are as the issuer printed them on the deal.',
+    'One row per debt deal, read from the issuer’s own SEC filing. That is a pricing term sheet (Form FWP) for registered notes, or an 8-K pricing release for notes sold to institutions under Rule 144A. Ratings are as the issuer printed them on the deal.\n\nRows with scope tracked are the companies the site follows (Oracle, the hyperscalers, the chip makers, the data-center landlords and financiers, the neoclouds and campus builders). Rows with scope sweep are every other issuer, read only for the market medians.',
     tables.debtOfferings,
     {
       id: {
@@ -98,7 +100,7 @@ export const CREDIT_TABLES = {
   ),
   debt_tranches: plainTable(
     'debt_tranches',
-    'One row per tranche of a deal in debt_offerings: size, coupon, maturity and, for a fixed-rate tranche, its spread over the benchmark. spread_basis stated is the spread the term sheet prints. derived is an 8-K note’s coupon less the Treasury par yield at its tenor on the trade date, which assumes the note sold at par and is filled only for a USD note that is not an add-on and has no other issue price stated. Convertible notes are left out: they are in capital_raises.',
+    'One row per tranche of a deal in debt_offerings. It has size, coupon, maturity and, for a fixed-rate tranche, its spread over the benchmark. Convertible notes are left out and are in capital_raises. With spread_basis stated, the spread is the one the term sheet prints.\n\nWith derived, it is an 8-K note’s coupon less the Treasury par yield at its tenor on the trade date. That assumes the note sold at par. It is filled only for a USD note that is not an add-on and has no other issue price stated.',
     tables.debtTranches,
     {
       id: { type: 'text', key: true, meaning: '<offering id>#<n>, n from 1 in document order.' },
@@ -193,7 +195,7 @@ export const CREDIT_TABLES = {
   ),
   off_balance_obligations: plainTable(
     'off_balance_obligations',
-    'One row per obligation a tracked company’s 10-Q, 10-K or 20-F states and keeps off its balance sheet, since 2024: leases signed but not yet started, leases signed for others, maximum exposure under guarantees, residual value guarantees, backstops of others’ leases and power contracts, and the most it could lose in entities it doesn’t consolidate. Most are XBRL facts, read with the sentence or table row they sit in. A filing that tags no lease not yet started may say one in words, read as basis text. Figures overlap (a total beside its parts, a guarantee inside a loss exposure), so don’t add them up.',
+    'One row per obligation a tracked company’s 10-Q, 10-K or 20-F states and keeps off its balance sheet, since 2024.\n\nThat covers leases signed but not yet started, leases signed for others, maximum exposure under guarantees, and residual value guarantees. It also covers backstops of others’ leases and power contracts, and the most it could lose in entities it doesn’t consolidate.\n\nMost are XBRL facts, read with the sentence or table row they sit in. A filing that tags no lease not yet started may say one in words, read as basis text. Figures overlap (a total beside its parts, a guarantee inside a loss exposure), so don’t add them up.',
     tables.offBalanceObligations,
     {
       id: {
@@ -218,7 +220,7 @@ export const CREDIT_TABLES = {
       dims: {
         type: 'text',
         meaning:
-          'The tag’s dimensions as axis=member pairs, sorted and joined with ;. Empty for none.',
+          'The tag’s dimensions as dimension=member pairs, sorted and joined with ;. Empty for none.',
       },
       as_of: {
         type: 'date',
@@ -248,7 +250,7 @@ export const CREDIT_TABLES = {
   ),
   capital_raises: plainTable(
     'capital_raises',
-    'One row per raise a tracked company reported since 2024 other than straight notes (those are debt_offerings), read from the filings the SEC requires: an 8-K with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), a prospectus supplement (Form 424B2/3/5), or an 8-K pricing release that prices convertibles. As each filing states it: a convertible priced in a release and closed in an 8-K is two rows with one series_key, so take the newest row of a series. amount_basis says what amount is, and a loan’s commitment or a program’s cap is not money raised.',
+    'One row per raise a tracked company reported since 2024, other than straight notes (those are debt_offerings). Each is read from a filing the SEC requires.\n\nThat is an 8-K with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), a prospectus supplement (Form 424B2/3/5), or an 8-K pricing release for convertibles.\n\nRows follow each filing. A convertible priced in a release and closed in an 8-K is two rows with one series_key, so take the newest row of a series. The amount_basis column says what amount is. A loan’s commitment or a program’s cap is not money raised.',
     tables.capitalRaises,
     {
       id: {
@@ -339,7 +341,7 @@ export const CREDIT_TABLES = {
         type: 'number',
         unit: 'the raise’s currency',
         nullable: true,
-        meaning: 'The warrants’ exercise price; the highest where there are several.',
+        meaning: 'The warrants’ exercise price, the highest where there are several.',
       },
       warrant_expiry: { type: 'date', nullable: true, meaning: 'When the warrants expire.' },
       label: {
@@ -351,7 +353,7 @@ export const CREDIT_TABLES = {
       series_key: {
         type: 'text',
         meaning:
-          'Rows of one raise: a convertible by company, currency, coupon and maturity year; otherwise the row itself.',
+          'Groups the rows of one raise. A convertible is keyed by company, currency, coupon and maturity year. Any other raise is the row itself.',
       },
       accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
       form: { type: 'text', meaning: '8-K, 424B2, 424B3, 424B5 and so on.' },
@@ -362,5 +364,178 @@ export const CREDIT_TABLES = {
     },
     [tables.capitalRaises.id],
     byColumn(tables.capitalRaises.first_seen_at),
+  ),
+  financing_lines: plainTable(
+    'financing_lines',
+    'One row per money-raising line of a cash-flow statement, per column, as filed in a 10-Q, 10-K or 20-F since 2024: the check on capital_raises. Borrowing, share sales and partners’ money are kept, repayments and employee plans are not. Where filings repeat a period, take the newest.',
+    tables.financingLines,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>|<XBRL element>|<period_end>|<months>.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      element: {
+        type: 'text',
+        meaning:
+          'The line’s XBRL element: us-gaap:ProceedsFromIssuanceOfLongTermDebt, or a company’s own (hut:ProceedsFromLoansAndNotesPayables).',
+      },
+      label: { type: 'text', meaning: 'The line as the statement prints it.' },
+      bucket: {
+        type: 'text',
+        meaning:
+          'debt (borrowing over a year), short-term (commercial paper and other short borrowing, often net), equity (shares, preferred, warrants and SAFEs sold) or partners (money a partner put into a project the company consolidates).',
+      },
+      atm: {
+        type: 'boolean',
+        meaning: 'The label says the shares were sold at the market.',
+      },
+      period_end: { type: 'date', meaning: 'The day the column’s span ends.' },
+      months: {
+        type: 'integer',
+        meaning: 'The column’s span in months, 3, 6, 9 or 12, to period_end.',
+      },
+      value: {
+        type: 'number',
+        unit: 'USD',
+        meaning:
+          'The line as filed, gross or net of fees as the company prints it. A net short-term line can be negative.',
+      },
+      raw_key: {
+        type: 'text',
+        meaning: 'Where the statement’s bytes are kept in our object store.',
+      },
+      ...provenance('cash-flow statement page the line was read from'),
+    },
+    [tables.financingLines.id],
+    byColumn(tables.financingLines.fetched_at),
+  ),
+  atm_sales: plainTable(
+    'atm_sales',
+    'One row per sentence of a 10-Q, 10-K or 20-F since 2024 that states shares sold at the market in a period. A program’s cap is in capital_raises, and this is what was sold under it. A sale restated in a later filing is its own row.',
+    tables.atmSales,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>#<n>, n from 1 in the filing’s order.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '10-Q, 10-K or 20-F.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      period_start: { type: 'date', meaning: 'The first day of the period the sales fall in.' },
+      period_end: {
+        type: 'date',
+        meaning:
+          'The last day of the period. For sales after the balance-sheet date, the day the filing was filed.',
+      },
+      months: {
+        type: 'integer',
+        nullable: true,
+        meaning:
+          '3, 6, 9 or 12 where the filing says "N months ended". Null for a range it names or sales after the balance-sheet date.',
+      },
+      shares: { type: 'number', nullable: true, meaning: 'Shares sold in the period.' },
+      currency: { type: 'text', meaning: 'USD, EUR and so on.' },
+      amount: {
+        type: 'number',
+        unit: 'the sale’s currency',
+        meaning: 'The proceeds, as amount_basis says.',
+      },
+      amount_basis: {
+        type: 'text',
+        meaning: 'gross-proceeds (before fees) or net-proceeds (after them), as the filing says.',
+      },
+      quote: { type: 'text', meaning: 'The filing’s words the sales were read from.' },
+      raw_key: {
+        type: 'text',
+        meaning: 'Where the filing’s bytes are kept in our object store.',
+      },
+      ...provenance('filing’s primary document the sales were read from'),
+    },
+    [tables.atmSales.id],
+    byColumn(tables.atmSales.fetched_at),
+  ),
+  form_d_filings: plainTable(
+    'form_d_filings',
+    'One row per Form D or D/A filed since 2024 by Crusoe or Lambda, due within 15 days of a first unregistered sale. The newest notice with an offering_key states that offering. Its amount_sold is the total to date. Only notices read are served.',
+    tables.formDFilings,
+    {
+      accession_no: { type: 'text', key: true, meaning: 'The notice’s EDGAR accession number.' },
+      entity_id: { type: 'text', meaning: 'Our id for the company: crusoe, lambda.' },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      issuer: { type: 'text', meaning: 'The company’s name as we track it.' },
+      form: { type: 'text', meaning: 'D, or D/A for an amendment.' },
+      filed: { type: 'date', meaning: 'The day the notice was filed.' },
+      status: { type: 'text', meaning: 'read: every row served is.' },
+      detail: { type: 'text', nullable: true, meaning: 'Why a read failed. Null when read.' },
+      offering_key: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The accession number of the offering’s first notice (its own for a D).',
+      },
+      first_sale: {
+        type: 'date',
+        nullable: true,
+        meaning: 'The day of the first sale, as stated. Null when it has yet to occur.',
+      },
+      more_than_one_year: {
+        type: 'boolean',
+        nullable: true,
+        meaning: 'The notice says the offering will last more than a year.',
+      },
+      securities: {
+        type: 'text',
+        nullable: true,
+        meaning:
+          'What is offered, comma-separated as the form’s boxes name it (equity, debt, option and so on).',
+      },
+      exemptions: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The exemptions claimed, comma-separated (06b is Rule 506(b), 06c Rule 506(c)).',
+      },
+      total_offering: {
+        type: 'number',
+        unit: 'USD',
+        nullable: true,
+        meaning: 'The offering’s size. Null where the notice says indefinite.',
+      },
+      amount_sold: { type: 'number', unit: 'USD', nullable: true, meaning: 'Sold to date.' },
+      remaining: {
+        type: 'number',
+        unit: 'USD',
+        nullable: true,
+        meaning: 'Left to sell. Null where the size is indefinite.',
+      },
+      investors: {
+        type: 'integer',
+        nullable: true,
+        meaning: 'How many investors have bought so far.',
+      },
+      clarification: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The notice’s own clarification of what it reports, in its words.',
+      },
+      raw_key: {
+        type: 'text',
+        nullable: true,
+        meaning: 'Where the notice’s bytes are kept in our object store.',
+      },
+      ...provenance('notice as EDGAR renders it'),
+    },
+    [tables.formDFilings.accession_no],
+    'a notice is filled in place when it is read, so the table’s past isn’t kept.',
+    undefined,
+    undefined,
+    eq(tables.formDFilings.status, 'read'),
   ),
 } satisfies Record<string, ExportTable>

@@ -1,0 +1,93 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FilingSummary>
+  <Version>3.26.3</Version>
+  <ProcessingTime/>
+  <ReportFormat>html</ReportFormat>
+  <ContextCount>292</ContextCount>
+  <ElementCount>499</ElementCount>
+  <EntityCount>1</EntityCount>
+  <FootnotesReported>true</FootnotesReported>
+  <SegmentCount>114</SegmentCount>
+  <ScenarioCount>0</ScenarioCount>
+  <TuplesReported>false</TuplesReported>
+  <UnitCount>14</UnitCount>
+  <MyReports>
+    <Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R1.htm</HtmlFileName>
+      <LongName>0000001 - Document - Cover</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/Cover</Role>
+      <ShortName>Cover</ShortName>
+      <MenuCategory>Cover</MenuCategory>
+      <Position>1</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R2.htm</HtmlFileName>
+      <LongName>9952151 - Statement - Condensed Consolidated Balance Sheets (Unaudited)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedBalanceSheetsUnaudited</Role>
+      <ShortName>Condensed Consolidated Balance Sheets (Unaudited)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>2</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R3.htm</HtmlFileName>
+      <LongName>9952152 - Statement - Condensed Consolidated Balance Sheets (Unaudited) (Parenthetical)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedBalanceSheetsUnauditedParenthetical</Role>
+      <ShortName>Condensed Consolidated Balance Sheets (Unaudited) (Parenthetical)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>3</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R4.htm</HtmlFileName>
+      <LongName>9952153 - Statement - Condensed Consolidated Statements of Operations (Unaudited)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedStatementsofOperationsUnaudited</Role>
+      <ShortName>Condensed Consolidated Statements of Operations (Unaudited)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>4</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R5.htm</HtmlFileName>
+      <LongName>9952154 - Statement - Condensed Consolidated Statements of Operations (Unaudited) (Parenthetical)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedStatementsofOperationsUnauditedParenthetical</Role>
+      <ShortName>Condensed Consolidated Statements of Operations (Unaudited) (Parenthetical)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>5</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R6.htm</HtmlFileName>
+      <LongName>9952155 - Statement - Condensed Consolidated Statements of Changes in Temporary Equity and Stockholders’ Equity (Unaudited)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedStatementsofChangesinTemporaryEquityandStockholdersEquityUnaudited</Role>
+      <ShortName>Condensed Consolidated Statements of Changes in Temporary Equity and Stockholders’ Equity (Unaudited)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>6</Position>
+    </Report>
+<Report instance="apld-20260831.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R7.htm</HtmlFileName>
+      <LongName>9952156 - Statement - Condensed Consolidated Statements of Cash Flows (Unaudited)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://appliedblockchaininc.com/role/CondensedConsolidatedStatementsofCashFlowsUnaudited</Role>
+      <ShortName>Condensed Consolidated Statements of Cash Flows (Unaudited)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>7</Position>
+    </Report>
+  </MyReports>
+</FilingSummary>

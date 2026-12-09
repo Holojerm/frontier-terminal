@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Power',
     summary:
-      'Epoch AI’s estimate of data-center power per frontier lab and per site, the utilities, generators and equipment makers tied to each lab’s sites, the notes campus builders filed to fund them with each tenant and backstop, average demand on each grid that holds a lab site against a year before (EIA-930), and the large load ERCOT has approved to energize, each with its source page.',
+      'Epoch AI’s estimate of data-center power per lab and per site, and the utilities, generators and equipment makers tied to each site. The notes campus builders filed to fund the sites, average demand on each grid that holds one (EIA-930), and the large load ERCOT has approved to energize.',
   },
 })
 

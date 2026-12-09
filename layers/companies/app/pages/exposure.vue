@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Hyperscalers',
     summary:
-      'Quarterly capex and remaining performance obligations for Microsoft, Alphabet, Amazon, Meta, and Oracle since 2020, and every figure Microsoft tags on OpenAI and Amazon on Anthropic, read from each filing’s XBRL with the filing linked. The filer’s numbers, never the lab’s.',
+      'Quarterly capex and remaining performance obligations for Microsoft, Alphabet, Amazon, Meta, and Oracle since 2020. Also every figure Microsoft tags on OpenAI and Amazon on Anthropic. All are read from each filing’s XBRL, with the filing linked. The filer’s numbers, never the lab’s.',
   },
 })
 
@@ -142,7 +142,7 @@ const titleOf = (series: ExposureSeries[]) => {
         <TerminalPanel
           id="openai"
           title="Microsoft on OpenAI"
-          note="Microsoft’s numbers, not OpenAI’s results."
+          note="Microsoft’s numbers. They aren’t OpenAI’s results."
         >
           <TerminalExposureCard
             v-if="openaiChart.length"
@@ -166,7 +166,7 @@ const titleOf = (series: ExposureSeries[]) => {
         <TerminalPanel
           id="anthropic"
           title="Amazon on Anthropic"
-          note="Amazon’s numbers, not Anthropic’s valuation."
+          note="Amazon’s numbers. They aren’t Anthropic’s valuation."
         >
           <TerminalExposureFacts
             v-if="anthropic.length"

@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Demand',
     summary:
-      'Each frontier lab’s share of tokens routed through OpenRouter over the newest seven days, the implied spend share at list price, a 30-day series, weekly share over the whole history and the top models per lab; then the share of US businesses on Ramp paying each lab, SDK and coding-agent downloads on npm and PyPI, and coding-agent pull requests on GitHub, each also by week over everything stored. None of it is market share.',
+      'Each frontier lab’s share of tokens routed through OpenRouter over the newest seven days, the implied spend share at list price, weekly share and top models. Also Ramp’s share of US businesses paying each lab, SDK and coding-agent downloads, and coding-agent pull requests. None of it is market share.',
   },
 })
 

@@ -32,7 +32,7 @@ function parsedJson(table: ExportTable, columns: readonly string[]): ExportTable
 export const COMPANY_REFERENCE_TABLES = {
   entity_securities: staticTable(
     'entity_securities',
-    'Each lab and SEC filer we track, mapped to the securities that carry it. Each row has the issuer, CIK, symbol, and exchange as EDGAR lists them, how the lab or filer relates to the security (itself, its parent, a disclosed investor), and the row’s source. A private lab with no security has a row saying so.',
+    'Each lab and SEC filer we track, mapped to the listed securities tied to it. Each row has the issuer, CIK, symbol, and exchange as EDGAR lists them. It says how the lab or filer relates to the security (itself, its parent, a disclosed investor) and gives the row’s source.\n\nA private lab with no security has a row saying so.',
     ENTITY_SECURITY_COLUMNS,
     {
       entity: {
@@ -112,7 +112,7 @@ export const COMPANY_REFERENCE_TABLES = {
   ),
   entity_identifiers: staticTable(
     'entity_identifiers',
-    'One row per company we name: each lab, each SEC filer we read, and each comparison company. Each row has the legal name, country, CIK, LEI, and for a listed company its ticker, MIC, and FIGI. Every identifier has the URL and time we read it. entity_id is the value of every provider and company column, so this is the table to join on.',
+    'One row per company we name. That is each lab, each SEC filer we read, and each comparison company. Each row has the legal name, country, CIK, LEI, and for a listed company its ticker, MIC, and FIGI.\n\nEvery identifier has the URL and time we read it. The entity_id column is the value of every provider and company column, so this is the table to join on.',
     ENTITY_IDENTIFIER_COLUMNS,
     {
       entity_id: {
@@ -250,7 +250,7 @@ export const COMPANY_REFERENCE_TABLES = {
   supplier_passages: parsedJson(
     plainTable(
       'supplier_passages',
-      'The chip, hardware, and compute-rental companies whose own SEC documents tie them to a lab or a cloud: one row per passage, quoted, with the figures it states. The first rows were read by hand; each company’s new filings are read by a model and kept only where the quote and every figure are in the filing word for word (basis). A share is the filing’s own figure for one customer in the period it names, and fiscal years differ. Where a filing gives a customer’s share and no name, the row keeps the filing’s label (“Customer A”) and names no one. A row ends when the company’s next filing of the same form no longer has its quote, and stays in the table with ended_at set.',
+      'The chip, hardware, and compute-rental companies whose own SEC documents tie them to a lab or a cloud. One row per passage, quoted, with the figures it states. The first rows were read by hand.\n\nA model reads each company’s new filings, and a row is kept only where the quote and every figure are in the filing word for word (basis). A share is the filing’s own figure for one customer in the period it names, and fiscal years differ.\n\nWhere a filing gives a customer’s share and no name, the row keeps the filing’s label (“Customer A”) and names no one. A row ends when the company’s next filing of the same form no longer has its quote, and stays in the table with ended_at set.',
       tables.supplierPassages,
       {
         id: {
@@ -269,7 +269,7 @@ export const COMPANY_REFERENCE_TABLES = {
         relation: {
           type: 'text',
           meaning:
-            'What the passage says the company is to the counterparty: customer (sells to it), supplier (buys from it), investment (invests in it), investor (issued it shares or warrants), guarantee (guarantees leases for it), backstopped (it backstops the company’s lease), or concentration (a customer given a share and no name).',
+            'The company’s role toward its counterparty. Either customer (sells to it), supplier (buys from it), investment (invests in it) or investor (issued it shares or warrants). Or guarantee (guarantees leases for it), backstopped (it backstops the company’s lease) or concentration (a customer given a share and no name).',
         },
         counterparty: {
           type: 'text',

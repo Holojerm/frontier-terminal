@@ -17,6 +17,7 @@ export interface MethodFigure {
   /** Its anchor under the page's: `#method-<route>-<id>`. */
   id: string
   figure: string
+  /** In `how`, `window` and `gaps`, a blank line (`\n\n`) starts a new paragraph. */
   how: string
   window?: string
   gaps?: string
@@ -46,13 +47,13 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'readout',
         figure: 'The readout',
-        how: 'One row per lab. Flagship $/Mtok is the flagship cell of the price matrix (Prices). SEC revenue is the newest filed period (Revenue), labeled as a segment or as the whole parent where the filer isn’t the lab. Demand share is the 7-day OpenRouter share (Demand). Open roles and their change come from the lab’s own board (Hiring). Incidents compare the last 30 days with the 30 before (Incidents).',
+        how: 'One row per lab. Flagship $/Mtok is the flagship cell of the price matrix (Prices). SEC revenue is the newest filed period (Revenue), labeled as a segment or as the whole parent where the filer isn’t the lab.\n\nDemand share is the 7-day OpenRouter share (Demand). Open roles and their change come from the lab’s own board (Hiring). Incidents compare the last 30 days with the 30 before (Incidents).',
         gaps: 'A lab with no SEC filing shows none, never a press run-rate. A lab whose page names no flagship shows “Not mapped”.',
       },
       {
         id: 'around',
         figure: 'Around the labs',
-        how: 'The median error of press reports against later filings (Claims vs filings), how many listed companies a filing or a site ties to a lab (Who’s tied to whom), the median on-demand H100 price (GPU prices), and a utilization reading. That reading is spot as a share of on-demand once 4 providers print a spot price, else CoreWeave’s revenue against what its power bills at list price, else OpenRouter’s average day against its busiest.',
+        how: 'Four figures from other pages. The median error of press reports against later filings (Claims vs filings). How many listed companies a filing or a site ties to a lab (Who’s tied to whom). The median on-demand H100 price (GPU prices). A utilization reading.\n\nThe utilization reading is spot as a share of on-demand once 4 providers print a spot price. Until then it’s CoreWeave’s revenue against what its power bills at list price. Failing that, it’s OpenRouter’s average day against its busiest.',
       },
       {
         id: 'changes',
@@ -71,12 +72,12 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'sections',
         figure: 'Every section',
-        how: 'A lab page and its tear sheet show the site’s datasets narrowed to one lab, read the same way as on each dataset’s own page: prices, revenue, demand and spend, Ramp adoption, downloads and agent pull requests, hiring and pay, incidents and probes, disclosures, rate limits, data-center power, and the listed companies tied to the lab. Each section’s method is under that page’s heading here.',
+        how: 'A lab page and its tear sheet show the site’s datasets narrowed to one lab. Each is read the same way as on its own page, and its method is under that page’s heading here.\n\nThey cover prices, revenue, demand and spend, Ramp adoption, downloads, agent pull requests, hiring and pay, incidents, probes, disclosures, rate limits, power, and the listed companies tied to the lab.',
       },
       {
         id: 'parents',
         figure: 'The parents’ figures',
-        how: 'The investor’s own figures from its newest 10-Q or 10-K. None of them is the lab’s. Microsoft accounts for OpenAI at hypothetical liquidation value and books dilution gains in the same line, so dividing by the stake doesn’t give OpenAI’s result. Amazon’s marks follow observable prices, and 12% is a cap, not a stake, so none of it is Anthropic’s valuation.',
+        how: 'The investor’s own figures from its newest 10-Q or 10-K. None of them is the lab’s. Microsoft accounts for OpenAI at hypothetical liquidation value and books dilution gains in the same line. Dividing by the stake doesn’t give OpenAI’s result.\n\nAmazon’s marks follow observable prices. The 12% is a cap and isn’t its stake. None of it is Anthropic’s valuation.',
       },
       {
         id: 'power',
@@ -106,7 +107,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'sections',
         figure: 'Every row',
-        how: 'One row per measure, each read as on its own page: listed companies tied to each lab and to both (Who’s tied to whom), SEC revenue, the revenue reports scored against it and the deal sizes a later filing checked (Revenue, Claims vs filings), OpenRouter demand share and the Ramp AI Index (Demand), the flagship price and the newest model’s Epoch capability score, the best of a same-day release (API prices, Releases), open roles (Hiring), status-page incidents, data-center power and the probes rate limited or failed, with working-hours speed against night (Incidents, Power). Capability, probes and press reports are the lab page’s own figures. A row neither lab has a source for is left out and named under the table.',
+        how: 'One row per measure, each read as on its own page. Listed companies tied to each lab and to both follow Who’s tied to whom. SEC revenue, the revenue reports scored against it and the deal sizes a later filing checked follow Revenue and Claims vs filings.\n\nOpenRouter demand share and the Ramp AI Index follow Demand. The flagship price follows API prices. The newest model’s Epoch capability score, the best of a same-day release, follows Releases. Open roles follow Hiring.\n\nStatus-page incidents, data-center power and the probes rate limited or failed, with working-hours speed against night, follow Incidents and Power. Capability, probes and press reports are the lab page’s own figures. A row neither lab has a source for is left out and named under the table.',
       },
       {
         id: 'lead',
@@ -118,7 +119,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'buildout',
         figure: 'Infrastructure roles',
         how: 'Open roles in departments labeled Data Center, Infrastructure, Facilities, Energy, Construction, Compute, Hardware, Supercompute or Physical Infra, without “Software”.',
-        gaps: 'A board with no department by those names reads “Not labeled”, not zero. That is about labels, not hiring.',
+        gaps: 'A board with no department by those names reads “Not labeled”. It may still be hiring for them.',
       },
     ],
   },
@@ -132,7 +133,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'matrix',
         figure: 'Like-for-like matrix',
-        how: 'Each vendor’s own page names its flagship, balanced and economy models. We map each to a SKU by hand, quoting the sentence that names it, and show that SKU’s list price per million input and output tokens on the standard tier. Batch, long-context, promo-window and cached-only prices are in the full catalog instead.',
+        how: 'Each vendor’s page names its flagship, balanced and economy models. We map each to a SKU by hand and quote the sentence that names it. The cell shows that SKU’s standard-tier list price per million input and output tokens. Batch, long-context, promo-window and cached-only prices are in the full catalog.',
         gaps: 'A lab whose page doesn’t say which model it recommends for a class shows “Not mapped” in that cell. We don’t pick one for it. When the quoted sentence leaves the vendor’s page, the cell is marked under review until we read the page again.',
       },
       {
@@ -145,7 +146,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'history',
         figure: 'Price history before our first read',
-        how: 'Each SKU’s history starts at our first read of its pricing page. Before that it comes from the Internet Archive’s copies of the same page, read back with a parser for each era of the page. Those rows are marked archived on the SKU’s page and in archived_prices. Their date is when the Archive saw the page, not when we knew it.',
+        how: 'Each SKU’s history starts at our first read of its pricing page. Before that it comes from the Internet Archive’s copies of the same page, read back with a parser for each era of the page.\n\nThose rows are marked archived on the SKU’s page and in archived_prices. Their date is when the Archive saw the page. We read the copies later.',
         gaps: 'A stretch with no readable copy is a gap. The table below lists each lab’s gaps. The like-for-like matrix uses live reads only.',
       },
     ],
@@ -160,7 +161,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'filed',
         figure: 'Disclosed revenue',
-        how: 'Revenue from XBRL (the SEC’s tagged financial data) in each company’s own filings, each period once, from the newest filing that reports it. A value a later filing restates stays on record, marked superseded. A lab that files for itself is an issuer. A public parent that consolidates a lab is labeled parent, and its figure is the parent’s, never the lab’s. Where the lab sits inside one segment (Google inside Alphabet’s Google Cloud), the figure is that segment’s and is labeled so.',
+        how: 'Revenue from XBRL (the SEC’s tagged financial data) in each company’s own filings. Each period counts once, from the newest filing that reports it. A value a later filing restates stays on record, marked superseded.\n\nA lab that files for itself is an issuer. A public parent that consolidates a lab is labeled parent, and its figure is the parent’s, never the lab’s. Where the lab sits inside one segment (Google inside Alphabet’s Google Cloud), the figure is that segment’s and is labeled so.',
         window:
           'EDGAR is checked every 30 minutes. Segment revenue is read from each 10-Q and 10-K every 6 hours.',
         gaps: 'Most labs file nothing. Their row says so instead of showing a press run-rate.',
@@ -168,7 +169,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'first-filing',
         figure: 'A lab’s first filing',
-        how: 'Two full-text searches look for S-1s that mention Anthropic or OpenAI. When one comes from a company whose name matches the lab, we read its CIK (the SEC’s company ID) from the filing, raise a critical alert, and track its filings and XBRL from the next check on.',
+        how: 'Two full-text searches look for S-1s that mention Anthropic or OpenAI. When one comes from a company whose name matches the lab, we read its CIK (the SEC’s company ID) from the filing. We raise a critical alert and track its filings and XBRL from the next check on.',
         gaps: 'A confidential draft registration isn’t on EDGAR until the company makes it public.',
       },
       {
@@ -180,7 +181,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'press',
         figure: 'Reported in the press',
-        how: 'Revenue, valuations and funding as GDELT (a public index of news sites) headlines state them. A model labels the amount, and we keep it only when the amount and the lab’s name are in the headline as written. We never fetch the article. Press figures are never mixed with filed ones. Claims vs filings scores them against later filings.',
+        how: 'Revenue, valuations and funding as GDELT (a public index of news sites) headlines state them. A model labels the amount, and we keep it only when the amount and the lab’s name are in the headline as written. We never fetch the article.\n\nPress figures are never mixed with filed ones. Claims vs filings scores them against later filings.',
         gaps: 'GDELT doesn’t read Bloomberg, Reuters, the Wall Street Journal or the Financial Times, so a figure they break shows up when another outlet repeats it.',
       },
     ],
@@ -195,32 +196,32 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'share',
         figure: 'OpenRouter share',
-        how: 'Tokens OpenRouter routed to each lab’s models, as a share of all tokens it routed. It’s one aggregator’s traffic, not market share. Direct API and enterprise volume never pass through OpenRouter, so a share here measures a lab’s standing among developers who use an aggregator, not its revenue.',
+        how: 'Tokens OpenRouter routed to each lab’s models, as a share of all tokens it routed. It’s one aggregator’s traffic, not market share. Direct API and enterprise volume never pass through OpenRouter. A share here measures a lab’s standing among developers who use an aggregator. It doesn’t measure revenue.',
         window:
-          'The newest 7 days against the 7 before. OpenRouter’s rankings are read every 6 hours. Each read covers the trailing 30 completed UTC days, so a late revision lands as a changed row.',
+          'The newest 7 days against the 7 before. OpenRouter’s rankings are read every 6 hours. Each read covers the trailing 30 completed UTC days, so a late revision shows up as a changed row.',
       },
       {
         id: 'spend',
         figure: 'Implied spend share',
-        how: 'Tokens OpenRouter routed in the window times each vendor’s list price for the matched SKU. The rankings don’t split input from output, so each dollar figure is a range: every token at the input price (low) to every token at the output price (high). The share is of the labs we could price. Coverage is the share of each lab’s tokens that matched a priced SKU.',
+        how: 'Tokens OpenRouter routed in the window times each vendor’s list price for the matched SKU. The rankings don’t split input from output, so each dollar figure is a range. The low end prices every token at the input price and the high end at the output price.\n\nThe share is of the labs we could price. Coverage is the share of each lab’s tokens that matched a priced SKU.',
         window: 'The same 7 days as the share.',
-        gaps: 'Implied, not observed, and not revenue. Models the catalog doesn’t list, and OpenRouter’s free-tier variants, count in tokens but not in dollars.',
+        gaps: 'We compute it from list prices. Nobody reported it, and it isn’t revenue. Models the catalog doesn’t list, and OpenRouter’s free-tier variants, count in tokens but not in dollars.',
       },
       {
         id: 'month',
         figure: 'This month so far, and its pace',
-        how: 'Tokens and implied spend per lab since the 1st of the month. At this pace is the daily average of the days on record times the days in the month: a straight line, not a forecast. Spend is at today’s list prices, as a low–high range.',
+        how: 'Tokens and implied spend per lab since the 1st of the month. At this pace is the daily average of the days on record times the days in the month. It assumes the rest of the month runs the same. Spend is at today’s list prices, as a low–high range.',
         gaps: 'The pace starts once the month has enough days on record. A prior month with missing days isn’t compared.',
       },
       {
         id: 'series',
         figure: 'Series, weekly share, regions and top models',
-        how: 'Tokens per UTC day stacked by lab, each lab’s share per week, the same tokens by where each lab is based (the US, China or the EU), and each lab’s most-routed models as a share of its own total.',
+        how: 'Four views of the same tokens. Tokens per UTC day stacked by lab. Each lab’s share per week. Tokens by where each lab is based (the US, China or the EU). Each lab’s most-routed models as a share of its own total.',
       },
       {
         id: 'ramp',
         figure: 'Enterprise adoption (Ramp)',
-        how: 'The share of US businesses on Ramp that spent anything with the vendor in the month, by card or bill pay. It measures adoption, not spend, and covers Ramp’s customers only.',
+        how: 'The share of US businesses on Ramp that spent anything with the vendor in the month, by card or bill pay. It counts businesses and says nothing about how much they spent. It covers Ramp’s customers only.',
         window:
           'Monthly. Ramp restates past months between releases. We show the newest release, and each earlier one is in the export.',
         gaps: 'Google and Meta aren’t in Ramp’s vendor series.',
@@ -285,7 +286,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'archived',
         figure: 'Archived job boards',
-        how: 'Open roles on the Internet Archive’s weekly copies of each lab’s board, before we read it ourselves. Google’s copies are DeepMind’s Greenhouse board, which doesn’t join with the careers feed we read live. Anthropic posted on Lever until spring 2024, OpenAI on Greenhouse until March 2024, and Mistral on Lever until July 2026, each under other department names. xAI’s copies from 2025 on mix SpaceX roles.',
+        how: 'Open roles on the Internet Archive’s weekly copies of each lab’s board, before we read it ourselves. Google’s copies are DeepMind’s Greenhouse board, which doesn’t join with the careers feed we read live.\n\nAnthropic posted on Lever until spring 2024 and OpenAI on Greenhouse until March 2024. Mistral posted on Lever until July 2026. Each used other department names then. xAI’s copies from 2025 on mix SpaceX roles.',
         gaps: 'Meta’s careers site draws its listing with scripts and has no public board API, so it has no copies to read. The table below lists each lab’s gaps.',
       },
       {
@@ -297,8 +298,8 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'pay',
         figure: 'Posted pay',
-        how: 'The median midpoint of each posted US annual salary band, for all roles, research, and software engineering. Departments are mapped by hand per board, and sales is left out. Compare each cell with itself over time, not lab against lab.',
-        gaps: 'Bands are posted ranges, not offers, and leave out equity, the larger part of pay at these labs. xAI and Mistral post no usable pay.',
+        how: 'The median midpoint of each posted US annual salary band, for all roles, research, and software engineering. Departments are mapped by hand per board, and sales is left out. Compare each cell with itself over time. Don’t compare one lab with another.',
+        gaps: 'Bands are the ranges a lab posts. Offers can differ, and bands leave out equity, the larger part of pay at these labs. xAI and Mistral post no usable pay.',
       },
     ],
   },
@@ -318,8 +319,8 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'capability',
         figure: 'Capability at release',
-        how: 'Each model’s Epoch Capabilities Index (ECI) score against the closed frontier on its release day: the highest score among closed-weight models released before it, from any developer, counting models Epoch lists with API or hosted access. A release is ahead when its whole credible interval sits above that score, behind when it all sits below, and at it otherwise. The lag is the time since a closed model first scored at least as high, in days under 45 and in months after.',
-        gaps: 'ECI is fitted from benchmark scores. It measures capability on benchmarks, not use, cost or quality in production. Epoch refits the index when it adds benchmarks, so a past model’s score and lag can change.',
+        how: 'Each model’s Epoch Capabilities Index (ECI) score against the closed frontier on its release day. The closed frontier is the highest score among closed-weight models released before it, from any developer. It counts models Epoch lists with API or hosted access.\n\nA release is ahead when its whole credible interval sits above that score, behind when it all sits below, and at it otherwise. The lag is the time since a closed model first scored at least as high, in days under 45 and in months after.',
+        gaps: 'ECI is fitted from benchmark scores. It says nothing about use, cost or quality in production. Epoch refits the index when it adds benchmarks, so a past model’s score and lag can change.',
       },
     ],
   },
@@ -333,10 +334,10 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'counts',
         figure: 'Incidents by lab',
-        how: 'Status-page incidents in the vendor’s own words, counted by the vendor’s posted start time. A count is what the vendor chose to post, not an SLA. Duration is resolution minus start, as the feed states them. Time open is the time in the window with at least one incident open, so overlapping incidents count once, and an incident still open runs to our last read. Median length is over the window’s incidents with both times. Impact is put on one scale, minor, major or outage, from each vendor’s word: Statuspage’s none and minor, xAI’s info and Google’s low are minor; major, disruption and Google’s medium are major; critical, outage and Google’s high are outages. The vendor’s word is in the tooltip.',
+        how: 'Status-page incidents in the vendor’s own words, counted by the vendor’s posted start time. A count is what the vendor chose to post. It isn’t an SLA. Duration is resolution minus start, as the feed states them.\n\nTime open is the time in the window with at least one incident open. Overlapping incidents count once, and an incident still open runs to our last read. Median length is over the window’s incidents with both times.\n\nImpact is put on one scale (minor, major or outage) from each vendor’s word. Statuspage’s none and minor, xAI’s info and Google’s low are minor. Major, disruption and Google’s medium are major. Critical, outage and Google’s high are outages. The vendor’s word is in the tooltip.',
         window:
           'The last 30 days against the 30 before, back from the last time we read each lab’s feed. The list covers 90 days. Status feeds are read every 15 minutes.',
-        gaps: 'Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic and DeepSeek publish no impact, so theirs reads “Not disclosed”. DeepSeek’s feed calls some incidents resolved without a resolution time, which add nothing to time open. Google’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.',
+        gaps: 'Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic and DeepSeek publish no impact, so theirs reads “Not disclosed”. DeepSeek’s feed calls some incidents resolved without a resolution time, which add nothing to time open.\n\nGoogle’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.',
       },
       {
         id: 'limits',
@@ -347,16 +348,16 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'probes',
         figure: 'Measured strain (probes)',
-        how: 'Once an hour we send each lab’s flagship model (the one in the price matrix, at its newest point release) the same short request through OpenRouter, pinned to the lab’s own endpoint, and time the streamed reply. Time to first token includes any reasoning. Tokens per second leaves reasoning tokens out. A day’s reading is the median of its working-hours probes against the median of its night probes, and the share of probes rate limited, errored or timed out. A window needs three good probes. Failures from our key or the router aren’t counted.',
+        how: 'Once an hour we send each lab’s flagship model the same short request and time the streamed reply. The model is the one in the price matrix, at its newest point release. The request goes through OpenRouter, pinned to the lab’s own endpoint.\n\nTime to first token includes any reasoning. Tokens per second leaves reasoning tokens out. A day’s reading is the median of its working-hours probes against the median of its night probes, and the share of probes rate limited, errored or timed out.\n\nA window needs three good probes. Failures from our key or the router aren’t counted.',
         window:
           'The last 7 complete UTC days. Peak and off-peak hours are fixed per region: 15:00–21:00 against 03:00–09:00 UTC for the Americas, 08:00–14:00 against 00:00–06:00 for Europe, 02:00–08:00 against 16:00–22:00 for China.',
-        gaps: 'One account, one router, one sample an hour, so it misses short bursts. It’s a reading of strain, not utilization, and we haven’t shown it predicts anything. Models that reason do so for as long as they choose, so compare a lab with its own history. DeepSeek isn’t probed (OpenRouter serves it only through other hosts), nor are Meta and Mistral (their models spend the output cap reasoning). Probes leave from one Cloudflare data center in eastern North America. Earlier ones are kept apart.',
+        gaps: 'One account, one router, one sample an hour, so it misses short bursts. It reads strain and doesn’t measure utilization, and we haven’t shown it predicts anything. Models that reason do so for as long as they choose, so compare a lab with its own history.\n\nDeepSeek isn’t probed (OpenRouter serves it only through other hosts), nor are Meta and Mistral (their models spend the output cap reasoning). Probes leave from one Cloudflare data center in eastern North America. Earlier ones are kept apart.',
       },
       {
         id: 'archived',
         figure: 'Incidents per month before we read the feeds',
         how: 'From the Internet Archive’s copies of each lab’s status feed. A feed lists only its newest incidents, so a copy speaks for the stretch from the oldest start it lists to when the Archive took it. An incident in many copies is one row, in the newest copy’s state.',
-        gaps: 'A month is drawn only where the copies reach all of it. A break in the line is missing data, not zero. No uptime or durations come from copies. Mistral has no copies. Archived incidents never reach the live windows or alerts.',
+        gaps: 'A month is drawn only where the copies reach all of it. A break in the line means missing data. It doesn’t mean zero incidents. No uptime or durations come from copies. Mistral has no copies. Archived incidents never reach the live windows or alerts.',
       },
     ],
   },
@@ -371,12 +372,12 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'reports',
         figure: 'Reports and notices',
         how: 'Each entry on a lab’s own misalignment-disclosure index, with its title and one-sentence observation as written. Dates are as printed on each report’s own page. A notice is an outside incident the lab posted about, linked to its update and never followed.',
-        gaps: 'A count is what a lab chooses to disclose, not how often models misbehave, and never a safety ranking. Only OpenAI publishes an index. We re-check the others every week and list why each has none.',
+        gaps: 'A count is what a lab chooses to disclose. It doesn’t show how often models misbehave, and it’s never a safety ranking. Only OpenAI publishes an index. We re-check the others every week and list why each has none.',
       },
       {
         id: 'median',
         figure: 'Days from discovery to publication',
-        how: 'The median, over reports that print both dates, of the days from the discovery date a report prints to the date it was published. A report that prints no publication date uses the earliest date the index listed beside it in any copy we hold. Where the discovery line carries a note or several dates, the first date counts; where it reads “By” a date, that date counts and the days are a floor.',
+        how: 'The median, over reports that print both dates, of the days from the discovery date a report prints to the date it was published. A report that prints no publication date uses the earliest date the index listed beside it in any copy we hold.\n\nWhere the discovery line carries a note or several dates, the first date counts. Where it reads “By” a date, that date counts and the days are a floor.',
         gaps: 'The index date moves when a report is revised.',
       },
     ],
@@ -392,16 +393,16 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'capex',
         figure: 'Capex and backlog',
-        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one. A quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record. The five-filer capex total, on /exposure and the home page, counts each filer’s quarter in the calendar quarter it ends in, so Oracle’s quarter to Aug 31 counts with the others’ to Sep 30. It moves to a new quarter once all five have filed it.',
+        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one.\n\nA quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record.\n\nThe five-filer capex total is on /exposure and the home page. It counts each filer’s quarter in the calendar quarter it ends in, so Oracle’s quarter to Aug 31 counts with the others’ to Sep 30. It moves to a new quarter once all five have filed it.',
         window:
           'Filings are checked every 30 minutes. Fiscal years end June 30 (Microsoft), May 31 (Oracle) and December 31 (the rest).',
-        gaps: 'Microsoft’s and Meta’s finance leases are a second line, never added to capex. Amazon’s capex is gross of the proceeds and incentives it reports apart. From 2026 Alphabet’s backlog also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Meta tags no backlog. Each filer’s own limits are noted on its card.',
+        gaps: 'Microsoft’s and Meta’s finance leases are a second line, never added to capex. Amazon’s capex is gross of the proceeds and incentives it reports apart. Meta tags no backlog.\n\nFrom 2026 Alphabet’s backlog also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Each filer’s own limits are noted on its card.',
       },
       {
         id: 'labs',
         figure: 'Microsoft on OpenAI, Amazon on Anthropic',
         how: 'Every figure each filer tags on the lab, from the first filing that tags it. Before Amazon tagged Anthropic in its XBRL, its figures are read from the filing’s words, each quoting its sentence.',
-        gaps: 'These are the filer’s numbers, not the lab’s results or valuation. Microsoft books its share of OpenAI’s results and dilution gains in one line, and it can lag a quarter. Amazon’s marks follow prices for its preferred stock. Where Amazon says “primarily”, the figure includes other companies. Alphabet’s Anthropic stake isn’t named in its filings.',
+        gaps: 'These are the filer’s numbers. They aren’t the lab’s results or valuation. Microsoft books its share of OpenAI’s results and dilution gains in one line, and it can lag a quarter.\n\nAmazon’s marks follow prices for its preferred stock. Where Amazon says “primarily”, the figure includes other companies. Alphabet’s Anthropic stake isn’t named in its filings.',
       },
     ],
   },
@@ -415,20 +416,20 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'graph',
         figure: 'The graph',
-        how: 'A line is a number one company’s SEC filing puts on another, read from the filer’s XBRL. Buys from points at the supplier, funds points at the lab. A circle is sized by the company’s own filed figure: a cloud’s backlog, or a lab’s obligations from its prospectus. Line width follows the first figure on the line, so compare widths only between lines with the same words.',
+        how: 'A line is a number one company’s SEC filing puts on another, read from the filer’s XBRL. Buys from points at the supplier, funds points at the lab.\n\nA circle is sized by the company’s own filed figure, a cloud’s backlog or a lab’s obligations from its prospectus. Line width follows the first figure on the line, so compare widths only between lines with the same words.',
         window: 'Filings are checked every 30 minutes.',
-        gaps: 'Filed figures only. Deals reported in the press aren’t drawn. Microsoft’s figure on OpenAI is its own equity-method line, and Amazon’s on Anthropic is its own marks, not the lab’s result or valuation. Before Amazon tagged Anthropic in its XBRL, its figures are read from the filing’s words, and “primarily” means other companies are included.',
+        gaps: 'Filed figures only. Deals reported in the press aren’t drawn. Microsoft’s figure on OpenAI is its own equity-method line, and Amazon’s on Anthropic is its own marks. Neither is the lab’s result or valuation.\n\nBefore Amazon tagged Anthropic in its XBRL, its figures are read from the filing’s words, and “primarily” means other companies are included.',
       },
       {
         id: 'sizes',
         figure: 'Circle sizes',
         how: 'A cloud company’s contracts are its remaining performance obligations (backlog). A lab’s are the obligations its own filing states.',
-        gaps: 'Microsoft tags commercial backlog, not a Microsoft Cloud figure. Amazon’s is its total, mainly AWS. Oracle tags only its total. From 2026 Alphabet also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Meta tags no backlog.',
+        gaps: 'Microsoft tags commercial backlog and no Microsoft Cloud figure. Amazon’s is its total, mainly AWS. Oracle tags only its total. From 2026 Alphabet also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Meta tags no backlog.',
       },
       {
         id: 'suppliers',
         figure: 'Chip and compute suppliers',
-        how: 'One passage from a company’s own SEC filing per row, quoted. The first rows were read by hand. Each new 10-Q, 10-K, 8-K, 20-F or 6-K is read by a model and kept only where the quote and every figure in it are in the filing word for word. A passage a later filing of the same form no longer has is dropped. A share is the filing’s figure for one customer in its own period, and fiscal years differ.',
+        how: 'One passage from a company’s own SEC filing per row, quoted. The first rows were read by hand. A model reads each new 10-Q, 10-K, 8-K, 20-F or 6-K. We keep a passage only where the quote and every figure in it are in the filing word for word.\n\nA passage a later filing of the same form no longer has is dropped. A share is the filing’s figure for one customer in its own period, and fiscal years differ.',
         gaps: 'A customer a filing doesn’t name stays unnamed. Exhibits to an 8-K or 6-K are read by hand only. Suppliers that don’t file with the SEC (memory makers and foundries listed only in Korea, Taiwan or Japan) aren’t read. A deal known only from a press report isn’t listed.',
       },
       {
@@ -469,7 +470,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'spreads',
         figure: 'New-issue spreads',
-        how: 'The spread over Treasuries at 5 and 10 years that each pricing term sheet or 8-K states, the day the deal priced, with the ratings printed on it. A company’s row reads its newest deal with a spread, so a newer euro or floating-rate deal doesn’t blank it. A deal sold to institutions with no term sheet is approximated as its coupon less the Treasury yield, marked ≈. The market line is the monthly median 5-year spread by rating across every issuer’s term sheets, in months with five deals or more.',
+        how: 'The spread over Treasuries at 5 and 10 years that each pricing term sheet or 8-K states, the day the deal priced, with the ratings printed on it. A company’s row reads its newest deal with a spread, so a newer euro or floating-rate deal doesn’t blank it.\n\nA deal sold to institutions with no term sheet is approximated as its coupon less the Treasury yield, marked ≈. The market line is the monthly median 5-year spread by rating across every issuer’s term sheets, in months with five deals or more.',
         window:
           'Deals since 2018. The reader works back a few dozen filings an hour, so older months fill in over the first days.',
         gaps: 'Where the bonds trade now, and credit default swaps, come from licensed data we don’t publish. Convertible notes have no spread, so they are under Money raised. Private campus debt (Meta’s Hyperion, the Stargate sites) has no SEC filing.',
@@ -477,15 +478,23 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'raises',
         figure: 'Money raised',
-        how: 'Every raise a company’s 8-K (items 2.03 and 3.02) or prospectus supplement (424B2 to 424B7) reports: straight and convertible notes, mandatory convertibles, preferred, shares with any warrants, private sales, at-the-market programs and loans. We find the filings in the company’s EDGAR filing list, so a raise is read whether or not the company put out a press release. Notes that price and later close count once. A loan is what the lenders committed, and a program is the most it may sell, so neither counts as money sold.',
+        how: 'Every raise a company’s 8-K (items 2.03 and 3.02) or prospectus supplement (424B2 to 424B7) reports. That covers straight and convertible notes, mandatory convertibles, preferred, shares with any warrants, private sales, at-the-market programs and loans.\n\nWe find the filings in the company’s EDGAR list, so a raise is read with or without a press release. Notes that price and later close count once. A loan is what the lenders committed, and a program is the most it may sell, so neither counts as money sold.',
         window:
           'Filings since 2024. The reader works through a few each hour, newest first, so older ones fill in over the first days.',
         gaps: 'A filing the reader can’t size is listed as unread, never guessed. Raises outside SEC filings (private credit, the campus vehicles’ own debt) aren’t here.',
       },
       {
+        id: 'raise-checks',
+        figure: 'The cash-flow check',
+        how: 'Each 10-Q, 10-K and 20-F’s cash-flow statement says what the company borrowed and raised in shares. We set that beside the raises we read for the same months. A gap over $250 million and a fifth of the total is flagged. The same reports give shares sold at the market.',
+        window:
+          'Each fiscal year since 2024 and the latest year to date, from the newest report that states it.',
+        gaps: 'A statement counts loans when drawn, so a facility drawn that year widens the gap. Nebius files no quarterly XBRL, so its check is yearly. Private rounds come from Form D notices, which give no valuation.',
+      },
+      {
         id: 'off-balance',
         figure: 'Off the balance sheet',
-        how: 'What each company has signed for but keeps off its balance sheet, as its own 10-Q, 10-K or 20-F states it: leases not yet started, leases signed for others, guarantees, residual value guarantees, backstops, and the most it could lose in unconsolidated entities. Each figure is at the company’s own quarter end. They overlap, so we never add them up.',
+        how: 'What each company has signed for but keeps off its balance sheet, as its own 10-Q, 10-K or 20-F states it. That covers leases not yet started, leases signed for others, guarantees, residual value guarantees, backstops, and the most it could lose in unconsolidated entities.\n\nEach figure is at the company’s own quarter end. They overlap, so we never add them up.',
         window: '10-Qs and 10-Ks back to 2024.',
         gaps: 'Guarantees and backstops are read only where the filing tags them in XBRL. A lease not yet started is also read from the filing’s words. What the campus vehicles owe their own lenders is in no SEC filing.',
       },
@@ -502,7 +511,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'gpu',
         figure: 'GPU rental prices',
-        how: 'On-demand list price per GPU-hour from each provider’s own page: the instance price over its GPU count. Each provider counts once, at the median of its rows, and the figure is the median across providers. SXM, HGX and unlabeled rows count. PCIe and NVL rows are kept but left out of the median.',
+        how: 'On-demand list price per GPU-hour from each provider’s own page, the instance price over its GPU count. Each provider counts once, at the median of its rows. The figure is the median across providers. SXM, HGX and unlabeled rows count. PCIe and NVL rows are kept but not counted.',
         gaps: 'List prices only. Reserved terms, spot markets and negotiated contracts are lower. When we audited these sources, Vast.ai listed H100 SXM offers at about half the first-party median. A provider whose page failed today is named and left out, never carried forward.',
       },
       {
@@ -514,14 +523,14 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'history',
         figure: 'Prices over time',
-        how: 'A point per day a page changed. An unchanged page keeps its last price. Before our live reads, one Internet Archive copy a week, counted the same way. A week’s median uses each provider’s newest copy in that week or the 90 days before. Archived dates are when the Archive saw the page.',
-        gaps: 'The median moves when a provider joins or a page fails, noted under the chart. The archived weekly median and the live median count different providers, so the seam where live reads start is marked on the chart. A break in a line is missing data, not zero.',
+        how: 'A point per day a page changed. An unchanged page keeps its last price.\n\nBefore our live reads, one Internet Archive copy a week, counted the same way. A week’s median uses each provider’s newest copy in that week or the 90 days before. Archived dates are when the Archive saw the page.',
+        gaps: 'The median moves when a provider joins or a page fails, noted under the chart. The archived weekly median and the live median count different providers, so the point where live reads start is marked on the chart. A break in a line means missing data.',
       },
       {
         id: 'implied-load',
         figure: 'Implied load on Google’s fleet',
-        how: 'Alphabet’s stated tokens per minute through its own model APIs, divided by each MLPerf benchmark model’s tokens per second per H100-equivalent, as a share of Epoch AI’s estimate of Google’s fleet. The low end pairs the fastest result with the top of Epoch’s range, the high end the slowest with the bottom.',
-        gaps: 'Each row assumes one model served every token, which never holds. Alphabet counts input and output tokens, the benchmark output only. Google serves on its own TPUs, and the benchmarks ran on other accelerators. Epoch’s estimate is for year end, and the fleet also trains models. It bounds a model size, it isn’t a utilization estimate: above 100%, Google’s average token can’t be running at that model’s size. Results on an accelerator Epoch gives no H100-equivalent rating are left out.',
+        how: 'Alphabet’s stated tokens per minute through its own model APIs, divided by each MLPerf benchmark model’s tokens per second per H100-equivalent. The result is a share of Epoch AI’s estimate of Google’s fleet.\n\nThe low end pairs the fastest result with the top of Epoch’s range, the high end the slowest with the bottom.',
+        gaps: 'Each row assumes one model served every token, which never holds. Alphabet counts input and output tokens, the benchmark output only. Google serves on its own TPUs, and the benchmarks ran on other accelerators. Epoch’s estimate is for year end, and the fleet also trains models.\n\nIt bounds a model size and isn’t a utilization estimate. Above 100%, Google’s average token can’t be running at that model’s size. Results on an accelerator Epoch gives no H100-equivalent rating are left out.',
       },
       {
         id: 'demand-shape',
@@ -544,7 +553,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'frontier-scale',
         figure: 'Frontier scale against one GPU',
-        how: 'Every figure is USD per H100-equivalent hour, using Epoch AI’s rating of each chip. A contract’s disclosed value is spread evenly over its term and divided by the H100-equivalents it covers: its GPUs where it gives a count, otherwise its megawatts at Epoch’s average per MW. CoreWeave is filed revenue per average active MW. Each is set against the on-demand median in the week it was announced.',
+        how: 'Every figure is USD per H100-equivalent hour, using Epoch AI’s rating of each chip. A contract’s disclosed value is spread evenly over its term and divided by the H100-equivalents it covers. That is its GPUs where it gives a count, otherwise its megawatts at Epoch’s average per MW.\n\nCoreWeave is filed revenue per average active MW. Each is set against the on-demand median in the week it was announced.',
         gaps: 'A headline contract value isn’t a price per hour. It can include power, networking and services, “up to” depends on delivery, and capacity arrives in tranches. Newer chips fit more H100-equivalents into a megawatt than Epoch’s average. A contract is listed once its parties publish value, capacity and term.',
       },
     ],
@@ -559,8 +568,8 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'prints',
         figure: 'Hardware prints',
-        how: 'Monthly revenue of TSMC, the Taiwan server builders and their suppliers, from the Taiwan exchange’s open data and TSMC’s 6-Ks. Korea’s semiconductor exports, all chip codes, from Korea Customs Service for the first 10 days, 20 days and whole month. Korea’s HS 8542 integrated-circuit exports, a narrower code, from UN Comtrade, which publishes a month several months after it ends. Each figure is kept as first printed. A later, different figure for the same month is a new row. “Released” is when the source published a figure, or when our daily read first found it where the source states no time. Year-on-year change for HS 8542 is ours, from the values.',
-        gaps: 'Taiwan history before our first read is held only for TSMC (since 2015) and Accton (since July 2023), so the other companies’ trend lines start at our first read. The exchange’s archive (MOPS) is closed to automated reading. Korea Customs Service figures for January to September 2026 carry no open licence mark, so we don’t show them. 2013 to 2025 comes from UN Comtrade.',
+        how: 'Monthly revenue of TSMC, the Taiwan server builders and their suppliers, from the Taiwan exchange’s open data and TSMC’s 6-Ks. Korea’s semiconductor exports, all chip codes, from Korea Customs Service for the first 10 days, 20 days and whole month.\n\nKorea’s HS 8542 integrated-circuit exports, a narrower code, from UN Comtrade, which publishes a month several months after it ends. Year-on-year change for HS 8542 is ours, from the values.\n\nEach figure is kept as first printed. A later, different figure for the same month is a new row. “Released” is when the source published a figure, or when our daily read first found it where the source states no time.',
+        gaps: 'Taiwan history before our first read is held only for TSMC (since 2015) and Accton (since July 2023), so the other companies’ trend lines start at our first read. The exchange’s archive (MOPS) is closed to automated reading.\n\nKorea Customs Service figures for January to September 2026 carry no open licence mark, so we don’t show them. 2013 to 2025 comes from UN Comtrade.',
       },
       {
         id: 'suppliers',
@@ -585,7 +594,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'suppliers',
         figure: 'Who powers the lab sites',
-        how: 'The utility, generator, equipment maker or host for each site, each read from a cited page (a filing, a regulator’s page or the company’s own). New SEC filings naming a site are searched every day and read by a model, kept only where the quote, company, site and any MW figure are in the filing word for word. Other pages are read by hand and re-read every week. A row ties a company to a site and doesn’t say how much of its power it supplies.',
+        how: 'The utility, generator, equipment maker or host for each site, each read from a cited page (a filing, a regulator’s page or the company’s own). A row ties a company to a site and doesn’t say how much of its power it supplies.\n\nNew SEC filings naming a site are searched every day and read by a model. A row is kept only where the quote, company, site and any MW figure are in the filing word for word. Other pages are read by hand and re-read every week.',
         gaps: 'Sites in Europe, the Gulf or Asia, whose power companies don’t file with the SEC, wait for a hand read.',
       },
       {
@@ -598,7 +607,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'grid-load',
         figure: 'Grid load where the sites are',
         how: 'Average demand on each balancing authority that holds a lab site, from EIA-930, placed by the page that names the site’s grid or by its utility in EIA-861. The newest whole month against the same month a year before.',
-        gaps: 'Grid demand, not data-center use. It moves with weather, the economy and every other customer. A plant behind a site’s meter (the gas plant beside Meta Prometheus) serves it without the grid. A site no page places on a grid is left out. The small charts draw the last two years.',
+        gaps: 'This is demand on the whole grid. It moves with weather, the economy and every other customer. A plant behind a site’s meter (the gas plant beside Meta Prometheus) serves it without the grid.\n\nA site no page places on a grid is left out. The small charts draw the last two years.',
       },
       {
         id: 'ercot',
@@ -619,29 +628,29 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'revenue',
         figure: 'Press reports against filings',
-        how: 'A headline that states a lab’s revenue counts when GDELT read it before the filing day. A report from the filing day or later repeats the filing and isn’t scored. When a headline names the year or quarter, we use that period. Otherwise we take the nearest filed figure that wasn’t public yet, for a period already ended. A hit is within 5% of the filed figure, and a positive error means the press was high. A quarter no filing prints is the year-to-date figure minus the earlier one, public from the later filing.',
-        gaps: 'Only a lab that files for itself is scored on revenue. A parent’s revenue isn’t the lab’s. GDELT’s time is the quarter hour it read the article. It misses Bloomberg, Reuters, the WSJ and the FT. Stored before counts the reports we held before the filing day. The rest we read back from GDELT’s archive later.',
+        how: 'A headline that states a lab’s revenue counts when GDELT read it before the filing day. A report from the filing day or later repeats the filing and isn’t scored.\n\nWhen a headline names the year or quarter, we use that period. Otherwise we take the nearest filed figure that wasn’t public yet, for a period already ended. A quarter no filing prints is the year-to-date figure minus the earlier one, public from the later filing.\n\nA hit is within 5% of the filed figure, and a positive error means the press was high.',
+        gaps: 'Only a lab that files for itself is scored on revenue. A parent’s revenue isn’t the lab’s. GDELT’s time is the quarter hour it read the article. It misses Bloomberg, Reuters, the WSJ and the FT.\n\nStored before counts the reports we held before the filing day. The rest we read back from GDELT’s archive later.',
       },
       {
         id: 'deals',
         figure: 'Deal sizes against filings',
-        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company, kept only when the amount, the lab and that company are in the headline. The filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it. A balance dated more than a quarter after the report doesn’t settle it, unless the filer dates the total’s last change before the report, as Microsoft does for its $13 billion in OpenAI. A report within 5% of a figure already filed repeats it and isn’t scored. A deal with a supplier whose filings the dependencies page reads is held to the dollar figures those filings state for the lab. They settle only reports made after the filing, since a supplier’s figure is kept from the newest filing that states it, not the first.',
-        gaps: 'Amazon files the backlog left on its OpenAI contract, which falls as it delivers, so no headline is scored against it. Amazon files no dollar amount invested in Anthropic. A headline in euros isn’t scored against filings in dollars. Before we labeled deal sizes, a headline was kept only when it used a revenue, valuation or funding word.',
+        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company. We keep it only when the amount, the lab and that company are in the headline.\n\nThe filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it.\n\nA balance dated more than a quarter after the report doesn’t settle it. The exception is a filer that dates the total’s last change before the report, as Microsoft does for its $13 billion in OpenAI. A report within 5% of a figure already filed repeats it and isn’t scored.\n\nA deal with a supplier whose filings the dependencies page reads is held to the dollar figures those filings state for the lab. They settle only reports made after the filing. We keep a supplier’s figure from the newest filing that states it and don’t hold the first.',
+        gaps: 'Amazon files the backlog left on its OpenAI contract, which falls as it delivers, so no headline is scored against it. Amazon files no dollar amount invested in Anthropic. A headline in euros isn’t scored against filings in dollars.\n\nBefore we labeled deal sizes, a headline was kept only when it used a revenue, valuation or funding word.',
       },
       {
         id: 'guidance',
         figure: 'Capex guidance against filings',
-        how: 'The sentence in each earnings release (the 8-K’s exhibit 99.1) that names capital expenditures, says expect or anticipate, names a year and states an amount in billions. It’s compared with the capex the annual report files for that year. A range is met when the filed figure is inside it, a single figure within 5%. Meta’s filed figure adds finance-lease principal. Oracle’s year ends May 31.',
+        how: 'The sentence in each earnings release (the 8-K’s exhibit 99.1) that names capital expenditures, says expect or anticipate, names a year and states an amount in billions. It’s compared with the capex the annual report files for that year.\n\nA range is met when the filed figure is inside it, a single figure within 5%. Meta’s filed figure adds finance-lease principal. Oracle’s year ends May 31.',
         window: 'Releases filed since 2024-01-01.',
-        gaps: 'Amazon guides net capex and we read the gross line, so its figures are listed, not scored. Microsoft gives guidance only on its call.',
+        gaps: 'Amazon guides net capex and we read the gross line, so its figures are listed without a score. Microsoft gives guidance only on its call.',
       },
       {
         id: 'calls',
         figure: 'Earnings-call guidance against filings',
-        how: 'What management guided, read from the company’s release, its transcript or remarks, or our machine transcript of its replay (AssemblyAI), scored against the later 10-Q or 10-K for the same measure and period. A range is met when the filed figure is inside it, a single figure within 5% (half a point for a percentage). Error is the filed figure less the guided midpoint, over the midpoint. A dollar figure more than 60% from the filed total is treated as a different measure. Quotes are at most 25 words.',
+        how: 'What management guided, read from the company’s release, its transcript or remarks, or our machine transcript of its replay (AssemblyAI). Quotes are at most 25 words. It’s scored against the later 10-Q or 10-K for the same measure and period.\n\nA range is met when the filed figure is inside it, a single figure within 5% (half a point for a percentage). Error is the filed figure less the guided midpoint, over the midpoint. A dollar figure more than 60% from the filed total is treated as a different measure.',
         window:
           'Each call is read within the hour of its release or transcript. A period with no filing 150 days after it ends is marked unscored.',
-        gaps: 'Segment, AI and non-GAAP figures are listed, not scored. Foreign private issuers file 6-Ks with no XBRL. Some companies’ transcripts or replays can’t be read (403s, registration walls, terms), listed per company. Audio and transcripts are never published.',
+        gaps: 'Segment, AI and non-GAAP figures are listed without a score. Foreign private issuers file 6-Ks with no XBRL. Some companies’ transcripts or replays can’t be read (403s, registration walls, terms), listed per company. Audio and transcripts are never published.',
       },
       {
         id: 'alerts',
@@ -661,7 +670,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'scorecard',
         figure: 'Every series',
-        how: 'Each series’ change in a period against the forward return of the stocks it should lead, less SPY, at 1, 5, 20 and 60 trading days from the first session after the figure was public. An event series is the mean abnormal return from the close before each event. Figures older than the price history are dropped, same-day figures count as one, and a source that restates is read as first released.',
+        how: 'Each series’ change in a period against the forward return of the stocks it should lead, less SPY. Returns run 1, 5, 20 and 60 trading days from the first session after the figure was public.\n\nAn event series is the mean abnormal return from the close before each event. Figures older than the price history are dropped, same-day figures count as one, and a source that restates is read as first released.',
         window:
           'The newest third of every series is held out. A result needs 10 held-out periods, or 4 held-out event days, before it gets a number. The scorecard runs once a day after the US close.',
         gaps: 'Highlighted results clear 0.05 divided by the number of held-out tests, with the same sign in sample. Most series are too short to clear it yet, so a miss doesn’t rule a series out. Prices are Databento daily closes, split-adjusted, without dividends, used for internal statistics only and never shown.',
@@ -669,14 +678,14 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'waves',
         figure: 'Registered waves',
-        how: 'Each wave’s cells were written down before they were run. A cell holds when its held-out result clears 0.05 divided by the wave’s own held-out tests, with the sign the wave predicted and the same sign in sample. The all-tests bar divides 0.05 by every held-out test on the page. For a pooled cell, events are signed, averaged per calendar quarter and tested across quarters, with a placebo that draws every event’s sign at random.',
+        how: 'Each wave’s cells were written down before they were run. A cell holds when its held-out result clears 0.05 divided by the wave’s own held-out tests, with the sign the wave predicted and the same sign in sample.\n\nThe all-tests bar divides 0.05 by every held-out test on the page. For a pooled cell, events are signed, averaged per calendar quarter and tested across quarters, with a placebo that draws every event’s sign at random.',
         gaps: 'Each wave’s note gives its limits. With 10 to 13 held-out periods, a correlation has to reach about 0.8 to hold. Ramp counts each month only as its first release put it, from 2026-11-11.',
       },
       {
         id: 'forward-calls',
         figure: 'Forward calls',
-        how: 'Each call is dated, holds every method we ran with its inputs as they stood, and is never edited. It’s scored against the 10-Q or 10-K filed after it: each method’s error, and whether the actual landed between the lowest and highest non-control estimate. The scoreboard groups methods by what they rest on (guidance, guidance moved by its usual error, an outside series, the company’s own past, controls) and counts a call once per kind, at the median of its methods’ absolute errors.',
-        gaps: 'A kind’s error is shown once five calls that ran it have settled. Controls run on unrelated data on purpose. A control that scores as well as the real input shows the input carries no information of its own.',
+        how: 'Each call is dated, holds every method we ran with its inputs as they stood, and is never edited. It’s scored against the 10-Q or 10-K filed after it. The score is each method’s error, and whether the actual fell between the lowest and highest non-control estimate.\n\nThe scoreboard groups methods by what they rest on. The kinds are guidance, guidance moved by its usual error, an outside series, the company’s own past, and controls. A call counts once per kind, at the median of its methods’ absolute errors.',
+        gaps: 'A kind’s error is shown once five calls that ran it have settled. Controls run on unrelated data. A control that scores as well as the real input shows the input adds no information of its own.',
       },
     ],
   },
@@ -690,15 +699,15 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'rules',
         figure: 'Alerts and their rules',
-        how: 'An alert is a change big enough to matter: a price move, a new SKU, a hiring shift, a filing. Most are set by a fixed rule with a stated threshold (every new S-1, 10-Q or 10-K, a missed filing deadline, a 5% move in the H100 or B200 median over 7 days, a published rate limit moving 10%, and so on). Each alert page names its rule. A judged alert is written by a model that can cite only fields from the changes it links to. Minor changes (a role added or closed, a retitle) are listed apart.',
+        how: 'An alert is a change big enough to matter, such as a price move, a new SKU, a hiring shift or a filing. Most are set by a fixed rule with a stated threshold. Each alert page names its rule.\n\nExamples are every new S-1, 10-Q or 10-K and a missed filing deadline. Others are a 5% move in the H100 or B200 median over 7 days and a published rate limit moving 10%.\n\nA judged alert is written by a model that can cite only fields from the changes it links to. Minor changes (a role added or closed, a retitle) are listed apart.',
         gaps: 'An alert cites the changes it’s based on. One whose cited changes aren’t in the change log is shown as stored and can’t be checked.',
       },
       {
         id: 'track-record',
         figure: 'Against the press',
-        how: '“We saw it” is when we fetched the page that showed the change, the earliest one when an alert cites several. Once 7 days have passed, we search GDELT and the lab’s newsroom feed 7 days either side, with terms from the changes themselves. A model reads each headline and says whether it reports the same event. The earliest match counts. A positive lead means we saw it first. Leads are rounded to a tenth of an hour.',
+        how: '“We saw it” is when we fetched the page that showed the change, the earliest one when an alert cites several. Once 7 days have passed, we search GDELT and the lab’s newsroom feed 7 days either side, with terms from the changes themselves.\n\nA model reads each headline and says whether it reports the same event. The earliest match counts. A positive lead means we saw it first. Leads are rounded to a tenth of an hour.',
         window: 'Notable and critical alerts since 2026-09-08.',
-        gaps: 'The press time is when GDELT read the article, not when it was published. GDELT gives headlines only, and wires and newsletters are thin in it. Anthropic and xAI publish no newsroom feed. We don’t read DeepSeek’s, Alibaba’s or Moonshot AI’s. Meta’s feed holds its newest 10 posts. Mistral stamps its posts near noon UTC, so read those as dates. A lead isn’t a trading signal.',
+        gaps: 'The press time is when GDELT read the article, which can be after it was published. GDELT gives headlines only, and wires and newsletters are thin in it. A lead isn’t a trading signal.\n\nAnthropic and xAI publish no newsroom feed. We don’t read DeepSeek’s, Alibaba’s or Moonshot AI’s. Meta’s feed holds its newest 10 posts. Mistral stamps its posts near noon UTC, so read those as dates.',
       },
     ],
   },

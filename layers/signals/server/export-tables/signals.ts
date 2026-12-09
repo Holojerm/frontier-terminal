@@ -10,7 +10,7 @@ import { plainTable, type ExportTable } from '#layers/core/server/utils/terminal
 export const SIGNAL_TABLES = {
   signal_results: plainTable(
     'signal_results',
-    'The signal scorecard behind /signals: for each registered series, each ticker it is expected to lead and each horizon (1, 5, 20 and 60 trading days), the in-sample and held-out statistic. For a series, the correlation between its change each period and the ticker’s return less SPY’s from the first session after the figure was public. For events, the mean of that abnormal return from the close before each event. A pooled series has one result a horizon, under ticker POOLED: every company’s events, each on its own stock, averaged within each calendar quarter. Some pooled series date each event to the session that first trades its earnings filing and measure returns less the other stocks we price in place of SPY, as the series’ source on /signals says. The newest third of each series is held out. A result under the minimum sample is thin and has no estimate. Price returns from Databento daily closes, split-adjusted, without dividends. The closes themselves aren’t published.',
+    'The signal scorecard behind /signals. For each registered series, each ticker it is expected to lead and each horizon (1, 5, 20 and 60 trading days), it has the in-sample and held-out statistic.\n\nFor a series, the statistic is the correlation between its change each period and the ticker’s return less SPY’s. Returns start from the first session after the figure was public. For events, it is the mean of that abnormal return from the close before each event.\n\nA pooled series has one result a horizon, under ticker POOLED. It takes every company’s events, each on its own stock, averaged within each calendar quarter.\n\nSome pooled series date each event to the session that first trades its earnings filing. They measure returns less the other stocks we price in place of SPY, as the series’ source on /signals says.\n\nThe newest third of each series is held out. A result under the minimum sample is thin and has no estimate. Price returns are from Databento daily closes, split-adjusted, without dividends. The closes themselves aren’t published.',
     tables.signalResults,
     {
       series_id: {
@@ -100,7 +100,7 @@ export const SIGNAL_TABLES = {
   ),
   forward_calls: plainTable(
     'forward_calls',
-    'Forward calls behind /signals: a company’s revenue, capex or remaining performance obligations for a period, estimated before it was filed by every method we ran, with each input as it stood. A row is inserted once and never edited. The first call on a company, metric and period stands on /signals (guidance and hand calls count as one line, prints-ratio calls as another); later rows from before Dec 8 2026 are kept here but are neither shown nor scored. rule hand rows are registered in the site’s code, where a lock pins them; guidance-bias and prints-ratio rows were recorded by a rule on the daily run. forward_call_scores holds how each settled. Research, not investment advice.',
+    'Forward calls behind /signals. Each is a company’s revenue, capex or remaining performance obligations for a period, estimated before it was filed by every method we ran, with each input as it stood. A row is inserted once and never edited.\n\nThe first call on a company, metric and period stands on /signals (guidance and hand calls count as one line, prints-ratio calls as another). Later rows from before Dec 8 2026 are kept here but are neither shown nor scored.\n\nRows with rule hand are registered in the site’s code, where a lock pins them. A rule on the daily run recorded the guidance-bias and prints-ratio rows. The forward_call_scores table holds how each settled. Research, not investment advice.',
     tables.forwardCalls,
     {
       id: { type: 'text', key: true, meaning: 'The call, as /signals and /api/signals name it.' },
@@ -122,12 +122,12 @@ export const SIGNAL_TABLES = {
       fiscal_quarter: {
         type: 'integer',
         nullable: true,
-        meaning: 'The fiscal quarter, 1 to 4; null for a whole year.',
+        meaning: 'The fiscal quarter, 1 to 4. Null for a whole year.',
       },
       period_start: { type: 'date', meaning: 'The first day of the period.' },
       period_end: {
         type: 'date',
-        meaning: 'The last day of the period; a balance is at this date.',
+        meaning: 'The last day of the period. A balance is at this date.',
       },
       label: { type: 'text', meaning: 'The call in words, e.g. Micron revenue, Q1 FY2027.' },
       resolves_from: {
@@ -138,7 +138,7 @@ export const SIGNAL_TABLES = {
       methods: {
         type: 'text',
         meaning:
-          'JSON array: method, value, low, high (USD; low and high null for one figure), control (true when the method uses unrelated data on purpose).',
+          'JSON array of method, value, low, high and control. The amounts are USD, and low and high are null for one figure. The control field is true for a control, a method run on unrelated data.',
       },
       inputs: {
         type: 'text',
@@ -180,7 +180,10 @@ export const SIGNAL_TABLES = {
       },
       call_id: { type: 'text', meaning: 'The forward_calls row.' },
       method: { type: 'text', meaning: 'As named in the call’s methods.' },
-      control: { type: 'integer', meaning: '1 when the method uses unrelated data on purpose.' },
+      control: {
+        type: 'integer',
+        meaning: '1 when the method is a control, run on unrelated data.',
+      },
       estimate: { type: 'number', unit: 'USD', meaning: 'The method’s estimate.' },
       low: {
         type: 'number',
@@ -203,7 +206,7 @@ export const SIGNAL_TABLES = {
         type: 'integer',
         nullable: true,
         meaning:
-          '1 when the actual is inside the method’s own range, 0 when not; null for one figure.',
+          '1 when the actual is inside the method’s own range, 0 when not. Null for one figure.',
       },
       in_call_range: {
         type: 'integer',

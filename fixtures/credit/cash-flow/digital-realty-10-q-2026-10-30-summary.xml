@@ -1,0 +1,104 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FilingSummary>
+  <Version>3.26.3</Version>
+  <ProcessingTime/>
+  <ReportFormat>html</ReportFormat>
+  <ContextCount>507</ContextCount>
+  <ElementCount>417</ElementCount>
+  <EntityCount>1</EntityCount>
+  <FootnotesReported>false</FootnotesReported>
+  <SegmentCount>158</SegmentCount>
+  <ScenarioCount>0</ScenarioCount>
+  <TuplesReported>false</TuplesReported>
+  <UnitCount>14</UnitCount>
+  <MyReports>
+    <Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R1.htm</HtmlFileName>
+      <LongName>995200090 - Document - Document and Entity Information</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/DocumentDocumentAndEntityInformation</Role>
+      <ShortName>Document and Entity Information</ShortName>
+      <MenuCategory>Cover</MenuCategory>
+      <Position>1</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R2.htm</HtmlFileName>
+      <LongName>995200100 - Statement - CONDENSED CONSOLIDATED BALANCE SHEETS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedBalanceSheets</Role>
+      <ShortName>CONDENSED CONSOLIDATED BALANCE SHEETS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>2</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R3.htm</HtmlFileName>
+      <LongName>995200105 - Statement - CONDENSED CONSOLIDATED BALANCE SHEETS (Parenthetical)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedBalanceSheetsParenthetical</Role>
+      <ShortName>CONDENSED CONSOLIDATED BALANCE SHEETS (Parenthetical)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>3</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R4.htm</HtmlFileName>
+      <LongName>995200200 - Statement - CONDENSED CONSOLIDATED INCOME STATEMENTS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedIncomeStatements</Role>
+      <ShortName>CONDENSED CONSOLIDATED INCOME STATEMENTS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>4</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R5.htm</HtmlFileName>
+      <LongName>995200300 - Statement - CONDENSED CONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME (LOSS)</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedStatementsOfComprehensiveIncomeLoss</Role>
+      <ShortName>CONDENSED CONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME (LOSS)</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>5</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R6.htm</HtmlFileName>
+      <LongName>995200400 - Statement - CONDENSED CONSOLIDATED STATEMENT OF EQUITY</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedStatementOfEquity</Role>
+      <ShortName>CONDENSED CONSOLIDATED STATEMENT OF EQUITY</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>6</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R7.htm</HtmlFileName>
+      <LongName>995200500 - Statement - CONDENSED CONSOLIDATED STATEMENT OF CAPITAL</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedStatementOfCapital</Role>
+      <ShortName>CONDENSED CONSOLIDATED STATEMENT OF CAPITAL</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>7</Position>
+    </Report>
+<Report instance="dlr-20260930x10q.htm">
+      <IsDefault>false</IsDefault>
+      <HasEmbeddedReports>false</HasEmbeddedReports>
+      <HtmlFileName>R8.htm</HtmlFileName>
+      <LongName>995200600 - Statement - CONDENSED CONSOLIDATED STATEMENTS OF CASH FLOWS</LongName>
+      <ReportType>Sheet</ReportType>
+      <Role>http://www.digitalrealty.com/role/StatementCondensedConsolidatedStatementsOfCashFlows</Role>
+      <ShortName>CONDENSED CONSOLIDATED STATEMENTS OF CASH FLOWS</ShortName>
+      <MenuCategory>Statements</MenuCategory>
+      <Position>8</Position>
+    </Report>
+  </MyReports>
+</FilingSummary>

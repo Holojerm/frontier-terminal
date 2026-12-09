@@ -332,7 +332,7 @@ export function revenueFigure(d: RevenueData): FundamentalFigure {
       ...base,
       gap: {
         title: EMPTY.noneFiled,
-        reason: `No lab files revenue for itself yet; ${plural(parents, 'lab')} report inside a public parent.`,
+        reason: `No lab files revenue for itself yet. ${plural(parents, 'lab')} report inside a public parent.`,
       },
     })
   }

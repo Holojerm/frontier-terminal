@@ -132,7 +132,7 @@ function dependencyView(at: string | null): ExportTable {
   return {
     name: 'dependency_edges',
     description:
-      'The lines of the dependency graph on /dependencies: each figure one public company’s XBRL puts on a named counterparty, a lab or a venture, placed on a buys or a funds line between them. One row per figure, the newest filed point of its exposure_quarters series. Deals reported only in the press aren’t here. Chip and compute suppliers are in supplier_passages.',
+      'The lines of the dependency graph on /dependencies. Each is a figure one public company’s XBRL puts on a named counterparty, a lab or a venture, on a buys or a funds line between them. One row per figure, the newest filed point of its exposure_quarters series.\n\nDeals reported only in the press aren’t here. Chip and compute suppliers are in supplier_passages.',
     columns: Object.keys(DEPENDENCY_DOCS),
     docs: DEPENDENCY_DOCS,
     async page(db, after, limit) {
@@ -175,7 +175,7 @@ export const EXPOSURE_TABLES = {
       dims: {
         type: 'text',
         meaning:
-          'The context’s dimensions as axis=member pairs, sorted and joined with “;”. A typed member’s value stands in for the member. Empty for a fact with no dimension.',
+          'The context’s dimensions as dimension=member pairs, sorted and joined with “;”. A typed member’s value stands in for the member. Empty for a fact with no dimension.',
       },
       start: {
         type: 'date',
@@ -223,7 +223,7 @@ export const EXPOSURE_TABLES = {
   ),
   filed_text_facts: plainTable(
     'filed_text_facts',
-    'What Amazon’s 10-Qs and 10-Ks said about Anthropic in words before it tagged amzn:AnthropicMember (filings from 2023-10-27 to 2026-02-06): each convertible note bought, the notes committed to, their fair value, and later the gains and upward marks Anthropic brought. One row per figure per filing, with the sentence that states it. Amazon’s numbers, never Anthropic’s. Rows are never edited.',
+    'What Amazon’s 10-Qs and 10-Ks said about Anthropic in words before it tagged amzn:AnthropicMember (filings from 2023-10-27 to 2026-02-06). That covers each convertible note bought, the notes committed to, their fair value, and later the gains and upward marks Anthropic brought.\n\nOne row per figure per filing, with the sentence that states it. Amazon’s numbers, never Anthropic’s. Rows are never edited.',
     tables.filedTextFacts,
     {
       id: {
@@ -283,7 +283,7 @@ export const EXPOSURE_TABLES = {
   ),
   filed_guidance: plainTable(
     'filed_guidance',
-    'Forward guidance as a company stated it. source release: the capex figure in each earnings release Microsoft, Alphabet, Amazon, Meta, and Oracle furnish (exhibit 99.1 of an 8-K with item 2.02), one row per fiscal year, with the release’s own sentence. The other sources are the earnings calls of the 45 listed companies: an 8-K or 6-K exhibit, a transcript or prepared remarks the company posts, or our transcript of the replay; one row per figure, with a quote of at most 25 words. guidance_resolutions holds how each was settled. Rows are never edited.',
+    'Forward guidance as a company stated it. Rows with source release are the capex figure in each earnings release Microsoft, Alphabet, Amazon, Meta, and Oracle furnish (exhibit 99.1 of an 8-K with item 2.02). They have one row per fiscal year, with the release’s own sentence.\n\nThe other sources are the earnings calls of the 45 listed companies. Each is an 8-K or 6-K exhibit, a transcript or prepared remarks the company posts, or our transcript of the replay. They have one row per figure, with a quote of at most 25 words.\n\nThe guidance_resolutions table holds how each was settled. Rows are never edited.',
     tables.filedGuidance,
     {
       id: {
@@ -296,7 +296,7 @@ export const EXPOSURE_TABLES = {
       accession_no: {
         type: 'text',
         meaning:
-          'The earnings 8-K’s or 6-K’s EDGAR accession number; empty for a call document no filing carries.',
+          'The earnings 8-K’s or 6-K’s EDGAR accession number. Empty for a call document that is in no filing.',
       },
       filed: {
         type: 'date',
@@ -347,7 +347,7 @@ export const EXPOSURE_TABLES = {
       unit: {
         type: 'text',
         meaning:
-          'USD; percent (a margin); growth_yoy or growth_qoq (revenue growth in percent, against a year or a quarter before).',
+          'USD, percent (a margin), growth_yoy or growth_qoq (revenue growth in percent, against a year or a quarter before).',
       },
       bound: {
         type: 'text',
@@ -356,7 +356,7 @@ export const EXPOSURE_TABLES = {
       fiscal_quarter: {
         type: 'integer',
         nullable: true,
-        meaning: 'The guided fiscal quarter, 1 to 4; null for a fiscal year.',
+        meaning: 'The guided fiscal quarter, 1 to 4. Null for a fiscal year.',
       },
       period_start: { type: 'date', nullable: true, meaning: 'First day of the guided period.' },
       period_end: { type: 'date', nullable: true, meaning: 'Last day of the guided period.' },
@@ -404,7 +404,7 @@ export const EXPOSURE_TABLES = {
   ),
   guidance_resolutions: plainTable(
     'guidance_resolutions',
-    'How each call guidance row in filed_guidance was settled: the figure a later 10-Q or 10-K filed for the same measure and period, read from XBRL company concepts, and the error against the guided midpoint. One row per guidance row, written the first time we held the filed figure. A row with no resolution is open (the period isn’t filed yet) or not scored (a segment, an AI line or a non-GAAP margin).',
+    'How each call guidance row in filed_guidance was settled. It has the figure a later 10-Q or 10-K filed for the same measure and period, read from XBRL company concepts, and the error against the guided midpoint.\n\nOne row per guidance row, written the first time we held the filed figure. A row with no resolution is open (the period isn’t filed yet) or not scored (a segment, an AI line or a non-GAAP margin).',
     tables.guidanceResolutions,
     {
       id: { type: 'text', key: true, meaning: 'SHA-256 (hex) of guidance_id and accession_no.' },
@@ -452,7 +452,7 @@ export const EXPOSURE_TABLES = {
   ),
   call_documents: plainTable(
     'call_documents',
-    'Every document an earnings call of the 45 listed companies is read from: the EX-99 exhibits of its earnings 8-K or 6-K, the transcripts and prepared remarks the company posts, and the replays we send to AssemblyAI, with what each read found. The text and our transcripts are kept privately and never served; this lists where each came from and its state.',
+    'Every document an earnings call of the 45 listed companies is read from. That covers the EX-99 exhibits of its earnings 8-K or 6-K, the transcripts and prepared remarks the company posts, and the replays we send to AssemblyAI. Each row says what the read found.\n\nThe text and our transcripts are kept privately and never served. This table lists where each came from and its state.',
     tables.callDocuments,
     {
       id: { type: 'text', key: true, meaning: 'SHA-256 (hex) of the document URL.' },
@@ -513,7 +513,7 @@ export const EXPOSURE_TABLES = {
   ),
   token_claims: plainTable(
     'token_claims',
-    'Token volumes companies stated in their own words: read from the earnings calls we hold and hand-read from labs’ and inference clouds’ own pages, one row per figure and period, with the qualifier and a quote of at most 25 words. Each company picks its own counting, so claims don’t add up and aren’t market share.',
+    'Token volumes companies stated in their own words. They are read from the earnings calls we hold and hand-read from labs’ and inference clouds’ own pages. One row per figure and period, with the qualifier and a quote of at most 25 words.\n\nEach company picks its own counting, so claims don’t add up and aren’t market share.',
     tables.tokenClaims,
     {
       id: {
@@ -596,7 +596,7 @@ export const EXPOSURE_TABLES = {
       dims: {
         type: 'text',
         meaning:
-          'The dimensions of the facts the series reads, as in filed_facts. Several are joined with “ | ” when the filer tagged the line on different axes over time.',
+          'The dimensions of the facts the series reads, as in filed_facts. Several are joined with “ | ” when the filer tagged the line under different dimensions over time.',
       },
       kind: {
         type: 'text',
