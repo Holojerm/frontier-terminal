@@ -43,7 +43,9 @@ const sourcesText = computed(() => {
 </script>
 
 <template>
-  <div class="min-w-0 space-y-1">
+  <!-- `data-reading`: with a value this is data to the page rules (test/lib/page-rules.ts ›
+       DATA_MARKS), which hold the first of it to the first phone screen. A gap is not. -->
+  <div class="min-w-0 space-y-1" :data-reading="value && !gap ? '' : undefined">
     <dt class="text-xs text-muted">{{ label }}</dt>
     <dd class="space-y-1">
       <p v-if="value && !gap" class="flex flex-wrap items-baseline gap-x-2">

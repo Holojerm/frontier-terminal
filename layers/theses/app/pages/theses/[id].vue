@@ -57,6 +57,8 @@ useSeo({
     </template>
     <template v-if="thesis" #lede>{{ thesis.statement }}</template>
     <template v-if="thesis" #header>
+      <!-- The answer first: every claim's status and newest reading, then who holds the position. -->
+      <ThesisScorecard :claims="thesis.claims" />
       <ThesisMeta :thesis="thesis" />
       <p v-if="thesis.comparison_names.length" class="text-sm text-muted">
         Compared with {{ thesis.comparison_names.join(', ') }}.

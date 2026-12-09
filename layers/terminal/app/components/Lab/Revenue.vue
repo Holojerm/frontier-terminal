@@ -47,7 +47,7 @@ const revenueOf = computed(() => {
         :caption="`${display} revenue as filed with the SEC, newest period first`"
         :columns="[
           { key: 'period', label: 'Period' },
-          { key: 'value', label: 'Revenue', numeric: true, class: 'font-mono' },
+          { key: 'value', label: 'Revenue', numeric: true, class: 'font-mono', stack: 'inline' },
         ]"
         :rows="sheet.revenue.lines"
         :row-key="(r) => r.key"
@@ -70,10 +70,22 @@ const revenueOf = computed(() => {
         :caption="`${display} revenue as filed, against the press reports published before the filing`"
         :columns="[
           { key: 'period', label: 'Period' },
-          { key: 'filed', label: 'Filed', numeric: true, class: 'font-mono' },
-          { key: 'reports', label: 'Reports', numeric: true, class: 'font-mono' },
-          { key: 'median', label: 'Median report', numeric: true, class: 'font-mono' },
-          { key: 'error', label: 'Off by', numeric: true, class: 'font-mono' },
+          { key: 'filed', label: 'Filed', numeric: true, class: 'font-mono', stack: 'labelled' },
+          {
+            key: 'reports',
+            label: 'Reports',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          {
+            key: 'median',
+            label: 'Median report',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          { key: 'error', label: 'Off by', numeric: true, class: 'font-mono', stack: 'labelled' },
         ]"
         :rows="sheet.truth.lines"
         :row-key="(r) => r.key"

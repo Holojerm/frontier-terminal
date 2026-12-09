@@ -68,6 +68,13 @@ const openaiFacts = computed(() => openai.value.filter((s) => s.concept !== OPEN
 const anthropic = computed(() => (data.value?.series ?? []).filter((s) => s.group === 'anthropic'))
 const gaps = (group: ExposureGroup) => (data.value?.gaps ?? []).filter((g) => g.group === group)
 
+// Two questions, a tab each: what the hyperscalers spend and have sold forward, and what
+// Microsoft and Amazon report about the two labs they hold stakes in.
+const TABS = [
+  { value: 'spend', label: 'Capex and backlog' },
+  { value: 'labs', label: 'On OpenAI and Anthropic' },
+]
+
 const titleOf = (series: ExposureSeries[]) => {
   const s = series[0]!
   return s.group === 'capex' ? `${s.filer} capex` : `${s.filer} backlog`
@@ -85,98 +92,103 @@ const titleOf = (series: ExposureSeries[]) => {
     error-title="Exposure didn’t load"
     error-body="Try reloading in a minute."
   >
-    <template v-if="data">
-      <TerminalPanel
-        id="summary"
-        title="Newest quarter"
-        note="Capex is cash spent on property and equipment. Backlog is contracted revenue not yet recognized."
-      >
-        <TerminalExposureSummary :series="data.series" :order="ORDER" />
-        <template #foot>
-          <TerminalSources>
-            <span>Source: each company’s 10-Q and 10-K on SEC EDGAR.</span>
-          </TerminalSources>
-        </template>
-      </TerminalPanel>
+    <TerminalTabs v-if="data" :tabs="TABS">
+      <template #spend>
+        <TerminalPanel
+          id="summary"
+          title="Newest quarter"
+          note="Capex is cash spent on property and equipment. Backlog is contracted revenue not yet recognized."
+        >
+          <TerminalExposureSummary :series="data.series" :order="ORDER" />
+          <template #foot>
+            <TerminalSources>
+              <span>Source: each company’s 10-Q and 10-K on SEC EDGAR.</span>
+            </TerminalSources>
+          </template>
+        </TerminalPanel>
 
-      <TerminalPanel id="capex" title="Capex per quarter">
-        <div class="grid gap-3 lg:grid-cols-2">
+        <TerminalPanel id="capex" title="Capex per quarter">
+          <div class="grid gap-3 lg:grid-cols-2">
+            <TerminalExposureCard
+              v-for="c in capex"
+              :id="`chart-${c.id}`"
+              :key="c.id"
+              :title="titleOf(c.series)"
+              :series="c.series"
+              :y-max="capexMax"
+            />
+          </div>
+        </TerminalPanel>
+
+        <TerminalPanel
+          id="backlog"
+          title="Backlog"
+          note="Remaining performance obligations at each quarter end, and the cloud figure where the filer tags one."
+        >
+          <div class="grid gap-3 lg:grid-cols-2">
+            <TerminalExposureCard
+              v-for="c in rpo"
+              :id="`chart-${c.id}`"
+              :key="c.id"
+              :title="titleOf(c.series)"
+              :series="c.series"
+            />
+          </div>
+          <TerminalGap v-for="g in gaps('rpo')" :key="g.id" :title="g.title" :reason="g.reason" />
+        </TerminalPanel>
+      </template>
+
+      <template #labs>
+        <TerminalPanel
+          id="openai"
+          title="Microsoft on OpenAI"
+          note="Microsoft’s numbers, not OpenAI’s results."
+        >
           <TerminalExposureCard
-            v-for="c in capex"
-            :id="`chart-${c.id}`"
-            :key="c.id"
-            :title="titleOf(c.series)"
-            :series="c.series"
-            :y-max="capexMax"
+            v-if="openaiChart.length"
+            id="chart-msft-openai"
+            title="Gain or loss Microsoft recognized on OpenAI"
+            :series="openaiChart"
           />
-        </div>
-      </TerminalPanel>
-
-      <TerminalPanel
-        id="backlog"
-        title="Backlog"
-        note="Remaining performance obligations at each quarter end, and the cloud figure where the filer tags one."
-      >
-        <div class="grid gap-3 lg:grid-cols-2">
-          <TerminalExposureCard
-            v-for="c in rpo"
-            :id="`chart-${c.id}`"
-            :key="c.id"
-            :title="titleOf(c.series)"
-            :series="c.series"
+          <TerminalExposureFacts
+            v-if="openaiFacts.length"
+            id="facts-msft-openai"
+            title="Microsoft’s other OpenAI figures"
+            :series="openaiFacts"
           />
-        </div>
-        <TerminalGap v-for="g in gaps('rpo')" :key="g.id" :title="g.title" :reason="g.reason" />
-      </TerminalPanel>
+          <TerminalGap
+            v-if="!openai.length"
+            title="Nothing read yet"
+            reason="We read Microsoft’s filings every 30 minutes. The figures show up after the next read."
+          />
+        </TerminalPanel>
 
-      <TerminalPanel
-        id="openai"
-        title="Microsoft on OpenAI"
-        note="Microsoft’s numbers, not OpenAI’s results."
-      >
-        <TerminalExposureCard
-          v-if="openaiChart.length"
-          id="chart-msft-openai"
-          title="Gain or loss Microsoft recognized on OpenAI"
-          :series="openaiChart"
-        />
-        <TerminalExposureFacts
-          v-if="openaiFacts.length"
-          id="facts-msft-openai"
-          title="Microsoft’s other OpenAI figures"
-          :series="openaiFacts"
-        />
-        <TerminalGap
-          v-if="!openai.length"
-          title="Nothing read yet"
-          reason="We read Microsoft’s filings every 30 minutes. The figures show up after the next read."
-        />
-      </TerminalPanel>
-
-      <TerminalPanel
-        id="anthropic"
-        title="Amazon on Anthropic"
-        note="Amazon’s numbers, not Anthropic’s valuation."
-      >
-        <TerminalExposureFacts
-          v-if="anthropic.length"
-          id="facts-amzn-anthropic"
-          title="Amazon’s Anthropic figures"
-          :series="anthropic"
-        />
-        <TerminalGap
-          v-for="g in gaps('anthropic')"
-          :key="g.id"
-          :title="g.title"
-          :reason="g.reason"
-        />
-      </TerminalPanel>
-    </template>
+        <TerminalPanel
+          id="anthropic"
+          title="Amazon on Anthropic"
+          note="Amazon’s numbers, not Anthropic’s valuation."
+        >
+          <TerminalExposureFacts
+            v-if="anthropic.length"
+            id="facts-amzn-anthropic"
+            title="Amazon’s Anthropic figures"
+            :series="anthropic"
+          />
+          <TerminalGap
+            v-for="g in gaps('anthropic')"
+            :key="g.id"
+            :title="g.title"
+            :reason="g.reason"
+          />
+        </TerminalPanel>
+      </template>
+    </TerminalTabs>
 
     <p class="text-sm">
       <NuxtLink
         to="/export/exposure_quarters.csv"
         external
+        data-format="CSV"
         class="text-primary underline underline-offset-2"
         >Download the quarters (CSV)</NuxtLink
       >

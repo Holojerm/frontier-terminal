@@ -29,22 +29,26 @@ const partsText = (g: GroundTruthGuidance) =>
     ? g.actual.parts.map((p) => `${p.label}, ${roundBillions(p.value)}`).join('. ')
     : ''
 
-// On a phone both tables stack; a quoted sentence runs unlabelled under the row.
+// On a phone both tables stack: the figures share lines behind their labels, and a quoted
+// sentence runs unlabelled under the row.
 const columns: TableColumn[] = [
   { key: 'filer', label: 'Filer' },
   { key: 'period', label: 'Year', stack: 'inline' },
-  { key: 'guided', label: 'Guided capex', numeric: true },
-  { key: 'release', label: 'Release', class: 'whitespace-nowrap' },
+  { key: 'guided', label: 'Guided capex', numeric: true, stack: 'labelled' },
+  { key: 'release', label: 'Release', class: 'whitespace-nowrap', stack: 'labelled' },
   {
     key: 'sentence',
     label: 'What the release says',
     class: 'min-w-64 max-sm:min-w-0',
     stack: 'inline',
   },
-  { key: 'actual', label: 'Filed capex', numeric: true },
-  { key: 'result', label: 'Result' },
-  { key: 'lead', label: 'Days early', numeric: true },
+  { key: 'actual', label: 'Filed capex', numeric: true, stack: 'labelled' },
+  { key: 'result', label: 'Result', stack: 'labelled' },
+  { key: 'lead', label: 'Days early', numeric: true, stack: 'labelled' },
 ]
+
+/** A phone stacks each release to about 190px, so a page of 8 is under two screens there. */
+const PAGE_SIZE = 8
 
 const filerColumns: TableColumn[] = [
   { key: 'filer', label: 'Filer' },
@@ -71,55 +75,64 @@ const stamps = useStamps()
     :more="{ label: 'Every filed capex quarter', to: '/exposure' }"
   >
     <div class="space-y-4">
-      <TerminalTable
+      <TerminalPager
         v-if="guidance.rows.length"
-        caption="Each capex figure an earnings release printed for a fiscal year, with the capex later filed for that year"
-        :columns="columns"
+        v-slot="{ rows }"
         :rows="guidance.rows"
-        :row-key="rowKey"
-        align="top"
-        nested
-        stack
+        :size="PAGE_SIZE"
+        param="guidance"
+        hash="#guidance"
+        label="Capex guidance pages"
       >
-        <template #cell-filer="{ row }">{{ row.filer }}</template>
-        <template #cell-period="{ row }">{{ row.period }}</template>
-        <template #cell-guided="{ row }">{{ guided(row) }}</template>
-        <template #cell-release="{ row }">
-          <TerminalSourceLink
-            :url="row.source_url"
-            class="underline underline-offset-2 hover:text-primary"
-          >
-            8-K <time :datetime="row.filed">{{ stamps.day(row.filed) }}</time>
-          </TerminalSourceLink>
-          <span class="block text-xs text-muted">exhibit 99.1</span>
-        </template>
-        <template #cell-sentence="{ row }">
-          <span class="text-muted">“{{ row.sentence }}”</span>
-        </template>
-        <template #cell-actual="{ row }">
-          <template v-if="row.actual">
+        <TerminalTable
+          caption="Each capex figure an earnings release printed for a fiscal year, with the capex later filed for that year"
+          :columns="columns"
+          :rows="rows"
+          :row-key="rowKey"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-filer="{ row }">{{ row.filer }}</template>
+          <template #cell-period="{ row }">{{ row.period }}</template>
+          <template #cell-guided="{ row }">{{ guided(row) }}</template>
+          <template #cell-release="{ row }">
             <TerminalSourceLink
-              :url="row.actual.filing_url"
+              :url="row.source_url"
               class="underline underline-offset-2 hover:text-primary"
-              >{{ roundBillions(row.actual.value) }}</TerminalSourceLink
-            ><TerminalCaveatMark
-              v-if="partsText(row)"
-              :name="`How ${row.filer}’s ${row.period} figure is added up`"
-              :text="partsText(row)"
-              class="ml-1 align-middle"
-            />
-            <span class="block font-sans text-xs text-muted"
-              >{{ row.actual.form }}, {{ stamps.day(row.actual.first_filed) }}</span
             >
+              8-K <time :datetime="row.filed">{{ stamps.day(row.filed) }}</time>
+            </TerminalSourceLink>
+            <span class="text-xs text-muted max-sm:ml-1 sm:block">exhibit 99.1</span>
           </template>
-          <span v-else class="text-muted">—</span>
-        </template>
-        <template #cell-result="{ row }">{{ resultText(row) }}</template>
-        <template #cell-lead="{ row }">
-          <template v-if="row.lead_days !== null">{{ row.lead_days }}</template>
-          <span v-else class="text-muted">—</span>
-        </template>
-      </TerminalTable>
+          <template #cell-sentence="{ row }">
+            <span class="text-muted">“{{ row.sentence }}”</span>
+          </template>
+          <template #cell-actual="{ row }">
+            <template v-if="row.actual">
+              <TerminalSourceLink
+                :url="row.actual.filing_url"
+                class="underline underline-offset-2 hover:text-primary"
+                >{{ roundBillions(row.actual.value) }}</TerminalSourceLink
+              ><TerminalCaveatMark
+                v-if="partsText(row)"
+                :name="`How ${row.filer}’s ${row.period} figure is added up`"
+                :text="partsText(row)"
+                class="ml-1 align-middle"
+              />
+              <span class="font-sans text-xs text-muted max-sm:ml-1 sm:block"
+                >{{ row.actual.form }}, {{ stamps.day(row.actual.first_filed) }}</span
+              >
+            </template>
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-result="{ row }">{{ resultText(row) }}</template>
+          <template #cell-lead="{ row }">
+            <template v-if="row.lead_days !== null">{{ row.lead_days }}</template>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </TerminalTable>
+      </TerminalPager>
       <TerminalGap
         v-else
         title="No guidance read yet."

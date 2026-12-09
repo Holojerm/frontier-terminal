@@ -41,11 +41,28 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.spend, 'implied spe
         :caption="`${display} SDK and coding-agent package downloads, last 28 days`"
         :columns="[
           { key: 'package', label: 'Package', class: 'font-mono' },
-          { key: 'registry', label: 'Registry' },
-          { key: 'kind', label: 'Kind' },
-          { key: 'last', label: 'Last 28 days', numeric: true, class: 'font-mono' },
-          { key: 'change', label: 'vs prior 28', numeric: true, class: 'font-mono' },
-          { key: 'through', label: 'Through', class: 'whitespace-nowrap font-mono' },
+          { key: 'registry', label: 'Registry', stack: 'inline' },
+          { key: 'kind', label: 'Kind', stack: 'inline' },
+          {
+            key: 'last',
+            label: 'Last 28 days',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          {
+            key: 'change',
+            label: 'vs prior 28',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          {
+            key: 'through',
+            label: 'Through',
+            class: 'whitespace-nowrap font-mono',
+            stack: 'labelled',
+          },
         ]"
         :rows="sheet.downloads.rows"
         :row-key="(r) => r.key"

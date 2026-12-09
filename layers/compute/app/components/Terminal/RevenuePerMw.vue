@@ -10,9 +10,9 @@ const props = defineProps<{ coreweave: NonNullable<UtilizationData['coreweave']>
 
 const columns: TableColumn[] = [
   { key: 'quarter', label: 'Quarter' },
-  { key: 'revenue', label: 'Revenue', numeric: true },
-  { key: 'power', label: 'Active power at quarter end', numeric: true },
-  { key: 'per_mw', label: 'Revenue per average MW', numeric: true },
+  { key: 'revenue', label: 'Revenue', numeric: true, stack: 'labelled' },
+  { key: 'power', label: 'Active power at quarter end', numeric: true, stack: 'labelled' },
+  { key: 'per_mw', label: 'Revenue per average MW', numeric: true, stack: 'labelled' },
 ]
 
 const rows = computed(() =>

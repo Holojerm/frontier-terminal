@@ -35,19 +35,22 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'label', label: 'Series' },
   { key: 'entity', label: 'Measures', stack: 'inline' },
   { key: 'tickers', label: 'Tested against', class: 'min-w-40' },
+  // On a phone the count and its span, and the result and its p, each run on one line.
   {
     key: 'history',
     label: 'History',
     hint: 'periods or event days',
     class: 'sm:whitespace-nowrap',
+    stack: 'labelled',
   },
   props.waiting
-    ? { key: 'needs', label: 'Needs', hint: 'held out' }
+    ? { key: 'needs', label: 'Needs', hint: 'held out', stack: 'labelled' }
     : {
         key: 'best',
         label: 'Best held out',
         hint: 'smallest p of its tests',
         class: 'sm:whitespace-nowrap',
+        stack: 'labelled',
       },
 ])
 
@@ -149,7 +152,7 @@ const gridRows = (s: SignalSeriesView) =>
       </template>
       <template v-else>
         <span class="font-mono">{{ row.observations }}</span>
-        <span v-if="row.from && row.to" class="block text-xs text-muted">
+        <span v-if="row.from && row.to" class="text-xs text-muted max-sm:ml-2 sm:block">
           {{ stamps.day(row.from) }} to {{ stamps.day(row.to) }}
         </span>
       </template>
@@ -160,7 +163,7 @@ const gridRows = (s: SignalSeriesView) =>
           {{ tickerLabel(row.best.ticker) }} {{ row.best.horizon }}d
           {{ fmtEstimate(row, row.best.out) }}
         </span>
-        <span class="block font-mono text-xs text-muted">
+        <span class="font-mono text-xs text-muted max-sm:ml-2 sm:block">
           {{ fmtP(row.best.out.p_value) }}, n {{ row.best.out.n }}
         </span>
       </template>

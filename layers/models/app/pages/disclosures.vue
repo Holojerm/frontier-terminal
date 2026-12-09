@@ -54,9 +54,26 @@ const REPORT_COLUMNS = computed<TableColumn[]>(() => [
     : [{ key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' as const }]),
   { key: 'title', label: 'Report', class: 'max-w-md' },
   { key: 'model', label: 'Model · observed', class: 'text-xs', stack: 'inline' },
-  { key: 'discovered', label: 'Discovered', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'disclosed', label: 'Disclosed', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'days', label: 'Days', numeric: true, class: 'text-xs text-highlighted' },
+  // On a phone the two dates and the days between share a line, each behind its label.
+  {
+    key: 'discovered',
+    label: 'Discovered',
+    class: 'whitespace-nowrap font-mono text-xs',
+    stack: 'labelled',
+  },
+  {
+    key: 'disclosed',
+    label: 'Disclosed',
+    class: 'whitespace-nowrap font-mono text-xs',
+    stack: 'labelled',
+  },
+  {
+    key: 'days',
+    label: 'Days',
+    numeric: true,
+    class: 'text-xs text-highlighted',
+    stack: 'labelled',
+  },
   { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ])
 
@@ -246,7 +263,7 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, Gap
               <template v-else>{{ r.timeline!.days_to_disclosure ?? '—' }}</template>
             </template>
             <template #cell-source="{ row: r }">
-              <span class="flex flex-col gap-1">
+              <span class="flex gap-x-4 gap-y-1 max-sm:flex-wrap sm:flex-col">
                 <TerminalProvenanceTag
                   :source-url="r.source_url"
                   :fetched-at="r.fetched_at"

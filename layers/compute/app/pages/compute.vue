@@ -45,6 +45,13 @@ useSeo({
   dateModified: gpu.value?.as_of,
 })
 
+// The lede's two questions, a tab each: what a GPU-hour rents for, and how full the
+// capacity looks. The readings strip above them answers both in one line each.
+const tabs = computed(() => [
+  { value: 'prices', label: 'Rental prices' },
+  ...(utilization.value ? [{ value: 'utilization', label: 'Utilization and contracts' }] : []),
+])
+
 // The pages behind the price series: each provider once, at its newest read.
 const gpuSources = computed(() => {
   const pages = new Map<string, { label: string; source_url: string; fetched_at: string }>()
@@ -73,69 +80,81 @@ const gpuSources = computed(() => {
   >
     <TerminalCapacityReadings :utilization="utilization ?? null" :ercot="ercot ?? null" />
 
-    <TerminalPanel
-      v-if="gpu"
-      id="gpu"
-      title="GPU rental prices"
-      note="On-demand list price per GPU-hour, from each provider’s own page."
-      :more="{ label: 'How the median is taken', to: '/data#method-compute-gpu' }"
-    >
-      <TerminalGpuMedians :gpu="gpu" />
-    </TerminalPanel>
+    <TerminalTabs :tabs="tabs">
+      <template #prices>
+        <TerminalPanel
+          v-if="gpu"
+          id="gpu"
+          title="GPU rental prices"
+          note="On-demand list price per GPU-hour, from each provider’s own page."
+          :more="{ label: 'How the median is taken', to: '/data#method-compute-gpu' }"
+        >
+          <TerminalGpuMedians :gpu="gpu" />
+        </TerminalPanel>
 
-    <template v-if="utilization">
-      <TerminalPanel
-        id="spot"
-        title="Spot against on-demand"
-        note="The same instance at its spot and on-demand prices, per provider."
-      >
-        <TerminalSpotPrices :spot="utilization.spot" />
-      </TerminalPanel>
-
-      <TerminalPanel
-        v-if="gpu?.history.dates.length"
-        id="gpu-history"
-        title="Prices over time"
-        note="The median on-demand price, and spot as a share of on-demand."
-      >
-        <TerminalGpuHistory :history="gpu.history" :archived="gpu.archived" :sources="gpuSources" />
-        <div v-if="gpu.archived" id="gpu-archived">
-          <TerminalExpand
-            show="The archived copies behind the weekly median"
-            hide="Hide the copies"
+        <template v-if="utilization">
+          <TerminalPanel
+            id="spot"
+            title="Spot against on-demand"
+            note="The same instance at its spot and on-demand prices, per provider."
           >
-            <TerminalGpuArchive :archived="gpu.archived" />
-          </TerminalExpand>
-        </div>
-      </TerminalPanel>
+            <TerminalSpotPrices :spot="utilization.spot" />
+          </TerminalPanel>
 
-      <TerminalPanel
-        v-if="utilization.implied"
-        id="implied-load"
-        title="Implied load on Google’s fleet"
-        note="Alphabet’s stated token volume at each benchmark model’s speed, as a share of Epoch AI’s estimate of Google’s fleet. A range per model."
-      >
-        <TerminalImpliedLoad :implied="utilization.implied" />
-      </TerminalPanel>
+          <TerminalPanel
+            v-if="gpu?.history.dates.length"
+            id="gpu-history"
+            title="Prices over time"
+            note="The median on-demand price, and spot as a share of on-demand."
+          >
+            <TerminalGpuHistory
+              :history="gpu.history"
+              :archived="gpu.archived"
+              :sources="gpuSources"
+            />
+            <div v-if="gpu.archived" id="gpu-archived">
+              <TerminalExpand
+                show="The archived copies behind the weekly median"
+                hide="Hide the copies"
+              >
+                <TerminalGpuArchive :archived="gpu.archived" />
+              </TerminalExpand>
+            </div>
+          </TerminalPanel>
+        </template>
+      </template>
 
-      <TerminalPanel
-        v-if="utilization.coreweave"
-        id="revenue-per-mw"
-        title="CoreWeave revenue per megawatt"
-        note="Filed revenue against the active power CoreWeave states each quarter."
-      >
-        <TerminalRevenuePerMw :coreweave="utilization.coreweave" />
-      </TerminalPanel>
+      <template #utilization>
+        <template v-if="utilization">
+          <TerminalPanel
+            v-if="utilization.implied"
+            id="implied-load"
+            title="Implied load on Google’s fleet"
+            note="Alphabet’s stated token volume at each benchmark model’s speed, as a share of Epoch AI’s estimate of Google’s fleet. A range per model."
+          >
+            <TerminalImpliedLoad :implied="utilization.implied" />
+          </TerminalPanel>
 
-      <TerminalPanel
-        v-if="utilization.frontier_scale"
-        id="frontier-scale"
-        title="Frontier scale against one GPU"
-        note="Disclosed multi-year contracts and CoreWeave’s revenue, against one GPU on demand, per H100-equivalent hour."
-      >
-        <TerminalFrontierScale :frontier="utilization.frontier_scale" />
-      </TerminalPanel>
-    </template>
+          <TerminalPanel
+            v-if="utilization.coreweave"
+            id="revenue-per-mw"
+            title="CoreWeave revenue per megawatt"
+            note="Filed revenue against the active power CoreWeave states each quarter."
+          >
+            <TerminalRevenuePerMw :coreweave="utilization.coreweave" />
+          </TerminalPanel>
+
+          <TerminalPanel
+            v-if="utilization.frontier_scale"
+            id="frontier-scale"
+            title="Frontier scale against one GPU"
+            note="Disclosed multi-year contracts and CoreWeave’s revenue, against one GPU on demand, per H100-equivalent hour."
+          >
+            <TerminalFrontierScale :frontier="utilization.frontier_scale" />
+          </TerminalPanel>
+        </template>
+      </template>
+    </TerminalTabs>
 
     <p class="text-sm">
       <NuxtLink to="/theses/compute" class="text-primary underline underline-offset-2"

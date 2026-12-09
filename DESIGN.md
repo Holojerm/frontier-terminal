@@ -405,13 +405,15 @@ does. The data below it is the content.
   So does a table whose rows are all the reading, like the like-for-like price matrix, where
   a cap would hide four of nine labs.
   A primary table of hundreds of rows prints a page of them at a time: the price catalog
-  prints 25 (a phone stacks each to about 280px), with `UPagination` under it and one control
+  prints 25 (a phone stacks each to about 170px), with `UPagination` under it and one control
   that prints them all for find-in-page. The page is in `?page=` and the pager's controls are
   links, so every page of rows is server-rendered and a crawler can walk them.
   `TerminalPager` with `param` is that pager (the track record prints 20 alerts a page). A
   secondary table whose stacked rows would run past the length budget pages the same way
-  under its own parameter (`?passages=`, `?ties=`). Without `param` the page is kept in the
-  browser, for a list already behind a toggle.
+  under its own parameter (`?passages=`, `?ties=`, `?calls=`, `?guidance=`, a judged claim's
+  `?verdicts-5=`). With `rowId`, a link to a row on another page opens that page, so an
+  alert's link to `/signals#call-<id>` still lands on its call. Without `param` the page is
+  kept in the browser, for a list already behind a toggle.
   A secondary table in a multi-panel layout scrolls in its own box, capped at 70% of the
   small viewport height (`70svh`, never `dvh`: a dvh cap resizes as the mobile URL bar shows
   and hides, and the page jumps mid-scroll), header sticky to the box. A box that scrolls is a
@@ -442,7 +444,9 @@ does. The data below it is the content.
   readout cell or feed row built on that source repeats the line under its figure.
 - **Tabs:** a page whose panels answer several separate questions (one lab across every axis;
   hiring's openings, buildout, departments and pay; power's sites, suppliers, debt and grid;
-  the listed companies, the graph and the suppliers on Who's tied to whom) splits them into
+  the listed companies, the graph and the suppliers on Who's tied to whom; the hyperscalers'
+  own capex and backlog, and what they report on the labs; a GPU-hour's price, and how full
+  the capacity looks; OpenRouter's newest week, and its history by week) splits them into
   `TerminalTabs`. The open
   tab is in `?tab=`, every tab renders on the server and stays in the document, and an
   anchor into a closed tab opens it. The overview and single-question pages never tab.
@@ -502,7 +506,7 @@ in `layers/core/app/utils/feed-gap.ts`.
 | `TerminalFacts` | Label/value pairs as a `dl` grid | Four hand-built `dl`s |
 | `TerminalBar` | A share bar: one track, one fill, decorative (`aria-hidden`) — the number beside it is the reading | Three bars at three heights |
 | `TerminalPrice` | The in/out price pair in $ per million tokens | Four renderings with two label tokens |
-| `TerminalExpand` | The full table behind a reading, closed by default, kept in the document | Three hand-built "Show the table" toggles and a `<details>` |
+| `TerminalExpand` | The full table behind a reading, closed by default, kept in the document. `phone` folds on a phone only, for detail that sits beside its chart on a wide screen (a thesis reading's inputs) | Three hand-built "Show the table" toggles and a `<details>` |
 | `TerminalTabs` | A page's sections as tabs: `?tab=` in the URL, every tab server-rendered, anchors open their tab | Fifteen stacked panels on the lab page |
 | `TerminalPager` | A long list a page at a time: in the URL (`param`, linked and server-rendered) for a table of hundreds of rows, or in the browser for a list behind a toggle | A pager hand-built per table |
 
@@ -584,7 +588,11 @@ rows, buttons) don't need it.
   At 390px nothing a reader needs sits past the right edge either: a table stacks (Component
   behavior › Phones) or fits.
 - **Length:** a page runs at most 12 screens at 390×844 and 8 at 1440×900. A list that would
-  run longer folds or paginates. The first table or chart starts on the first phone screen.
+  run longer folds or paginates. The first table, chart or reading starts on the first phone
+  screen. A reading is a `TerminalFigure` with a value or a `TerminalBar` with one (each
+  carries `data-reading`): a page that opens with readout tiles or share bars opens with
+  data. A page with none of the three (the index of theses, a filter that matches nothing)
+  has nothing to put first, so the rule passes it.
   The same sweep measures both, and the 390px half of Width, against the same baseline.
 - **Safe areas:** anything pinned to a viewport edge uses the safe-area utilities
   (`bottom-safe`, `right-safe`) so it clears the iOS home bar and the notch in landscape.

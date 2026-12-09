@@ -32,12 +32,12 @@ const term = (c: FrontierContractRow) =>
 const columns: TableColumn[] = [
   { key: 'parties', label: 'Contract' },
   { key: 'announced', label: 'Announced', stack: 'inline' },
-  { key: 'value', label: 'Value', numeric: true },
-  { key: 'capacity', label: 'Capacity', numeric: true },
-  { key: 'chips', label: 'Chips' },
-  { key: 'term', label: 'Term', numeric: true },
-  { key: 'rate', label: 'Per H100e-hour', numeric: true },
-  { key: 'against', label: 'Against on demand then', numeric: true },
+  { key: 'value', label: 'Value', numeric: true, stack: 'labelled' },
+  { key: 'capacity', label: 'Capacity', numeric: true, stack: 'labelled' },
+  { key: 'chips', label: 'Chips', stack: 'labelled' },
+  { key: 'term', label: 'Term', numeric: true, stack: 'labelled' },
+  { key: 'rate', label: 'Per H100e-hour', numeric: true, stack: 'labelled' },
+  { key: 'against', label: 'Against on demand then', numeric: true, stack: 'labelled' },
   { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 

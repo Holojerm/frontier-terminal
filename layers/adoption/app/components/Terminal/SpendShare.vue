@@ -49,11 +49,20 @@ const partly = (p: SpendProviderView) =>
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab' },
   { key: 'share', label: 'Spend share' },
-  { key: 'dollars', label: 'Implied $', numeric: true },
-  { key: 'tokens', label: 'Token share', numeric: true, class: 'text-muted' },
+  // On a phone the figures under the bar share lines, each behind its label.
+  { key: 'dollars', label: 'Implied $', numeric: true, stack: 'labelled' },
+  { key: 'tokens', label: 'Token share', numeric: true, class: 'text-muted', stack: 'labelled' },
   ...(props.compact
     ? []
-    : [{ key: 'coverage', label: 'Priced', numeric: true, class: 'text-muted' }]),
+    : [
+        {
+          key: 'coverage',
+          label: 'Priced',
+          numeric: true,
+          class: 'text-muted',
+          stack: 'labelled' as const,
+        },
+      ]),
 ])
 
 const JOIN_COLUMNS: TableColumn[] = [

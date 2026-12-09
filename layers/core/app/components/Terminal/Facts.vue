@@ -29,6 +29,7 @@ const gridClass = computed(() => GRID[props.cols ?? 4])
       :class="[
         layout === 'list' ? 'flex flex-wrap gap-x-2' : 'space-y-1',
         f.wide && layout !== 'list' ? 'col-span-full' : undefined,
+        f.class,
       ]"
     >
       <dt class="text-muted" :class="layout === 'list' ? undefined : 'text-xs'">{{ f.label }}</dt>

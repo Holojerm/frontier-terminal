@@ -5,7 +5,8 @@
 //   L2  Link text     no link in `main` whose only text is a date or a time
 //   L3  Links out     a data page links from its body to another data page of the site
 //   N1  Length        at most 12 screens at 390×844 and 8 at 1440×900
-//   N2  Data first    on a data page the first table or chart starts on the first phone screen
+//   N2  Data first    on a data page the first table, chart or reading starts on the first
+//                     phone screen; a page with none has nothing to put first
 //   N3  Right edge    at 390 wide no table cell or figure in `main` reaches past the right edge
 //
 // test/a11y/accessibility.spec.ts measures every route in the page load it already makes
@@ -29,13 +30,21 @@ import { settle } from './settle'
 export const PHONE = { width: 390, height: 844 }
 export const DESKTOP = { width: 1440, height: 900 }
 
-/** Screens of document height (N1), and screens down to the first table or chart (N2). */
+/** Screens of document height (N1), and screens down to the first data (N2). */
 export const BUDGET = { phoneScreens: 12, desktopScreens: 8, dataStart: 1 }
 const HEADROOM = 1.15
 const NEAR = 0.05
 
 export const BASELINE_FILE = 'page-rules.baseline.json'
 const REWRITE = `Run \`bun run rules:baseline\` after this sweep and commit ${BASELINE_FILE}.`
+
+/**
+ * What N2 counts as data: a table, a chart, and the two primitives that print a figure
+ * without either. `data-reading` is set by TerminalFigure when it has a value (a readout
+ * tile, a scorecard cell) and by TerminalBar when it has one (a row of a share-bar list).
+ * A tile or bar that states a gap carries no mark: a gap is not a figure.
+ */
+export const DATA_MARKS = ['table', 'figure', 'svg[role="img"]', '[data-reading]']
 
 /** L3 and N2 apply to data pages: every swept route but these. */
 const NOT_DATA = ['/about', '/contact', '/license', '/data']
@@ -52,7 +61,7 @@ export interface Measured {
   dateLinks: string[]
   /** L3: the other pages of the site the body links to. */
   linksOut: string[]
-  /** N2: screens down to the first table or chart at 390×844; null when the page has none. */
+  /** N2: screens down to the first data (DATA_MARKS) at 390×844; null when the page has none. */
   dataStart: number | null
   /** N3: each table or figure with a cell past the right edge at 390 wide. */
   pastRightEdge: string[]
@@ -63,8 +72,8 @@ export interface Allowance {
   /** N1 ceilings, in screens. */
   phoneScreens?: number
   desktopScreens?: number
-  /** N2 ceiling in phone screens, or 'none' for a data page with no table or chart. */
-  dataStart?: number | 'none'
+  /** N2 ceiling in phone screens. */
+  dataStart?: number
   /** L3: the page has no body link out today. */
   noLinkOut?: true
   /** L1, L2, N3: exact counts. */
@@ -177,13 +186,14 @@ interface RawPage {
   origins: string[]
   screens: number
   links: RawLink[]
-  /** Pixels down to the first visible table or chart, or null. */
+  /** Pixels down to the first visible data (DATA_MARKS), or null. */
   firstData: number | null
   pastRightEdge: string[]
 }
 
-/** Runs in the page, at whatever viewport it has. Self-contained: it is serialized. */
-function collect(): RawPage {
+/** Runs in the page, at whatever viewport it has. Self-contained: it is serialized, so
+ *  what counts as data is passed in. */
+function collect(marks: string[]): RawPage {
   const main = document.querySelector('main') ?? document.body
   const shown = (el: Element) => {
     const box = el.getBoundingClientRect()
@@ -213,7 +223,7 @@ function collect(): RawPage {
   }))
 
   const CHART = 'figure, svg[role="img"]'
-  const tops = [...main.querySelectorAll(`table, ${CHART}`)]
+  const tops = [...main.querySelectorAll(marks.join(', '))]
     .filter(shown)
     .map((el) => el.getBoundingClientRect().top + window.scrollY)
 
@@ -290,7 +300,7 @@ export async function measurePage(page: Page): Promise<Measured> {
   )
   await page.setViewportSize(PHONE)
   await settle(page)
-  return assemble(await page.evaluate(collect), desktopScreens)
+  return assemble(await page.evaluate(collect, DATA_MARKS), desktopScreens)
 }
 
 // ── Judging ───────────────────────────────────────────────────────────────────
@@ -390,15 +400,19 @@ export function judge(route: string, m: Measured, allowed: Allowance = {}): stri
     out.push(`L3 the body links to another page now, but the baseline says it does not. ${REWRITE}`)
   }
 
+  // N2 orders a page. One with no table, chart or reading (an index of theses, a filter
+  // that matches nothing) has nothing to put first, so only a leftover ceiling is wrong.
   if (m.dataStart === null) {
-    if (allowed.dataStart !== 'none') out.push('N2 no table or chart on a data page.')
-  } else if (allowed.dataStart === 'none') {
-    out.push(`N2 the page has a table or chart now, but the baseline says it has none. ${REWRITE}`)
+    if (allowed.dataStart !== undefined) {
+      out.push(
+        `N2 no table, chart or reading on the page now, but the baseline keeps a ceiling for one. ${REWRITE}`,
+      )
+    }
   } else {
     judgeCeiling(
       out,
       'N2',
-      'first table or chart starts, in phone screens, at',
+      'first table, chart or reading starts, in phone screens, at',
       m.dataStart,
       BUDGET.dataStart,
       allowed.dataStart,
@@ -416,8 +430,9 @@ export function allowanceFor(route: string, m: Measured): Allowance | undefined 
     entry.desktopScreens = ceiling(m.desktopScreens, 1)
   }
   if (isDataPage(route)) {
-    if (m.dataStart === null) entry.dataStart = 'none'
-    else if (near(m.dataStart, BUDGET.dataStart)) entry.dataStart = ceiling(m.dataStart, 0.1)
+    if (m.dataStart !== null && near(m.dataStart, BUDGET.dataStart)) {
+      entry.dataStart = ceiling(m.dataStart, 0.1)
+    }
     if (m.linksOut.length === 0) entry.noLinkOut = true
   }
   if (m.machineLinks.length) entry.machineLinks = m.machineLinks.length

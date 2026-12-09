@@ -42,8 +42,8 @@ const links = [
         :caption="`${display}’s published rate-limit pages, and when a limit last changed`"
         :columns="[
           { key: 'covers', label: 'Covers' },
-          { key: 'limits', label: 'Limits', numeric: true, class: 'font-mono' },
-          { key: 'change', label: 'Last change' },
+          { key: 'limits', label: 'Limits', numeric: true, class: 'font-mono', stack: 'labelled' },
+          { key: 'change', label: 'Last change', stack: 'labelled' },
         ]"
         :rows="sheet.limits.rows"
         :row-key="(r) => r.key"
