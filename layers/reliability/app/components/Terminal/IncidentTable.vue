@@ -23,9 +23,10 @@ const started: TableColumn = {
   key: 'started',
   label: 'Started',
   class: 'whitespace-nowrap font-mono text-xs',
+  stack: 'inline',
 }
 const title: TableColumn = { key: 'title', label: 'Incident' }
-const source: TableColumn = { key: 'source', label: 'Read from' }
+const source: TableColumn = { key: 'source', label: 'Read from', stack: 'inline' }
 const columns = computed<TableColumn[]>(() =>
   props.lab
     ? [
@@ -36,11 +37,11 @@ const columns = computed<TableColumn[]>(() =>
       ]
     : [
         started,
-        { key: 'provider', label: 'Lab', class: 'whitespace-nowrap' },
+        { key: 'provider', label: 'Lab', class: 'whitespace-nowrap', stack: 'inline' },
         title,
-        { key: 'impact', label: 'Impact', class: 'text-xs' },
-        { key: 'status', label: 'Status' },
-        { key: 'duration', label: 'Duration', numeric: true, class: 'text-xs' },
+        { key: 'impact', label: 'Impact', class: 'text-xs', stack: 'inline' },
+        { key: 'status', label: 'Status', stack: 'inline' },
+        { key: 'duration', label: 'Duration', numeric: true, class: 'text-xs', stack: 'labelled' },
         source,
       ],
 )
@@ -55,6 +56,7 @@ const columns = computed<TableColumn[]>(() =>
     row-header="title"
     :align="lab ? undefined : 'top'"
     :flow="!lab"
+    :stack="!lab"
   >
     <template #cell-started="{ row: i }">
       <TerminalStamp :at="i.started_at" />

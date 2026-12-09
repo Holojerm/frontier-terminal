@@ -410,8 +410,11 @@ does. The data below it is the content.
   label in front, for a figure that reads as nothing without one ("5-year 275bp"): a row of six
   figures is three lines instead of six. A row header marked `inline` starts that shared
   line instead of taking its own, for a row that fits on one (a provider, its price, its
-  source). A table left to scroll sideways fades at the edge it
-  clips, so the reader can see there is more.
+  source). A labelled cell whose only content is marked `data-empty` (a dash for a kind the
+  row does not have) drops off the stacked row, so a sparse matrix prints only what is
+  there. A statement with more periods than a phone line holds prints the newest, its
+  year-ago match and the last full year, with one button for the rest. A table left to
+  scroll sideways fades at the edge it clips, so the reader can see there is more.
 - **Scroll:** a page never scrolls a box inside a scroll for its main reading. The page's
   primary table (the release list, the incident log, the price catalog, the alerts) runs as
   long as its rows (`TerminalTable` `flow`), with its header sticky under the site header.

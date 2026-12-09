@@ -292,8 +292,8 @@ const stamps = useStamps()
               <TerminalFileLink
                 to="/api/prices?as_of=2026-10-01T00:00:00Z"
                 class="font-mono text-primary underline underline-offset-2"
-              />. You get what we held at that moment. A row counts from when we fetched it. A judged
-              alert counts from when the model could have written it, not from the event it
+              />. You get what we held at that moment. A row counts from when we fetched it. A
+              judged alert counts from when the model could have written it, not from the event it
               describes.
             </p>
             <ul class="flex list-disc flex-col gap-1 pl-5">
@@ -338,7 +338,8 @@ const stamps = useStamps()
         <TerminalPanel id="feed" title="Feed">
           <p class="text-sm text-default">
             Alerts as an Atom feed at
-            <TerminalFileLink to="/alerts.xml" class="text-primary underline underline-offset-2" />. Add
+            <TerminalFileLink to="/alerts.xml" class="text-primary underline underline-offset-2" />.
+            Add
             <TerminalFileLink
               :to="`/alerts.xml?${INFO_FEED_QUERY}`"
               :label="`?${INFO_FEED_QUERY}`"
