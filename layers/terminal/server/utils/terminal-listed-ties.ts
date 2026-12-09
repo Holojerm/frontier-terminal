@@ -18,11 +18,7 @@ export async function listedVariant(): Promise<string> {
 
 /** The tickers tied to `lab`, read from the cached listed table, sorted. */
 export async function listedTickersFor(lab: LabId): Promise<string[]> {
-  const data = await terminalPayload(
-    'listed',
-    (ctx) => queryListed(terminalDb, ctx),
-    await listedVariant(),
-  )
+  const data = await terminalPayload('listed', (ctx) => queryListed(terminalDb, ctx), listedVariant)
   return listedForLab(data, lab)
     .companies.map((c) => c.ticker)
     .sort()

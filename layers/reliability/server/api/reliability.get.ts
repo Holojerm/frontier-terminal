@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     runsUrl: slug ? workflowRunsUrl(slug) : '',
   }
   // The rollup, deploy reads and filing records land between polls, so they key the cache too.
-  const variant = await reliabilityStamp(terminalDb)
+  const variant = () => reliabilityStamp(terminalDb)
   return serveTerminal(event, 'reliability', (ctx) => queryReliability(terminalDb, ctx, opts), {
     variant,
   })

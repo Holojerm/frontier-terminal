@@ -6,6 +6,6 @@ import { powerSitesStamp } from '../power/stamp'
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'power-sites', limit: 60, windowSeconds: 60 })
-  const variant = await powerSitesStamp(terminalDb)
+  const variant = () => powerSitesStamp(terminalDb)
   return serveTerminal(event, 'power-sites', () => queryPowerSites(terminalDb), { variant })
 })

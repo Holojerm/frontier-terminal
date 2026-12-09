@@ -9,7 +9,7 @@ import { EPOCH_ECI } from '../recipes/epoch-eci'
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'capability', limit: 60, windowSeconds: 60 })
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
-  const variant = await recipeRunsStamp(terminalDb, [EPOCH_ECI.id])
+  const variant = () => recipeRunsStamp(terminalDb, [EPOCH_ECI.id])
   const data = await serveTerminal(event, 'capability', (ctx) => queryCapability(terminalDb, ctx), {
     variant,
   })

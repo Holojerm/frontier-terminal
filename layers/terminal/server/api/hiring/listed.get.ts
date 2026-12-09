@@ -8,7 +8,7 @@ import { listedHiringStamp, queryListedHiring } from '#layers/talent/server/list
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'hiring-listed', limit: 60, windowSeconds: 60 })
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
-  const variant = await listedHiringStamp(terminalDb)
+  const variant = () => listedHiringStamp(terminalDb)
   const data = await serveTerminal(event, 'hiring-listed', () => queryListedHiring(terminalDb), {
     variant,
   })

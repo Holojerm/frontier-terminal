@@ -81,18 +81,39 @@ const WRITERS = [
   'filed',
 ] as const
 
-/** The stamp read in flight, if any. Module scope, so it is shared per isolate, not per request. */
-let inFlightStamp: { promise: Promise<unknown>; startedAt: number } | null = null
+/** The stamp reads in flight, by key. Module scope, so they are shared per isolate, not per request. */
+const inFlight = new Map<string, { promise: Promise<unknown>; startedAt: number }>()
 
 /**
- * `terminalStamps`, de-duplicated across concurrent callers. The front page fans
- * out to eight endpoints that start within milliseconds of each other, so
- * sharing the first one's promise turns eight identical D1 queries into one.
+ * `read`, de-duplicated across concurrent callers with the same `key`.
  *
  * Not a cache: the promise is dropped when it settles, so the next caller reads
  * D1 again. Only reads that overlap in time share, a tighter window than D1's
  * own read consistency. A rejection is shared too (one 503, not eight), and the
  * cleared slot lets the next request retry.
+ */
+function sharedRead<T>(
+  key: string,
+  read: () => Promise<T>,
+  waitMs: number,
+  now: () => number,
+): Promise<T> {
+  const slot = inFlight.get(key)
+  if (slot && now() - slot.startedAt < waitMs) {
+    // One key is always one read function, so a joined slot is a T.
+    return joinOrReadOwn(key, slot.promise as Promise<T>, read, waitMs - (now() - slot.startedAt))
+  }
+  const tracked = read().finally(() => {
+    if (inFlight.get(key)?.promise === tracked) inFlight.delete(key)
+  })
+  inFlight.set(key, { promise: tracked, startedAt: now() })
+  return tracked
+}
+
+/**
+ * `terminalStamps`, de-duplicated across concurrent callers. The front page fans
+ * out to eight endpoints that start within milliseconds of each other, so
+ * sharing the first one's promise turns eight identical D1 queries into one.
  *
  * `terminalStamps` itself stays unmemoized: callers that drive it across writes
  * to the same database must see each new value.
@@ -102,16 +123,26 @@ export function sharedTerminalStamp<T>(
   waitMs = STAMP_SHARE_WAIT_MS,
   now: () => number = Date.now,
 ): Promise<T> {
-  const slot = inFlightStamp
-  if (slot && now() - slot.startedAt < waitMs) {
-    // Every production caller reads terminalStamps, so a joined slot is a T.
-    return joinOrReadOwn(slot.promise as Promise<T>, read, waitMs - (now() - slot.startedAt))
-  }
-  const tracked = read().finally(() => {
-    if (inFlightStamp?.promise === tracked) inFlightStamp = null
-  })
-  inFlightStamp = { promise: tracked, startedAt: now() }
-  return tracked
+  return sharedRead('terminal', read, waitMs, now)
+}
+
+/**
+ * A route's own variant stamp (recipeRunsStamp, probesStamp, …), shared the same
+ * way under the route's payload `name`.
+ *
+ * A cold lab page and its tear sheet call about 19 routes, and every lab's page
+ * calls the same ones with a different `?lab=`. Unshared, a crawler opening the
+ * nine labs at once sent each variant read nine times over in one second, some
+ * of them count(*) scans, and D1 answered "overloaded" to every query in flight
+ * (#744, 2026-12-08 04:19Z).
+ */
+export function sharedVariantStamp(
+  name: string,
+  read: () => Promise<string>,
+  waitMs = STAMP_SHARE_WAIT_MS,
+  now: () => number = Date.now,
+): Promise<string> {
+  return sharedRead(`variant:${name}`, read, waitMs, now)
 }
 
 /**
@@ -137,6 +168,7 @@ const ENDED_REQUEST = /request that has since ended/
 
 /** The shared read if it lands within `budgetMs`, else this caller's own read. The timer lives in the caller's context, so it always fires. */
 async function joinOrReadOwn<T>(
+  key: string,
   shared: Promise<T>,
   read: () => Promise<T>,
   budgetMs: number,
@@ -151,7 +183,7 @@ async function joinOrReadOwn<T>(
         (value) => ({ late: false as const, value }),
         (error: unknown) => {
           if (!(error instanceof Error && ENDED_REQUEST.test(error.message))) throw error
-          if (inFlightStamp?.promise === shared) inFlightStamp = null
+          if (inFlight.get(key)?.promise === shared) inFlight.delete(key)
           return { late: true as const }
         },
       ),
