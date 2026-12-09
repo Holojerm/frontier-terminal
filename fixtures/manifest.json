@@ -2609,6 +2609,16 @@
       "trim": "per release (13 of them, 2018 to 2021) only its outlook sentences and their lead-in, or the one sentence the rule must not take, as the reader cut them; each release's own URL is in the file"
     },
     {
+      "path": "fixtures/calls/flagged-guidance-2026-12-09.json",
+      "source_id": "call-edgar-exhibit",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026055726/lite_ex991xq4fy26.htm",
+      "fetched_at": "2026-12-09T12:55:00Z",
+      "http_status": 200,
+      "raw_bytes": 0,
+      "trim": "per document (17 of them: releases, slide decks and company-posted transcripts of 13 calls, 2026) only the guidance sentences behind a line the daily rule flagged and the one before each, as the reader cut them; each document's own URL is in the file. `stored` is the 17 rows /api/call-guidance served for the eight flagged lines on 2026-12-09",
+      "note": "Excerpts of company releases and company-posted transcripts, never a whole document."
+    },
+    {
       "path": "fixtures/calls/msft-fy19-q3-transcript.docx.b64",
       "source_id": "call-transcripts-company",
       "source_url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/TranscriptFY19Q3",

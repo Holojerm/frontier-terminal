@@ -117,6 +117,8 @@ const stacked = computed(() =>
         'max-sm:[&>tbody>tr>*]:block max-sm:[&>tbody>tr>*]:basis-full max-sm:[&>tbody>tr>*]:p-0 max-sm:[&>tbody>tr>*]:text-left',
         'max-sm:[&>tbody>tr>th]:order-first',
         'max-sm:[&>tbody>tr>[data-stack=inline]]:basis-auto max-sm:[&>tbody>tr>[data-stack=hide]]:hidden',
+        // A labelled inline cell: its label runs in front of it on the shared line.
+        'max-sm:[&>tbody>tr>[data-tag]]:basis-auto max-sm:[&>tbody>tr>[data-tag]]:before:mr-1.5 max-sm:[&>tbody>tr>[data-tag]]:before:font-sans max-sm:[&>tbody>tr>[data-tag]]:before:text-xs max-sm:[&>tbody>tr>[data-tag]]:before:text-muted max-sm:[&>tbody>tr>[data-tag]]:before:content-[attr(data-tag)]',
         'max-sm:[&>tbody>tr>[data-label]]:relative max-sm:[&>tbody>tr>[data-label]]:pl-28',
         'max-sm:[&>tbody>tr>[data-label]]:before:absolute max-sm:[&>tbody>tr>[data-label]]:before:left-0 max-sm:[&>tbody>tr>[data-label]]:before:w-24 max-sm:[&>tbody>tr>[data-label]]:before:truncate max-sm:[&>tbody>tr>[data-label]]:before:font-sans max-sm:[&>tbody>tr>[data-label]]:before:text-xs max-sm:[&>tbody>tr>[data-label]]:before:leading-5 max-sm:[&>tbody>tr>[data-label]]:before:text-muted max-sm:[&>tbody>tr>[data-label]]:before:content-[attr(data-label)]',
       ]
@@ -153,6 +155,8 @@ const cellClass = (c: TableColumn) => [
     ? ['text-left font-normal', props.rowClass ? undefined : 'text-highlighted']
     : undefined,
   c.numeric ? 'whitespace-nowrap text-right font-mono' : undefined,
+  // Stacked, a figure with a line of words under it wraps instead of running off the edge.
+  c.numeric && props.stack ? 'max-sm:whitespace-normal' : undefined,
   c.class,
 ]
 
@@ -163,6 +167,8 @@ type Cell = {
   header: boolean
   /** The column's label, for a stacked cell. */
   label?: string
+  /** The column's label, for a `labelled` cell on the shared line. */
+  tag?: string
   stack?: TableColumn['stack']
 }
 
@@ -184,8 +190,12 @@ const cellsOf = (row: T): Cell[] => {
         gap: false,
         header,
         label: props.stack && !header && !c.stack ? c.label : undefined,
+        tag: props.stack && !header && c.stack === 'labelled' ? c.label : undefined,
         // A row header can share its line too (a ticker beside its company name), never hide.
-        stack: props.stack && (!header || c.stack === 'inline') ? c.stack : undefined,
+        stack:
+          props.stack && c.stack !== 'labelled' && (!header || c.stack === 'inline')
+            ? c.stack
+            : undefined,
       })
     }
   }
@@ -359,6 +369,7 @@ const indexOf = computed(() => new Map(props.rows.map((r, i) => [r, i])))
             :colspan="cell.span"
             :scope="cell.header ? 'row' : undefined"
             :data-label="cell.label"
+            :data-tag="cell.tag"
             :data-stack="cell.stack"
             :class="cell.gap ? 'text-xs text-muted' : classes.get(cell.key)"
           >

@@ -62,13 +62,30 @@ const status = (r: TrackRecordData) => {
 
 const leadClass = (h: number) => (h > 0 ? 'text-success' : h < 0 ? 'text-error' : 'text-muted')
 
+/** A phone stacks each alert to about 230px, so a page of 20 is about 4,600px there. */
+const PAGE_SIZE = 20
+
+// On a phone a row stacks: the alert, when we saw it and where, then each side under its
+// label with its lead beside the report, so the two lead columns drop.
 const columns: TableColumn[] = [
-  { key: 'saw', label: 'We saw it', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'headline', label: 'Alert', class: 'min-w-64' },
-  { key: 'press', label: 'First press', class: 'min-w-48' },
-  { key: 'press_lead', label: 'Lead', numeric: true, class: 'whitespace-nowrap text-xs' },
-  { key: 'newsroom', label: 'Lab newsroom', class: 'min-w-48' },
-  { key: 'newsroom_lead', label: 'Lead', numeric: true, class: 'whitespace-nowrap text-xs' },
+  { key: 'saw', label: 'We saw it', class: 'whitespace-nowrap font-mono text-xs', stack: 'inline' },
+  { key: 'headline', label: 'Alert', class: 'min-w-64 max-sm:min-w-0' },
+  { key: 'press', label: 'First press', class: 'min-w-48 max-sm:min-w-0', stack: 'labelled' },
+  {
+    key: 'press_lead',
+    label: 'Lead',
+    numeric: true,
+    class: 'whitespace-nowrap text-xs',
+    stack: 'hide',
+  },
+  { key: 'newsroom', label: 'Lab newsroom', class: 'min-w-48 max-sm:min-w-0', stack: 'labelled' },
+  {
+    key: 'newsroom_lead',
+    label: 'Lead',
+    numeric: true,
+    class: 'whitespace-nowrap text-xs',
+    stack: 'hide',
+  },
 ]
 </script>
 
@@ -98,65 +115,87 @@ const columns: TableColumn[] = [
       id="track-record-alerts"
       title="Alerts"
       :note="`${record.rows.length} alerts, newest first. Lead is hours from when we saw it to the report: positive when we were first.`"
-      flush
     >
-      <TerminalTable
-        caption="Each material alert with when we saw it, the first press report, the lab’s own post, and the lead in hours"
-        :columns="columns"
+      <TerminalPager
+        v-slot="{ rows }"
         :rows="record.rows"
-        :row-key="(r) => r.alert_id"
-        row-header="headline"
-        align="top"
-        flow
+        :size="PAGE_SIZE"
+        param="page"
+        hash="#track-record-alerts"
+        label="Track record pages"
       >
-        <template #cell-saw="{ row }">
-          <TerminalStamp :at="row.saw_at" />
-          <span class="block font-sans">
-            <TerminalSourceLink
-              :url="row.saw_source_url"
-              class="inline-block leading-6 underline underline-offset-2 hover:text-primary"
+        <TerminalTable
+          caption="Each material alert with when we saw it, the first press report, the lab’s own post, and the lead in hours"
+          :columns="columns"
+          :rows="rows"
+          :row-key="(r) => r.alert_id"
+          row-header="headline"
+          align="top"
+          :edge="false"
+          flow
+          stack
+        >
+          <template #cell-saw="{ row }">
+            <TerminalStamp :at="row.saw_at" />
+            <span class="font-sans max-sm:ml-2 sm:block">
+              <TerminalSourceLink
+                :url="row.saw_source_url"
+                class="inline-block leading-6 underline underline-offset-2 hover:text-primary"
+              />
+            </span>
+          </template>
+          <template #cell-headline="{ row }">
+            <UIcon
+              :name="SEVERITY_BADGE[row.severity].icon"
+              :class="row.severity === 'critical' ? 'text-error' : 'text-warning'"
+              class="mr-1 inline-block size-3.5 align-[-2px]"
+              :aria-label="row.severity"
             />
-          </span>
-        </template>
-        <template #cell-headline="{ row }">
-          <UIcon
-            :name="SEVERITY_BADGE[row.severity].icon"
-            :class="row.severity === 'critical' ? 'text-error' : 'text-warning'"
-            class="mr-1 inline-block size-3.5 align-[-2px]"
-            :aria-label="row.severity"
-          />
-          <NuxtLink
-            :to="alertPath(row.alert_id)"
-            class="text-highlighted underline decoration-1 underline-offset-2 hover:text-primary"
-            >{{ row.headline }}</NuxtLink
-          >
-          <span v-if="labsOf(row)" class="block text-xs text-muted">{{ labsOf(row) }}</span>
-        </template>
-        <template #cell-press="{ row }">
-          <TerminalTrackRecordSide :side="row.press" :row="row" />
-        </template>
-        <template #cell-press_lead="{ row }">
-          <span
-            v-if="row.press.lead_hours !== null"
-            class="font-mono"
-            :class="leadClass(row.press.lead_hours)"
-            >{{ leadLabel(row.press.lead_hours) }}</span
-          >
-          <span v-else class="text-muted">—</span>
-        </template>
-        <template #cell-newsroom="{ row }">
-          <TerminalTrackRecordSide :side="row.newsroom" :row="row" quiet-window />
-        </template>
-        <template #cell-newsroom_lead="{ row }">
-          <span
-            v-if="row.newsroom.lead_hours !== null"
-            class="font-mono"
-            :class="leadClass(row.newsroom.lead_hours)"
-            >{{ leadLabel(row.newsroom.lead_hours) }}</span
-          >
-          <span v-else class="text-muted">—</span>
-        </template>
-      </TerminalTable>
+            <NuxtLink
+              :to="alertPath(row.alert_id)"
+              class="text-highlighted underline decoration-1 underline-offset-2 hover:text-primary"
+              >{{ row.headline }}</NuxtLink
+            >
+            <span v-if="labsOf(row)" class="block text-xs text-muted">{{ labsOf(row) }}</span>
+          </template>
+          <template #cell-press="{ row }">
+            <TerminalTrackRecordSide :side="row.press" :row="row" />
+            <span v-if="row.press.lead_hours !== null" class="block text-xs sm:hidden">
+              <span class="text-muted">Lead </span>
+              <span class="font-mono" :class="leadClass(row.press.lead_hours)">{{
+                leadLabel(row.press.lead_hours)
+              }}</span>
+            </span>
+          </template>
+          <template #cell-press_lead="{ row }">
+            <span
+              v-if="row.press.lead_hours !== null"
+              class="font-mono"
+              :class="leadClass(row.press.lead_hours)"
+              >{{ leadLabel(row.press.lead_hours) }}</span
+            >
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-newsroom="{ row }">
+            <TerminalTrackRecordSide :side="row.newsroom" :row="row" quiet-window />
+            <span v-if="row.newsroom.lead_hours !== null" class="block text-xs sm:hidden">
+              <span class="text-muted">Lead </span>
+              <span class="font-mono" :class="leadClass(row.newsroom.lead_hours)">{{
+                leadLabel(row.newsroom.lead_hours)
+              }}</span>
+            </span>
+          </template>
+          <template #cell-newsroom_lead="{ row }">
+            <span
+              v-if="row.newsroom.lead_hours !== null"
+              class="font-mono"
+              :class="leadClass(row.newsroom.lead_hours)"
+              >{{ leadLabel(row.newsroom.lead_hours) }}</span
+            >
+            <span v-else class="text-muted">—</span>
+          </template>
+        </TerminalTable>
+      </TerminalPager>
     </TerminalPanel>
 
     <TerminalPanel id="method" title="How we time it">

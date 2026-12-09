@@ -18,8 +18,8 @@ const series = computed(() => [
 
 const columns: TableColumn[] = [
   { key: 'month', label: 'Month' },
-  { key: 'approved', label: 'Approved to energize', numeric: true },
-  { key: 'observed', label: 'Sum of monthly peaks', numeric: true },
+  { key: 'approved', label: 'Approved to energize', numeric: true, stack: 'labelled' },
+  { key: 'observed', label: 'Sum of monthly peaks', numeric: true, stack: 'labelled' },
   { key: 'source', label: 'Report', stack: 'inline' },
 ]
 const rows = computed(() =>
@@ -88,18 +88,24 @@ const older = computed(() => stated.value.filter((s) => !newest.value.includes(s
         :x-label="monthYear"
         title="Large load ERCOT has approved to energize, and the sum of each approved load’s own monthly peak, by month"
       />
-      <TerminalTable
-        caption="Large load ERCOT has approved to energize and the sum of each approved load’s own monthly peak, from the newest report that states the month"
-        :columns="columns"
-        :rows="rows"
-        :row-key="(r) => r.key"
-        nested
-        stack
+      <!-- The chart is the reading. Its months open on request: the table grows a row a month. -->
+      <TerminalExpand
+        :show="`The ${rows.length} months behind the chart, with each report`"
+        hide="Hide the months"
       >
-        <template #cell-source="{ row }">
-          <TerminalProvenanceTag :source-url="row.source_url" :fetched-at="row.fetched_at" />
-        </template>
-      </TerminalTable>
+        <TerminalTable
+          caption="Large load ERCOT has approved to energize and the sum of each approved load’s own monthly peak, from the newest report that states the month"
+          :columns="columns"
+          :rows="rows"
+          :row-key="(r) => r.key"
+          nested
+          stack
+        >
+          <template #cell-source="{ row }">
+            <TerminalProvenanceTag :source-url="row.source_url" :fetched-at="row.fetched_at" />
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
     </template>
     <ul v-if="newest.length" class="space-y-2 text-sm">
       <li v-for="s in newest" :key="s.key">

@@ -599,6 +599,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     version: '1.47.0',
     date: '2026-12-09',
     summary:
+      'Two daily number rules that broke on production; no export column changed. Stored rows corrected by migration 0083: 30 filed_guidance rows the reader misread now hold what the call said (a "plus or minus" band, a year-over-year rate filed as sequential, margins given "respectively", a range cut in two by a line break, the business line or the period the figure was for, four more Super Micro ranges a raise replaced), 21 rows that were never guidance are removed (a revenue milestone, a part of a total, the figure a change was measured from, a loss or margin of another measure), and all 51 are rescored. /api/call-guidance folds a midpoint or a floor that restates the same call\'s range for the same line into that range, as one more source for it. /api/theses marks the day a lab joined a sum of open roles (detail.lab_set_changed) and the job board it moved from (detail.board_changed): xAI on Dec 3, 2026, read from SpaceX\'s board since its own was retired.',
+  },
+  {
+    version: '1.48.0',
+    date: '2026-12-09',
+    summary:
       'Checks on capital_raises, and the raises it missed. financing_lines: each money-raising line of the companies’ cash-flow statements in their 10-Qs, 10-Ks and 20-Fs since 2024 (borrowing, short-term borrowing, share sales, partners’ money), per column as filed. atm_sales: the shares each company says it sold at the market, and for how much, per period. form_d_filings: the Form D notices of the private companies that file them (Crusoe, Lambda), with each offering’s size, amount sold and investors. capital_raises gains the raises a foreign filer reports on 6-K (Nebius’s convertibles and secured facilities). /api/credit/raises and get_capital_raises add, per company, the cash-flow check (what each statement says was borrowed and sold, beside the raises read, flagged where more than $250 million and a fifth of it is unexplained), the at-the-market sales and the periodic reports read, plus the private companies’ rounds.',
     tables: {
       financing_lines: { note: 'New table.' },

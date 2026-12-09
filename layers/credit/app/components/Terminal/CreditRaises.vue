@@ -151,6 +151,12 @@ const checks = computed(() =>
   ),
 )
 
+const flagged = computed(() => checks.value.filter((c) => c.f.flagged))
+/** The largest gaps, named in the line above the table; the rest are in it. */
+const largest = computed(() =>
+  [...flagged.value].sort((a, b) => b.unexplained - a.unexplained).slice(0, 4),
+)
+
 const atmColumns: TableColumn[] = [
   { key: 'period', label: 'Period', class: 'whitespace-nowrap' },
   { key: 'shares', label: 'Shares', numeric: true },
@@ -281,136 +287,184 @@ const rounds = computed(() =>
       </template>
     </TerminalTable>
 
-    <TerminalTable
+    <TerminalExpand
       v-if="unread.length"
-      caption="Filings that report a raise in a shape the reader doesn’t know yet"
-      :columns="unreadColumns"
-      :rows="unread"
-      :row-key="(r) => r.key"
-      nested
+      :show="`${grouped(unread.length)} raise ${unread.length === 1 ? 'filing' : 'filings'} not read yet`"
+      hide="Hide the filings not read yet"
     >
-      <template #cell-form="{ row }">
-        <TerminalSourceLink
-          :url="row.source_url"
-          class="text-primary underline underline-offset-2"
-          >{{ row.form }}</TerminalSourceLink
-        >
-      </template>
-      <template #cell-detail="{ row }">
-        <span class="text-muted">{{ row.detail }}</span>
-      </template>
-    </TerminalTable>
-
-    <TerminalTable
-      v-if="checks.length"
-      caption="The cash-flow check: what each statement says was borrowed and sold, beside the raises read"
-      :columns="checkColumns"
-      :rows="checks"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      align="top"
-      nested
-    >
-      <template #cell-period="{ row }">
-        {{ row.period }}
-        <span class="block text-xs text-muted">{{ row.form }}</span>
-        <span class="block">
-          <TerminalProvenanceTag :source-url="row.f.source_url" :fetched-at="row.f.fetched_at" />
-        </span>
-      </template>
-      <template #cell-debt="{ row }">
-        <span v-if="row.debt">{{ usd(row.debt) }}</span>
-        <span v-else class="text-muted">—</span>
-      </template>
-      <template #cell-equity="{ row }">
-        <span v-if="row.equity">{{ usd(row.equity) }}</span>
-        <span v-else class="text-muted">—</span>
-        <span v-if="row.atm" class="block text-xs text-muted">{{ usd(row.atm) }} at market</span>
-      </template>
-      <template #cell-read="{ row }">
-        <span v-if="row.read">{{ usd(row.read) }}</span>
-        <span v-else class="text-muted">—</span>
-        <span v-for="t in row.aside" :key="t" class="block text-xs text-muted">{{ t }}</span>
-      </template>
-      <template #cell-unexplained="{ row }">
-        <span :class="row.f.flagged ? 'font-semibold text-highlighted' : undefined">{{
-          usd(row.unexplained)
-        }}</span>
-        <span v-if="row.f.flagged" class="block text-xs text-muted"
-          >over $250M and a fifth of the filed total</span
-        >
-      </template>
-    </TerminalTable>
-
-    <TerminalTable
-      v-if="atm.length"
-      caption="Shares sold at the market, as the quarterly and annual reports state them"
-      :columns="atmColumns"
-      :rows="atm"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      align="top"
-      nested
-    >
-      <template #cell-period="{ row }">
-        {{ row.period }}
-        <span class="block text-xs text-muted">{{ row.a.form }}</span>
-        <span class="block">
-          <TerminalProvenanceTag :source-url="row.a.source_url" :fetched-at="row.a.fetched_at" />
-        </span>
-      </template>
-      <template #cell-shares="{ row }">
-        <span v-if="row.shares !== null">{{ compactCount(row.shares) }}</span>
-        <span v-else class="text-muted">—</span>
-      </template>
-      <template #cell-amount="{ row }">
-        {{ row.amount }}
-        <span class="block text-xs text-muted">{{ row.basis }}</span>
-      </template>
-      <template #cell-quote="{ row }">
-        <span class="text-muted">{{ row.quote }}</span>
-      </template>
-    </TerminalTable>
-
-    <TerminalTable
-      v-if="rounds.length"
-      caption="Private rounds the companies reported to the SEC on Form D"
-      :columns="privateColumns"
-      :rows="rounds"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      align="top"
-      nested
-    >
-      <template #cell-first_sale="{ row }">
-        {{ row.first_sale }}
-        <span class="block text-xs text-muted">
+      <TerminalTable
+        caption="Filings that report a raise in a shape the reader doesn’t know yet"
+        :columns="unreadColumns"
+        :rows="unread"
+        :row-key="(r) => r.key"
+        nested
+      >
+        <template #cell-form="{ row }">
           <TerminalSourceLink
-            :url="row.o.source_url"
+            :url="row.source_url"
             class="text-primary underline underline-offset-2"
-            >{{ row.o.form }}, {{ stamps.day(row.o.filed) }}</TerminalSourceLink
+            >{{ row.form }}</TerminalSourceLink
           >
-        </span>
-        <span class="block">
-          <TerminalProvenanceTag :source-url="row.o.source_url" :fetched-at="row.o.fetched_at" />
-        </span>
-      </template>
-      <template #cell-securities="{ row }">
-        {{ row.securities }}
-        <span v-if="row.clarification" class="block text-xs text-muted">{{
-          row.clarification
-        }}</span>
-      </template>
-      <template #cell-offered="{ row }">
-        <span v-if="row.offered !== null">{{ usd(row.offered) }}</span>
-        <span v-else class="text-muted">no cap stated</span>
-      </template>
-      <template #cell-sold="{ row }">{{ usd(row.sold) }}</template>
-      <template #cell-investors="{ row }">
-        <span v-if="row.investors !== null">{{ grouped(row.investors) }}</span>
-        <span v-else class="text-muted">—</span>
-      </template>
-    </TerminalTable>
+        </template>
+        <template #cell-detail="{ row }">
+          <span class="text-muted">{{ row.detail }}</span>
+        </template>
+      </TerminalTable>
+    </TerminalExpand>
+
+    <div v-if="checks.length" class="space-y-2">
+      <p class="text-sm text-muted">
+        <template v-if="flagged.length"
+          >{{ flagged.length }} of {{ checks.length }} periods show more borrowing or share sales
+          than the raises read explain. The largest:
+          <span v-for="(c, n) in largest" :key="c.key"
+            >{{ n ? ', ' : '' }}<span class="text-highlighted">{{ c.company }}</span>
+            {{ usd(c.unexplained) }}</span
+          >.</template
+        >
+        <template v-else
+          >The raises read explain what each cash-flow statement says was borrowed and
+          sold.</template
+        >
+      </p>
+      <TerminalExpand
+        :show="`The cash-flow check, ${grouped(checks.length)} periods`"
+        hide="Hide the cash-flow check"
+      >
+        <TerminalTable
+          caption="The cash-flow check: what each statement says was borrowed and sold, beside the raises read"
+          :columns="checkColumns"
+          :rows="checks"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-period="{ row }">
+            {{ row.period }}
+            <span class="block text-xs text-muted">{{ row.form }}</span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.f.source_url"
+                :fetched-at="row.f.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-debt="{ row }">
+            <span v-if="row.debt">{{ usd(row.debt) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-equity="{ row }">
+            <span v-if="row.equity">{{ usd(row.equity) }}</span>
+            <span v-else class="text-muted">—</span>
+            <span v-if="row.atm" class="block text-xs text-muted"
+              >{{ usd(row.atm) }} at market</span
+            >
+          </template>
+          <template #cell-read="{ row }">
+            <span v-if="row.read">{{ usd(row.read) }}</span>
+            <span v-else class="text-muted">—</span>
+            <span v-for="t in row.aside" :key="t" class="block text-xs text-muted">{{ t }}</span>
+          </template>
+          <template #cell-unexplained="{ row }">
+            <span :class="row.f.flagged ? 'font-semibold text-highlighted' : undefined">{{
+              usd(row.unexplained)
+            }}</span>
+            <span v-if="row.f.flagged" class="block text-xs text-muted"
+              >over $250M and a fifth of the filed total</span
+            >
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
+    <div v-if="atm.length" class="space-y-2">
+      <TerminalExpand
+        :show="`Shares sold at the market, ${grouped(atm.length)} periods`"
+        hide="Hide the at-the-market sales"
+      >
+        <TerminalTable
+          caption="Shares sold at the market, as the quarterly and annual reports state them"
+          :columns="atmColumns"
+          :rows="atm"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-period="{ row }">
+            {{ row.period }}
+            <span class="block text-xs text-muted">{{ row.a.form }}</span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.a.source_url"
+                :fetched-at="row.a.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-shares="{ row }">
+            <span v-if="row.shares !== null">{{ compactCount(row.shares) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-amount="{ row }">
+            {{ row.amount }}
+            <span class="block text-xs text-muted">{{ row.basis }}</span>
+          </template>
+          <template #cell-quote="{ row }">
+            <span class="text-muted">{{ row.quote }}</span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
+    <div v-if="rounds.length" class="space-y-2">
+      <TerminalExpand
+        :show="`Private rounds on Form D, ${grouped(rounds.length)} offerings`"
+        hide="Hide the private rounds"
+      >
+        <TerminalTable
+          caption="Private rounds the companies reported to the SEC on Form D"
+          :columns="privateColumns"
+          :rows="rounds"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-first_sale="{ row }">
+            {{ row.first_sale }}
+            <span class="block text-xs text-muted">
+              <TerminalSourceLink
+                :url="row.o.source_url"
+                class="text-primary underline underline-offset-2"
+                >{{ row.o.form }}, {{ stamps.day(row.o.filed) }}</TerminalSourceLink
+              >
+            </span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.o.source_url"
+                :fetched-at="row.o.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-securities="{ row }">
+            {{ row.securities }}
+            <span v-if="row.clarification" class="block text-xs text-muted">{{
+              row.clarification
+            }}</span>
+          </template>
+          <template #cell-offered="{ row }">
+            <span v-if="row.offered !== null">{{ usd(row.offered) }}</span>
+            <span v-else class="text-muted">no cap stated</span>
+          </template>
+          <template #cell-sold="{ row }">{{ usd(row.sold) }}</template>
+          <template #cell-investors="{ row }">
+            <span v-if="row.investors !== null">{{ grouped(row.investors) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
 
     <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">

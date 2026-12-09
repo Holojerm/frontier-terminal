@@ -15,7 +15,14 @@ import verda from '~~/fixtures/recipes/gpu-verda.html?raw'
 import crwv from '~~/fixtures/recipes/sec-companyfacts-crwv.json?raw'
 
 import { crusoeRows, googleCloudRows } from '#layers/compute/server/recipes/gpu-pages'
-import { gpuSetChange, labSetChange, sumAcrossLabs } from '../server/theses/compute-signals'
+import {
+  boardChanges,
+  gpuSetChange,
+  labSetChange,
+  sumAcrossLabs,
+} from '../server/theses/compute-signals'
+import { seriesPoint } from '../server/utils/terminal-theses'
+import { unmarkedClaimSteps } from '../shared/utils/claim-checks'
 import { gpuMedian, type GpuObservation } from '#layers/compute/server/recipes/gpu-series'
 import { median } from '#layers/core/shared/utils/median'
 import { COMPUTE_THESIS } from '../server/theses/compute'
@@ -297,6 +304,72 @@ describe('compute arithmetic', () => {
       ['2026-10-03', 17],
     ])
     expect(sums[2]!.by_lab).toEqual({ xai: 12, mistral: 5 })
+    expect(sums.map((s) => s.lab_set_changed)).toEqual([
+      null,
+      null,
+      { added: ['mistral'], removed: [] },
+    ])
+  })
+
+  // compute-physical-buildout on Dec 3, 2026: 29 to 121 roles in a day. xAI's own
+  // board answered 404 from Dec 1 and its roles are read from SpaceX's since Dec 3,
+  // where the cluster holds 91 of them; no lab's hiring moved. The numbers are the
+  // cluster series /api/hiring/history served on Dec 9, 2026.
+  it('marks the day a lab joins the sum from a new job board', () => {
+    const prov = { source_url: 'u', fetched_at: 'f' }
+    const dates = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']
+    const sums = sumAcrossLabs([
+      { lab: 'openai', dates, series: [0, 0, 0, 0], ...prov },
+      { lab: 'anthropic', dates, series: [26, 27, 28, 29], ...prov },
+      { lab: 'google', dates, series: [2, 2, 2, 2], ...prov },
+      { lab: 'xai', dates: dates.slice(2), series: [91, 92], ...prov },
+      { lab: 'mistral', dates, series: [0, 0, 0, 0], ...prov },
+    ])
+    expect(sums.map((s) => s.value)).toEqual([28, 29, 121, 123])
+    expect(sums.map((s) => s.lab_set_changed)).toEqual([
+      null,
+      null,
+      { added: ['xai'], removed: [] },
+      null,
+    ])
+    const moved = {
+      xai: {
+        from: 'xAI Greenhouse jobs (retired board)',
+        to: 'SpaceX Greenhouse jobs (SpaceXSI roles only)',
+      },
+    }
+    expect(boardChanges(['xai'], moved)).toEqual(moved)
+    expect(boardChanges(['google'], moved)).toBeNull()
+
+    const series = sums.map((s) =>
+      seriesPoint({
+        date: s.date,
+        value: s.value,
+        detail: JSON.stringify({
+          by_lab: s.by_lab,
+          lab_set_changed: s.lab_set_changed,
+          board_changed: s.lab_set_changed ? boardChanges(s.lab_set_changed.added, moved) : null,
+        }),
+      }),
+    )
+    expect(series[2]).toEqual({
+      date: '2026-12-03',
+      value: 121,
+      note: 'Labs counted changed: xAI joined. Job board changed: xAI, from xAI Greenhouse jobs (retired board) to SpaceX Greenhouse jobs (SpaceXSI roles only)',
+      basis: 'Labs counted changed',
+    })
+    expect(series[1]).toEqual({ date: '2026-12-02', value: 29 })
+    const thesis = (points: typeof series) => [
+      {
+        id: 'compute',
+        claims: [{ id: 'compute-physical-buildout', format: 'count', series: points }],
+      },
+    ]
+    expect(unmarkedClaimSteps(thesis(series))).toEqual([])
+    // The same series as production stored it: the step with nothing said about it.
+    expect(unmarkedClaimSteps(thesis(series.map(({ date, value }) => ({ date, value }))))).toEqual([
+      'compute-physical-buildout 2026-12-03: 29 to 121 in a day, no note',
+    ])
   })
 })
 
