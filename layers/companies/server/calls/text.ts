@@ -196,9 +196,25 @@ export async function docxSentences(bytes: Uint8Array): Promise<DocSentence[]> {
   )
 }
 
+// A filing's page break can fall inside a range: one block ends "between $2.55 billion and",
+// the next starts "$2.75 billion."
+const CUT_RANGE = /\$\s?\d[\d.,]*\s?(?:trillion|billion|million|[bm])?\s+(?:and|to)$/i
+
+/** Blocks with a range the markup cut in two put back together. */
+function rejoined(blocks: readonly string[]): string[] {
+  const out: string[] = []
+  for (const block of blocks) {
+    const last = out.at(-1)
+    if (last !== undefined && CUT_RANGE.test(last) && /^\$\s?\d/.test(block))
+      out[out.length - 1] = `${last} ${block}`
+    else out.push(block)
+  }
+  return out
+}
+
 /** An HTML page's (or EDGAR exhibit's) sentences. */
 export function htmlSentences(html: string): DocSentence[] {
-  return releaseBlocks(html).flatMap((block) =>
+  return rejoined(releaseBlocks(html)).flatMap((block) =>
     sentencesOf(block).map((text) => ({ text, page: null, at_ms: null, speaker: null })),
   )
 }

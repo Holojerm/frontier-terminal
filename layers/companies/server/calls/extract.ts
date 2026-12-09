@@ -99,7 +99,10 @@ const MONEY_RANGE = new RegExp(
   String.raw`\$\s?${NUM}\s?(?:${SCALE_WORD})?\s?${RANGE_SEP}\s?(?:US)?\$?\s?${NUM}\s?${SCALE_WORD}`,
   'gi',
 )
-const PLUS_MINUS = String.raw`(?:plus or\s+(?:m\s?inus|negative)|\+\s?\/\s?-|±)`
+// A transcript may print the band as "$5.7 billion-plus, or minus $300 million".
+const PLUS_MINUS = String.raw`(?:plus,? or\s+(?:m\s?inus|negative)|\+\s?\/\s?-|±)`
+// What stands between a figure and its band: a comma, or the hyphen of "billion-plus".
+const BAND_GAP = String.raw`(?:,|-)?\s*`
 const PLUS_MINUS_RE = new RegExp(PLUS_MINUS, 'i')
 const WORD_NUMBERS: Readonly<Record<string, number>> = {
   one: 1,
@@ -115,11 +118,12 @@ const WORD_NUMBERS: Readonly<Record<string, number>> = {
 }
 const BAND_NUM = String.raw`(\d+(?:\.\d+)?|${Object.keys(WORD_NUMBERS).join('|')})`
 const MONEY_BAND_PCT = new RegExp(
-  String.raw`\$\s?${NUM}\s?${SCALE_WORD},?\s*${PLUS_MINUS}\s*${BAND_NUM}\s?(?:%|percent)`,
+  String.raw`\$\s?${NUM}\s?${SCALE_WORD}${BAND_GAP}${PLUS_MINUS}\s*${BAND_NUM}\s?(?:%|percent)`,
   'gi',
 )
+// A transcript of speech drops the band's "$": "$13 billion, plus or minus 300 million".
 const MONEY_BAND_ABS = new RegExp(
-  String.raw`\$\s?${NUM}\s?${SCALE_WORD},?\s*${PLUS_MINUS}\s*\$\s?${NUM}\s?${SCALE_WORD}`,
+  String.raw`\$\s?${NUM}\s?${SCALE_WORD}${BAND_GAP}${PLUS_MINUS}\s*\$?\s?${NUM}\s?${SCALE_WORD}`,
   'gi',
 )
 const MONEY_ONE = new RegExp(String.raw`\$\s?${NUM}\s?${SCALE_WORD}`, 'gi')
@@ -128,8 +132,9 @@ const PCT_RANGE = new RegExp(String.raw`${NUM}\s?(?:%|percent)?\s?${RANGE_SEP}\s
 const PCT_BAND = new RegExp(String.raw`${PCT},?\s*${PLUS_MINUS}\s*${NUM}\s?basis points`, 'gi')
 // "GAAP and non-GAAP gross margins are expected to be 63.3 percent and 63.5
 // percent, respectively, plus or minus 50 basis points": two guides, not a range.
+// Transcripts also print "73.3%, 73.5%, respectively" and "72% respectively , plus or minus".
 const RESPECTIVELY = new RegExp(
-  String.raw`^${PCT}\s+and\s+${PCT},?\s+respectively(?:,?\s*${PLUS_MINUS}\s*${NUM}\s?basis points)?`,
+  String.raw`^${PCT}(?:\s+and\s+|,\s*)${PCT},?\s+respectively(?:\s*,?\s*${PLUS_MINUS}\s*${NUM}\s?basis points)?`,
   'i',
 )
 const PCT_ONE = new RegExp(PCT, 'gi')
@@ -309,10 +314,11 @@ function periodsIn(text: string, ctx: ExtractContext): { period: FiscalPeriod; a
   each(/\b(?:Q([1-4])|([1-4])Q)(?:\s?(?:FY|fiscal\s)?\s?('?\d{2}|20\d\d))?\b/g, (m) =>
     quarterOf(Number(m[1] ?? m[2]), m[3] ? year4(m[3]) : null),
   )
-  each(new RegExp(String.raw`\b(${MONTHS.join('|')}) quarter\b`, 'gi'), (m) => {
+  // "the March quarter" is the next one; "the March 2027 quarter" names its year.
+  each(new RegExp(String.raw`\b(${MONTHS.join('|')}) (?:(20\d\d) )?quarter\b`, 'gi'), (m) => {
     const month = MONTHS.indexOf(m[1]!.toLowerCase()) + 1
-    let year = Number(reported.end.slice(0, 4))
-    if (month <= Number(reported.end.slice(5, 7))) year++
+    let year = Number(m[2] ?? reported.end.slice(0, 4))
+    if (!m[2] && month <= Number(reported.end.slice(5, 7))) year++
     const p = quarterEnding(fyEndMonth, year, month)
     return p.quarter === null ? null : p
   })
@@ -330,12 +336,19 @@ function periodsIn(text: string, ctx: ExtractContext): { period: FiscalPeriod; a
   }
   each(
     /\b(?:full[- ](?:fiscal[- ])?year|the (?:fiscal )?year|for the year|this year|annual)\b/gi,
-    () =>
-      fiscalPeriod(
-        fyEndMonth,
-        reported.quarter === 4 ? reported.fiscal_year + 1 : reported.fiscal_year,
-        null,
-      ),
+    (m) =>
+      // "our initial 2027 annual outlook": the year before the word is the period, not this year.
+      // "the trough in our annual margin trajectory" describes a pattern and names no period.
+      /\b20\d\d\s+$/.test(text.slice(Math.max(0, m.index - 6), m.index)) ||
+      /^\s+(?:\w+\s+)?(?:trajectory|pattern|cadence|seasonality)\b/i.test(
+        text.slice(m.index + m[0].length),
+      )
+        ? null
+        : fiscalPeriod(
+            fyEndMonth,
+            reported.quarter === 4 ? reported.fiscal_year + 1 : reported.fiscal_year,
+            null,
+          ),
   )
   return out
 }
@@ -381,9 +394,16 @@ const GENERIC = new Set(
 const SEGMENT_WORDS = new Set(
   (
     'data center cloud networking gaming client embedded automotive services product products hardware ' +
-    'software server servers storage optical licensing iot handset non-handset ai'
+    'software server servers storage optical licensing iot handset non-handset ai semiconductor semiconductors'
   ).split(' '),
 )
+
+/** "… growth expectations for the Networking segment": the line named a few words after the metric. */
+const NAMED_AFTER =
+  /^\s+(?:growth\s+)?(?:[a-z]+\s+){0,2}for\s+(?:the|our)\s+((?:[A-Z][\w&-]*\s+){1,3})(?:segment|business)\b/
+
+/** "our data center business … with", up to the metric word, inside one clause. */
+const SUBJECT_LINE = /\bour\s+((?:[\w&-]+\s+){1,3}?)(?:business|segment)\b[^,;:.]*$/i
 
 /** What stands before "revenue": a segment, an AI line, or nothing (total revenue). Null for a run rate. */
 function revenueKind(
@@ -411,7 +431,9 @@ function revenueKind(
   const kept: string[] = []
   for (let i = words.length - 1; i >= 0; i--) {
     const raw = words[i]!
-    const w = raw.replace(/[;:()“”"]/g, '')
+    // "PhotonLink™ – Revenue expected to exceed $100M": a dash sets a line's name off from it.
+    if (!kept.length && new RegExp(`^${DASH}$`).test(raw)) continue
+    const w = raw.replace(/[;:()“”"™®]/g, '')
     if (raw.endsWith(',') && kept.length + 1 < words.length - i) break
     if (raw.endsWith(',') || !w || STOP.has(w.toLowerCase()) || /\d|%|\$/.test(w)) break
     if (/ing$/i.test(w) || (/ed$/.test(w) && !/^[A-Z]/.test(w))) break
@@ -425,6 +447,21 @@ function revenueKind(
   const phrase = kept.join(' ').replace(/\s+segment$/i, '')
   if (/\bAI\b/.test(phrase)) return { metric: 'ai_revenue', segment: phrase }
   if (phrase && !/^segments?$/i.test(phrase)) return { metric: 'segment_revenue', segment: phrase }
+  // "our data center business begins its ramp with revenues expected to exceed $650 million":
+  // the clause's subject is a business line, and the revenue is its own.
+  const subject = SUBJECT_LINE.exec(text.slice(Math.max(0, at - 80), at))
+  if (
+    subject &&
+    subject[1]!
+      .trim()
+      .split(/\s+/)
+      .every((w) => /^[A-Z]/.test(w) || SEGMENT_WORDS.has(w.toLowerCase()))
+  ) {
+    const name = subject[1]!.trim()
+    return /\bAI\b/.test(name)
+      ? { metric: 'ai_revenue', segment: name }
+      : { metric: 'segment_revenue', segment: name }
+  }
   // "revenue at Electrification", "revenues in Data Center"
   const after =
     /^\s+(?:at|in|for|from)\s+(?:our\s+)?((?:[A-Z][\w&-]*)(?:\s+(?:and\s+)?[A-Z][\w&-]*){0,3})/.exec(
@@ -433,6 +470,9 @@ function revenueKind(
   if (after && !/^(?:Q[1-4]|The|Our|Fiscal|FY)/.test(after[1]!)) {
     return { metric: 'segment_revenue', segment: after[1]! }
   }
+  // "raising revenue growth expectations for the Networking segment to 73% to 74%"
+  const named = NAMED_AFTER.exec(text.slice(end))
+  if (named) return { metric: 'segment_revenue', segment: named[1]!.trim() }
   // "In cloud and AI, we expect revenue to grow 60% to 72%"
   // A comma lead names what follows ("In devices and consumer, ..."); one
   // without a comma must be a name ("In Productivity and Business Processes we ...").
@@ -468,6 +508,15 @@ const DISTRACTOR =
 // What follows an amount that makes it a delta, a run rate or a mix rather than the level.
 const NOT_LEVEL =
   /^\s*(?:run[- ]rate|annualized|above|below|higher than|lower than|more than (?:last|the prior)|ahead of|of (?:total )?(?:revenue|sales))/i
+// "our first $3 billion revenue quarter" is a milestone some quarter will reach, not the period's revenue.
+const MILESTONE = /^\s*(?:revenue|sales) quarter\b/i
+/** A sentence cut off inside its range ("between $2.55 billion and"): the low end alone is no guide. */
+const CUT_OFF = new RegExp(String.raw`^\s*(?:and|to|${DASH})\s*$`, 'i')
+const CHANGE = /\b(?:from|by|within(?:\s+(?:about|approximately|roughly))?)\s*$/i
+const CHANGE_USD =
+  /(?:\b(?:from|by|within|versus)|\bvs\.?)(?:\s+(?:about|approximately|roughly|at least|(?:more|greater|less) than))?\s*$/i
+const PART_OF =
+  /\b(?:which includes?|of which|other than)\s+(?:the\s+)?(?:approximately\s+|about\s+|roughly\s+)?$/i
 /** What follows a guide that a raise or cut replaces: "… to a new range of $23.5 billion". */
 const REPLACED_BY =
   /^\s*,?\s*to\s+(?:a\s+)?(?:new\s+)?(?:(?:range|guidance|outlook)\s+of\s+)?(?:between\s+)?(?:at least\s+|approximately\s+|about\s+)?\$/i
@@ -507,21 +556,36 @@ function amountFor(
     if (next) amount = { ...next, at: amount.at + amount.length + next.at }
   }
   if (DISTRACTOR.test(clause.slice(0, amount.at))) return null
-  // "increasing from $3 billion", "raised by $6.5 billion": a prior figure or a change, not the level.
+  // "which includes approximately $25 billion from higher component pricing", "other than the
+  // $100 million we called out": a part of the figure, or an exception to it.
+  if (PART_OF.test(clause.slice(0, amount.at))) return null
+  // "increasing from $3 billion", "raised by $6.5 billion", "grow revenue by more than $6.5
+  // billion": a prior figure or a change, not the level.
   // "within about $2 billion of our FCF guide": a gap to some other figure.
+  // "more than $27 billion of capex in 2025 vs. $17 billion deployed in 2024": the year before's.
+  // Only for dollars: "grow by approximately 27%" is the guide itself.
   if (
-    /\b(?:from|by|within(?:\s+(?:about|approximately|roughly))?)\s*$/i.test(
-      clause.slice(Math.max(0, amount.at - 24), amount.at),
+    (amount.unit === 'USD' ? CHANGE_USD : CHANGE).test(
+      clause.slice(Math.max(0, amount.at - 34), amount.at),
     ) &&
     !/\bto\b/.test(clause.slice(amount.at, amount.at + amount.length))
   )
     return null
   const rest = clause.slice(amount.at + amount.length)
   if (NOT_LEVEL.test(rest)) return null
-  // "$150 million of QTL revenues", "16-17% non-GAAP operating margin": the figure is the next measure's.
+  // Read past the clause: the next metric word is the one that makes it a milestone.
+  if (MILESTONE.test(text.slice(mention.end + amount.at + amount.length))) return null
+  if (amount.bound !== 'range' && CUT_OFF.test(rest)) return null
+  // "$400-$500 million of", cut before what it is an amount of (segment EBITDA losses).
+  if (/^\s*of\s*$/i.test(rest)) return null
+  // "$150 million of QTL revenues", "16-17% non-GAAP operating margin", "$400-$500 million of
+  // segment EBITDA losses", "~$2.9B Net Proceeds": the figure is the next measure's.
   if (
+    /^\s*(?:net\s+)?proceeds/i.test(rest) ||
     /^\s+(?:in|of)\s+(?:[\w-]+\s+){0,2}(?:revenues?|sales)\b/i.test(rest) ||
-    /^\s*(?:non-GAAP\s+|GAAP\s+|adjusted\s+)?(?:operating|EBITDA|net income|tax)\b/i.test(rest)
+    /^\s*(?:of\s+)?(?:segment\s+)?(?:non-GAAP\s+|GAAP\s+|adjusted\s+)?(?:operating|EBITDA|net income|tax)\b/i.test(
+      rest,
+    )
   )
     return null
   return { amount, clause }
@@ -663,6 +727,8 @@ function respectively(
   ]
 }
 
+const GROWTH_AGAINST = /sequential\w*|year[- ]over[- ]year|year[- ]on[- ]year|\byoy\b|y\/y/gi
+
 const TWO_COLUMNS = /\b(?:Q[1-4]|FY)\s?'?\d{2,4}\s+(?:Q[1-4]|FY)\s?'?\d{2,4}\b/
 
 /** A goal over several years is not one period's guidance. */
@@ -708,6 +774,12 @@ export function extractStatements(
       let segment: string | null = null
       // "Operating Expenses/Revenue %": a ratio to revenue, not revenue.
       if (text[mention.at - 1] === '/') continue
+      // "the first $4B revenue quarter in FY28": the word describes a quarter, and guides none.
+      if (
+        metric === 'revenue' &&
+        /^\s+quarter\b(?![- ](?:over|on|to)\b)/i.test(text.slice(mention.end))
+      )
+        continue
       // A backlog stated before "we expect" is the backlog now, not a guide.
       if (metric === 'backlog' && !s.listed && (FORWARD.exec(text)?.index ?? 0) > mention.at)
         continue
@@ -736,7 +808,10 @@ export function extractStatements(
           const between = clause.slice(0, amount.at)
           if (!/\b(?:grow|growth|increase|up|rise)\b/i.test(between)) continue
           if (/\b(?:decline|down)\b/i.test(between)) continue
-          unit = /sequential/i.test(text) ? 'growth_qoq' : 'growth_yoy'
+          // "year-over-year growth of approximately 66% and a sequential increase of
+          // approximately 27%": the words before a figure say against what; else the sentence's.
+          const against = [...between.matchAll(GROWTH_AGAINST)].at(-1)?.[0]
+          unit = /sequential/i.test(against ?? text) ? 'growth_qoq' : 'growth_yoy'
         }
       } else if (metric === 'gross_margin') continue
       // A multi-year plan or a cumulative total is not one period's capex.
