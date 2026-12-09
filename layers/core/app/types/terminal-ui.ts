@@ -57,4 +57,6 @@ export interface Fact {
   mono?: boolean
   /** Spans the full row of a grid — for a long value. */
   wide?: boolean
+  /** On the pair’s wrapper: a pair shown elsewhere at one width hides here at that width. */
+  class?: string
 }

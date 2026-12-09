@@ -99,7 +99,7 @@ function table(rows: Row[]): string {
     const dataStart = !data
       ? 'n/a'
       : m.dataStart === null
-        ? '**none**'
+        ? 'none'
         : over(m.dataStart, BUDGET.dataStart)
     lines.push(
       `| ${route} | ${over(m.phoneScreens, BUDGET.phoneScreens)} | ${over(m.desktopScreens, BUDGET.desktopScreens)} | ${m.machineLinks.length} | ${m.dateLinks.length} | ${linksOut} | ${dataStart} | ${m.pastRightEdge.length} |`,
@@ -114,7 +114,7 @@ function table(rows: Row[]): string {
   const sum = (pick: (m: Measured) => number) => measured.reduce((n, row) => n + pick(row.m), 0)
   lines.push(
     '',
-    `${measured.length} routes. Over ${BUDGET.phoneScreens} phone screens: ${count(measured, (m) => m.phoneScreens > BUDGET.phoneScreens)}. Over ${BUDGET.desktopScreens} desktop screens: ${count(measured, (m) => m.desktopScreens > BUDGET.desktopScreens)}. Data pages with no body link out: ${count(data, (m) => m.linksOut.length === 0)}. Data pages whose first table or chart starts after the first phone screen, or that have none: ${count(data, (m) => m.dataStart === null || m.dataStart > BUDGET.dataStart)}. Unlabelled machine links: ${sum((m) => m.machineLinks.length)}. Date-only links: ${sum((m) => m.dateLinks.length)}. Tables or figures past the right edge: ${sum((m) => m.pastRightEdge.length)}.`,
+    `${measured.length} routes. Over ${BUDGET.phoneScreens} phone screens: ${count(measured, (m) => m.phoneScreens > BUDGET.phoneScreens)}. Over ${BUDGET.desktopScreens} desktop screens: ${count(measured, (m) => m.desktopScreens > BUDGET.desktopScreens)}. Data pages with no body link out: ${count(data, (m) => m.linksOut.length === 0)}. Data pages whose first table, chart or reading starts after the first phone screen: ${count(data, (m) => m.dataStart !== null && m.dataStart > BUDGET.dataStart)}. Unlabelled machine links: ${sum((m) => m.machineLinks.length)}. Date-only links: ${sum((m) => m.dateLinks.length)}. Tables or figures past the right edge: ${sum((m) => m.pastRightEdge.length)}.`,
   )
   return lines.join('\n')
 }
