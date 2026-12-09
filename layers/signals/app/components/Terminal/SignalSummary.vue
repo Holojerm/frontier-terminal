@@ -154,7 +154,7 @@ const forward = computed(() => {
         >Forward calls</a
       >: {{ grouped(forward.total) }} recorded, {{ grouped(forward.settled) }} settled.
       <template v-if="forward.next">
-        Next to settle: {{ forward.next.label }} ({{ forward.next.ticker }}), period ending
+        Next to settle: {{ callTitle(forward.next) }} ({{ forward.next.ticker }}), period ending
         {{ stamps.day(forward.next.period.end) }}.
       </template>
     </p>

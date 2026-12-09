@@ -70,7 +70,7 @@ const recorded = (c: ForwardCallView) =>
   >
     <template #cell-call="{ row }">
       <span class="block text-highlighted">
-        {{ row.label }} <span class="font-mono text-muted">{{ row.ticker }}</span>
+        {{ callTitle(row) }} <span class="font-mono text-muted">{{ row.ticker }}</span>
       </span>
       <span class="block text-xs text-muted">{{ RULE[row.rule] }}, {{ recorded(row) }}</span>
       <TerminalExpand
@@ -79,7 +79,7 @@ const recorded = (c: ForwardCallView) =>
       >
         <div class="space-y-2">
           <TerminalTable
-            :caption="`${row.label}: each method’s estimate`"
+            :caption="`${callTitle(row)}: each method’s estimate`"
             :columns="methodColumns"
             :rows="row.methods"
             :row-key="(m) => m.method"

@@ -11,6 +11,7 @@ import {
 } from '../server/signals/forward-calls'
 import { guidanceBiasCalls } from '../server/signals/forward-rules'
 import { forwardScoreboard } from '../shared/utils/forward-scoreboard'
+import { callTitle } from '../shared/utils/signals'
 
 // The 2026-12-07 audit of /signals: Intel's "2030 revenue" call, read from a
 // sentence about free cash flow on a 2023 call, and several calls on one
@@ -267,5 +268,16 @@ describe('guidance too far out or too small to be a forecast', () => {
       }),
     )
     expect(await guidanceBiasCalls(db, at)).toHaveLength(1)
+  })
+})
+
+describe('callTitle', () => {
+  it('names the prints line, so its call does not read as a second copy of the hand call', () => {
+    // /signals, 2026-12-09: both Micron Q1 FY2027 rows read "Micron revenue, Q1 FY2027".
+    const label = 'Micron revenue, Q1 FY2027'
+    expect(callTitle({ label, rule: 'hand' })).toBe(label)
+    expect(callTitle({ label, rule: 'prints-ratio' })).toBe(
+      'Micron revenue, Q1 FY2027, from monthly prints',
+    )
   })
 })
