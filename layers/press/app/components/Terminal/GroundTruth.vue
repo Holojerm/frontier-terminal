@@ -401,7 +401,7 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
                 {{ row.filed_label }}, {{ precise(row.filed_val) }}
               </template>
               <span v-else class="text-muted">{{
-                row.period_kind ? EMPTY.notFiled : 'No period named'
+                row.period_kind ? EMPTY.noneFiled : 'No period named'
               }}</span>
             </template>
             <template #cell-error="{ row }">

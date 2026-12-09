@@ -339,10 +339,10 @@ describe('tear sheet panels', () => {
     expect(sheet.probes).toMatchObject({
       label: 'Probes rate limited or failed, last 7 days',
       value: '3 of 168',
-      delta: '−20% peak speed vs off-peak',
+      delta: null,
       lines: [
-        '1.8% of hourly probes of model-0: 2 rate limited, 1 failed.',
-        '40.0 tokens/s in working hours, 50.0 at night (13:00–21:00 UTC against 04:00–10:00).',
+        'Working hours −20% vs night: 40 vs 50 tok/s.',
+        '2 rate limited, 1 failed, of hourly probes of model-0.',
       ],
       gap: null,
     })
@@ -365,7 +365,7 @@ describe('tear sheet panels', () => {
       ['GOOGL', null, '44', 'First week on record', 'Nov 20, 2026, failing since Nov 22, 2026'],
       ['NBIS', null, '', '', ''],
     ])
-    expect(sheet.boards.rows[2]!.gap?.title).toBe('Not read yet')
+    expect(sheet.boards.rows[2]!.gap?.title).toBe('Not readable')
     expect(sheet.boards.notes).toEqual([
       'Google: we read only its data-center roles, so there is no total.',
       'Dell (DELL): Not read: needs a reader of its own.',
@@ -415,18 +415,18 @@ describe('tear sheet panel gaps', () => {
   it('states a gap for every panel when no payload loaded', () => {
     const sheet = buildTearSheet('anthropic', {})
     expect(sheet.releases.gap?.title).toBe('No new SKU since tracking began')
-    expect(sheet.spend.gap?.title).toBe('No spend data yet')
-    expect(sheet.probes.gap?.title).toBe('No probe data yet')
-    expect(sheet.disclosures.gap?.title).toBe('No disclosure data yet')
-    expect(sheet.boards.gap?.title).toBe('No board read')
-    expect(sheet.calls.gap?.title).toBe('No call read')
+    expect(sheet.spend.gap?.title).toBe('Not readable')
+    expect(sheet.probes.gap?.title).toBe('Not readable')
+    expect(sheet.disclosures.gap?.title).toBe('Not readable')
+    expect(sheet.boards.gap?.title).toBe('Not covered')
+    expect(sheet.calls.gap?.title).toBe('Not covered')
     expect(sheet.caveats).toEqual([])
   })
 
   it('names an excluded lab and a lab with no tokens instead of a zero share', () => {
     expect(buildTearSheet('deepseek', inputs).spend.gap).toEqual({
-      title: 'Not covered',
-      reason: 'No priced SKU matched.',
+      title: 'Not disclosed',
+      reason: 'DeepSeek: No priced SKU matched.',
     })
     expect(buildTearSheet('mistral', inputs).spend.gap?.title).toBe('No tokens in the window')
   })
@@ -434,7 +434,7 @@ describe('tear sheet panel gaps', () => {
   it('waits for a complete probe day, and names a lab we can’t probe', () => {
     const today = structuredClone(inputs)
     today.probes!.labs = [probeLab({ days: [] })]
-    expect(buildTearSheet('anthropic', today).probes.gap?.title).toBe('First full day pending')
+    expect(buildTearSheet('anthropic', today).probes.gap?.title).toBe('Not readable')
     today.probes!.labs = [probeLab({ status: 'not_probed', gap: 'No first-party endpoint.' })]
     expect(buildTearSheet('anthropic', today).probes.gap).toEqual({
       title: 'Not covered',

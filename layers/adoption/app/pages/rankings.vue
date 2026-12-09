@@ -24,7 +24,7 @@ const [{ data: rankings, error }, { data: spend }, { data: adoption }, { data: c
 const site = useSiteContext()
 
 useSeo({
-  title: 'AI lab demand: OpenRouter share, Ramp adoption, SDK downloads',
+  title: 'Demand: AI lab OpenRouter share, Ramp adoption, SDK downloads',
   description:
     'Demand for each frontier lab: OpenRouter token share, the share of US businesses on Ramp paying each lab, SDK and coding-agent downloads, agent pull requests.',
   dateModified: rankings.value?.as_of,

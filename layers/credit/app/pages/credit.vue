@@ -15,7 +15,7 @@ const [{ data, error }, { data: obligations, error: obligationsError }] = await 
 ])
 
 useSeo({
-  title: 'AI debt: new-issue bond spreads for Oracle, Meta, NVIDIA and CoreWeave',
+  title: 'Credit: AI debt, new-issue bond spreads for Oracle, Meta, NVIDIA and CoreWeave',
   description:
     'The spread over Treasuries the AI build’s companies paid on each new bond, from their own SEC filings, with their ratings and the market median.',
   dateModified: data.value?.as_of ?? undefined,

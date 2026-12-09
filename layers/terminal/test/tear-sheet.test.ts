@@ -360,7 +360,7 @@ describe('buildTearSheet', () => {
     expect(sheet.prices.map((p) => [p.label, p.input, p.output, p.gap?.title ?? null])).toEqual([
       ['Flagship', '$4.00', '$20.00', null],
       ['Balanced', '$2.00', '$10.00', null],
-      ['Economy', '', '', 'Not covered'],
+      ['Economy', '', '', 'Not disclosed'],
     ])
     expect(sheet.prices[2]!.gap!.reason).toBe('The page names no economy model.')
   })
@@ -410,9 +410,9 @@ describe('buildTearSheet', () => {
   })
 
   it('states every missing axis instead of printing a zero', () => {
-    expect(sheet.revenue.gap?.title).toBe('Not covered')
+    expect(sheet.revenue.gap?.title).toBe('None filed')
     expect(sheet.hiring.value).toBeNull()
-    expect(sheet.hiring.gap?.title).toBe('No parsed roles yet')
+    expect(sheet.hiring.gap?.title).toBe('Not readable')
     expect(sheet.incidents.value).toBeNull()
     expect(sheet.thesis).toBeNull()
   })
@@ -432,7 +432,7 @@ describe('buildTearSheet', () => {
     const empty = buildTearSheet('mistral', {})
     expect(empty.prices).toEqual([])
     expect(empty.sources).toEqual([])
-    expect(empty.demand.gap?.title).toBe('No rankings data yet')
+    expect(empty.demand.gap?.title).toBe('Not readable')
     expect(empty.truth.gap?.title).toBe('No press report stored')
     expect(empty.listed.gap?.title).toBe('None tied by name')
   })

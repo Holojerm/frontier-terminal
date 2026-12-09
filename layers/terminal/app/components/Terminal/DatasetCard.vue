@@ -33,6 +33,7 @@ const id = computed(() => `dataset-${props.link.to.slice(1)}`)
         :spark="figure.spark"
         :sub="figure.sub"
         :source="figure.source"
+        :sources="figure.sources"
         :gap="figure.gap"
       />
     </dl>

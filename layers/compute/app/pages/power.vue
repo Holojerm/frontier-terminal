@@ -20,7 +20,7 @@ const [{ data: power, error }, { data: suppliers }, { data: grid }] = await Prom
 ])
 
 useSeo({
-  title: 'AI data-center power per lab and site, the utilities behind them, and grid load',
+  title: 'Power: AI data-center power per lab and site, the utilities behind them, and grid load',
   description:
     'Data-center power per frontier lab and per site from Epoch AI, the utilities and generators tied to each site, and grid load where the sites are.',
   dateModified: power.value?.as_of,

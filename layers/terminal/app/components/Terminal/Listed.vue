@@ -71,9 +71,12 @@ const rows = computed(() =>
 const note = computed(() => {
   const n = props.data.counts
   const lab = props.lab
-  const tied = !lab
-    ? ''
-    : typeof lab === 'string'
+  // The front page's "Who's tied to whom" card quotes this count.
+  if (!lab) {
+    return `${count(n.companies)} listed companies. A filing or a cited page ties ${count(n.lab_tied)} of them to a lab, and each row says what.`
+  }
+  const tied =
+    typeof lab === 'string'
       ? ` tied to ${LAB_DISPLAY[lab]}`
       : ` tied to both ${LAB_DISPLAY[lab[0]]} and ${LAB_DISPLAY[lab[1]]}`
   return `${n.companies} listed ${n.companies === 1 ? 'company' : 'companies'}${tied}, each with what a filing or cited page says ties it to a lab.`

@@ -34,6 +34,8 @@ export interface CompareRow {
 /** The press-against-filings reading the page keeps per lab. */
 export interface CompareTruth {
   tally: GroundTruthTally
+  deals: GroundTruthDealTally
+  tolerance_pct: number
   /** The newest filing it scored against; null before the lab files. */
   filed: (Prov & { form: string }) | null
 }
@@ -49,7 +51,7 @@ export interface CompareInputs extends LabInputs {
     series: { lab: LabId | null; values: (number | null)[] }[]
     source: Prov
   } | null
-  probes: Pick<ProbesData, 'labs' | 'window_days'> | null
+  probes: Pick<ProbesData, 'labs' | 'placement'> | null
 }
 
 export interface CompareFormat {
@@ -59,6 +61,8 @@ export interface CompareFormat {
 }
 
 type Lead = 'higher' | 'lower'
+
+const plural = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`
 
 /** The leading index when both figures exist and differ. */
 function leader(a: number | null, b: number | null, dir: Lead): 0 | 1 | null {
@@ -81,6 +85,34 @@ function cell(lab: LabId, anchor: string, label: string, c: Partial<CompareCell>
 }
 
 const fromReadout = (r: ReadoutCell): CompareCell => ({ ...r, asOf: r.source?.fetched_at ?? null })
+
+/**
+ * A lab-page figure as a compare cell, so the two print one measure in one form: its value,
+ * its first line, and the one source its footnote would have named.
+ */
+function figureCell(
+  lab: LabId,
+  anchor: string,
+  build: (cite: (prov: Prov, label: string) => number) => SheetFigure,
+): CompareCell {
+  const read: Prov[] = []
+  const f = build(
+    (prov) => read.push({ source_url: prov.source_url, fetched_at: prov.fetched_at }) - 1,
+  )
+  return cell(lab, anchor, f.label, {
+    value: f.value,
+    delta: f.delta,
+    sub: f.lines[0] ?? null,
+    source: f.ref === null ? null : (read[f.ref] ?? null),
+    gap: f.gap
+      ? {
+          title: f.gap.title,
+          reason: f.gap.reason ?? undefined,
+          name: `Why ${LAB_DISPLAY[lab]} has no figure for ${f.label.toLowerCase()}`,
+        }
+      : null,
+  })
+}
 
 export function compareRows(
   pair: readonly [LabId, LabId],
@@ -118,7 +150,7 @@ export function compareRows(
     both((i) => {
       const d = input.listed[i]
       const lab = pair[i]
-      if (!d) return cell(lab, 'listed', 'Listed companies', { gap: { title: EMPTY.notRead } })
+      if (!d) return cell(lab, 'listed', 'Listed companies', { gap: { title: EMPTY.notReadable } })
       const tickers = d.companies.map((c) => c.ticker)
       return cell(lab, 'listed', 'Listed companies', {
         value: count(d.counts.companies),
@@ -147,43 +179,71 @@ export function compareRows(
       ? { index: leader(ra.newest!.val, rb.newest!.val, 'higher'), word: 'higher' }
       : null,
   )
+  // Press reports, in the lab page's two tallies: revenue reports against the lab's own
+  // filings, and deal sizes against whichever filing later printed the figure.
+  const REVENUE_REPORTS = 'Revenue reports scored'
   row(
     'truth',
     'revenue',
-    'Press reports scored',
+    REVENUE_REPORTS,
     both((i) => {
       const t = input.truth[i]
       const lab = pair[i]
-      if (!t) return cell(lab, 'revenue', 'Press reports scored', { gap: { title: EMPTY.notRead } })
+      if (!t) return cell(lab, 'truth', REVENUE_REPORTS, { gap: { title: EMPTY.notReadable } })
       if (!t.filed) {
         // Filed revenue but no report scored against it yet: a real zero.
         const newest = s[i].revenue.newest
         if (newest) {
-          return cell(lab, 'revenue', 'Press reports scored', {
+          return cell(lab, 'truth', REVENUE_REPORTS, {
             value: count(t.tally.reports),
             sub: 'against its filings',
             source: newest,
           })
         }
-        const uncovered = readout[i].revenue.gap?.title === EMPTY.notCovered
-        return cell(lab, 'revenue', 'Press reports scored', {
+        return cell(lab, 'truth', REVENUE_REPORTS, {
           gap: {
-            title: uncovered ? EMPTY.notCovered : EMPTY.notFiled,
-            reason: uncovered
-              ? 'No SEC filing reports this lab’s revenue, so no press report can be scored.'
-              : 'No filing has printed a revenue figure to score press reports against.',
-            name: `Why ${LAB_DISPLAY[lab]} has no scored reports`,
+            title: EMPTY.noneFiled,
+            reason: `No SEC filing prints ${LAB_DISPLAY[lab]}’s revenue, so no press report of it can be scored.`,
+            name: `Why ${LAB_DISPLAY[lab]} has no scored revenue reports`,
           },
         })
       }
       const err = t.tally.median_abs_error_pct
-      return cell(lab, 'revenue', 'Press reports scored', {
+      return cell(lab, 'truth', REVENUE_REPORTS, {
         value: count(t.tally.reports),
         sub:
           t.tally.reports === 0
             ? `against the ${t.filed.form}`
             : `median off by ${err === null ? '—' : percent(err)} · against the ${t.filed.form}`,
         source: t.filed,
+      })
+    }),
+  )
+  const DEALS = 'Deal sizes within tolerance'
+  row(
+    'deals',
+    'revenue',
+    `Deal sizes within ${input.truth[0]?.tolerance_pct ?? input.truth[1]?.tolerance_pct ?? 5}% of a filing`,
+    both((i) => {
+      const t = input.truth[i]
+      const lab = pair[i]
+      if (!t) return cell(lab, 'truth', DEALS, { gap: { title: EMPTY.notReadable } })
+      if (t.deals.scored === 0) {
+        return cell(lab, 'truth', DEALS, {
+          gap: {
+            title: EMPTY.noneFiled,
+            reason: t.deals.reports
+              ? `No filing has yet printed a figure for the ${plural(t.deals.reports, 'deal report')} we hold.`
+              : `We hold no press report of a ${LAB_DISPLAY[lab]} deal’s size.`,
+            name: `Why ${LAB_DISPLAY[lab]} has no scored deal reports`,
+          },
+        })
+      }
+      const { within, scored } = dealWithin(t.deals)
+      return cell(lab, 'truth', DEALS, {
+        value: `${count(within)} of ${count(scored)}`,
+        sub: `scored against a later filing, of ${plural(t.deals.reports, 'deal report')}`,
+        asOf: t.filed?.fetched_at ?? null,
       })
     }),
   )
@@ -209,10 +269,12 @@ export function compareRows(
     both((i) => {
       const lab = pair[i]
       const v = rampValue(lab)
-      if (!ramp || v === null) {
+      if (!ramp)
+        return cell(lab, 'enterprise', 'Businesses paying', { gap: { title: EMPTY.notReadable } })
+      if (v === null) {
         return cell(lab, 'enterprise', 'Businesses paying', {
           gap: {
-            title: EMPTY.notCovered,
+            title: EMPTY.notDisclosed,
             reason: `The Ramp AI Index reports no line for ${LAB_DISPLAY[lab]}.`,
             name: `Why ${LAB_DISPLAY[lab]} has no Ramp share`,
           },
@@ -244,32 +306,18 @@ export function compareRows(
     both((i) => fromReadout(readout[i].prices)),
     { index: priceLead, word: 'cheaper' },
   )
-  const capability = (lab: LabId) => input.capability?.labs.find((l) => l.lab === lab)?.best ?? null
+  // The lab page's figure: the newest model, the best of a same-day release.
+  const capability = (lab: LabId) =>
+    input.capability?.labs.find((l) => l.lab === lab)?.newest ?? null
   row(
     'capability',
     'prices',
-    'Best Epoch capability score',
-    both((i) => {
-      const lab = pair[i]
-      const best = capability(lab)
-      if (!input.capability) {
-        return cell(lab, 'capability', 'Capability', { gap: { title: EMPTY.notRead } })
-      }
-      if (!best) {
-        return cell(lab, 'capability', 'Capability', {
-          gap: {
-            title: EMPTY.notPublished,
-            reason: 'Epoch’s Capabilities Index scores no model of this lab yet.',
-            name: `Why ${LAB_DISPLAY[lab]} has no capability score`,
-          },
-        })
-      }
-      return cell(lab, 'capability', 'Capability', {
-        value: grouped(best.eci, 1),
-        sub: `${best.model}, released ${fmt.day(best.released)}`,
-        source: input.capability.source,
-      })
-    }),
+    'Newest model, Epoch Capabilities Index',
+    both((i) =>
+      figureCell(pair[i], 'capability', (cite) =>
+        capabilityFigure(input.capability, pair[i], cite),
+      ),
+    ),
     {
       index: leader(capability(pair[0])?.eci ?? null, capability(pair[1])?.eci ?? null, 'higher'),
       word: 'higher',
@@ -302,7 +350,7 @@ export function compareRows(
       if (c.departments.length === 0) {
         return cell(lab, 'hiring', 'Infrastructure roles', {
           gap: {
-            title: 'Not labeled',
+            title: EMPTY.notDisclosed,
             reason: `No department on ${LAB_DISPLAY[lab]}’s job board is named for physical infrastructure, so these roles can’t be counted apart.`,
             name: `Why ${LAB_DISPLAY[lab]} has no infrastructure count`,
           },
@@ -338,34 +386,17 @@ export function compareRows(
     }),
     { index: leader(mw(pair[0]), mw(pair[1]), 'higher'), word: 'more' },
   )
-  // Probes: each lab reasons for as long as it chooses, so the speeds don't rank across labs.
+  // Probes: the lab page's figure. Each lab reasons for as long as it chooses, so neither the
+  // count nor the speeds rank across labs.
   row(
     'probes',
     'operations',
-    'Working-hours speed',
-    both((i) => {
-      const lab = pair[i]
-      const p = input.probes?.labs.find((l) => l.lab === lab)
-      if (!input.probes) return cell(lab, 'probes', 'Probes', { gap: { title: EMPTY.notRead } })
-      if (!p || p.status === 'not_probed') {
-        return cell(lab, 'probes', 'Probes', {
-          gap: {
-            title: EMPTY.notCovered,
-            reason: p?.gap ?? `We don’t probe ${LAB_DISPLAY[lab]}.`,
-            name: `Why ${LAB_DISPLAY[lab]} isn’t probed`,
-          },
-        })
-      }
-      const ratio = p.window?.peak_to_offpeak ?? null
-      if (p.status === 'waiting' || ratio === null) {
-        return cell(lab, 'probes', 'Probes', { gap: { title: EMPTY.notRead } })
-      }
-      return cell(lab, 'probes', 'Probes', {
-        value: `${grouped(ratio, 2)}×`,
-        sub: `of night speed, ${input.probes.window_days} days · ${p.model}`,
-        source: p.latest,
-      })
-    }),
+    'Probes rate limited or failed',
+    both((i) =>
+      figureCell(pair[i], 'probes', (cite) =>
+        probesFigure(LAB_DISPLAY[pair[i]], input.probes, pair[i], cite),
+      ),
+    ),
   )
 
   return rows
@@ -375,7 +406,8 @@ export function compareRows(
 const UNCOVERED_AS: Record<string, string> = {
   listed: 'listed companies',
   revenue: 'SEC revenue',
-  truth: 'press reports scored',
+  truth: 'revenue reports scored',
+  deals: 'deal reports scored',
   demand: 'OpenRouter demand share',
   ramp: 'Ramp AI Index',
   prices: 'flagship price',

@@ -47,11 +47,12 @@ describe('empty states', () => {
     expect(notCoveredLine('OpenAI', [])).toBeNull()
   })
 
-  it('words a not-yet state by what has not happened', () => {
-    expect([EMPTY.notFiled, EMPTY.notPublished, EMPTY.notRead]).toEqual([
-      'Not filed yet',
-      'Not published yet',
-      'Not read yet',
+  it('words a gap by whose side it is on', () => {
+    expect(Object.values(EMPTY)).toEqual([
+      'Not covered',
+      'None filed',
+      'Not disclosed',
+      'Not readable',
     ])
   })
 

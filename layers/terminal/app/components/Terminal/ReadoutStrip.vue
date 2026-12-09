@@ -80,7 +80,7 @@ const columns: TableColumn[] = [
           {{ clipHeadline(row.alert.headline, 56) }}
         </NuxtLink>
       </template>
-      <span v-else class="text-muted">none</span>
+      <span v-else class="text-muted">No alert yet</span>
     </template>
   </TerminalTable>
 </template>

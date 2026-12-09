@@ -7,11 +7,13 @@ import {
   gpuFigure,
   hiringFigure,
   listedFigure,
+  releasesFigure,
   revenueFigure,
   thesisFigure,
   truthFigure,
   utilizationFigure,
 } from '../app/utils/home-fundamentals'
+import type { ReleasesData } from '#layers/models/shared/types/releases'
 
 const AT = '2026-11-19T12:00:00.000Z'
 const src = (host: string, fetched_at = AT) => ({ source_url: `https://${host}/`, fetched_at })
@@ -37,12 +39,16 @@ describe('home fundamentals', () => {
   })
 
   it('counts the listed companies tied to a lab', () => {
-    const listed = { counts: { companies: 45, lab_tied: 26 } } as unknown as ListedData
-    expect(listedFigure(listed).value).toBe('26')
-    expect(listedFigure(listed).sub).toBe('Tied to a lab by a filing or a site, of 45 we list')
+    const listed = {
+      counts: { companies: 45, lab_tied: 26 },
+      computed_at: AT,
+    } as unknown as ListedData
+    // The same count /dependencies prints in its listed-companies note.
+    expect(listedFigure(listed).value).toBe('26 of 45')
+    expect(listedFigure(listed).sources).toMatchObject({ count: 45, newest: AT })
   })
 
-  it('cites the newest provider page behind the H100 median', () => {
+  it('credits every provider page behind the H100 median, with the newest read', () => {
     const gpu = {
       medians: [
         {
@@ -56,7 +62,13 @@ describe('home fundamentals', () => {
     const f = gpuFigure(gpu)
     expect(f.value).toBe('$4.74')
     expect(f.spark).toEqual([4.9, null, 4.74])
-    expect(f.source?.source_url).toBe('https://b.example/')
+    expect(f.source).toBeNull()
+    expect(f.sources).toEqual({
+      count: 2,
+      noun: ['provider page', 'provider pages'],
+      newest: AT,
+      to: '/compute#gpu',
+    })
   })
 
   it('reads the first utilization figure /compute shows', () => {
@@ -261,5 +273,31 @@ describe('home fundamentals', () => {
     expect(f.sub).toBe('Meta, 10-year over Treasuries, priced Dec 1, 2026')
     expect(f.delta).toBe('−4 bp on its deal before')
     expect(creditFigure({ issuers: [] } as unknown as CreditData).gap).not.toBeNull()
+  })
+
+  it('counts the models /releases lists, not their SKUs, credited to every lab’s pages', () => {
+    const row = (provider: string, model_slug: string, first_seen_at: string, fetched_at = AT) => ({
+      provider,
+      model_slug,
+      tier: 'standard',
+      first_seen_at,
+      input_per_mtok: 1,
+      output_per_mtok: 2,
+      ...src(`${provider}.example`, fetched_at),
+    })
+    const releases = {
+      as_of: AT,
+      log_from: '2026-08-25T12:00:00Z',
+      rows: [
+        row('openai', 'gpt-7', '2026-11-18T00:00:00Z'),
+        { ...row('openai', 'gpt-7', '2026-11-18T00:00:00Z'), tier: 'batch' },
+        row('anthropic', 'claude-7', '2026-11-10T00:00:00Z', '2026-11-19T10:00:00Z'),
+      ],
+    } as unknown as ReleasesData
+    const f = releasesFigure(releases)
+    expect(f.label).toBe('New models')
+    expect(f.value).toBe('2')
+    expect(f.sub).toMatch(/^First listed since Aug 25, 2026\. Newest: OpenAI gpt-7,/)
+    expect(f.sources).toMatchObject({ count: 2, newest: AT })
   })
 })

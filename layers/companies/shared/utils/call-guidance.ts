@@ -5,6 +5,7 @@
 // transcript or a long passage.
 
 import type { LabId } from '../../../core/shared/types/common'
+import { EMPTY } from '../../../core/shared/utils/empty-states'
 import { grouped, roundBillions } from '../../../core/shared/utils/terminal-format'
 
 export type CallMetric =
@@ -145,7 +146,7 @@ export function callGuided(s: Pick<CallStatement, 'bound' | 'low' | 'high' | 'un
 export const callWhat = (s: Pick<CallStatement, 'metric' | 'segment'>): string =>
   s.segment ? `${CALL_METRIC_LABEL[s.metric]}: ${s.segment}` : CALL_METRIC_LABEL[s.metric]
 
-/** How the filed figure landed: 'Met', '4% above', '1.5 pts below', 'Not filed yet'. */
+/** How the filed figure landed: 'Met', '4% above', '1.5 pts below', 'None filed'. */
 export function callResult(s: Pick<CallStatement, 'state' | 'unit' | 'error_share'>): string {
   switch (s.state) {
     case 'met':
@@ -158,7 +159,7 @@ export function callResult(s: Pick<CallStatement, 'state' | 'unit' | 'error_shar
       return `${size} ${s.state}`
     }
     case 'open':
-      return 'Not filed yet'
+      return EMPTY.noneFiled
     default:
       return 'Not scored'
   }

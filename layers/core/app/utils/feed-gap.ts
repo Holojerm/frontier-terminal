@@ -1,7 +1,7 @@
 // How a per-lab feed that has nothing to show says so. Three axes share the
 // same three states (ok, an audited cut, registered but unparsed), worded by
 // layers/core/shared/utils/empty-states.ts: a cut is "Not covered", an
-// unparsed feed "Not read yet".
+// unparsed feed "Not readable".
 
 import { EMPTY, type NotCoveredItem } from '../../shared/utils/empty-states'
 
@@ -38,7 +38,7 @@ export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
     }
   }
   return {
-    title: EMPTY.notRead,
+    title: EMPTY.notReadable,
     reason: p.sources.length
       ? 'We’ve fetched it but haven’t read any rows from it yet.'
       : 'Not checked yet.',

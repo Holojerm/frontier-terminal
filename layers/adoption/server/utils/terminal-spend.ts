@@ -22,6 +22,7 @@ import type {
 } from '../../shared/types/spend'
 
 import * as tables from '#server/db/schema'
+import { UNREADABLE_PRICE_PAGES } from '#layers/pricing/shared/utils/price-gaps'
 import { providerOfOpenRouterId } from '#layers/reliability/server/pipeline/parsers/openrouter'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { sourceReads, type QueryContext } from '#layers/core/server/utils/terminal-db'
@@ -247,11 +248,13 @@ export function summarizeSpend(
     .map((p) => ({
       provider: p.provider,
       display: p.display,
-      reason: p.models.every((m) => m.reason === 'unpriced' || m.reason === 'unlisted')
-        ? p.models.some((m) => m.reason === 'unpriced')
-          ? 'listed SKUs carry no published price on the vendor page'
-          : 'no ranked model matched a catalog SKU'
-        : 'no priced SKU matched',
+      reason: UNREADABLE_PRICE_PAGES.includes(p.provider)
+        ? 'its price page draws its prices with scripts, which we don’t run'
+        : p.models.every((m) => m.reason === 'unpriced' || m.reason === 'unlisted')
+          ? p.models.some((m) => m.reason === 'unpriced')
+            ? 'listed SKUs carry no published price on the vendor page'
+            : 'no ranked model matched a catalog SKU'
+          : 'no priced SKU matched',
     }))
 
   return {
