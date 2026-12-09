@@ -10,6 +10,7 @@
 import rawManifest from '../../../../../fleet.json'
 import { fetchMainHead } from '../../../../reliability/server/pipeline/deploy-watch'
 import { checkLaunchCoverage } from '#layers/models/server/pipeline/launch-watch'
+import { numberInvariants } from '#server/registries/number-invariants'
 
 const manifest = FleetManifestSchema.parse(rawManifest)
 
@@ -38,10 +39,22 @@ const task = defineTask({
     if (launch.stale_cells.length) {
       logEvent('warn', 'launch_gap', { ...launch })
     }
+    // Once a day; null on the other ticks (layers/core/server/utils/number-invariants.ts).
+    const invariants = await checkNumberInvariants(
+      (event) => recordOpsEvent(db, event),
+      unstorageLockStore(kv),
+      numberInvariants(),
+    )
     const pruned = await pruneOpsEvents(db)
     const rateLimitsPruned = await pruneRateLimits(db)
     return {
-      result: { freshness, stale_cells: launch.stale_cells.length, pruned, rateLimitsPruned },
+      result: {
+        freshness,
+        stale_cells: launch.stale_cells.length,
+        invariants,
+        pruned,
+        rateLimitsPruned,
+      },
     }
   },
 })
