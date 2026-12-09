@@ -13,6 +13,8 @@ const props = defineProps<{
   caption: string
   /** Series without a held-out result yet. */
   waiting?: boolean
+  /** Retired series, which keep running and counting but no longer group by verdict. */
+  retired?: boolean
 }>()
 
 const stamps = useStamps()
@@ -109,13 +111,16 @@ const gridRows = (s: SignalSeriesView) =>
     :rows="rows"
     :row-key="(r) => r.id"
     :row-id="(r) => r.id"
-    :group="waiting ? undefined : (r) => GROUP[r.verdict]"
+    :group="waiting || retired ? undefined : (r) => GROUP[r.verdict]"
     align="top"
     flow
     stack
   >
     <template #cell-label="{ row }">
       <span class="block text-highlighted">{{ row.label }}</span>
+      <span v-if="row.retired" class="block text-xs text-muted"
+        >Retired {{ stamps.day(row.retired.date) }}. {{ row.retired.reason }}</span
+      >
       <TerminalExpand v-if="row.observations > 0" show="All tests" hide="Hide tests">
         <TerminalTable
           :caption="`${row.label}: every ticker and horizon`"
@@ -176,6 +181,7 @@ const gridRows = (s: SignalSeriesView) =>
           {{ fmtP(row.best.out.p_value) }}, n {{ row.best.out.n }}
         </span>
       </template>
+      <span v-else class="text-xs text-muted">No held-out result</span>
     </template>
     <template #cell-needs="{ row }">
       <span class="text-xs text-muted">{{ needs(row) }}</span>

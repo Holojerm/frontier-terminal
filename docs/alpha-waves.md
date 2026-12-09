@@ -44,6 +44,7 @@ From `registry.ts` › `SignalDef` and `sources.ts`:
 | 4 | Earnings-release dates | Re-dates wave 1 from the 10-Q to the release | Small EDGAR reader | None |
 | Release | Revenue against call guidance, dated at the earnings 8-K, every guided company pooled | A larger beat than the company's usual one lifts its stock into the release (5 days) and after it (5, 20, 60 days) | Registered 2026-12-01 | None |
 | Release, timed | The same surprise, and revenue guidance raised or cut, on the session that first trades the release, less the other stocks we price | Rises that session (1 day) and after its close (20 days) | Registered 2026-12-01; `call_documents.accepted_at` | The reader fills the times over about a day |
+| xAI, SpaceX | xAI's open roles on SpaceX's board, by month | Hiring growth leads NVDA, DELL, SMCI, up, 20 days | Registered 2026-12-09 | About two and a half years of months |
 | Blocked | Six TWSE monthly-revenue series | Taiwan ODM revenue leads NVDA, SMCI, DELL, HPE | Registered; one month each | TWSE consent (request unsent) |
 | Blocked | KCS 10- and 20-day chip exports | Early exports lead MU, NVDA | Registered; no rows | KCS petition (unsent) |
 | Blocked | Cloudflare (npm `wrangler`, careers, revenue) | Developer adoption leads NET | Stored | Owner: add NET to the listed universe |
@@ -119,6 +120,12 @@ Four cells, all predicted up, at the wave's bar of 0.05 / 4:
 | `guidance-revision-drift-revenue` | That session's close | 20 days |
 
 What to expect: both 1-day cells have a fair chance once the times are filled. Both drift cells are likely null, as the release wave's were. Until the reader has filled the times (about a day after deploy) the series are short and read as waiting or thin.
+
+### Wave xai-spacex: xAI hiring on SpaceX's board
+
+Registered 2026-12-09 (`waves.ts` › `wave-xai-spacex`). xAI's own Greenhouse board has answered 404 since 2026-12-01. From 2026-12-03 we read xAI's roles on SpaceX's combined board, kept where SpaceX labels them `SpaceXSI`, a label that also covers X. That is another population, and job ids didn't carry over. Wave 2's xAI cell kept reading under the same id, Archive copies of xAI's own board joined to SpaceX's counts, which mixed the two.
+
+Now `hiring-open-roles-xai` and `hiring-open-roles-xai-monthly` read only xAI's own board, to its last read on 2026-12-03, and are retired. Wave 2's xAI cell stays in wave 2 and its count, frozen on that board. The new series, `hiring-open-roles-xai-spacex` and `-monthly`, start on 2026-12-03, and this wave registers the monthly one on wave 2's tickers. It is a new cell, not a continuation. A monthly series needs about 30 months before it can be tested.
 
 ### Not testable yet
 
@@ -231,6 +238,30 @@ Where the designs are weak, plainly:
 - **Wave 2** has 9 to 13 held-out months. Lambda's price moved in 5 of 36 months, and Anthropic's incident series can't reach a test.
 - **The per-issuer credit wave** could never be tested: no issuer has 12 deals.
 - **The revision cells** of the timed wave rest on about 65 events and treat every raise as news, though some companies raise most quarters.
+
+## The record is tamper-evident (2026-12-09)
+
+A review of the record on 2026-12-09 found it could be read as p-hacking by deletion: retired series had left the page and the divisor, the bars counted only results with enough sample, the held-out cut moved with every run, and nothing but a sentence stopped a registered cell from being edited. Changed:
+
+- **Retired series stay.** The 41 `guidance-surprise-<ticker>` series (retired 2026-12-01) and the four `guidance-capex-surprise-*` (2026-12-03) are back in the registry with a `retired` day and reason. They keep running, sit folded under Retired on /signals, carry `retired` in `/api/signals` and `get_signals`, and count in the all-tests divisor.
+- **The bars divide by registered cells.** A wave's bar is 0.05 over every cell it registered, with a result or not, and the all-tests bar is 0.05 over every cell of every series, retired ones included. Before, both counted only held-out results with enough sample, so a bar started loose and tightened as data arrived. On the run of 2026-12-09:
+
+  | Wave | Cells | Before | After |
+  | --- | --- | --- | --- |
+  | 1 | 36 | 0.05 / 24 = 0.0021 | 0.05 / 36 = 0.0014 |
+  | 2 | 29 | 0.05 / 14 = 0.0036 | 0.05 / 29 = 0.0017 |
+  | release | 4 | 0.0125 | 0.0125 |
+  | release, timed | 4 | 0.0125 | 0.0125 |
+  | credit, pooled | 2 | 0.025 | 0.025 |
+  | credit, per issuer | 12 | none (no result) | 0.05 / 12 = 0.0042 |
+  | xAI on SpaceX's board | 3 | new | 0.05 / 3 = 0.017 |
+  | All tests | 1,532 | 0.05 / 596 = 0.000084 | 0.05 / 1,532 = 0.000033 |
+
+  No cell's verdict changed: the one that holds (`release-timed-surprise-revenue`, 1 day, p 0.0004) is in a wave whose count didn't move.
+- **A wave's cut is frozen.** A series a wave registered splits where its newest third began on the wave's registration day, and everything after is held out, so new figures only add to the held-out sample (`harness.ts` › `holdoutFrom`). A series registered before it had history (Ramp, xAI on SpaceX's board) keeps its first in-sample minimum in sample. A series in no wave still splits again on every run: it is exploration. The harness reruns daily, so a p is the latest of repeated reads of a growing sample; nothing stops at the first read under a bar, and the Methods tab says so.
+- **Registered waves are locked.** `waves.lock.json` holds each wave's registration day, the pull request and commit that registered it, and a hash of its cells. `series.lock.json` lists every series id ever registered with the day it was retired. `signals-lock.test.ts` fails when a registered cell changes, a wave or a series is removed, or a retired series comes back. Every wave's cells were checked against the commit that registered them: none had changed. `/api/signals` serves each wave's `commit` and `pr`.
+- **The noise test's ceiling is per statistic.** It was 8% for every statistic at a nominal 5%. It is now three binomial standard errors over 5% at each statistic's count (7.1% at 960 results, 8.0% at 480), and the same for the 1% tail. The highest over noise is 6.8%.
+- **xAI's hiring cell is split** (see the wave above).
 
 ## Decisions (owner, 2026-12-01)
 

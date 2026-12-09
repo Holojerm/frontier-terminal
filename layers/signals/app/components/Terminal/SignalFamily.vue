@@ -7,6 +7,8 @@ import type { SignalFamilyCell, SignalFamilyView, SignalsData } from '../../../s
 
 const props = defineProps<{ data: SignalsData; family: SignalFamilyView }>()
 
+const stamps = useStamps()
+
 const byId = computed(() => new Map(props.data.series.map((s) => [s.id, s])))
 
 /** A correlation for a series of figures, a mean abnormal return for a series of events. */
@@ -26,7 +28,7 @@ const fmtStat = (series: string, stat: SignalStat | undefined) => {
 }
 
 const verdict = (c: SignalFamilyCell) => {
-  if (!c.cell || c.cell.out.status !== 'ok') return 'Waiting'
+  if (!c.cell || c.cell.out.status !== 'ok') return c.retired ? 'Retired' : 'Waiting'
   if (signalFamilyCellHolds(c, props.data.bonferroni_p)) return 'Holds, both bars'
   if (signalFamilyCellHolds(c, props.family.bonferroni_p)) return 'Holds, wave bar only'
   return 'Doesn’t hold'
@@ -65,8 +67,21 @@ const bar = (p: number | null) => (p === null ? 'no tests yet' : `p < ${p.toPrec
 
 const note = computed(
   () =>
-    `Wave bar ${bar(props.family.bonferroni_p)}, all-tests bar ${bar(props.data.bonferroni_p)}. ${props.family.holds} of ${props.family.cells.length} cells hold at the wave bar, ${props.family.holds_all} at both.`,
+    `Wave bar ${bar(props.family.bonferroni_p)} over its ${props.family.tests} cells, all-tests bar ${bar(props.data.bonferroni_p)}. ${props.family.holds} hold at the wave bar, ${props.family.holds_all} at both.`,
 )
+
+const REPO = 'https://github.com/Holojerm/frontier-terminal'
+// Where a reader can check the cells against the commit that registered them.
+const registeredIn = computed(() => {
+  const { commit, pr } = props.family
+  if (commit)
+    return { label: `Registered in ${commit.slice(0, 7)}`, to: `${REPO}/commit/${commit}` }
+  if (pr) return { label: `Registered in #${pr}`, to: `${REPO}/pull/${pr}` }
+  return null
+})
+
+const retiredNote = (c: SignalFamilyCell) =>
+  c.retired ? `series retired ${stamps.day(c.retired)}, still counted` : ''
 
 // Cells still short of history fold under one line, so a wave opens on its results.
 const isWaiting = (c: SignalFamilyCell) => !c.cell || c.cell.out.status !== 'ok'
@@ -77,7 +92,15 @@ const cellKey = (c: SignalFamilyCell) => `${c.series}|${c.ticker}|${c.horizon}`
 
 <template>
   <div>
-    <p class="border-b border-default p-3 text-xs text-muted">{{ note }}</p>
+    <p class="border-b border-default p-3 text-xs text-muted">
+      {{ note }}
+      <a
+        v-if="registeredIn"
+        :href="registeredIn.to"
+        class="underline underline-offset-2 hover:text-highlighted"
+        >{{ registeredIn.label }}</a
+      >
+    </p>
     <TerminalTable
       v-if="tested.length"
       :caption="`${family.label}: every cell with a held-out result`"
@@ -91,6 +114,7 @@ const cellKey = (c: SignalFamilyCell) => `${c.series}|${c.ticker}|${c.horizon}`
         <a :href="`#${row.series}`" class="text-highlighted">{{
           byId.get(row.series)?.label ?? row.series
         }}</a>
+        <span v-if="row.retired" class="block text-xs text-muted">{{ retiredNote(row) }}</span>
       </template>
       <template #cell-ticker="{ row }">
         <span class="font-mono">{{
@@ -134,6 +158,7 @@ const cellKey = (c: SignalFamilyCell) => `${c.series}|${c.ticker}|${c.horizon}`
           <a :href="`#${row.series}`" class="text-highlighted">{{
             byId.get(row.series)?.label ?? row.series
           }}</a>
+          <span v-if="row.retired" class="block text-xs text-muted">{{ retiredNote(row) }}</span>
         </template>
         <template #cell-ticker="{ row }">
           <span class="font-mono">{{

@@ -32,7 +32,7 @@ onMounted(followHash)
 watch(() => route.hash, followHash)
 
 const summary = (f: SignalFamilyView) =>
-  `${grouped(f.cells.length)} cells, ${grouped(f.tests)} with a result, ${grouped(f.holds)} ${f.holds === 1 ? 'holds' : 'hold'}`
+  `${grouped(f.cells.length)} cells, ${grouped(f.results)} with a result, ${grouped(f.holds)} ${f.holds === 1 ? 'holds' : 'hold'}`
 </script>
 
 <template>

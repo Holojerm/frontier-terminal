@@ -50,7 +50,11 @@ const allTestsHolds = computed(
 const registered = computed(() => registeredHolds(props.data))
 
 const tiles = computed(() => [
-  { label: 'Held-out tests', value: grouped(props.data.tests) },
+  {
+    label: 'Registered cells',
+    value: grouped(props.data.tests),
+    sub: `${grouped(props.data.results)} with a held-out result`,
+  },
   {
     label: 'Clear the all-tests bar',
     value: grouped(allTestsHolds.value),

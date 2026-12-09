@@ -30,7 +30,7 @@ export function signalsFigure(d: SignalsData) {
     ...base,
     value: `${count(holds)} of ${count(cells)}`,
     sub: d.prices_through
-      ? `At their wave’s bar. ${count(d.tests)} held-out tests, stock prices through ${dayStamp(d.prices_through)}`
-      : `At their wave’s bar. ${count(d.tests)} held-out tests`,
+      ? `At their wave’s bar. ${count(d.results)} held-out results, stock prices through ${dayStamp(d.prices_through)}`
+      : `At their wave’s bar. ${count(d.results)} held-out results`,
   }
 }
