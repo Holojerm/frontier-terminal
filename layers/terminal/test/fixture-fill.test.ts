@@ -59,6 +59,12 @@ describe('the fixture fill', () => {
     expect(kinds('release').map((r) => r.ticker)).toEqual(['GOOGL', 'AMZN', 'META', 'ORCL'])
   })
 
+  it('gives /incidents the status feeds and a monthly series from them', async () => {
+    const { incidents, monthly } = await queryIncidents(db, ctx())
+    expect(new Set(incidents.map((i) => i.provider)).size).toBeGreaterThan(3)
+    expect(monthly!.labs.find((l) => l.provider === 'openai')!.incidents).toBe(25)
+  })
+
   it('gives /exposure a series per filer and the facts on each lab', async () => {
     const { filers, series } = await queryExposure(db, ctx())
     expect(filers.map((f) => f.ticker).sort()).toEqual(['AMZN', 'GOOGL', 'META', 'MSFT', 'ORCL'])

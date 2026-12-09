@@ -34,7 +34,8 @@ const href = computed(() => link.value.page ?? props.url)
     >
     <!-- min-w-6 and min-h-6: a three-letter label alone is under the 24px target floor.
          min-h-6 also keeps a TerminalTable from giving it the inline-link padding and
-         negative margin, which would close the gap to the first link. -->
+         negative margin, which would close the gap to the first link. text-toned: muted
+         is 4.17:1 on a tinted notice (the cross-check alert on /prices). -->
     <a
       v-if="link.format && !pageOnly"
       :href="url"
@@ -43,7 +44,7 @@ const href = computed(() => link.value.page ?? props.url)
       :aria-label="`${link.format}, ${hostOf(url)}`"
       target="_blank"
       rel="noopener noreferrer"
-      class="ml-2 inline-block min-h-6 min-w-6 text-center font-sans text-xs leading-6 font-normal text-muted underline underline-offset-2 hover:text-default"
+      class="ml-2 inline-block min-h-6 min-w-6 text-center font-sans text-xs leading-6 font-normal text-toned underline underline-offset-2 hover:text-default"
       >{{ link.format }}</a
     >
   </template>

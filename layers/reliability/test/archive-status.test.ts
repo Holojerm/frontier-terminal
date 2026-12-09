@@ -125,45 +125,107 @@ describe('archived status rows', () => {
   })
 })
 
-describe('the monthly archived counts', () => {
+describe('the monthly counts', () => {
   const copy = (provider: string, covers_from: string, captured_at: string): StatusCopy => ({
     provider,
     status: 'parsed',
     covers_from,
     captured_at,
   })
-  const at = (started_at: string) => ({ provider: 'openai', started_at, components: [] })
+  const at = (
+    started_at: string,
+    provider = 'openai',
+    incident_id = started_at,
+  ): IncidentStart => ({
+    provider,
+    incident_id,
+    started_at,
+  })
+  const NO_READS = new Map<string, string>()
 
   test('a month counts only as far as some copy reaches, and a hole is stated', () => {
-    const { months, labs } = incidentArchiveSeries(
+    const { months, labs } = incidentMonthlySeries(
       [at('2024-03-05T00:00:00Z'), at('2024-03-20T00:00:00Z'), at('2024-05-02T00:00:00Z')],
       [
         // March fully, then nothing until mid-April, then to the end of May.
         copy('openai', '2024-02-25T00:00:00Z', '2024-04-01T00:00:00Z'),
         copy('openai', '2024-04-16T00:00:00Z', '2024-06-01T00:00:00Z'),
       ],
+      [],
+      NO_READS,
     )
     const openai = labs.find((l) => l.provider === 'openai')!
     const i = (m: string) => months.indexOf(m)
     expect(months[0]).toBe('2024-02')
+    expect(months.at(-1)).toBe('2024-06')
     expect(openai.counts[i('2024-03')]).toBe(2)
     expect(openai.covered[i('2024-03')]).toBe(1)
     expect(openai.covered[i('2024-04')]).toBe(0.5)
     expect(openai.counts[i('2024-05')]).toBe(1)
-    expect(openai.counts[i('2024-07')]).toBeNull()
+    expect(openai.counts[i('2024-06')]).toBeNull()
     expect(openai.holes).toContainEqual({ from: '2024-04-01', until: '2024-04-16' })
     expect(openai.holes[0]).toEqual({ from: '2023-01-01', until: '2024-02-25' })
-  })
-
-  test('a lab’s months from its live start on are never counted', () => {
-    const { months, labs } = incidentArchiveSeries(
-      [{ provider: 'xai', started_at: '2026-10-10T00:00:00Z', components: [] }],
-      [copy('xai', '2026-09-01T00:00:00Z', '2026-11-20T00:00:00Z')],
-    )
-    const xai = labs.find((l) => l.provider === 'xai')!
-    expect(xai.counts[months.indexOf('2026-10')]).toBe(1)
-    expect(months.at(-1)).toBe('2026-10')
     const google = labs.find((l) => l.provider === 'google')!
     expect(google.counts.every((c) => c === null)).toBe(true)
+  })
+
+  test('our own reads carry the series on from the copies, an incident in both counted once', () => {
+    const { months, labs } = incidentMonthlySeries(
+      [at('2026-09-20T00:00:00Z', 'xai', 'a'), at('2026-10-10T00:00:00Z', 'xai', 'b')],
+      [copy('xai', '2026-09-01T00:00:00Z', '2026-11-05T00:00:00Z')],
+      [
+        // The first read still listed October's incident; November's is ours alone.
+        at('2026-10-10T00:00:00Z', 'xai', 'b'),
+        at('2026-11-12T00:00:00Z', 'xai', 'c'),
+        at('2026-12-02T00:00:00Z', 'xai', 'd'),
+      ],
+      new Map([['xai', '2026-12-09T12:00:00Z']]),
+    )
+    const xai = labs.find((l) => l.provider === 'xai')!
+    const i = (m: string) => months.indexOf(m)
+    expect(months.at(-1)).toBe('2026-12')
+    expect(xai.counts.slice(i('2026-09'))).toEqual([1, 1, 1, 1])
+    expect(xai.covered.slice(i('2026-09'), i('2026-12'))).toEqual([1, 1, 1])
+    // The month of the last read isn't whole until it ends.
+    expect(xai.covered[i('2026-12')]).toBeLessThan(1)
+    expect(xai.incidents).toBe(4)
+    expect(xai.archived_incidents).toBe(2)
+    expect(xai.holes).toEqual([{ from: '2023-01-01', until: '2026-09-01' }])
+    expect(xai.live_from).toBe('2026-11-05')
+  })
+
+  test('our reads reach back to the oldest start they hold, and the gap before it is a hole', () => {
+    const { months, labs } = incidentMonthlySeries(
+      [at('2026-05-03T00:00:00Z')],
+      [copy('openai', '2026-05-01T00:00:00Z', '2026-06-17T00:00:00Z')],
+      [at('2026-08-05T00:00:00Z'), at('2026-10-01T00:00:00Z')],
+      new Map([['openai', '2026-11-01T00:00:00Z']]),
+    )
+    const openai = labs.find((l) => l.provider === 'openai')!
+    const i = (m: string) => months.indexOf(m)
+    expect(openai.covered[i('2026-07')]).toBe(0)
+    expect(openai.counts[i('2026-07')]).toBeNull()
+    expect(openai.covered[i('2026-08')]).toBeLessThan(1)
+    expect(openai.covered[i('2026-09')]).toBe(1)
+    expect(openai.holes).toContainEqual({ from: '2026-06-17', until: '2026-08-05' })
+  })
+
+  test('a lab with no archived copies is in on our reads alone', () => {
+    const { months, labs } = incidentMonthlySeries(
+      [],
+      [],
+      [at('2025-10-07T00:00:00Z', 'mistral')],
+      new Map([['mistral', '2026-12-09T00:00:00Z']]),
+    )
+    const mistral = labs.find((l) => l.provider === 'mistral')!
+    expect(months[0]).toBe('2025-10')
+    expect(mistral.counts[0]).toBe(1)
+    expect(mistral.covered[months.indexOf('2025-11')]).toBe(1)
+    expect(mistral.copies).toBe(0)
+    expect(mistral.feeds).toEqual([])
+  })
+
+  test('nothing read is no months', () => {
+    expect(incidentMonthlySeries([], [], [], NO_READS).months).toEqual([])
   })
 })

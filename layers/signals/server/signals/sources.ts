@@ -263,7 +263,7 @@ export function createLoader(deps: LoadDeps) {
         return { kind: 'points', points: hiringWithArchive(provider?.archived ?? [], live) }
       }
       case 'archived_incidents': {
-        const view = (await incidents()).archived
+        const view = (await incidents()).monthly
         return {
           kind: 'points',
           points: incidentMonths(

@@ -44,8 +44,8 @@ export type SignalSource =
   | { kind: 'hiring'; lab: LabId; archived?: boolean }
   /**
    * Incidents a lab's status feed listed, per month, from the Internet Archive's copies
-   * (archived_incidents). Only months the copies reach in full, and none from the month
-   * we began reading the feed ourselves.
+   * (archived_incidents). Only months reached in full, and none from the month we began
+   * reading the feed ourselves, though /api/incidents runs the series on through our reads.
    */
   | { kind: 'archived_incidents'; lab: LabId }
   /** One provider's on-demand price for a GPU on the Internet Archive's copies of its price page (archived_gpu_prices). */

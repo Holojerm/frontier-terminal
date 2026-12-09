@@ -57,6 +57,7 @@ describe('incidents a month on the archived status feed', () => {
       counts: [4, 0, 7, null, 2],
       // March is half out of reach: its 7 would read as a drop from a fuller month.
       covered: [1, 1, 0.5, 0, 0.9995],
+      live_from: '2026-09-09',
     }
     expect(incidentMonths(months, lab)).toEqual([
       { date: '2025-01-01', value: 4 },
@@ -66,10 +67,20 @@ describe('incidents a month on the archived status feed', () => {
     expect(incidentMonths(months, undefined)).toEqual([])
   })
 
+  it('stops before the month our own reads began, though the series runs on', () => {
+    const points = incidentMonths(['2026-07', '2026-08', '2026-09', '2026-10'], {
+      counts: [3, 5, 6, 8],
+      covered: [1, 1, 1, 1],
+      live_from: '2026-09-09',
+    })
+    expect(points.map((p) => p.date)).toEqual(['2026-07-01', '2026-08-01'])
+  })
+
   it('differences the counts, so a month with none still gives a change', () => {
     const points = incidentMonths(['2025-01', '2025-02', '2025-03'], {
       counts: [4, 0, 3],
       covered: [1, 1, 1],
+      live_from: '2026-09-09',
     })
     expect(changesOf(points, 'share', 'month', 0).map((c) => c.x)).toEqual([-4, 3])
   })

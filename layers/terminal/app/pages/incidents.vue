@@ -86,8 +86,8 @@ const pageLink = (n: number) => ({
   hash: '#incidents',
 })
 
-/** The archive's first year: the monthly chart's title says how far back it reaches. */
-const archiveSince = computed(() => incidents.value?.archived?.months[0]?.slice(0, 4) ?? null)
+/** The monthly history's first year: the chart's title says how far back it reaches. */
+const monthlySince = computed(() => incidents.value?.monthly?.months[0]?.slice(0, 4) ?? null)
 </script>
 
 <template>
@@ -111,12 +111,12 @@ const archiveSince = computed(() => incidents.value?.archived?.months[0]?.slice(
       </TerminalPanel>
 
       <TerminalPanel
-        v-if="incidents.archived"
-        id="archived"
-        :title="archiveSince ? `Incidents per month since ${archiveSince}` : 'Incidents per month'"
+        v-if="incidents.monthly"
+        id="monthly"
+        :title="monthlySince ? `Incidents per month since ${monthlySince}` : 'Incidents per month'"
       >
         <TerminalRangePicker />
-        <TerminalIncidentArchive :archived="incidents.archived" />
+        <TerminalIncidentMonths :monthly="incidents.monthly" />
       </TerminalPanel>
 
       <TerminalGap

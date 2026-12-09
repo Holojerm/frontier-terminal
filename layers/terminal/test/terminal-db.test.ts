@@ -157,6 +157,7 @@ describe('an empty store renders an honest empty state, never a throw', () => {
       expect(p.open).toEqual([])
       expect(p.coverage_from).toBeNull()
     }
+    expect(incidents.monthly).toBeNull()
     // No feed fetched: the window anchors on the query clock and says so.
     expect(incidents.window_to).toBe('2026-09-07T12:00:00.000Z')
     expect(incidents.incidents).toEqual([])
@@ -497,6 +498,21 @@ describe('after a baseline poll of every source', () => {
     expect(google).toMatchObject({ feed: 'ok', last_window: 0, prior_window: 0 })
     expect(google.coverage_from).toBe('2026-02-27T12:37:00+00:00')
     expect(incidents.incidents.some((i) => i.provider === 'google')).toBe(false)
+
+    // The monthly series runs on our own reads with no archived copy stored: each
+    // lab from the oldest start it holds to its last read, whole months only at 1.
+    const monthly = incidents.monthly!
+    expect(monthly.months.at(-1)).toBe('2026-09')
+    const month = (m: string) => monthly.months.indexOf(m)
+    const openaiMonths = monthly.labs.find((l) => l.provider === 'openai')!
+    expect(openaiMonths).toMatchObject({ copies: 0, archived_incidents: 0, incidents: 25 })
+    expect(openaiMonths.last_read).toBe(openai.window_to)
+    expect(openaiMonths.counts[month('2026-07')]).toBeNull()
+    expect(openaiMonths.counts[month('2026-08')]).toBeGreaterThan(0)
+    expect(openaiMonths.covered[month('2026-08')]).toBeLessThan(1)
+    const googleMonths = monthly.labs.find((l) => l.provider === 'google')!
+    expect(googleMonths.counts.slice(month('2026-02'), month('2026-05'))).toEqual([1, 0, 0])
+    expect(googleMonths.covered.slice(month('2026-03'), month('2026-09'))).toEqual(Array(6).fill(1))
 
     // Newest first, every row with the fetch's provenance and the vendor's link.
     const starts = incidents.incidents.map((i) => i.started_at)

@@ -1,5 +1,5 @@
-// Status-page incidents over the trailing windows, and the archived history
-// from before the live lanes (terminal-incident-archive.ts).
+// Status-page incidents over the trailing windows, and the monthly history that
+// joins them to the archived copies from before the live lanes (terminal-incident-months.ts).
 
 import { count, eq, max } from 'drizzle-orm'
 
@@ -75,10 +75,10 @@ const newestFirst = (a: IncidentView, b: IncidentView) =>
  * pipeline has polled through it, and the UI says so instead of printing a low number.
  */
 export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise<IncidentsData> {
-  const [entities, stamps, archived] = await Promise.all([
+  const [entities, stamps, archive] = await Promise.all([
     db.select().from(tables.entities).where(eq(tables.entities.entity_type, 'incident')),
     sourceReads(db).then((r) => r.cited),
-    queryIncidentArchive(db, (components) => !isThirdPartyOnly(components)),
+    readIncidentArchive(db),
   ])
 
   const anchors = Object.values(INCIDENT_SOURCES)
@@ -98,6 +98,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
   all.sort(newestFirst)
 
   const providers: IncidentProviderView[] = []
+  const lastRead = new Map<string, string>()
   for (const provider of PROVIDER_ORDER) {
     const backing = INCIDENT_SOURCES[provider]
     if ('cut_id' in backing) {
@@ -126,6 +127,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     const rows = all.filter((i) => i.provider === provider)
     const startedMs = (i: IncidentView) => Date.parse(i.started_at)
     const stamp = stamps.get(sourceId)
+    if (stamp) lastRead.set(provider, stamp.fetched_at)
     const ownTo = stamp?.fetched_at ?? windowTo
     const toMs = Date.parse(ownTo)
     const lastFrom = toMs - INCIDENT_WINDOW_DAYS * DAY_MS
@@ -159,7 +161,12 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     history_days: INCIDENT_HISTORY_DAYS,
     providers,
     incidents: all.filter((i) => Date.parse(i.started_at) > historyFrom),
-    archived,
+    monthly: incidentMonthlyView(
+      archive,
+      all,
+      lastRead,
+      (components) => !isThirdPartyOnly(components),
+    ),
   }
 }
 
