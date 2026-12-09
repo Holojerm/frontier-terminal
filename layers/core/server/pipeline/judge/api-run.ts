@@ -19,6 +19,7 @@ export const JUDGE_BLOCK_HEADINGS: Readonly<Record<string, string>> = {
   price_review: 'PRICE REVIEW',
   supplier_review: 'SUPPLIER REVIEW',
   power_site_review: 'POWER SITE REVIEW',
+  spv_review: 'CAMPUS VEHICLE REVIEW',
   guidance_review: 'GUIDANCE REVIEW',
   incidents: 'INCIDENT COUNTS',
   still_listed: 'STILL LISTED',

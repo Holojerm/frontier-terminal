@@ -39,6 +39,10 @@ differs or restated), `error_pct` and `lead_days`. `confirmed` is true when the
 filing confirms the round. `/api/ground-truth` and `get_ground_truth` add
 `rounds`: the checked rounds and their tally.
 
+In `/api/credit/raises` and `get_capital_raises`, each campus vehicle adds
+`found`: true for one the judge found in a filing and the Worker published,
+false for one read by hand.
+
 ## 1.50.0 (2026-12-09)
 
 The campus vehicles' notes, and the labs' rounds as the press reported them.

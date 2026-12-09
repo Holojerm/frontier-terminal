@@ -20,7 +20,11 @@ import { archiveUrl } from '#layers/core/server/pipeline/edgar'
 import { FAILED_RETRY_MS, KIND_READ_FAILED } from './ingest'
 import { parseNport } from './parse/nport'
 import { RateLimited } from './search'
-import { SPV_VEHICLES, type SpvVehicle } from './spv'
+import { nportHits } from './parse/nport-search'
+import type { SpvVehicle } from './spv'
+import { spvVehicles } from './spv-find'
+
+export { nportHits, type NportHit } from './parse/nport-search'
 
 export const SPV_REPORTS_PER_RUN = 4
 /** Fund reports kept per vehicle and report period. */
@@ -47,59 +51,12 @@ export interface SpvReadReport {
   rate_limited: boolean
 }
 
-export interface NportHit {
-  accession_no: string
-  cik: string
-  filer: string
-  period: string
-  filed: string
-}
-
 const day = (d: Date) => d.toISOString().slice(0, 10)
 
 export function spvSearchUrl(v: Pick<SpvVehicle, 'search'>, now: Date): string {
   const from = day(new Date(now.getTime() - SEARCH_DAYS * 86_400_000))
   const q = encodeURIComponent(`"${v.search}"`)
   return `https://efts.sec.gov/LATEST/search-index?q=${q}&forms=NPORT-P&dateRange=custom&startdt=${from}&enddt=${day(now)}`
-}
-
-interface SearchBody {
-  hits?: {
-    hits?: {
-      _source?: {
-        adsh?: string
-        ciks?: string[]
-        display_names?: string[]
-        period_ending?: string
-        file_date?: string
-        form?: string
-      }
-    }[]
-  }
-}
-
-/** The N-PORT-P reports a search answer lists, once each. Throws unless it is a search answer. */
-export function nportHits(body: string): NportHit[] {
-  const parsed = JSON.parse(body) as SearchBody
-  if (!parsed.hits || !Array.isArray(parsed.hits.hits))
-    throw new Error('not a full-text search answer')
-  const out = new Map<string, NportHit>()
-  for (const h of parsed.hits.hits) {
-    const s = h._source
-    if (!s?.adsh || !s.ciks?.[0] || !s.period_ending || !s.file_date) continue
-    if (s.form !== 'NPORT-P') continue
-    out.set(s.adsh, {
-      accession_no: s.adsh,
-      cik: String(Number(s.ciks[0])),
-      filer: (s.display_names?.[0] ?? '')
-        .replace(/\s*\(CIK \d+\)\s*$/, '')
-        .replace(/\s+/g, ' ')
-        .trim(),
-      period: s.period_ending,
-      filed: s.file_date,
-    })
-  }
-  return [...out.values()]
 }
 
 async function fetchOrThrow(deps: SpvDeps, source_id: string, url: string, ext: string) {
@@ -181,10 +138,14 @@ async function dueReports(db: PipelineDb, limit: number, now: Date): Promise<Rep
     .limit(limit)
 }
 
-/** The vehicle a holding's CUSIP belongs to. */
-const vehicleOf = (cusip: string) => SPV_VEHICLES.find((v) => cusip.startsWith(v.cusip6))
-
-async function readReport(db: PipelineDb, deps: SpvDeps, r: ReportRow): Promise<string> {
+async function readReport(
+  db: PipelineDb,
+  deps: SpvDeps,
+  r: ReportRow,
+  vehicles: readonly SpvVehicle[],
+): Promise<string> {
+  // The vehicle a holding's CUSIP belongs to.
+  const vehicleOf = (cusip: string) => vehicles.find((v) => cusip.startsWith(v.cusip6))
   const now = deps.now.toISOString()
   const res = await fetchOrThrow(deps, `credit-spv-nport-${r.accession_no}`, r.source_url, 'xml')
   if (!res.ok) {
@@ -197,7 +158,7 @@ async function readReport(db: PipelineDb, deps: SpvDeps, r: ReportRow): Promise<
   // Every vehicle's notes, whichever search found the report: one fund holds several.
   const report = parseNport(
     res.text,
-    SPV_VEHICLES.map((v) => v.cusip6),
+    vehicles.map((v) => v.cusip6),
   )
   const key = `credit/nport/${r.cik}/${r.accession_no}.xml`
   await deps.raw.put(key, res.text, 'application/xml')
@@ -243,8 +204,9 @@ export async function runSpvReads(db: PipelineDb, deps: SpvDeps): Promise<SpvRea
     rate_limited: false,
   }
   const now = deps.now.toISOString()
+  const vehicles = await spvVehicles(db)
   try {
-    for (const v of SPV_VEHICLES) {
+    for (const v of vehicles) {
       if (!(await searchDue(db, deps, v))) continue
       try {
         report.found += await discover(db, deps, v)
@@ -256,7 +218,7 @@ export async function runSpvReads(db: PipelineDb, deps: SpvDeps): Promise<SpvRea
     }
     for (const r of await dueReports(db, deps.reportsPerRun ?? SPV_REPORTS_PER_RUN, deps.now)) {
       try {
-        const status = await readReport(db, deps, r)
+        const status = await readReport(db, deps, r, vehicles)
         report.read.push({ accession_no: r.accession_no, vehicle_id: r.vehicle_id, status })
       } catch (error) {
         if (error instanceof RateLimited) throw error

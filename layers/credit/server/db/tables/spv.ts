@@ -64,3 +64,90 @@ export const spvHoldings = sqliteTable(
   },
   (t) => [index('spv_holdings_vehicle_idx').on(t.vehicle_id, t.cusip, t.period)],
 )
+
+// ─────────────────────────────────────────────
+// Campus vehicles the judge finds (layers/credit/server/spv-find.ts, spv-review.ts)
+// ─────────────────────────────────────────────
+
+// One row per SEC document EDGAR's full-text search finds for a phrase only a campus vehicle's
+// disclosure uses (SPV_SEARCHES). `found` until fetched; `read` with the bytes in R2 and the
+// count of excerpts around the phrase, which the judge reads (judged_at set once it has);
+// `failed` retried after a day.
+export const spvDocuments = sqliteTable(
+  'spv_documents',
+  {
+    // accession_no:file
+    document_id: text('document_id').primaryKey(),
+    accession_no: text('accession_no').notNull(),
+    cik: text('cik').notNull(),
+    filer: text('filer').notNull(),
+    form: text('form').notNull(),
+    file_type: text('file_type').notNull(),
+    filed: text('filed').notNull(),
+    // The SPV_SEARCHES key that found it.
+    search: text('search').notNull(),
+    // found | read | failed
+    status: text('status').notNull(),
+    detail: text('detail'),
+    raw_key: text('raw_key'),
+    excerpts: integer('excerpts').notNull(),
+    judged_at: text('judged_at'),
+    ...provenance,
+  },
+  (t) => [
+    index('spv_documents_status_idx').on(t.status, t.judged_at, t.filed),
+    index('spv_documents_filed_idx').on(t.search, t.filed),
+  ],
+)
+
+// One row per vehicle the judge named in a tie that passed the Worker's checks, keyed by its
+// name as compared (vehicleKey). `found` until both an issuer tie that names its campus or
+// tenant and a tenant tie for the same campus pass; `tied` while its holders' reports are
+// searched for the notes; `published` once a holding filed under its exact name gives the
+// issuer number (cusip6), when every reader in spv-reads.ts and terminal-spv.ts takes it up
+// beside the hand-read vehicles in spv.ts.
+export const spvFoundVehicles = sqliteTable(
+  'spv_found_vehicles',
+  {
+    vehicle_key: text('vehicle_key').primaryKey(),
+    issuer: text('issuer').notNull(),
+    campus: text('campus').notNull(),
+    tenant_ticker: text('tenant_ticker').notNull(),
+    // found | tied | published
+    status: text('status').notNull(),
+    cusip6: text('cusip6'),
+    // The phrase its holders' reports were searched by.
+    search: text('search'),
+    detail: text('detail'),
+    checked_at: text('checked_at'),
+    first_seen_at: text('first_seen_at').notNull(),
+    published_at: text('published_at'),
+  },
+  (t) => [index('spv_found_vehicles_status_idx').on(t.status)],
+)
+
+// One row per tie the judge read from a document and the Worker checked: the passage, word for
+// word, and what it establishes (role), as spv.ts's hand-read ties.
+export const spvFoundTies = sqliteTable(
+  'spv_found_ties',
+  {
+    // vehicle_key:role:hash of the quote
+    id: text('id').primaryKey(),
+    vehicle_key: text('vehicle_key').notNull(),
+    // issuer | tenant | support
+    role: text('role').notNull(),
+    // The campus and tenant as the reading named them, for the publish gate.
+    campus: text('campus').notNull(),
+    tenant_ticker: text('tenant_ticker').notNull(),
+    // Whether an issuer tie's quote also names the campus or the tenant.
+    links: integer('links', { mode: 'boolean' }).notNull(),
+    quote: text('quote').notNull(),
+    document_id: text('document_id').notNull(),
+    accession_no: text('accession_no').notNull(),
+    filer: text('filer').notNull(),
+    form: text('form').notNull(),
+    first_seen_at: text('first_seen_at').notNull(),
+    ...provenance,
+  },
+  (t) => [index('spv_found_ties_vehicle_idx').on(t.vehicle_key, t.role)],
+)
