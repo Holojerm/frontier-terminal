@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 import { useNitro, useNuxt } from '@nuxt/kit'
 
@@ -229,6 +230,37 @@ function buildSha(): string {
     return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
       .trim()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * A fingerprint of every tracked file a payload query can read: the repo less
+ * its pages and components, tests, docs and static files. Two builds with the
+ * same one compute the same payloads, so the last-good pointer
+ * (terminal-handler.ts › pointerName) is keyed on it and outlives a deploy that
+ * changed none of those files. git's index lists each file's content hash, so
+ * nothing is read. Empty without git; the pointer then falls back to the build.
+ */
+function payloadEpoch(): string {
+  const outside = [
+    'app/**',
+    'layers/*/app/**',
+    'test/**',
+    'layers/*/test/**',
+    'docs/**',
+    'public/**',
+    '.claude/**',
+    '.github/**',
+    '**/*.md',
+  ]
+  try {
+    const index = execSync(
+      `git ls-files -s -- . ${outside.map((glob) => `':(exclude,glob)${glob}'`).join(' ')}`,
+      { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 16 * 1024 * 1024 },
+    )
+    return index.length > 0 ? createHash('sha256').update(index).digest('hex').slice(0, 16) : ''
   } catch {
     return ''
   }
@@ -533,6 +565,8 @@ export default defineNuxtConfig({
     // token with no permissions is enough: public data only. Empty = those
     // recipes record 'skipped'; nothing is fetched anonymously.
     githubToken: '',
+    // What the last-good payload pointers are keyed on (payloadEpoch above).
+    payloadEpoch: payloadEpoch(),
     // Public vars (access via useRuntimeConfig().public.myVar)
     // NUXT_PUBLIC_APP_NAME in wrangler.toml [vars] overrides this at runtime
     public: {

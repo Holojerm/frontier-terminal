@@ -117,6 +117,8 @@ export const SURFACE_WAIVERS = {
     rollup_state: 'internal: how far the source_runs rollup has rolled',
     signal_runs: 'internal: the signals harness’s run log; signal_results is exported',
     source_run_days: 'derived: a daily rollup of source_runs, which is exported',
+    ranking_days:
+      'derived: OpenRouter tokens per day and slug prefix, summed from the ranking rows the rankings route serves',
     row_counts:
       'derived: per-key row counts of entities, changes, alerts and recipe_observations, all exported',
     source_stats: 'derived: per-source counts of snapshots and source_runs, both exported',

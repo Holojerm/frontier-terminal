@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 
+import { NOT_COMPANY_CONCEPT } from '../../companies/server/db/tables/filings'
 import { READ_RUN_STATUSES } from '../server/db/tables/columns'
 import { STAMPED_TABLES } from '../server/utils/row-counts'
 
@@ -70,6 +71,52 @@ describe('reads that must not scan their table', () => {
     expect(await plan(`select max("withdrawn_at") from "reported_figures"`)).toContain(
       'reported_figures_withdrawn_idx',
     )
+  })
+
+  it('the OpenRouter week and month sums read the day rollup, never the ranking rows', async () => {
+    const detail = await plan(`select "day", "prefix", "tokens" from "ranking_days"`)
+    expect(detail).toContain('ranking_days')
+    expect(detail).not.toContain('entities')
+  })
+
+  it('the stated filed facts read the partial index that leaves company-concept rows out', async () => {
+    const stated = `select * from "filed_facts" where ${NOT_COMPANY_CONCEPT}`
+    expect(await plan(stated)).toContain('filed_facts_stated_idx')
+    expect(await plan(`${stated} and "filed_facts"."filed" < '2026-01-01'`)).toContain(
+      'filed_facts_stated_idx (filed<?)',
+    )
+    expect(
+      await plan(`${stated} and "filed_facts"."concept" in ('a', 'b')`),
+      'the deal alerts’ read',
+    ).toContain('filed_facts_stated_idx')
+  })
+
+  it('the earnings releases read so far seek their kind and status', async () => {
+    expect(
+      await plan(
+        `select "ticker", "accession_no" from "filed_fact_reads" where ("filed_fact_reads"."kind" = 'release' and "filed_fact_reads"."status" = 'ok')`,
+      ),
+    ).toContain('filed_fact_reads_kind_idx (kind=? AND status=?)')
+  })
+
+  it('the grid-load stamp reads the end of its fetched_at index', async () => {
+    const detail = await plan(`select max("fetched_at") from "grid_load_days"`)
+    expect(detail).toContain('grid_load_days_fetched_idx')
+  })
+
+  it('an archive stamp counts one axis from its covering index', async () => {
+    const detail = await plan(
+      `select max("fetched_at"), count(*) from "archive_captures" where "archive_captures"."axis" = 'gpu'`,
+    )
+    expect(detail).toContain('COVERING INDEX archive_captures_axis_idx (axis=?)')
+  })
+
+  it('an export total sums one table’s counters', async () => {
+    const detail = await plan(
+      `select coalesce(sum("n"), 0) from "row_counts" where ("row_counts"."table_name" = 'changes' and "row_counts"."key" <> 'ranking')`,
+    )
+    expect(detail).toContain('(table_name=?)')
+    expect(detail).not.toContain('SCAN')
   })
 
   it.each(STAMPED_TABLES)('%s: a stamp reads its newest fetch from the index', async (table) => {

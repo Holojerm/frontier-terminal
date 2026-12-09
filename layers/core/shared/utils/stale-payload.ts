@@ -1,5 +1,7 @@
 // A payload route that cannot read D1 answers with its last good payload
-// (layers/core/server/utils/terminal-cache.ts › freshOrLastGood). The payload
+// (layers/core/server/utils/terminal-cache.ts › freshOrLastGood), and so does
+// one read just after the stamp moved, while the new payload is computed behind
+// the response (cachedTerminal › standIn). The payload
 // keeps its own older `as_of`, and three things keep it from passing as current:
 // the JSON response is `no-store` and names that `as_of` in STALE_PAYLOAD_HEADER,
 // a page rendered from one is never kept by the HTML cache (DEGRADED_HEADER),
@@ -29,6 +31,14 @@ export const STALE_PAYLOADS_STATE = 'stale-payloads'
  * in-process, so the array the render put there is the one the routes push to.
  */
 export const STALE_PAYLOADS_CONTEXT = 'stalePayloads'
+
+/**
+ * On the cache warm's render requests, whose payloads must all be this stamp's.
+ * Nuxt forwards a render's request headers to the requests the page makes
+ * in-process, which is where serveTerminal reads it. A reader who sends it gets
+ * only what every reader got before stand-ins: a compute in the request.
+ */
+export const WARM_RENDER_HEADER = 'x-cache-warm'
 
 /** A payload's own `as_of`, or null for one that carries none. */
 export function payloadAsOf(payload: unknown): string | null {

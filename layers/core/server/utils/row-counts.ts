@@ -2,7 +2,7 @@
 // (layers/core/server/db/tables/pipeline.ts › rowCounts). Its own file so the
 // fleet plugin doesn't load the query layer to read four numbers.
 
-import { eq, getTableName, sql } from 'drizzle-orm'
+import { and, eq, getTableName, ne, sql } from 'drizzle-orm'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 
 import * as tables from '#server/db/schema'
@@ -24,6 +24,28 @@ export async function countsByKey(db: CountsDb, table: CountedTable): Promise<Ma
     .from(tables.rowCounts)
     .where(eq(tables.rowCounts.table_name, table))
   return new Map(rows.filter((r) => r.n > 0).map((r) => [r.key, r.n]))
+}
+
+/**
+ * A counted table's total, leaving out the rows under `except` (the changes
+ * export never serves `ranking` rows). The /export table list asked for these
+ * with count(*): 26k rows of changes and 40k of recipe_observations per listing.
+ */
+export async function countedRows(
+  db: CountsDb,
+  table: CountedTable,
+  except?: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`coalesce(sum(${tables.rowCounts.n}), 0)` })
+    .from(tables.rowCounts)
+    .where(
+      and(
+        eq(tables.rowCounts.table_name, table),
+        except === undefined ? undefined : ne(tables.rowCounts.key, except),
+      ),
+    )
+  return Number(row?.n ?? 0)
 }
 
 /** The tables counted whole, under the key '' (migration 0087), each with an index on fetched_at. */

@@ -19,6 +19,8 @@ declare module 'nuxt/schema' {
     buildDate: string
     /** The cron map Nitro runs (SCHEDULED_TASKS in nuxt.config.ts), reported by /api/status. */
     scheduledTasks: Record<string, string[]>
+    /** A fingerprint of the files a payload query can read (payloadEpoch in nuxt.config.ts); empty without git. */
+    payloadEpoch: string
   }
 }
 

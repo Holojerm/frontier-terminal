@@ -1,6 +1,7 @@
 // The change log, the Internet Archive history, and the alerts. Part of EXPORT_TABLES (server/registries/export-tables.ts), which fixes the order.
 
 import { sql } from 'drizzle-orm'
+import { countedRows } from '../utils/row-counts'
 import { alertsKnownAt, judgeCutoffAt } from '../utils/terminal-asof'
 import * as tables from '#server/db/schema'
 import {
@@ -57,7 +58,8 @@ export const HISTORY_TABLES = {
     },
     [tables.changes.detected_at, tables.changes.id],
     byColumn(tables.changes.detected_at),
-    undefined,
+    // row_counts keys changes by entity_type, so the total leaves the same rows out.
+    (db) => countedRows(db, 'changes', 'ranking'),
     undefined,
     notRanking,
   ),

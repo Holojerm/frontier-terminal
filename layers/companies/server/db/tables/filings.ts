@@ -1,5 +1,13 @@
+import { sql } from 'drizzle-orm'
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { provenance } from '../../../../core/server/db/tables/columns'
+
+/**
+ * The filed facts read from a filing or company facts, not from a company-concept
+ * series. Written into the statement with sql.raw, never bound:
+ * filed_facts_stated_idx is a partial index on exactly this text.
+ */
+export const NOT_COMPANY_CONCEPT = "basis <> 'companyconcept'"
 
 // Filed facts, append-only: one row per XBRL fact a public filer reported in one filing
 // (ticker, concept, dimensions, period, accession). A restatement arrives under a later
@@ -30,6 +38,10 @@ export const filedFacts = sqliteTable(
   (t) => [
     index('filed_facts_series_idx').on(t.ticker, t.concept, t.end),
     index('filed_facts_filed_idx').on(t.filed, t.id),
+    // The exposure and deal reads leave out the company-concept rows, 5.5k of 6.8k,
+    // and read the whole table to do it. SQLite uses a partial index only for a
+    // query that repeats its WHERE, so both sides spell it with NOT_COMPANY_CONCEPT.
+    index('filed_facts_stated_idx').on(t.filed, t.id).where(sql.raw(NOT_COMPANY_CONCEPT)),
   ],
 )
 
@@ -90,6 +102,9 @@ export const filedFactReads = sqliteTable(
     index('filed_fact_reads_doc_idx').on(t.ticker, t.kind, t.started_at),
     // terminalStamps() reads max(started_at) across every ticker; the doc index can't serve it.
     index('filed_fact_reads_started_idx').on(t.started_at),
+    // The earnings releases read so far (57 of 6.5k rows) are looked up by kind and
+    // status alone on every guidance recompute.
+    index('filed_fact_reads_kind_idx').on(t.kind, t.status, t.started_at),
   ],
 )
 

@@ -3,7 +3,7 @@ import { and, eq, getTableColumns, getTableName, is, sql } from 'drizzle-orm'
 import { SQLiteTable, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
 
-import { STAMPED_TABLES, countedStamp } from '../server/utils/row-counts'
+import { STAMPED_TABLES, countedRows, countedStamp } from '../server/utils/row-counts'
 
 // row_counts and alert_cites are written by triggers (migration 0060), never
 // by the pipeline. These write the counted tables the ways the writers do
@@ -113,6 +113,27 @@ describe('row_counts follows every kind of write', () => {
       { alert_id: 'a1', provider: 'anthropic', entity_type: 'job' },
       { alert_id: 'a1', provider: 'openai', entity_type: 'model' },
     ])
+  })
+})
+
+describe('an export total', () => {
+  it('sums a table’s counters, leaving a key out when asked', async () => {
+    // Other tests' rows are counted too, so this reads what two keys of its own add.
+    const before = await countedRows(db, 'changes')
+    await env.DB.prepare(
+      `insert into row_counts (table_name, key, n) values ('changes', 'test-kept', 4), ('changes', 'test-left-out', 9)`,
+    ).run()
+    try {
+      expect(await countedRows(db, 'changes')).toBe(before + 13)
+      // What the /export table list shows: the change log without OpenRouter's ranking rows.
+      expect(await countedRows(db, 'changes', 'test-left-out')).toBe(before + 4)
+    } finally {
+      await env.DB.prepare(`delete from row_counts where key like 'test-%'`).run()
+    }
+  })
+
+  it('is 0 for a table with no counter rows', async () => {
+    expect(await countedRows(db, 'no_such_table' as 'changes')).toBe(0)
   })
 })
 
