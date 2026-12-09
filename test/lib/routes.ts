@@ -42,8 +42,14 @@ export const ROUTES = [
   '/compute',
   '/hardware',
   '/power',
+  // A tab is its own length: the sweep holds each one to the page rules, not only the first.
+  '/power?tab=suppliers',
+  '/power?tab=debt',
+  '/power?tab=grid',
   '/credit',
   '/dependencies',
+  '/dependencies?tab=graph',
+  '/dependencies?tab=suppliers',
   '/alerts',
   // Filtered: the selects show a value and the "Clear filters" link and filtered gap render.
   '/alerts?lab=anthropic&topic=pricing&tier=critical',

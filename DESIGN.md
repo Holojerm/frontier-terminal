@@ -393,7 +393,9 @@ does. The data below it is the content.
 - **Phones:** a table that would scroll sideways below `sm` stacks instead (`TerminalTable`
   `stack`): each row is a short block, the row header first, then one label/value line per
   cell. Columns marked `stack: 'inline'` (a time, a lab, a topic) share one unlabelled line, and
-  `stack: 'hide'` drops a secondary column. A row header marked `inline` starts that shared
+  `stack: 'hide'` drops a secondary column. `stack: 'labelled'` shares the line and keeps its
+  label in front, for a figure that reads as nothing without one ("5-year 275bp"): a row of six
+  figures is three lines instead of six. A row header marked `inline` starts that shared
   line instead of taking its own, for a row that fits on one (a provider, its price, its
   source). A table left to scroll sideways fades at the edge it
   clips, so the reader can see there is more.
@@ -406,6 +408,10 @@ does. The data below it is the content.
   prints 25 (a phone stacks each to about 280px), with `UPagination` under it and one control
   that prints them all for find-in-page. The page is in `?page=` and the pager's controls are
   links, so every page of rows is server-rendered and a crawler can walk them.
+  `TerminalPager` with `param` is that pager (the track record prints 20 alerts a page). A
+  secondary table whose stacked rows would run past the length budget pages the same way
+  under its own parameter (`?passages=`, `?ties=`). Without `param` the page is kept in the
+  browser, for a list already behind a toggle.
   A secondary table in a multi-panel layout scrolls in its own box, capped at 70% of the
   small viewport height (`70svh`, never `dvh`: a dvh cap resizes as the mobile URL bar shows
   and hides, and the page jumps mid-scroll), header sticky to the box. A box that scrolls is a
@@ -435,7 +441,9 @@ does. The data below it is the content.
   "checks failing since" with the time, in `text-warning` (a warning icon in a table cell). A
   readout cell or feed row built on that source repeats the line under its figure.
 - **Tabs:** a page whose panels answer several separate questions (one lab across every axis;
-  hiring's openings, buildout, departments and pay) splits them into `TerminalTabs`. The open
+  hiring's openings, buildout, departments and pay; power's sites, suppliers, debt and grid;
+  the listed companies, the graph and the suppliers on Who's tied to whom) splits them into
+  `TerminalTabs`. The open
   tab is in `?tab=`, every tab renders on the server and stays in the document, and an
   anchor into a closed tab opens it. The overview and single-question pages never tab.
 - **Charts:** drawn at their box's own pixel width, so a chart fills its panel and its labels
@@ -496,6 +504,7 @@ in `layers/core/app/utils/feed-gap.ts`.
 | `TerminalPrice` | The in/out price pair in $ per million tokens | Four renderings with two label tokens |
 | `TerminalExpand` | The full table behind a reading, closed by default, kept in the document | Three hand-built "Show the table" toggles and a `<details>` |
 | `TerminalTabs` | A page's sections as tabs: `?tab=` in the URL, every tab server-rendered, anchors open their tab | Fifteen stacked panels on the lab page |
+| `TerminalPager` | A long list a page at a time: in the URL (`param`, linked and server-rendered) for a table of hundreds of rows, or in the browser for a list behind a toggle | A pager hand-built per table |
 
 Surfaces: the page and every panel body are `bg-default`, so secondary text there is
 `text-muted`. The panel header strip is `bg-muted`, so its note is `text-toned`. Nothing on
