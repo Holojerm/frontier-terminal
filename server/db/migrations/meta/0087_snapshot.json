@@ -1,8 +1,8 @@
 {
-  "id": "21e9db6c-0fda-4406-8594-73a5b7316c16",
-  "prevId": "23e7ae1b-25be-46bb-8f4a-8db58657d60d",
   "version": "6",
   "dialect": "sqlite",
+  "id": "cac984ea-915f-4393-8486-a70287448405",
+  "prevId": "23e7ae1b-25be-46bb-8f4a-8db58657d60d",
   "tables": {
     "instance_secrets": {
       "name": "instance_secrets",
@@ -752,8 +752,8 @@
             "started_at",
             "snapshot_id"
           ],
-          "where": "status in ('ok', 'unchanged', 'baseline')",
-          "isUnique": false
+          "isUnique": false,
+          "where": "status in ('ok', 'unchanged', 'baseline')"
         }
       },
       "foreignKeys": {},
@@ -6523,6 +6523,13 @@
             "id"
           ],
           "isUnique": false
+        },
+        "reported_figures_withdrawn_idx": {
+          "name": "reported_figures_withdrawn_idx",
+          "columns": [
+            "withdrawn_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -6582,6 +6589,14 @@
           "columns": [
             "judged_at",
             "id"
+          ],
+          "isUnique": false
+        },
+        "reported_reviews_key_idx": {
+          "name": "reported_reviews_key_idx",
+          "columns": [
+            "title_key",
+            "judged_at"
           ],
           "isUnique": false
         }
@@ -7935,6 +7950,13 @@
             "filed"
           ],
           "isUnique": false
+        },
+        "credit_documents_fetched_idx": {
+          "name": "credit_documents_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -8161,6 +8183,13 @@
             "trade_date"
           ],
           "isUnique": false
+        },
+        "debt_offerings_fetched_idx": {
+          "name": "debt_offerings_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -8370,6 +8399,13 @@
             "trade_date"
           ],
           "isUnique": false
+        },
+        "debt_tranches_fetched_idx": {
+          "name": "debt_tranches_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -8534,6 +8570,13 @@
             "filed"
           ],
           "isUnique": false
+        },
+        "obligation_filings_fetched_idx": {
+          "name": "obligation_filings_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -8693,6 +8736,13 @@
           "columns": [
             "filed",
             "id"
+          ],
+          "isUnique": false
+        },
+        "off_balance_obligations_fetched_idx": {
+          "name": "off_balance_obligations_fetched_idx",
+          "columns": [
+            "fetched_at"
           ],
           "isUnique": false
         }
@@ -8953,6 +9003,13 @@
             "series_key"
           ],
           "isUnique": false
+        },
+        "capital_raises_fetched_idx": {
+          "name": "capital_raises_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -9121,6 +9178,13 @@
           "columns": [
             "ticker",
             "filed"
+          ],
+          "isUnique": false
+        },
+        "raise_filings_fetched_idx": {
+          "name": "raise_filings_fetched_idx",
+          "columns": [
+            "fetched_at"
           ],
           "isUnique": false
         }
@@ -9384,6 +9448,13 @@
           "columns": [
             "ticker",
             "filed"
+          ],
+          "isUnique": false
+        },
+        "cash_flow_filings_fetched_idx": {
+          "name": "cash_flow_filings_fetched_idx",
+          "columns": [
+            "fetched_at"
           ],
           "isUnique": false
         }
@@ -9696,6 +9767,13 @@
           "columns": [
             "entity_id",
             "filed"
+          ],
+          "isUnique": false
+        },
+        "form_d_filings_fetched_idx": {
+          "name": "form_d_filings_fetched_idx",
+          "columns": [
+            "fetched_at"
           ],
           "isUnique": false
         }
@@ -10203,6 +10281,13 @@
             "period"
           ],
           "isUnique": false
+        },
+        "spv_holdings_fetched_idx": {
+          "name": "spv_holdings_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -10314,6 +10399,13 @@
             "filed"
           ],
           "isUnique": false
+        },
+        "spv_reports_fetched_idx": {
+          "name": "spv_reports_fetched_idx",
+          "columns": [
+            "fetched_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {},
@@ -10325,9 +10417,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {

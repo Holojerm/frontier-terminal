@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dealCountGaps, wideReportedRanges } from '../shared/utils/truth-checks'
+import { dealCountGaps, revenueScoreGaps, wideReportedRanges } from '../shared/utils/truth-checks'
 
 type DealState = GroundTruthDeal['state']
 const rows = (...states: DealState[]) =>
@@ -14,6 +14,7 @@ const tally = (over: Partial<GroundTruthDealTally> = {}): GroundTruthDealTally =
   restated_deals: 3,
   open: 0,
   unsettled: 898,
+  near: 0,
   held: 0,
   median_abs_error_pct: 0,
   ...over,
@@ -29,7 +30,7 @@ describe('dealCountGaps', () => {
 
   it('flags parts that do not add up to the reports', () => {
     expect(dealCountGaps({ reports: scored, tally: tally({ reports: 940 }) })).toEqual([
-      '940 deal reports, but 24 scored + 898 unsettled + 11 restated + 0 open = 933',
+      '940 deal reports, but 24 scored + 898 unsettled + 11 restated + 0 near + 0 open = 933',
     ])
   })
 
@@ -38,6 +39,46 @@ describe('dealCountGaps', () => {
     expect(dealCountGaps({ reports, tally: tally() })).toEqual([
       'tally says 24 scored, the list holds 23',
       'tally says 0 open, the list holds 1',
+    ])
+  })
+})
+
+describe('revenueScoreGaps', () => {
+  const report = (
+    url: string,
+    state: GroundTruthReport['state'],
+    matched_by: GroundTruthReport['matched_by'],
+  ) => ({ url, state, matched_by }) as GroundTruthReport
+  const score = (reports: GroundTruthReport[], near: GroundTruthReport[], over = {}) =>
+    ({
+      resolutions: [{ reports }],
+      near,
+      tally: {
+        reports: reports.length,
+        missed: reports.filter((r) => r.state === 'missed').length,
+        near: near.length,
+        ...over,
+      },
+    }) as unknown as Parameters<typeof revenueScoreGaps>[0]
+
+  it('passes a score of named periods with the near reports listed apart', () => {
+    const named = [report('a', 'matched', 'stated'), report('b', 'missed', 'stated')]
+    expect(revenueScoreGaps(score(named, [report('c', 'near', 'nearest')]))).toEqual([])
+  })
+
+  // /ground-truth before 2026-12-09: 33 of 35 scored reports named no period, and none could miss.
+  it('flags a report the amount picked counted in the score', () => {
+    const counted = [report('a', 'matched', 'stated'), report('b', 'matched', 'nearest')]
+    expect(revenueScoreGaps(score(counted, []))).toEqual(['b is scored as matched by nearest'])
+  })
+
+  it('flags a tally that disagrees with the lists under it', () => {
+    const named = [report('a', 'missed', 'stated')]
+    expect(
+      revenueScoreGaps(score(named, [report('c', 'near', 'nearest')], { missed: 0, near: 0 })),
+    ).toEqual([
+      'tally says 0 missed, the resolutions hold 1',
+      'tally says 0 near, the list holds 1',
     ])
   })
 })

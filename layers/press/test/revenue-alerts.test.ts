@@ -140,11 +140,19 @@ describe('the revenue-score rule, pure', () => {
     // A GDELT archive pass: 60 headlines over two years, every one labeled today. Many are
     // scored, some by the fresh 10-K, and none alerts.
     const today = '2027-03-01T06:00:00.000Z'
+    // Each names its period, since only those are scored.
+    const named: [number, Partial<JudgedHeadline>][] = [
+      [386e6, { period: '2024' }],
+      [4585e6, { period: '2025' }],
+      [1163e6, { title: 'Anthropic first-half revenue reaches $1.163 billion' }],
+      [16286e6, { title: 'Anthropic first-half revenue reaches $16.286 billion' }],
+      [33242e6, { title: 'Anthropic nine-month revenue reaches $33.242 billion' }],
+    ]
     const backfill = [
       ...Array.from({ length: 58 }, (_, i) => {
         const day = new Date(Date.parse('2025-02-01T12:00:00Z') + i * 12 * 86_400_000)
-        const amounts = [386e6, 4585e6, 1163e6, 16286e6, 33242e6]
-        return headline(day.toISOString(), amounts[i % amounts.length]!, today, {}, i)
+        const [amount, over] = named[i % named.length]!
+        return headline(day.toISOString(), amount, today, over, i)
       }),
       headline('2027-01-05T12:00:00.000Z', 45e9, today, { period: '2026' }, 58),
       headline('2027-01-08T12:00:00.000Z', 11.9e9, today, {}, 59),

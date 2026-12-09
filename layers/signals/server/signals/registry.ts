@@ -41,7 +41,13 @@ export type SignalSource =
    * With `archived`, the Internet Archive's copies of the board come first, up to the
    * week before our first read: the count a copy shows was public the day it was taken.
    */
-  | { kind: 'hiring'; lab: LabId; archived?: boolean }
+  | {
+      kind: 'hiring'
+      lab: LabId
+      archived?: boolean
+      /** earlier: the board the lab's roles moved off (earlier_board), up to its last read. */
+      board?: 'earlier'
+    }
   /**
    * Incidents a lab's status feed listed, per month, from the Internet Archive's copies
    * (archived_incidents). Only months reached in full, and none from the month we began
@@ -66,6 +72,8 @@ export type SignalSource =
    * the change we compute from the values as they stood when the month was public.
    */
   | { kind: 'prints'; series: PrintSeries; entity: string; window?: PrintWindow; yoy?: 'derived' }
+  /** Each filing that settles a company's call guidance (guidance_resolutions), signed: the error against the guided midpoint, positive for a beat. Retired series only. */
+  | { kind: 'guidance_surprise'; ticker: string; metric?: 'capex' }
   /**
    * Revenue against call guidance for every company in `tickers`, pooled: one
    * event a company a release, dated the earnings 8-K, its error less the
@@ -161,6 +169,19 @@ export interface SignalDef {
   available_after_days: number
   /** When the source's history starts. */
   history_from: string
+  /**
+   * Set when the series is no longer one we'd register. It stays in the registry and keeps
+   * running, so its results stay on the page (folded) and its cells stay in the all-tests
+   * count. A retired id is never reused or removed (signals-lock.test.ts).
+   */
+  retired?: SignalRetirement
+}
+
+export interface SignalRetirement {
+  date: string
+  reason: string
+  /** The series that asks the question now, when one does. */
+  replaced_by?: string
 }
 
 /** The listed companies each lab's series are tested against: its own listing, then its closest ties in /api/listed. */
@@ -609,6 +630,129 @@ const creditRepricePooled = (id: string, label: string, entry: EventEntry): Sign
   history_from: '2018-01-01',
 })
 
+/**
+ * A company's filed results against its call guidance: each filing that settles a figure
+ * its management guided, the error against the midpoint, averaged when one filing settles
+ * several. Retired 2026-12-01. The tickers are the 41 whose calls were read that day, so
+ * a company added to the call reader later doesn't add a retired series.
+ */
+const GUIDANCE_SURPRISE_COMPANIES: readonly (readonly [string, string])[] = [
+  ['MSFT', 'Microsoft'],
+  ['AMZN', 'Amazon'],
+  ['GOOGL', 'Alphabet'],
+  ['META', 'Meta'],
+  ['ORCL', 'Oracle'],
+  ['AMD', 'AMD'],
+  ['AVGO', 'Broadcom'],
+  ['CBRS', 'Cerebras'],
+  ['INTC', 'Intel'],
+  ['MRVL', 'Marvell'],
+  ['NVDA', 'Nvidia'],
+  ['QCOM', 'Qualcomm'],
+  ['ALAB', 'Astera Labs'],
+  ['ANET', 'Arista'],
+  ['CRDO', 'Credo'],
+  ['AAOI', 'Applied Optoelectronics'],
+  ['CIEN', 'Ciena'],
+  ['COHR', 'Coherent'],
+  ['FN', 'Fabrinet'],
+  ['LITE', 'Lumentum'],
+  ['DELL', 'Dell'],
+  ['HPE', 'HPE'],
+  ['SMCI', 'Supermicro'],
+  ['AKAM', 'Akamai'],
+  ['CRWV', 'CoreWeave'],
+  ['IREN', 'IREN'],
+  ['APLD', 'Applied Digital'],
+  ['CIFR', 'Cipher Mining'],
+  ['CORZ', 'Core Scientific'],
+  ['GLXY', 'Galaxy'],
+  ['HUT', 'Hut 8'],
+  ['RIOT', 'Riot Platforms'],
+  ['WULF', 'TeraWulf'],
+  ['AEP', 'AEP'],
+  ['BE', 'Bloom Energy'],
+  ['DTE', 'DTE Energy'],
+  ['ETR', 'Entergy'],
+  ['GEV', 'GE Vernova'],
+  ['PNW', 'Pinnacle West'],
+  ['WEC', 'WEC Energy'],
+  ['WMB', 'Williams'],
+]
+
+const guidanceSurprise = (ticker: string, company: string): SignalDef => ({
+  id: `guidance-surprise-${ticker.toLowerCase()}`,
+  label: `${company} filed results against its call guidance`,
+  entity: { kind: 'listed', id: ticker },
+  tickers: [ticker],
+  source: { kind: 'guidance_surprise', ticker },
+  transform: 'change',
+  frequency: 'event',
+  test: 'event',
+  signed: true,
+  available_after_days: 0,
+  history_from: '2018-01-01',
+  retired: {
+    date: '2026-12-01',
+    reason:
+      'Dated each miss at the 10-Q or 10-K, after the earnings release had the number, and averaged revenue, capex and margin errors into one sign.',
+    replaced_by: 'release-timed-surprise-revenue',
+  },
+})
+
+/** A hyperscaler's filed capex against the capex it guided on its calls, on the suppliers it buys from. */
+const capexSurprise = (ticker: string, company: string): SignalDef => ({
+  ...guidanceSurprise(ticker, company),
+  id: `guidance-capex-surprise-${ticker.toLowerCase()}`,
+  label: `${company} filed capex against its call guidance`,
+  tickers: ['NVDA', 'AVGO', 'AMD', 'ANET'],
+  source: { kind: 'guidance_surprise', ticker, metric: 'capex' },
+  retired: {
+    date: '2026-12-03',
+    reason:
+      'Dated each miss at the 10-Q, after the earnings release had the number, with one to six events a company: years from a test.',
+    replaced_by: 'capex-hyperscalers-yoy',
+  },
+})
+
+/**
+ * xAI's roles moved to SpaceX's Greenhouse board on 2026-12-03, filtered to SpaceX's own
+ * xAI label, which also covers X. That is another population, so the series on xAI's own
+ * board stop at its last read and are retired, and the new board's start afresh.
+ */
+const XAI_BOARD_MOVED: SignalRetirement = {
+  date: '2026-12-09',
+  reason:
+    'xAI’s own board closed on 2026-12-03 and its roles moved to SpaceX’s board, under a label that also covers X. The series stops at the old board’s last read.',
+}
+
+const xaiOwnBoard: readonly SignalDef[] = [
+  {
+    ...hiring('xai', 'Open roles, xAI’s own board'),
+    source: { kind: 'hiring', lab: 'xai', board: 'earlier' },
+    retired: { ...XAI_BOARD_MOVED, replaced_by: 'hiring-open-roles-xai-spacex' },
+  },
+  {
+    ...hiringMonthly('xai', 'Open roles by month, xAI’s own board, archived copies then live'),
+    source: { kind: 'hiring', lab: 'xai', archived: true, board: 'earlier' },
+    retired: { ...XAI_BOARD_MOVED, replaced_by: 'hiring-open-roles-xai-spacex-monthly' },
+  },
+]
+
+const xaiSpacexBoard: readonly SignalDef[] = [
+  {
+    ...hiring('xai', 'Open roles, xAI on SpaceX’s board'),
+    id: 'hiring-open-roles-xai-spacex',
+    history_from: '2026-12-03',
+  },
+  {
+    ...hiring('xai', 'Open roles by month, xAI on SpaceX’s board'),
+    id: 'hiring-open-roles-xai-spacex-monthly',
+    frequency: 'monthly',
+    history_from: '2026-12-03',
+  },
+]
+
 /** What a group entity is called on the page, by its id. */
 export const SIGNAL_GROUPS: Readonly<Record<string, string>> = {
   'ramp-businesses': 'US businesses on Ramp',
@@ -776,12 +920,13 @@ export const SIGNALS: readonly SignalDef[] = [
   hiring('anthropic', 'Open roles, Anthropic'),
   hiring('openai', 'Open roles, OpenAI'),
   hiring('google', 'Open roles, Google DeepMind'),
-  hiring('xai', 'Open roles, xAI'),
+  ...xaiOwnBoard.slice(0, 1),
   hiring('meta', 'Open roles, Meta'),
   hiringMonthly('anthropic', 'Open roles by month, Anthropic, archived copies then live'),
   hiringMonthly('openai', 'Open roles by month, OpenAI, archived copies then live'),
   hiringMonthly('google', 'Open roles by month, Google DeepMind, archived copies then live'),
-  hiringMonthly('xai', 'Open roles by month, xAI, archived copies then live'),
+  ...xaiOwnBoard.slice(1),
+  ...xaiSpacexBoard,
   archivedIncidents('openai', 'Incidents a month, OpenAI, archived status feed', '2023-01-01'),
   archivedIncidents(
     'anthropic',
@@ -953,6 +1098,12 @@ export const SIGNALS: readonly SignalDef[] = [
   ),
   ...LISTED_HIRING_SIGNALS,
   ...FILED_GROWTH_SIGNALS,
+  ...GUIDANCE_SURPRISE_COMPANIES.map(([ticker, company]) => guidanceSurprise(ticker, company)),
+  // Amazon guides net capex, which isn't scored (calls/actuals.ts).
+  capexSurprise('MSFT', 'Microsoft'),
+  capexSurprise('GOOGL', 'Alphabet'),
+  capexSurprise('META', 'Meta'),
+  capexSurprise('ORCL', 'Oracle'),
 ]
 
 const ENTRY_WORDS: Record<EventEntry, string> = {
@@ -978,10 +1129,12 @@ export function sourceLabel(source: SignalSource): string {
       return 'rankings: OpenRouter weekly tokens'
     case 'gpu':
       return `gpu-prices history: ${source.gpu} ${source.metric === 'median' ? 'median' : 'spot share'}`
-    case 'hiring':
+    case 'hiring': {
+      const board = source.board === 'earlier' ? ' on the board it moved off' : ''
       return source.archived
-        ? `archived_hiring: ${source.lab} open roles on archived copies of its board, then jobs: ${source.lab} open roles`
-        : `jobs: ${source.lab} open roles`
+        ? `archived_hiring: ${source.lab} open roles on archived copies of its board, then jobs: ${source.lab} open roles${board}`
+        : `jobs: ${source.lab} open roles${board}`
+    }
     case 'archived_incidents':
       return `archived_incidents: ${source.lab} incidents started each month, months the copies reach in full`
     case 'archived_gpu':
@@ -998,6 +1151,8 @@ export function sourceLabel(source: SignalSource): string {
       return `ercot_large_load_facts: ${source.metric}, first stated`
     case 'prints':
       return `hardware_prints: ${source.series} ${source.entity}${source.window && source.window !== 'month' ? ` ${source.window}` : ''}, ${source.yoy === 'derived' ? 'year-on-year change computed from the values as public' : 'stated year-on-year change'}, first release`
+    case 'guidance_surprise':
+      return `guidance_resolutions: ${source.ticker}${source.metric ? ` ${source.metric}` : ''}, error against the guided midpoint`
     case 'release_surprise':
       return `guidance_resolutions: ${source.metric} against the guided midpoint less the company’s usual error, ${pooledLabel(source, source.timed ?? false)}`
     case 'guidance_revision':
@@ -1071,6 +1226,7 @@ export function sourcePage(source: SignalSource): SignalPage | null {
     case 'price_changes':
       return PAGES.prices
     case 'revenue_vs_reported':
+    case 'guidance_surprise':
     case 'release_surprise':
     case 'guidance_revision':
       return PAGES.claims

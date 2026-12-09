@@ -640,6 +640,23 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     version: '1.52.0',
     date: '2026-12-09',
     summary:
+      'No export column changed. /api/ground-truth and get_ground_truth score a press report of a lab’s revenue only when its headline names the period (a year or month, a quarter or half by number, or nine months), since only those can miss. A headline that names no period and comes within tolerance_pct of a figure not yet filed has the new state near: listed in the new near array, counted in tally.near, and left out of tally.reports, tally.missed, tally.median_abs_error_pct and resolutions. A headline that names a quarter or half by number is held to that period, so one more than tolerance_pct off is missed where it was open. A deal report whose date doesn’t pick its filed figure is near within tolerance, counted in deals.tally.near and never scored.',
+  },
+  {
+    version: '1.53.0',
+    date: '2026-12-09',
+    summary:
+      'The signal record keeps what it retires. signal_results regains the rows of the 41 guidance-surprise-<ticker> and four guidance-capex-surprise series, which run again and stay retired. hiring-open-roles-xai and hiring-open-roles-xai-monthly read only xAI’s own board, to its last read on 2026-12-03, and are retired; hiring-open-roles-xai-spacex and -monthly read its roles on SpaceX’s board from then. In /api/signals and get_signals, tests and each wave’s tests count every registered cell, with a result or not, so bonferroni_p is 0.05 over those; results counts the held-out results that tests used to. Each series adds retired (date, reason, replaced_by) and frozen_at, the registration day its hold-out cut is fixed at; each wave adds commit and pr, and wave-xai-spacex joins. No columns changed.',
+    tables: {
+      signal_results: {
+        note: 'Regains the rows of the 45 retired guidance series, and adds the two hiring-open-roles-xai-spacex series. A registered series’ held-out rows start where its cut was on its wave’s registration day. No column changed.',
+      },
+    },
+  },
+  {
+    version: '1.54.0',
+    date: '2026-12-09',
+    summary:
       'One deal counts once in capital_raises. series_key now groups every filing of a deal, not only a convertible’s pricing and closing: a private sale agreed in one 8-K and closed in the next, or the same loan in two reports. Two convertibles with the same coupon and maturity year are two deals unless their filings are dated within 45 days, and a second pricing of another size is a tap, its own deal. A private sale only agreed is event signed, not closed. A loan’s accordion (commitments the company may ask for later) and a recital of an older facility are no longer counted, and a 6-K of quarterly statements is not a raise: Nebius’s three, which restated its 2025 convertibles each quarter, are gone. In /api/credit/raises and get_capital_raises, each raise adds filings (every filing of the deal), and each cash-flow period adds flag: short where the raises read fall short of the statement, over where they exceed it by more than $250 million and a fifth.',
     tables: {
       capital_raises: {

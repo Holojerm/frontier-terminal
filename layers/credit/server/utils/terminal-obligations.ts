@@ -2,10 +2,11 @@
 // per tracked company and kind, the newest figure its filings state with the filing's own
 // words, and every date before it (layers/credit/server/obligation-series.ts).
 
-import { count, max } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { countedStamp } from '#layers/core/server/utils/row-counts'
 import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { CREDIT_ISSUERS } from '../issuers'
 import { latestPoint, obligationSeries, type SeriesPoint } from '../obligation-series'
@@ -15,15 +16,11 @@ export const OBLIGATIONS_CAVEAT =
 
 /** The cache key: the obligations and filings read. */
 export async function obligationsStamp(db: PipelineDb): Promise<string> {
-  const [[o], [f]] = await Promise.all([
-    db
-      .select({ n: count(), at: max(tables.offBalanceObligations.fetched_at) })
-      .from(tables.offBalanceObligations),
-    db
-      .select({ n: count(), at: max(tables.obligationFilings.fetched_at) })
-      .from(tables.obligationFilings),
+  const stamps = await Promise.all([
+    countedStamp(db, tables.offBalanceObligations.fetched_at),
+    countedStamp(db, tables.obligationFilings.fetched_at),
   ])
-  return `${o?.n ?? 0}:${o?.at ?? ''}:${f?.n ?? 0}:${f?.at ?? ''}`
+  return stamps.join(':')
 }
 
 const STANDING_GAPS: readonly CreditGap[] = [

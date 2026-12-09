@@ -499,6 +499,7 @@ describe('tear sheet fundamentals', () => {
       restated: 4,
       open: 1,
       mismatched: 0,
+      near: 3,
     },
     deals: { tally: { reports: 34, scored: 5, deals: 2, missed: 5 } },
     waiting: [{ reports: 6 }, { reports: 2 }],
@@ -554,8 +555,9 @@ describe('tear sheet fundamentals', () => {
     ])
     expect(sheet.sources[0]).toMatchObject({ url: filing, label: 'S-1/A filed Nov 2, 2026' })
     expect(sheet.truth.summary).toEqual([
-      '30 press reports stated Anthropic’s revenue before a filing printed it, across 1 filed figure.',
+      '30 press reports stated Anthropic’s revenue for a named period before a filing printed it, across 1 filed figure.',
       'The median report was 0.9% off, and the first report came a median 19 days before the filing.',
+      '3 reports named no period and came within 5% of a later figure. They aren’t scored.',
       // The lab page's own sentences (truth-lines.ts), so the two print the same counts.
       '34 press reports stated the size of a deal as fact. A later filing settles 5 reports of 2 deals, none within 5%.',
       '8 reports of revenue, valuation or funding wait for a filing that can check them.',

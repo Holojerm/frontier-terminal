@@ -23,6 +23,64 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.54.0 (2026-12-09)
+
+One deal counts once in `capital_raises`.
+
+- `series_key` groups every filing of a deal: a private sale agreed in one 8-K
+  and closed in the next, or the same loan in two reports. Before, only a
+  convertible's pricing and closing were grouped.
+- Two convertibles with the same coupon and maturity year are two deals unless
+  their filings are dated within 45 days. A second pricing of another size is a
+  tap, its own deal.
+- A private sale only agreed has `event` signed. Closed is kept for one that closed.
+- A loan's accordion and a recital of an older facility are no longer counted.
+  A 6-K of quarterly statements is no raise: Nebius's three, which restated its
+  2025 convertibles each quarter, are gone.
+
+In `/api/credit/raises` and `get_capital_raises`, each raise adds `filings`
+(every filing of the deal). Each cash-flow period adds `flag`: short where the
+raises read fall short of the statement, over where they exceed it by more than
+$250 million and a fifth. No column was added or removed.
+
+## 1.53.0 (2026-12-09)
+
+The signal record keeps what it retires.
+
+- `signal_results` regains the rows of the 41 `guidance-surprise-<ticker>` and
+  four `guidance-capex-surprise-*` series. They run again and stay retired.
+- `hiring-open-roles-xai` and `hiring-open-roles-xai-monthly` read only xAI's
+  own board, to its last read on 2026-12-03, and are retired.
+  `hiring-open-roles-xai-spacex` and `hiring-open-roles-xai-spacex-monthly`
+  read its roles on SpaceX's board from then.
+- A series a wave registered holds out from where its cut was on the wave's
+  registration day, so its held-out rows only grow.
+
+In `/api/signals` and `get_signals`, `tests` and each wave's `tests` count every
+registered cell, with a result or not, and `bonferroni_p` is 0.05 over those.
+`results` counts the held-out results `tests` used to. Each series adds
+`retired` (date, reason, replaced_by) and `frozen_at`. Each wave adds `commit`
+and `pr`, and `wave-xai-spacex` joins. No columns changed.
+
+## 1.52.0 (2026-12-09)
+
+No export column changed. `/api/ground-truth` and `get_ground_truth` score a
+press report of a lab's revenue only when its headline names the period: a
+year or month, a quarter or half by number ("Q3", "first half"), or nine
+months, the year from its date when it names none. Only those can miss.
+
+- A headline that names no period and comes within `tolerance_pct` of a figure
+  not yet filed has the new `state` near (`matched_by` nearest). It is listed in
+  the new `near` array, counted in `tally.near`, and left out of
+  `tally.reports`, `tally.missed`, `tally.median_abs_error_pct` and
+  `resolutions`. Before, it was `matched` and counted in all of them.
+- A headline that names a quarter or half by number is now held to that period
+  whatever its amount. One more than `tolerance_pct` off is `missed`, where it
+  was `open` before.
+- A deal report whose date doesn't pick its filed figure (an amount added in a
+  quarter that had already ended, or a total from `stood_from.day`) is `near`
+  within tolerance, counted in `deals.tally.near` and never scored.
+
 ## 1.51.0 (2026-12-09)
 
 The preferred-stock sales a lab's registration filing states, and the press's

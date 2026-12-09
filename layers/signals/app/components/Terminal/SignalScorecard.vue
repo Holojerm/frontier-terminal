@@ -2,7 +2,8 @@
 // The scorecard, in reading order: the counts, then every series with a
 // held-out result (those that clear the all-tests bar first, then those that hold
 // at their wave's bar, as the lede counts them), the closest ten with the rest one
-// click away, then the series still waiting on history, closed by default. An alert's
+// click away, then the series still waiting on history and the retired ones, each
+// closed by default. An alert's
 // link to a row (/signals#<series id>) opens whatever hides it and lands on it.
 
 import type { SignalsData } from '../../../shared/utils/signals'
@@ -33,6 +34,7 @@ const tested = computed(() =>
 )
 
 const waitingOpen = ref(false)
+const retiredOpen = ref(false)
 const route = useRoute()
 
 /** Open the group or list that hides the series the hash names, then bring the row into view. */
@@ -42,6 +44,7 @@ async function followHash() {
   const at = card.value.tested.findIndex((r) => r.id === id)
   if (at >= SHOWN) showAll.value = true
   else if (card.value.waiting.some((r) => r.id === id)) waitingOpen.value = true
+  else if (card.value.retired.some((r) => r.id === id)) retiredOpen.value = true
   else return
   await nextTick()
   // A frame later, once the group has its height: the row has nowhere to scroll to before.
@@ -122,6 +125,43 @@ watch(() => route.hash, followHash)
             :rows="card.waiting"
             caption="Every series waiting on history and what it still needs"
             waiting
+          />
+        </div>
+      </template>
+    </UCollapsible>
+
+    <UCollapsible
+      v-if="card.retired.length"
+      v-model:open="retiredOpen"
+      :unmount-on-hide="false"
+      class="border-t border-default"
+      :ui="{ content: 'data-[state=open]:animate-none data-[state=closed]:animate-none' }"
+    >
+      <UButton
+        variant="ghost"
+        color="neutral"
+        block
+        trailing-icon="i-lucide-chevron-down"
+        class="group justify-start gap-x-3 rounded-none px-3 py-2 text-left"
+        :ui="{
+          trailingIcon: 'ms-auto transition-transform group-data-[state=open]:rotate-180',
+        }"
+      >
+        <span class="flex flex-wrap items-baseline gap-x-3">
+          <span class="text-sm text-highlighted">Retired</span>
+          <span class="text-xs text-muted"
+            >{{ grouped(card.counts.retired) }} series, still run and counted in the all-tests
+            bar</span
+          >
+        </span>
+      </UButton>
+      <template #content>
+        <div class="border-t border-default">
+          <TerminalSignalRows
+            :data="data"
+            :rows="card.retired"
+            caption="Every retired series, why, and its best held-out result"
+            retired
           />
         </div>
       </template>

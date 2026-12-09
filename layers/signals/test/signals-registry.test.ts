@@ -77,11 +77,32 @@ describe('signal registry', () => {
     expect(cellTickers(plain)).toEqual(plain.tickers)
   })
 
-  it('keeps the per-company guidance series retired, and never reuses their ids', () => {
+  it('keeps retired series registered, each with its day and reason', () => {
     // Retired 2026-12-01: dated at the 10-Q, after the release, and mixed metrics.
-    expect(SIGNALS.filter((s) => /^guidance-surprise-/.test(s.id))).toEqual([])
+    const surprise = SIGNALS.filter((s) => /^guidance-surprise-/.test(s.id))
+    expect(surprise).toHaveLength(41)
     // Retired 2026-12-03: the same dating, and too few events a company ever to test.
-    expect(SIGNALS.filter((s) => /^guidance-capex-surprise-/.test(s.id))).toEqual([])
+    const capex = SIGNALS.filter((s) => /^guidance-capex-surprise-/.test(s.id))
+    expect(capex).toHaveLength(4)
+    for (const s of [...surprise, ...capex]) expect(s.retired, s.id).toBeDefined()
+    const ids = new Set(SIGNALS.map((s) => s.id))
+    for (const s of SIGNALS.filter((x) => x.retired)) {
+      expect(s.retired!.date, s.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(s.retired!.reason.length, s.id).toBeGreaterThan(20)
+      if (s.retired!.replaced_by) expect(ids.has(s.retired!.replaced_by), s.id).toBe(true)
+    }
+  })
+
+  it('reads xAI’s own board and SpaceX’s as separate series', () => {
+    const own = SIGNALS.filter((s) => s.source.kind === 'hiring' && s.source.board === 'earlier')
+    expect(own.map((s) => s.id)).toEqual(['hiring-open-roles-xai', 'hiring-open-roles-xai-monthly'])
+    for (const s of own)
+      expect(s.retired?.replaced_by, s.id).toBe(`${s.id.replace('xai', 'xai-spacex')}`)
+    const spacex = SIGNALS.filter((s) => s.id.startsWith('hiring-open-roles-xai-spacex'))
+    for (const s of spacex) {
+      expect(s.source, s.id).toEqual({ kind: 'hiring', lab: 'xai' })
+      expect(s.retired, s.id).toBeUndefined()
+    }
   })
 
   it('pulls every ticker the curated supplier and power tables name', () => {

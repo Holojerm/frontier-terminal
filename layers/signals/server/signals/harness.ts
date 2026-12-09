@@ -14,7 +14,9 @@
 // enough (maxWindowDays).
 //
 // Both hold out the newest third of observations by date, so the out-of-sample number is
-// one nobody could have fitted. Returns over h sessions from observations fewer than h
+// one nobody could have fitted. A series a wave registered splits where the newest third
+// began on the wave's registration day, and everything after is held out too, so the cut
+// never moves after the wave is committed (holdoutFrom › frozen). Returns over h sessions from observations fewer than h
 // sessions apart overlap, so each p-value's sample is shrunk (overlapInflation), where n
 // counts the sessions entered: observations made public on one day share one return. The
 // shrink is the whole overlap, about n × spacing / h, for a plain mean. For a correlation
@@ -465,11 +467,21 @@ function meanStat(
   }
 }
 
-/** The first date in the held-out newest third. */
-export function holdoutFrom(dates: readonly string[]): string | null {
+/**
+ * The first held-out date. Without `frozen`, the newest third, so the cut moves forward as
+ * figures arrive. With `frozen` (the day a wave registered the series), the in-sample part
+ * is the older two-thirds of the dates known that day, or the first `minIn` dates where
+ * that is more (a series registered before it had history), and every later date is held
+ * out: once set, the cut never moves. Null while nothing would be held out.
+ */
+export function holdoutFrom(dates: readonly string[], frozen?: string, minIn = 0): string | null {
   if (!dates.length) return null
   const sorted = [...dates].sort()
-  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * (1 - HOLDOUT_FRACTION)))]!
+  if (frozen === undefined) {
+    return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * (1 - HOLDOUT_FRACTION)))]!
+  }
+  const known = sorted.filter((d) => d <= frozen).length
+  return sorted[Math.max(Math.floor(known * (1 - HOLDOUT_FRACTION)), minIn)] ?? null
 }
 
 export interface CellResult {
@@ -494,6 +506,7 @@ export function leadLag(
   panel: PricePanel,
   tickers: readonly string[],
   benchmark: string,
+  frozen?: string,
 ): CellResult[] {
   const cells: CellResult[] = []
   for (const ticker of tickers) {
@@ -504,7 +517,11 @@ export function leadLag(
         : changes
             .map((c) => ({ ...c, entry: sessionAfter(panel.dates, c.available) }))
             .filter((c) => c.available >= panel.dates[0]! && c.entry >= first)
-    const cut = holdoutFrom(dated.map((c) => c.available))
+    const cut = holdoutFrom(
+      dated.map((c) => c.available),
+      frozen,
+      MIN_SAMPLE.lead_lag.in,
+    )
     for (const h of SIGNAL_HORIZONS) {
       const rows = {
         in: [] as { entry: number; x: number; y: number; date: string }[],
@@ -580,6 +597,7 @@ export function eventStudy(
   tickers: readonly string[],
   benchmark: string,
   signed: boolean,
+  frozen?: string,
 ): CellResult[] {
   const all = eventDays(events)
   const cells: CellResult[] = []
@@ -592,7 +610,11 @@ export function eventStudy(
         : all
             .map((e) => ({ ...e, base: sessionBefore(panel.dates, e.date) }))
             .filter((e) => e.base >= first)
-    const cut = holdoutFrom(days.map((e) => e.date))
+    const cut = holdoutFrom(
+      days.map((e) => e.date),
+      frozen,
+      MIN_SAMPLE.event.in,
+    )
     for (const h of SIGNAL_HORIZONS) {
       const rows = {
         in: [] as { entry: number; car: number; sign?: number; date: string }[],
@@ -681,6 +703,7 @@ function pooledRows(
   benchmark: string,
   entry: EventEntry,
   h: SignalHorizon,
+  frozen?: string,
 ) {
   const scored = events.flatMap((e, event) => {
     const base = ENTRY[entry](panel.dates, e.date)
@@ -692,7 +715,11 @@ function pooledRows(
       { event, quarter: quarterOf(panel.dates[base]!), ar, sign: Math.sign(e.value), date: e.date },
     ]
   })
-  const cut = holdoutFrom([...new Set(scored.map((r) => r.quarter))])
+  const cut = holdoutFrom(
+    [...new Set(scored.map((r) => r.quarter))],
+    frozen === undefined ? undefined : quarterOf(frozen),
+    MIN_SAMPLE.pooled.in,
+  )
   const rows = { in: [] as typeof scored, out: [] as typeof scored }
   for (const r of scored) rows[cut !== null && r.quarter >= cut ? 'out' : 'in'].push(r)
   return rows
@@ -703,9 +730,10 @@ export function pooledEventStudy(
   panel: PricePanel,
   benchmark: string,
   entry: EventEntry,
+  frozen?: string,
 ): CellResult[] {
   return SIGNAL_HORIZONS.map((h) => {
-    const rows = pooledRows(events, panel, benchmark, entry, h)
+    const rows = pooledRows(events, panel, benchmark, entry, h, frozen)
     const stat = (sample: typeof rows.in, min: number) => ({
       ...quarterStat(
         sample.map((r) => ({ quarter: r.quarter, car: r.sign * r.ar })),
@@ -763,13 +791,14 @@ export function pooledPermutation(
   entry: EventEntry,
   seed: string,
   draws = PERMUTATION_DRAWS,
+  frozen?: string,
 ): PooledPermutation[] {
   const next = seeded(seed)
   const flips = Array.from({ length: draws }, () =>
     Int8Array.from({ length: events.length }, () => (next() < 0.5 ? -1 : 1)),
   )
   return SIGNAL_HORIZONS.map((h) => {
-    const rows = pooledRows(events, panel, benchmark, entry, h)
+    const rows = pooledRows(events, panel, benchmark, entry, h, frozen)
     const p = (sample: typeof rows.in, min: number): number | null => {
       // quarterStat's t, on running sums: this runs `draws` times a sample.
       const quarters = [...new Set(sample.map((r) => r.quarter))]
