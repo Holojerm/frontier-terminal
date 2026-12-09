@@ -1,23 +1,18 @@
 <script setup lang="ts">
 // Implied load: Alphabet's stated tokens per minute as H100-equivalents kept busy at
 // each benchmark model's speed, as a share of Epoch's range for Google's fleet.
-// Always a pair of bounds, with the source sentence and MLCommons's footnote.
+// Always a pair of bounds, with the source sentence and MLCommons's footnote. What a
+// bound means and the results left out are on /data#method-compute-implied-load.
 
 import type { UtilizationData } from '../../../shared/utils/compute-views'
 
 type Implied = NonNullable<UtilizationData['implied']>
 
-const props = defineProps<{
-  implied: Implied
-  shape: UtilizationData['demand_shape']
-}>()
+const props = defineProps<{ implied: Implied }>()
 
 const pct = (n: number) => (n >= 10 ? `${count(Math.round(n * 100))}%` : sharePct(n))
 const h100e = compactCount
 const stamps = useStamps()
-// OpenRouter's citation is its license's own wording: only the instant in it
-// is read as a stamp, the rest prints as given.
-const citation = computed(() => (props.shape?.citation ? splitInstants(props.shape.citation) : []))
 const speed = (n: number) => count(Math.round(n))
 const range = (b: Bounds, f: (n: number) => string) =>
   f(b.low) === f(b.high) ? f(b.low) : `${f(b.low)}–${f(b.high)}`
@@ -94,24 +89,6 @@ const fleet = computed(() => props.implied.fleet)
       </template>
     </TerminalTable>
 
-    <p class="text-xs text-muted">
-      Bounds per benchmark model, not a utilization estimate. Above 100%, Google’s average token
-      can’t be running at that model’s size.
-      <template v-if="implied.unrated_results">
-        {{ implied.unrated_results }} results left out: Epoch rates no H100-equivalent for their
-        accelerator.
-      </template>
-    </p>
-
-    <p v-if="shape" class="text-xs text-muted">
-      Demand shape: OpenRouter’s average day was
-      <span class="font-mono text-highlighted">{{ sharePct(shape.ratio) }}</span>
-      of its busiest day ({{ stamps.day(shape.peak_date) }},
-      {{ compactTokens(shape.peak_tokens) }} tokens) over {{ stamps.day(shape.window.from) }} →
-      {{ stamps.day(shape.window.to) }}.
-      <TerminalCaveatMark name="How to read the demand shape" :text="shape.caveat" />
-    </p>
-
     <TerminalExpand
       show="Show each quarter’s stated volume"
       hide="Hide each quarter’s stated volume"
@@ -136,14 +113,6 @@ const fleet = computed(() => props.implied.fleet)
     >
       <span>CC BY 4.0, Epoch AI</span>
     </TerminalSources>
-    <p v-if="citation.length" class="text-xs text-toned">
-      <template v-for="(part, i) in citation" :key="i"
-        ><time v-if="'iso' in part" :datetime="part.iso" :title="part.iso">{{
-          stamps.absolute(part.iso)
-        }}</time
-        ><template v-else>{{ part.text }}</template></template
-      >
-    </p>
     <p class="text-xs text-toned">{{ implied.benchmark.footnote }}</p>
   </div>
 </template>

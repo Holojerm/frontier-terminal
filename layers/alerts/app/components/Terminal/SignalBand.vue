@@ -48,7 +48,6 @@ const quietReason = computed(() => {
   <TerminalPanel
     id="signal"
     title="What changed"
-    note="Alerts, minor changes, and a count of every change by source type."
     :more="
       overview.alert_count > shown.length
         ? { label: `All ${overview.alert_count} alerts`, to: '/alerts' }

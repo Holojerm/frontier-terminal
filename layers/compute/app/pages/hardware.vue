@@ -49,6 +49,7 @@ useSeo({
       id="prints"
       title="Hardware prints"
       note="Monthly revenue of the foundry, the server builders and their suppliers in Taiwan, and Korea’s chip exports, as each was first printed."
+      :more="{ label: 'Where each figure comes from', to: '/data#method-hardware-prints' }"
     >
       <TerminalHardwarePrints :data="prints" />
     </TerminalPanel>
