@@ -232,16 +232,16 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                   <template #cell-total="{ row: a }">{{ count(a.total) }}</template>
                   <template #cell-infra="{ row: a }">
                     <span v-if="infraOf(a) !== null">{{ count(infraOf(a)!) }}</span>
-                    <span
+                    <TerminalGap
                       v-else
-                      class="text-muted"
-                      :title="
+                      inline
+                      :title="EMPTY.notDisclosed"
+                      :reason="
                         a.clusters?.length
-                          ? 'Not labeled: no department on this board matches'
-                          : 'This copy lists only the board’s total'
+                          ? CLUSTER_UNLABELED_GAP.reason
+                          : 'This archived copy lists only the board’s total.'
                       "
-                      >—</span
-                    >
+                    />
                   </template>
                   <template #cell-source="{ row: a }">
                     <TerminalProvenanceTag

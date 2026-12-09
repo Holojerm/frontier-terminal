@@ -15,6 +15,8 @@ const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 
 const shown = computed(() => props.agents.filter((a) => a.weekly.length > 0))
 
+const through = computed(() => agentPrsThrough(props.agents))
+
 const charts = computed(() =>
   shown.value.map((a) => {
     const x = weekColumns(a.weekly[0]!.week, a.weekly.at(-1)!.week)
@@ -29,6 +31,8 @@ const charts = computed(() =>
       ...a,
       x,
       newest: newestFullWeek(a.weekly),
+      // A stopped count heads its chart with the gap, not its last week's 0.
+      stopped: agentPrGap(a, through.value),
       // Daily always takes the first slot, so "counted later" keeps one ink on
       // every chart, including one with no daily week yet.
       series: [
@@ -94,7 +98,15 @@ const rows = computed(() => {
               <span class="text-default">{{ c.agent }}</span>
               <span class="text-toned"> · {{ LAB_DISPLAY[c.lab] }}</span>
             </span>
-            <span class="shrink-0 font-mono text-highlighted">{{
+            <TerminalGap
+              v-if="c.stopped"
+              inline
+              class="shrink-0"
+              :title="c.stopped.title"
+              :reason="c.stopped.reason"
+              :name="`Why ${c.agent} has no newest week`"
+            />
+            <span v-else class="shrink-0 font-mono text-highlighted">{{
               c.newest ? compactCount(c.newest.total) : '—'
             }}</span>
           </h3>
@@ -111,6 +123,7 @@ const rows = computed(() => {
             :point-label="weekLabel"
             :title="`Public GitHub pull requests from ${c.agent} per week, week of ${stamps.day(c.x[0]!)} to week of ${stamps.day(c.x.at(-1)!)}`"
           />
+          <!-- design-check-ignore: a chart waiting on its second week, not a missing figure. -->
           <TerminalGap v-else inline title="One week counted so far." />
           <p class="text-xs text-muted">Search: <code>{{ c.query }}</code></p>
           <TerminalProvenanceTag

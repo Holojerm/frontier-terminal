@@ -130,7 +130,13 @@ const filingOf = (r: Row) => {
         {{ figures.usd(r.capex.point.value) }}
         <span class="block text-xs text-muted">to {{ stamps.day(r.capex.point.end) }}</span>
       </template>
-      <span v-else class="text-muted">—</span>
+      <TerminalGap
+        v-else
+        inline
+        :title="EMPTY.noneFiled"
+        reason="The filer’s 10-Q and 10-K tag no capital spending."
+        :name="`Why ${r.filer} has no capex`"
+      />
     </template>
     <template #cell-rpo="{ row: r }">
       <template v-if="r.total">{{ rpoTotal ? figures.usd(rpoTotal.value) : '—' }}</template>
@@ -138,9 +144,13 @@ const filingOf = (r: Row) => {
         {{ figures.usd(r.rpo.point.value) }}
         <span class="block text-xs text-muted">at {{ stamps.day(r.rpo.point.end) }}</span>
       </template>
-      <span v-else class="text-xs text-muted" title="The filer’s 10-Q and 10-K tag no backlog"
-        >None tagged</span
-      >
+      <TerminalGap
+        v-else
+        inline
+        :title="EMPTY.noneFiled"
+        reason="The filer’s 10-Q and 10-K tag no backlog (remaining performance obligations)."
+        :name="`Why ${r.filer} has no backlog`"
+      />
     </template>
     <template #cell-filing="{ row: r }">
       <a

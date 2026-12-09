@@ -117,7 +117,7 @@ describe('buildThesisDigest', () => {
     const safety = view('anthropic-safety-asset', { status: 'weakening', verdicts: [material] })
     const d = build([safety])
     expect(d.text).toContain(
-      'Claim 5 · Anthropic · material · "Elevated errors on Claude API" (3.5h, impact not published)',
+      'Claim 5 · Anthropic · material · "Elevated errors on Claude API" (3.5h, impact Not disclosed)',
     )
     expect(d.text).toContain('! Awaiting confirmation, claim 5')
     expect(d.html).toContain('Awaiting your confirmation')

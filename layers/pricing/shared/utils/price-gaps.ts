@@ -8,6 +8,16 @@ import type { MatrixCell } from '../types/prices'
 /** Labs whose price page publishes prices we can't read (layers/pricing/server/utils/terminal-classes.ts › PRICE_GAPS). */
 export const UNREADABLE_PRICE_PAGES: readonly string[] = ['moonshot']
 
+/** What a listed model with no price states where its price would be. */
+export function skuPriceGap(provider: string): { title: GapLabel; reason: string } {
+  return UNREADABLE_PRICE_PAGES.includes(provider)
+    ? {
+        title: EMPTY.notReadable,
+        reason: 'The lab’s price page draws its prices with scripts, which we don’t run.',
+      }
+    : { title: EMPTY.notDisclosed, reason: 'The lab’s page lists this model with no price.' }
+}
+
 /** The gap label for a matrix cell with no price. */
 export function priceGapTitle(cell: Pick<MatrixCell, 'provider' | 'row'>): GapLabel {
   return cell.row && UNREADABLE_PRICE_PAGES.includes(cell.provider)

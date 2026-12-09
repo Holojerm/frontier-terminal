@@ -29,7 +29,7 @@ const noSpreadReason = (d: CreditDeal) =>
     : 'The filing states no spread over Treasuries, and none could be worked out from the coupon.'
 
 const issuerGap = (ticker: string) => props.data.gaps.find((g) => g.id === `issuer:${ticker}`)
-/** The gaps the folded "No deal read yet" line doesn't already name. */
+/** The gaps the folded "None filed" line doesn't already name. */
 const otherGaps = computed(() => props.data.gaps.filter((g) => !g.id.startsWith('issuer:')))
 
 // On a phone both tables stack, so the spreads sit under the company instead of off
@@ -175,6 +175,7 @@ const market5 = computed(() => {
         }}</span>
       </template>
       <template #cell-s5="{ row }">
+        <!-- design-check-ignore: a floating-rate note has no spread to Treasuries; not a gap. -->
         <TerminalGap
           v-if="row.noSpread"
           inline
@@ -197,8 +198,15 @@ const market5 = computed(() => {
           >{{ row.rating }} median {{ bp(row.median) }}</span
         >
       </template>
-      <template #gap>
-        <span class="text-muted">No deal read yet</span>
+      <template #gap="{ row, rows }">
+        <TerminalGap v-if="rows" inline :title="EMPTY.noneFiled" />
+        <TerminalGap
+          v-else
+          inline
+          :title="EMPTY.noneFiled"
+          :reason="issuerGap(row.ticker)?.reason"
+          :name="`Why: no deal read for ${row.company}`"
+        />
       </template>
       <template #fold-name="{ row }">
         {{ row.company

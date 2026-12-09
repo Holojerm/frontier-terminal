@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { feedNotCovered } from '../app/utils/feed-gap'
+import { feedGap, feedNotCovered } from '../app/utils/feed-gap'
+import { HIRING_SOURCES, cutGap, type CutBacking } from '../server/utils/terminal-sources'
 import { EMPTY, notCoveredLine } from '../shared/utils/empty-states'
 import { inLabOrder, labDisplayOf, labOfName } from '../shared/utils/lab-names'
 
@@ -63,5 +64,22 @@ describe('empty states', () => {
     expect(feedNotCovered('hiring', { feed: 'no_rows' })).toBeNull()
     expect(feedNotCovered('incidents', { feed: 'ok' })).toBeNull()
     expect(feedNotCovered('disclosures', undefined)).toBeNull()
+    // A cut that names another label is stated where the figure would be.
+    expect(
+      feedNotCovered('hiring', { feed: 'no_public_feed', gap: 'Not readable', reason: 'Scripts.' }),
+    ).toBeNull()
+  })
+
+  it('states the label a cut names, Not covered when it names none', () => {
+    const row = { feed: 'no_public_feed' as const, display: 'DeepSeek', sources: [] }
+    expect(feedGap('hiring', row)?.title).toBe('Not covered')
+    expect(feedGap('hiring', { ...row, gap: 'Not disclosed' })?.title).toBe('Not disclosed')
+  })
+
+  it('names the label each hiring cut states', () => {
+    expect(cutGap(HIRING_SOURCES.deepseek as CutBacking)).toBe('Not disclosed')
+    expect(cutGap(HIRING_SOURCES.alibaba as CutBacking)).toBe('Not readable')
+    expect(cutGap(HIRING_SOURCES.moonshot as CutBacking)).toBe('Not readable')
+    expect(cutGap(HIRING_SOURCES.meta as CutBacking)).toBe('Not covered')
   })
 })

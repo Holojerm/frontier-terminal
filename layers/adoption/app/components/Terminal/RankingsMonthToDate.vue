@@ -137,8 +137,13 @@ const rows = computed(() => {
         >How the month’s pace is worked out</NuxtLink
       >
     </p>
-    <p v-if="belowCutLabs.length" class="text-xs text-muted" :title="BELOW_CUT_REASON">
-      {{ BELOW_CUT }} this month: {{ belowCutLabs.join(', ') }}.
+    <p v-if="belowCutLabs.length" class="text-xs text-muted">
+      {{ BELOW_CUT_GAP.title }} this month: {{ belowCutLabs.join(', ')
+      }}<TerminalCaveatMark
+        :name="`Why ${belowCutLabs.join(', ')} have no tokens this month`"
+        :text="BELOW_CUT_GAP.reason"
+        class="ml-1 align-middle"
+      />
     </p>
     <p v-if="prior && !priorWhole" class="text-xs text-muted">
       {{ monthYear(prior.month) }} has {{ prior.days }} of {{ prior.days_in_month }} days on record,

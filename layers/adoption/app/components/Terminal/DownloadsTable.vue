@@ -80,7 +80,7 @@ const sources = computed(() =>
         >
       </template>
       <template #gap>
-        <TerminalGap inline title="No full 28 days on record" />
+        <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />
       </template>
     </TerminalTable>
     <TerminalSources

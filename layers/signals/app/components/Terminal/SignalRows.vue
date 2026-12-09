@@ -145,7 +145,7 @@ const gridRows = (s: SignalSeriesView) =>
     </template>
     <template #cell-history="{ row }">
       <template v-if="row.error">
-        <TerminalGap inline title="Couldn’t read" :reason="row.error" />
+        <TerminalGap inline :title="EMPTY.notReadable" :reason="row.error" />
       </template>
       <template v-else>
         <span class="font-mono">{{ row.observations }}</span>

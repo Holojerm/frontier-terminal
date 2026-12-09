@@ -340,33 +340,38 @@ describe('the submit gate', () => {
         headline: 'xAI pulls Human Data postings',
         from: 'critical',
         to: 'notable',
-        detail: 'a cut that empties no department (xai net −12 on a board of 294)',
+        detail: 'a job-board move, never critical (xai net −12 on a board of 294)',
       },
     ])
     const [stored] = await db.select().from(schema.alerts)
     expect(stored?.severity).toBe('notable')
   })
 
-  it('keeps a critical cut that empties a department', async () => {
-    await seedBoard('xai', { Other: 280 })
-    const cut = many(12, () => job('xai', 'removed', 'Human Data', T))
+  // Anthropic's Data Science & Analytics went dark on 2026-12-03 as three Data Engineer
+  // roles closed, and the judge's alert carried the same red icon as a late 10-Q.
+  it('lowers a critical cut that empties a department to notable', async () => {
+    await seedBoard('anthropic', { Other: 630 })
+    const cut = many(3, () => job('anthropic', 'removed', 'Data Science & Analytics', T))
     await storeJobs(cut)
 
-    const report = await submit([alert('critical', 'xAI closes Human Data', cut)], cut)
-    expect(report.clamped).toEqual([])
+    const report = await submit(
+      [alert('critical', "Anthropic's Data Science & Analytics department goes dark", cut)],
+      cut,
+    )
+    expect(report.clamped.map((c) => [c.from, c.to])).toEqual([['critical', 'notable']])
     const [stored] = await db.select().from(schema.alerts)
-    expect(stored?.severity).toBe('critical')
+    expect(stored?.severity).toBe('notable')
   })
 
-  it('keeps a critical hiring surge, which is not a cut', async () => {
+  it('lowers a critical hiring surge to notable', async () => {
     await seedBoard('anthropic', { Finance: 30, Other: 600 })
     const surge = many(10, () => job('anthropic', 'added', 'Finance', T))
     await storeJobs(surge)
 
     const report = await submit([alert('critical', 'Anthropic staffs up Finance', surge)], surge)
-    expect(report.clamped).toEqual([])
+    expect(report.clamped.map((c) => [c.from, c.to])).toEqual([['critical', 'notable']])
     const [stored] = await db.select().from(schema.alerts)
-    expect(stored?.severity).toBe('critical')
+    expect(stored?.severity).toBe('notable')
   })
 
   it('leaves a cross-axis alert and an alert citing only relabels to their own rules', async () => {

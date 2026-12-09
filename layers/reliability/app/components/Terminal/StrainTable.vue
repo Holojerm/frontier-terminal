@@ -113,7 +113,7 @@ const columns = computed<TableColumn[]>(() => [
         <span class="block whitespace-nowrap text-muted">
           {{
             p.open[0].impact === null
-              ? 'impact not published'
+              ? `impact: ${EMPTY.notDisclosed}`
               : (impactLevel(p.open[0].impact) ?? p.open[0].impact)
           }}
           · since

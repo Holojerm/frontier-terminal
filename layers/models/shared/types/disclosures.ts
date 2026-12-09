@@ -1,3 +1,5 @@
+import type { GapLabel } from '../../../core/shared/utils/empty-states'
+
 /**
  * The dates on one report's own page. `lines` is the page's metadata cell,
  * verbatim; the two dates below are read out of it and never inferred.
@@ -50,6 +52,8 @@ export interface DisclosureProviderView {
   display: string
   /** no_public_feed: an audited cut (no disclosure index); no_rows: registered, nothing parsed yet. */
   feed: 'ok' | 'no_public_feed' | 'no_rows'
+  /** Set for no_public_feed: which of the four gap labels the cut states. */
+  gap?: GapLabel
   /** Set for no_public_feed — the audit verdict, never a number. */
   reason: string | null
   caveat: string | null

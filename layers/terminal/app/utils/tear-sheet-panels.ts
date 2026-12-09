@@ -25,6 +25,7 @@ export interface SheetRelease {
 export interface SheetReleasesInput {
   rows: ReleaseView[]
   total: number
+  /** When we began reading this lab's pages (ReleasesData.lab_from), else the store's first read. */
   log_from: string | null
 }
 
@@ -76,7 +77,7 @@ const gapFigure = (label: string, title: string, reason: string | null = null): 
 /** The lab's SKUs, newest first, and how many it has. */
 export function releasesInput(d: ReleasesData, lab: LabId): SheetReleasesInput {
   const rows = d.rows.filter((r) => r.provider === lab)
-  return { rows, total: rows.length, log_from: d.log_from }
+  return { rows, total: rows.length, log_from: d.lab_from?.[lab] ?? d.log_from }
 }
 
 const priceSpan = (xs: (number | null)[]) => {
@@ -150,11 +151,8 @@ function spendFigure(
     ? `${day(spend.window.from)} to ${day(spend.window.to)}`
     : 'the window'
   if (!p || p.tokens === 0) {
-    return gapFigure(
-      SPEND_LABEL,
-      'No tokens in the window',
-      `OpenRouter routed no ${display} tokens ${window}.`,
-    )
+    // No row in the window is the top-50 cut, not zero spend (below-cut.ts).
+    return gapFigure(SPEND_LABEL, BELOW_CUT_GAP.title, `${BELOW_CUT_REASON} Window: ${window}.`)
   }
   if (p.share_low === null || p.share_high === null || p.priced_tokens === 0) {
     return gapFigure(
@@ -317,7 +315,12 @@ export function capabilityFigure(
 function tokensFigure(data: PanelInputs['tokens'], cite: Cite): SheetFigure {
   const label = 'Stated token volume'
   const own = data?.companies[0]
-  if (!own) return gapFigure(label, 'No figure stated on its own calls or pages')
+  if (!own)
+    return gapFigure(
+      label,
+      EMPTY.notDisclosed,
+      'The lab states no token volume on its own calls or pages.',
+    )
   const c = own.latest
   return {
     label,

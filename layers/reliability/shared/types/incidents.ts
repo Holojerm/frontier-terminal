@@ -1,4 +1,5 @@
 import type { LabId, Prov, SourceRef, Stamp } from '../../../core/shared/types/common'
+import type { GapLabel } from '../../../core/shared/utils/empty-states'
 
 /** One posted incident, as the vendor's own feed states it. */
 export interface IncidentView extends Prov {
@@ -24,6 +25,8 @@ export interface IncidentProviderView {
   display: string
   /** no_public_feed: an audited cut; no_rows: feed registered, nothing parsed yet. */
   feed: 'ok' | 'no_public_feed' | 'no_rows'
+  /** Set for no_public_feed: which of the four gap labels the cut states. */
+  gap?: GapLabel
   /** Set for no_public_feed: the audit verdict, never a number. */
   reason: string | null
   /** The audit's caveat for the feed (e.g. Google's product filter), in its own words. */

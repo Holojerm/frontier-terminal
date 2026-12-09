@@ -71,6 +71,9 @@ const COLOR_UTILITIES = [
   'shadow',
 ].join('|')
 
+const GAP_REMEDY =
+  'title it with EMPTY (layers/core/shared/utils/empty-states.ts) and put the reason in `reason`'
+
 interface Rule {
   name: string
   pattern: RegExp
@@ -149,6 +152,30 @@ const RULES: Rule[] = [
     remedy: 'add the min-touch utility (DESIGN.md › Accessibility › Viewport and touch)',
     scope: 'file',
   },
+
+  // ── Gaps (DESIGN.md › Empty states and gaps) ───────────────────────────────
+  // A figure that is missing says one of four labels, from EMPTY, with the specific reason
+  // behind the info control. An inline gap or a figure's `gap` with a literal title is a fifth
+  // wording. A block gap ("No alerts match these filters.") is a state, not a figure, and
+  // may say what it likes.
+  {
+    name: 'inline gap outside the four labels',
+    pattern: /<TerminalGap\b(?:(?!>)[\s\S])*?\/?>/g,
+    remedy: GAP_REMEDY,
+    scope: 'file',
+  },
+  {
+    name: 'figure gap outside the four labels',
+    pattern: /\bgap:\s*\{\s*title:\s*['"`]|\bgapFigure\(\s*[\w.]+,\s*['"`]/g,
+    remedy: GAP_REMEDY,
+    scope: 'file',
+  },
+  {
+    name: 'retired gap wording',
+    pattern:
+      /\b(?:not labeled|None tagged|Impact not published|no price listed|Not scored by Epoch|No power company read yet|left out today)\b/gi,
+    remedy: GAP_REMEDY,
+  },
 ]
 
 /** Rules whose regex intentionally over-matches, narrowed here rather than in the
@@ -169,6 +196,10 @@ const REFINEMENTS: Record<string, (match: string) => boolean> = {
   // that reliably lands under 44px on a phone.
   'icon-only button below the touch floor': (match) =>
     /\s:?icon[=\s]/.test(match) && !/\s:?label[=\s]/.test(match) && !/\bmin-touch\b/.test(match),
+  // Inline only, and only a title that is a literal: a binding (`:title="gap.title"`) is
+  // checked where it is built.
+  'inline gap outside the four labels': (match) =>
+    /\sinline[\s/>]/.test(match) && /\s(?:title="|:title="['`])/.test(match),
 }
 
 interface Violation {

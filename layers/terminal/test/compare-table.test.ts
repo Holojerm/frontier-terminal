@@ -184,8 +184,42 @@ describe('compareRows', () => {
 })
 
 describe('splitUncovered', () => {
+  const gapRow = (id: string, x: string, y: string, rx = 'why', ry = 'why') =>
+    ({
+      id,
+      group: 'revenue',
+      label: id,
+      lead: null,
+      cells: [{ gap: { title: x, reason: rx } }, { gap: { title: y, reason: ry } }],
+    }) as never
+
+  it('folds a row both labs state the same gap on into one line per label', () => {
+    const { shown, uncovered, folded } = splitUncovered(
+      [
+        gapRow('revenue', 'None filed', 'None filed'),
+        gapRow('deals', 'None filed', 'None filed', 'a', 'b'),
+        gapRow('prices', 'Not disclosed', 'Not disclosed'),
+        gapRow('probes', 'Not covered', 'Not covered'),
+        gapRow('demand', 'Not disclosed', 'Not readable'),
+      ],
+      ['Mistral', 'DeepSeek'],
+    )
+    expect(shown.map((r) => r.id)).toEqual(['demand'])
+    expect(uncovered.map((u) => u.label)).toEqual(['latency probes'])
+    expect(folded).toEqual([
+      {
+        title: 'None filed',
+        items: [
+          { label: 'SEC revenue', reason: 'why' },
+          { label: 'deal reports scored', reason: 'Mistral: a DeepSeek: b' },
+        ],
+      },
+      { title: 'Not disclosed', items: [{ label: 'flagship price', reason: 'why' }] },
+    ])
+  })
+
   it('hides a row neither lab is covered on and names it once', () => {
-    const { shown, uncovered } = splitUncovered(rowsOf())
+    const { shown, uncovered } = splitUncovered(rowsOf(), ['OpenAI', 'Anthropic'])
     expect(shown.some((r) => r.id === 'probes')).toBe(false)
     expect(uncovered.map((u) => u.label)).toContain('latency probes')
   })
@@ -224,7 +258,7 @@ describe('splitUncovered', () => {
         placement: { label: 'Virginia' },
       },
     } as never)
-    const { shown } = splitUncovered(rowsOf(one))
+    const { shown } = splitUncovered(rowsOf(one), ['OpenAI', 'Anthropic'])
     const probes = shown.find((r) => r.id === 'probes')!
     expect(probes.cells[1].value).toBe('0 of 167')
     expect(probes.cells[1].sub).toBe('Working hours −10% vs night: 45 vs 50 tok/s.')

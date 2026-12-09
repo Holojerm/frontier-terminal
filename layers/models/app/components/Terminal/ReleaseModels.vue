@@ -69,7 +69,12 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
               :input="t.row.input_per_mtok"
               :output="t.row.output_per_mtok"
             />
-            <span v-else class="text-muted">no price listed</span>
+            <TerminalGap
+              v-else
+              inline
+              v-bind="skuPriceGap(m.provider)"
+              :name="`Why ${m.model} ${t.label} has no price`"
+            />
           </li>
         </ul>
       </TerminalExpand>
@@ -80,13 +85,30 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
         :input="m.lead.input_per_mtok"
         :output="m.lead.output_per_mtok"
       />
-      <span v-else-if="m.standard" class="font-sans text-xs text-muted">no price listed</span>
-      <span v-else class="font-sans text-xs text-muted">standard tier not listed</span>
+      <TerminalGap
+        v-else-if="m.standard"
+        inline
+        v-bind="skuPriceGap(m.provider)"
+        :name="`Why ${m.model} has no price`"
+      />
+      <TerminalGap
+        v-else
+        inline
+        :title="EMPTY.notDisclosed"
+        reason="The lab’s page lists no standard tier for this model."
+        :name="`Why ${m.model} has no standard price`"
+      />
       <span v-if="m.lead_label" class="block font-sans text-xs text-muted">{{ m.lead_label }}</span>
     </template>
     <template #cell-eci="{ row: m }">
       <span v-if="m.capability" class="text-highlighted">{{ grouped(m.capability.eci, 1) }}</span>
-      <span v-else class="text-muted">—</span>
+      <TerminalGap
+        v-else
+        inline
+        :title="EMPTY.notDisclosed"
+        reason="Epoch AI’s Capabilities Index scores no release of this model."
+        :name="`Why ${m.model} has no score`"
+      />
     </template>
     <template #cell-frontier="{ row: m }">
       <template v-if="m.capability">
@@ -98,7 +120,8 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
           {{ stamps.day(m.capability.frontier.released) }}
         </span>
       </template>
-      <span v-else class="text-xs text-muted">Not scored by Epoch</span>
+      <!-- No score, no position: the ECI cell states the gap. -->
+      <span v-else class="text-muted">—</span>
     </template>
     <template #cell-source="{ row: m }">
       <TerminalProvenanceTag :source-url="m.lead.source_url" :fetched-at="m.lead.fetched_at" />

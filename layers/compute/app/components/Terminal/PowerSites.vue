@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Who supplies power to Epoch's lab sites: listed companies with their sites, then
-// one row per page read; a site with no company read gets a gap row. A site's
+// one row per page read. Sites with no company read share one line per gap label
+// after the table, instead of a gap row each. A site's
 // power sits on its own rows only: summed per company it would read as what the
 // company supplies, which no page says.
 
@@ -64,73 +65,69 @@ const siteCells = (s: {
   ].join(' · '),
 })
 
-const gapOf = computed(() => new Map(props.data.gaps.map((g) => [g.site, g])))
+const links = computed(() =>
+  props.data.sites
+    .map((s) => {
+      const site = siteCells(s)
+      const rows = [
+        ...(s.grid
+          ? [
+              {
+                ...site,
+                key: `${s.name}|grid`,
+                role: 'Grid',
+                company: s.grid.name,
+                ticker: null as string | null,
+                note: '',
+                stated: '',
+                stated_meaning: null as string | null,
+                quote: s.grid.quote,
+                source_url: s.grid.source_url as string | null,
+                fetched_at: s.grid.fetched_at as string | null,
+              },
+            ]
+          : []),
+        ...s.links.map((l, i) => ({
+          ...site,
+          key: `${s.name}|${i}`,
+          role: POWER_ROLE_LABEL[l.role],
+          company: l.parent ? `${l.company} (${l.parent})` : l.company,
+          ticker: l.ticker,
+          note: l.unlisted ?? '',
+          stated: l.mw === null ? '' : mw(l.mw),
+          stated_meaning: l.mw_meaning,
+          quote: l.quote,
+          source_url: l.source_url as string | null,
+          fetched_at: l.fetched_at as string | null,
+        })),
+      ]
+      return { mw_now: s.mw_now, rows }
+    })
+    .sort((a, b) => b.mw_now - a.mw_now)
+    .flatMap((s) => s.rows),
+)
 
-const links = computed(() => {
-  const read = props.data.sites.map((s) => {
-    const site = siteCells(s)
-    const rows = [
-      ...(s.grid
-        ? [
-            {
-              ...site,
-              key: `${s.name}|grid`,
-              role: 'Grid',
-              company: s.grid.name,
-              ticker: null as string | null,
-              note: '',
-              stated: '',
-              stated_meaning: null as string | null,
-              quote: s.grid.quote,
-              source_url: s.grid.source_url as string | null,
-              fetched_at: s.grid.fetched_at as string | null,
-              gap: null as { title: string; reason: string } | null,
-            },
-          ]
-        : []),
-      ...s.links.map((l, i) => ({
-        ...site,
-        key: `${s.name}|${i}`,
-        role: POWER_ROLE_LABEL[l.role],
-        company: l.parent ? `${l.company} (${l.parent})` : l.company,
-        ticker: l.ticker,
-        note: l.unlisted ?? '',
-        stated: l.mw === null ? '' : mw(l.mw),
-        stated_meaning: l.mw_meaning,
-        quote: l.quote,
-        source_url: l.source_url as string | null,
-        fetched_at: l.fetched_at as string | null,
-        gap: null as { title: string; reason: string } | null,
-      })),
-    ]
-    return { mw_now: s.mw_now, rows }
-  })
-  const unread = props.data.uncovered.map((u) => {
-    const gap = gapOf.value.get(u.name)
-    return {
-      mw_now: u.mw_now,
-      rows: [
-        {
-          ...siteCells(u),
-          key: `${u.name}|gap`,
-          role: '',
-          company: '',
-          ticker: null as string | null,
-          note: '',
-          stated: '',
-          stated_meaning: null as string | null,
-          quote: '',
-          source_url: null as string | null,
-          fetched_at: null as string | null,
-          gap: {
-            title: 'No power company read yet',
-            reason: gap?.reason ?? 'No page we have read names its utility, generator or host yet.',
-          },
-        },
-      ],
-    }
-  })
-  return [...read, ...unread].sort((a, b) => b.mw_now - a.mw_now).flatMap((s) => s.rows)
+// The sites with no power company read, largest first, one line per gap: an SEC filing
+// that names the site and waits to be read (Not readable), or no page we read names one
+// (Not disclosed).
+const unread = computed(() => {
+  const waiting = props.data.uncovered.filter((u) => u.pending > 0)
+  const unnamed = props.data.uncovered.filter((u) => u.pending === 0)
+  return [
+    {
+      title: EMPTY.notReadable,
+      sites: waiting,
+      reason: `SEC filings name these sites and wait to be read: ${waiting
+        .map((u) => `${u.name} (${u.pending})`)
+        .join(', ')}.`,
+    },
+    {
+      title: EMPTY.notDisclosed,
+      sites: unnamed,
+      reason:
+        'No filing, regulator’s page or company page we have read names their utility, generator or host yet.',
+    },
+  ].filter((g) => g.sites.length > 0)
 })
 </script>
 
@@ -155,21 +152,12 @@ const links = computed(() => {
       stack
     >
       <template #cell-company="{ row }">
-        <TerminalGap
-          v-if="row.gap"
-          inline
-          :title="row.gap.title"
-          :reason="row.gap.reason"
-          :name="`Why: no power company read for ${row.site}`"
-        />
-        <template v-else>
-          <p class="text-default">
-            {{ row.company }}
-            <span v-if="row.ticker" class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
-            <span v-if="row.note" class="ml-1 text-muted">({{ row.note }})</span>
-          </p>
-          <p class="mt-1 text-muted">“{{ row.quote }}”</p>
-        </template>
+        <p class="text-default">
+          {{ row.company }}
+          <span v-if="row.ticker" class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
+          <span v-if="row.note" class="ml-1 text-muted">({{ row.note }})</span>
+        </p>
+        <p class="mt-1 text-muted">“{{ row.quote }}”</p>
       </template>
       <template #cell-stated="{ row }">
         <span :title="row.stated_meaning ?? undefined">{{ row.stated }}</span>
@@ -183,6 +171,20 @@ const links = computed(() => {
         />
       </template>
     </TerminalTable>
+    <div v-if="unread.length" class="space-y-1 text-xs">
+      <p v-for="g in unread" :key="g.title">
+        <span class="text-default"
+          >{{ count(g.sites.length) }} more lab {{ g.sites.length === 1 ? 'site' : 'sites' }}:</span
+        >
+        <TerminalGap
+          inline
+          :title="g.title"
+          :reason="g.reason"
+          :name="`Why ${g.sites.length} lab sites have no power company: ${g.title}`"
+        />
+        <span class="block text-muted">{{ g.sites.map((u) => u.name).join(', ') }}</span>
+      </p>
+    </div>
     <TerminalSources
       :sources="data.source ? [data.source] : []"
       :caveats="[{ text: data.caveat, label: 'how to read this' }]"

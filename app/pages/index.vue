@@ -246,7 +246,7 @@ const DATA_LINKS = [
             :gap="thesis.data.value.gap"
           />
         </dl>
-        <TerminalGap v-else inline title="Didn’t load." />
+        <TerminalGap v-else inline :title="EMPTY.notReadable" reason="The theses didn’t load." />
       </TerminalPanel>
     </div>
 

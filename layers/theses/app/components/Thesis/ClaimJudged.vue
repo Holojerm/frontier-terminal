@@ -101,7 +101,19 @@ const REST_COLUMNS: TableColumn[] = [
                 mono: true,
               }))
             "
-          />
+          >
+            <template
+              v-for="row in factRows(v.facts, stamps.absolute).filter((r) => r.reason)"
+              #[row.label]
+            >
+              {{ row.value
+              }}<TerminalCaveatMark
+                :name="`Why: ${row.label}`"
+                :text="row.reason!"
+                class="ml-1 align-middle"
+              />
+            </template>
+          </TerminalFacts>
 
           <template #foot>
             <span>

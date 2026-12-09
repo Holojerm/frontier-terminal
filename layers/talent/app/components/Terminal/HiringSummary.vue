@@ -50,7 +50,10 @@ const hasRows = (p: HiringHistoryProvider) => p.feed === 'ok' && p.total.length 
 // Boards with the same gap share one line after the figures, each lab's own
 // reason beside its name.
 const gapOf = (p: HiringHistoryProvider): GapRef =>
-  feedGap('hiring', p) ?? { title: 'No parsed roles yet' }
+  feedGap('hiring', p) ?? {
+    title: EMPTY.notReadable,
+    reason: 'No roles read yet. We count them once we’ve read the board’s current listing.',
+  }
 </script>
 
 <template>
@@ -76,9 +79,13 @@ const gapOf = (p: HiringHistoryProvider): GapRef =>
       {{ change(p) ? hiringChangeLabel(change(p)!, 'cell') : '—' }}
     </template>
     <template #cell-cluster="{ row: p }">
-      <span v-if="cluster(p)" :class="cluster(p)!.departments.length ? undefined : 'text-muted'">{{
-        clusterCount(cluster(p)!)
-      }}</span>
+      <TerminalGap
+        v-if="cluster(p) && !clusterLabeled(cluster(p)!)"
+        inline
+        v-bind="CLUSTER_UNLABELED_GAP"
+        :name="`Why ${p.display} has no infrastructure count`"
+      />
+      <span v-else-if="cluster(p)">{{ clusterCount(cluster(p)!) }}</span>
       <template v-else>—</template>
     </template>
     <template #cell-cluster_delta="{ row: p }">

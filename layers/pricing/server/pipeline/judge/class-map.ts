@@ -309,15 +309,15 @@ export interface ClassMapResult {
   accepted: number
   rejected: ClassMapRejection[]
   /**
-   * Accepted decisions that kept their cell's model, as `provider:class:model_slug`
-   * (requotedKey): the vendor reworded the sentence and recommends what it did.
+   * Cells an accepted decision moved to a different model, as `provider:class`
+   * (remappedKey): the vendor now recommends another model for the class.
    */
-  requoted: string[]
+  remapped: string[]
 }
 
-/** How ClassMapResult.requoted names a cell and the model it kept. */
-export const requotedKey = (cell: { provider: string; class: string; model_slug: string }) =>
-  `${cell.provider}:${cell.class}:${cell.model_slug}`
+/** How ClassMapResult.remapped names a cell. */
+export const remappedKey = (cell: { provider: string; class: string }) =>
+  `${cell.provider}:${cell.class}`
 
 const CLASS_MAP_OPS_PATH = 'task:judge:run'
 
@@ -350,7 +350,7 @@ export async function applyClassMappings(
   proposals: readonly JudgeClassMapping[],
   now: Date = new Date(),
 ): Promise<ClassMapResult> {
-  if (proposals.length === 0) return { accepted: 0, rejected: [], requoted: [] }
+  if (proposals.length === 0) return { accepted: 0, rejected: [], remapped: [] }
 
   const classMap = await effectiveClassMap(db)
   const review = await cellsUnderReview(db, classMap, now)
@@ -359,7 +359,7 @@ export async function applyClassMappings(
   const cards = new Map<string, CardDescriptions>()
   const rejected: ClassMapRejection[] = []
   const decided = new Set<string>()
-  const requoted: string[] = []
+  const remapped: string[] = []
   let accepted = 0
 
   for (const mapping of proposals) {
@@ -453,7 +453,7 @@ export async function applyClassMappings(
       path: CLASS_MAP_OPS_PATH,
     })
     decided.add(cell)
-    if (current?.model_slug === mapping.model_slug) requoted.push(requotedKey(mapping))
+    if (current && current.model_slug !== mapping.model_slug) remapped.push(remappedKey(mapping))
     accepted++
   }
 
@@ -465,7 +465,7 @@ export async function applyClassMappings(
       path: CLASS_MAP_OPS_PATH,
     })
   }
-  return { accepted, rejected, requoted }
+  return { accepted, rejected, remapped }
 }
 
 /**

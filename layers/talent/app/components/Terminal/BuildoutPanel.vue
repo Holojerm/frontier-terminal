@@ -81,9 +81,12 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
       >
         <template #meta>
           <TerminalCaveatMark v-if="p.caveat" label="blended board" :text="p.caveat" />
-          <span v-if="p.feed === 'ok' && clusterOf(p) && !clusterLabeled(clusterOf(p)!)">
-            not labeled
-          </span>
+          <TerminalGap
+            v-if="p.feed === 'ok' && clusterOf(p) && !clusterLabeled(clusterOf(p)!)"
+            inline
+            v-bind="CLUSTER_UNLABELED_GAP"
+            :name="`Why ${p.display} has no ${label.toLowerCase()} count`"
+          />
           <span v-else-if="p.feed === 'ok' && clusterOf(p)">
             <span class="font-mono text-highlighted">{{ count(clusterOf(p)!.now) }}</span>
             open
@@ -98,15 +101,11 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
         <TerminalGap
           v-if="!clusterOf(p)"
           inline
-          title="No parsed roles yet"
-          reason="We count them once we’ve read the board’s current listing."
+          :title="EMPTY.notReadable"
+          reason="No roles read yet. We count them once we’ve read the board’s current listing."
         />
-        <TerminalGap
-          v-else-if="!clusterLabeled(clusterOf(p)!)"
-          inline
-          title="No department on this board matches the list below."
-        />
-        <template v-else>
+        <!-- An unlabeled board states its gap in the card's meta, where the count would be. -->
+        <template v-else-if="clusterLabeled(clusterOf(p)!)">
           <p class="text-xs text-muted">{{ shareOfBoard(p, clusterOf(p)!.now) }}</p>
           <TerminalTable
             :caption="`${p.display} ${label} roles by the board’s own department label`"

@@ -172,6 +172,7 @@ const table = computed(() =>
       },
       { usd: figures.usd, day: stamps.day },
     ),
+    [LAB_DISPLAY[a], LAB_DISPLAY[b]],
   ),
 )
 
@@ -194,6 +195,8 @@ const isCompare = (r: Row): r is CompareRow => r.id !== 'both'
 const rows = computed<Row[]>(() => {
   const shown: Row[] = [...table.value.shown]
   const at = shown.findIndex((r) => r.id === 'listed')
+  // With neither lab tied to a company, the listed row is folded and "tied to both" says nothing.
+  if (at < 0) return shown
   shown.splice(at + 1, 0, {
     id: 'both',
     group: 'companies',
@@ -281,6 +284,17 @@ const link = 'text-default underline underline-offset-2 hover:text-highlighted'
       :entity="`${LAB_DISPLAY[a]} and ${LAB_DISPLAY[b]}`"
       :items="table.uncovered"
     />
+    <p v-for="f in table.folded" :key="f.title" class="font-sans text-xs text-muted">
+      {{ f.title }} for either:
+      <template v-for="(item, i) in f.items" :key="item.label"
+        ><template v-if="i > 0">, </template><span class="text-default">{{ item.label }}</span
+        ><TerminalCaveatMark
+          v-if="item.reason"
+          :name="`Why neither lab has ${item.label}`"
+          :text="item.reason"
+          class="ml-1 align-middle" /></template
+      >.
+    </p>
 
     <div class="space-y-1 text-sm text-muted">
       <p>

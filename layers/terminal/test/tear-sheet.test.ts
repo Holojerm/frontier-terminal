@@ -448,8 +448,8 @@ describe('buildTearSheet', () => {
     expect(empty.prices).toEqual([])
     expect(empty.sources).toEqual([])
     expect(empty.demand.gap?.title).toBe('Not readable')
-    expect(empty.truth.gap?.title).toBe('No press report stored')
-    expect(empty.listed.gap?.title).toBe('None tied by name')
+    expect(empty.truth.gap?.title).toBe('Not disclosed')
+    expect(empty.listed.gap?.title).toBe('None filed')
   })
 })
 
