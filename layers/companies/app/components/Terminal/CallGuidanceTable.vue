@@ -96,8 +96,8 @@ const stamps = useStamps()
           >{{ row.actual.form }}, {{ stamps.day(row.actual.filed) }}</span
         >
       </template>
-      <!-- On a phone the result beside it already says nothing is filed. -->
-      <span v-else class="text-muted max-sm:hidden">—</span>
+      <!-- With no filed figure the cell stays empty: the result beside it states the gap. -->
+      <span v-else data-empty></span>
     </template>
     <template #cell-result="{ row }">
       {{ callResult(row) }}

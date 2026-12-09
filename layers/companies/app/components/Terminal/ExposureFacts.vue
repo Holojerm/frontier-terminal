@@ -41,7 +41,7 @@ const columns: TableColumn[] = [
 ]
 
 const rowOf = (s: ExposureSeries, p: ExposurePoint) => ({
-  key: `${s.id}|${p.start ?? ''}|${p.end}`,
+  key: [s.id, p.start, p.end].join('|'),
   kind: kindOf(s),
   note: s.note,
   label: s.label,

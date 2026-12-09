@@ -94,7 +94,11 @@ const tiles = computed((): Tile[] => {
       ? {
           label: 'Lab revenue, median report off by',
           value: percent(t.median_abs_error_pct),
-          sub: `${plural(t.reports, 'report')}, the first a median ${plural(t.median_lead_days ?? 0, 'day')} early`,
+          // No lead is stated without one: a report with no filing after it has none to take.
+          sub:
+            t.median_lead_days === null
+              ? plural(t.reports, 'report')
+              : `${plural(t.reports, 'report')}, the first a median ${plural(t.median_lead_days, 'day')} early`,
           to: '#filed',
         }
       : { label: 'Lab revenue, median report off by', gap: none, to: '#filed' },
@@ -412,8 +416,9 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             </template>
             <template #cell-error="{ row }">
               <template v-if="row.error_pct !== null">{{ signedPercent(row.error_pct) }}</template>
+              <!-- With no filed figure there is no gap to measure: the cell beside says so. -->
               <span v-else-if="row.state === 'mismatch'" class="text-muted">Different period</span>
-              <span v-else class="text-muted">—</span>
+              <span v-else data-empty></span>
             </template>
           </TerminalTable>
         </TerminalExpand>

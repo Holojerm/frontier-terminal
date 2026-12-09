@@ -78,7 +78,7 @@ const links = computed(() =>
                 role: 'Grid',
                 company: s.grid.name,
                 ticker: null as string | null,
-                note: '',
+                note: null as string | null,
                 stated: '',
                 stated_meaning: null as string | null,
                 quote: s.grid.quote,
@@ -93,7 +93,7 @@ const links = computed(() =>
           role: POWER_ROLE_LABEL[l.role],
           company: l.parent ? `${l.company} (${l.parent})` : l.company,
           ticker: l.ticker,
-          note: l.unlisted ?? '',
+          note: l.unlisted,
           stated: l.mw === null ? '' : mw(l.mw),
           stated_meaning: l.mw_meaning,
           quote: l.quote,
@@ -175,7 +175,9 @@ const TIE_PAGE_SIZE = 20
           </template>
           <template #cell-stated="{ row }">
             <span v-if="row.stated" :title="row.stated_meaning ?? undefined">{{ row.stated }}</span>
-            <span v-else class="text-muted sm:hidden">—</span>
+            <!-- Most pages state no megawatts for the company: the cell stays empty, and a
+                 phone drops its label. -->
+            <span v-else data-empty></span>
             <span v-if="row.stated_meaning" class="sr-only">{{ row.stated_meaning }}</span>
           </template>
           <template #cell-source="{ row }">

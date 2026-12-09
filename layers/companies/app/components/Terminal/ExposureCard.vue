@@ -89,7 +89,7 @@ const rows = computed<Row[]>(() => {
   const byKey = new Map<string, Row>()
   for (const s of props.series) {
     for (const p of s.points) {
-      const key = `${p.start ?? ''}|${p.end}`
+      const key = [p.start, p.end].join('|')
       const row = byKey.get(key) ?? { key, period: period(p), filing: p, derived: false }
       row[s.id] = fmt(p.value)
       if (p.derived) row.derived = true

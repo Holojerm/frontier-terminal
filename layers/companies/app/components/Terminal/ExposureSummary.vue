@@ -17,7 +17,7 @@ const props = defineProps<{ series: ExposureSeries[]; order: readonly ExposureTi
 const figures = useFigures()
 const stamps = useStamps()
 
-const change = (v: number | null) => (v === null ? '—' : signedPercent(v * 100))
+const change = (v: number) => signedPercent(v * 100)
 
 const columns: TableColumn[] = [
   { key: 'filer', label: 'Company' },
@@ -34,8 +34,8 @@ interface Row {
   ticker: string | null
   capex: ExposureFigure | null
   rpo: ExposureFigure | null
-  capexChange: string
-  rpoChange: string
+  capexChange: Measured<string>
+  rpoChange: Measured<string>
   total: boolean
 }
 
@@ -59,6 +59,22 @@ const offCalendar = computed(() =>
   (head.value?.quarter.filers ?? []).filter((f) => f.point.end !== head.value!.quarter.end),
 )
 const rpoTotal = computed(() => exposureTotal(summary.value.map((r) => r.rpo)))
+/** The total as a cell: the sum over the filers that tag the figure, or the gap with none. */
+const rpoCell = computed(() =>
+  companiesMeasured(exposureTotalGap(rpoTotal.value, 'backlog', 'value'), () =>
+    figures.usd(rpoTotal.value!.value),
+  ),
+)
+/**
+ * 'of 4 filers' under a total that leaves a filer out, so the sum never reads as all of
+ * them: Meta tags no backlog.
+ */
+const partial = (have: number) =>
+  have < summary.value.length ? `of ${have} ${have === 1 ? 'filer' : 'filers'}` : null
+const capexPartial = computed(() =>
+  head.value ? null : partial(summary.value.filter((r) => r.capex).length),
+)
+const rpoPartial = computed(() => partial(summary.value.filter((r) => r.rpo).length))
 
 const rows = computed<Row[]>(() => {
   const out: Row[] = summary.value.map((r) => ({
@@ -67,8 +83,12 @@ const rows = computed<Row[]>(() => {
     ticker: r.ticker,
     capex: capexOf(r),
     rpo: r.rpo,
-    capexChange: change(yearChange(capexOf(r))),
-    rpoChange: change(yearChange(r.rpo)),
+    capexChange: companiesMeasured(exposureChangeGap(capexOf(r), 'capex', r.filer), () =>
+      change(yearChange(capexOf(r))!),
+    ),
+    rpoChange: companiesMeasured(exposureChangeGap(r.rpo, 'backlog', r.filer), () =>
+      change(yearChange(r.rpo)!),
+    ),
     total: false,
   }))
   if (out.length > 1 && capexTotal.value) {
@@ -78,8 +98,12 @@ const rows = computed<Row[]>(() => {
       ticker: null,
       capex: null,
       rpo: null,
-      capexChange: change(capexTotal.value.change),
-      rpoChange: change(rpoTotal.value?.change ?? null),
+      capexChange: companiesMeasured(exposureTotalGap(capexTotal.value, 'capex', 'change'), () =>
+        change(capexTotal.value!.change!),
+      ),
+      rpoChange: companiesMeasured(exposureTotalGap(rpoTotal.value, 'backlog', 'change'), () =>
+        change(rpoTotal.value!.change!),
+      ),
       total: true,
     })
   }
@@ -125,33 +149,35 @@ const filingOf = (r: Row) => {
       <span v-if="r.ticker" class="ml-1 font-mono text-highlighted">{{ r.ticker }}</span>
     </template>
     <template #cell-capex="{ row: r }">
-      <template v-if="r.total">{{ figures.usd(capexTotal!.value) }}</template>
+      <template v-if="r.total">
+        {{ figures.usd(capexTotal!.value) }}
+        <span v-if="capexPartial" class="block text-xs text-muted">{{ capexPartial }}</span>
+      </template>
       <template v-else-if="r.capex">
         {{ figures.usd(r.capex.point.value) }}
         <span class="block text-xs text-muted">to {{ stamps.day(r.capex.point.end) }}</span>
       </template>
-      <TerminalGap
+      <TerminalMeasured
         v-else
-        inline
-        :title="EMPTY.noneFiled"
-        reason="The filer’s 10-Q and 10-K tag no capital spending."
-        :name="`Why ${r.filer} has no capex`"
+        :of="{ value: null, gap: exposureFigureGap(null, 'capex', r.filer)! }"
       />
     </template>
     <template #cell-rpo="{ row: r }">
-      <template v-if="r.total">{{ rpoTotal ? figures.usd(rpoTotal.value) : '—' }}</template>
+      <template v-if="r.total">
+        <TerminalMeasured :of="rpoCell" />
+        <span v-if="rpoTotal && rpoPartial" class="block text-xs text-muted">{{ rpoPartial }}</span>
+      </template>
       <template v-else-if="r.rpo">
         {{ figures.usd(r.rpo.point.value) }}
         <span class="block text-xs text-muted">at {{ stamps.day(r.rpo.point.end) }}</span>
       </template>
-      <TerminalGap
+      <TerminalMeasured
         v-else
-        inline
-        :title="EMPTY.noneFiled"
-        reason="The filer’s 10-Q and 10-K tag no backlog (remaining performance obligations)."
-        :name="`Why ${r.filer} has no backlog`"
+        :of="{ value: null, gap: exposureFigureGap(null, 'backlog', r.filer)! }"
       />
     </template>
+    <template #cell-capexChange="{ row: r }"><TerminalMeasured :of="r.capexChange" /></template>
+    <template #cell-rpoChange="{ row: r }"><TerminalMeasured :of="r.rpoChange" /></template>
     <template #cell-filing="{ row: r }">
       <TerminalSourceLink
         v-if="filingOf(r)"
@@ -159,6 +185,8 @@ const filingOf = (r: Row) => {
         class="underline underline-offset-2 hover:text-default"
         >{{ filingOf(r)!.form }} {{ stamps.day(filingOf(r)!.filed) }}</TerminalSourceLink
       >
+      <!-- A total, or a filer with neither figure, cites no one filing. -->
+      <span v-else data-empty></span>
     </template>
   </TerminalTable>
 </template>

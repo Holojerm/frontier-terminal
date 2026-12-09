@@ -138,7 +138,9 @@ const docs = (c: CallCoverage) =>
             <template #cell-read="{ row }">{{ docs(row) }}</template>
             <template #cell-statements="{ row }">{{ row.statements }}</template>
             <template #cell-gap="{ row }">
-              <span class="text-muted">{{ row.gap ?? '—' }}</span>
+              <!-- Nothing we can't read leaves the cell empty. -->
+              <span v-if="row.gap" class="text-muted">{{ row.gap }}</span>
+              <span v-else data-empty></span>
             </template>
           </TerminalTable>
         </TerminalExpand>

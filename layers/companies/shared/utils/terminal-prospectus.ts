@@ -34,6 +34,8 @@ export interface StatementLineView {
   unit: StatementUnit
   /** One per period, in `periods` order: dollars, shares or dollars per share as printed; null for a dash or a line that period's filing does not print. */
   values: (number | null)[]
+  /** One per period: whether that period's filing prints the line. With a null value, true is the statement's own dash and false a line the filing leaves out. */
+  printed: boolean[]
 }
 
 export interface StatementView {
@@ -133,8 +135,7 @@ export function millions(n: number): string {
 }
 
 /** A statement value in its own unit: $ millions, thousands of shares, or $ per share. */
-export function statementValue(val: number | null, unit: StatementUnit): string {
-  if (val === null) return '—'
+export function statementValue(val: number, unit: StatementUnit): string {
   if (unit === 'USD/share') return grouped(val, 2)
   if (unit === 'shares') return grouped(Math.round(val / 1e3))
   return millions(val)

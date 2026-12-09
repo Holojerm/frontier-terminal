@@ -150,7 +150,6 @@ describe('the statement of operations, every line', () => {
     expect(statementValue(-104_039_000_000, 'USD')).toBe('−104,039')
     expect(statementValue(2_076_810_000, 'shares')).toBe('2,076,810')
     expect(statementValue(-50.1, 'USD/share')).toBe('−50.10')
-    expect(statementValue(null, 'USD')).toBe('—')
   })
 })
 
@@ -476,6 +475,16 @@ describe('GET /api/prospectus and the exports', () => {
       -1_260_000_000, -693_000_000, -8_060_000_000, -5_224_000_000, -2_135_000_000, -2_980_000_000,
       -551_000_000,
     ])
+    // `printed` tells a line a filing prints with a dash from one it leaves out: one flag per
+    // period, true wherever there is a figure.
+    for (const l of a.statement.lines) {
+      expect(l.printed).toHaveLength(a.statement.periods.length)
+      l.values.forEach((v, i) => expect(v === null || l.printed[i]).toBe(true))
+    }
+    // These filings print every line in every period, the settlement with a dash before 2025.
+    expect(a.statement.lines.every((l) => l.printed.every(Boolean))).toBe(true)
+    const settlement = a.statement.lines.find((l) => l.key === 'bartz_settlement')!
+    expect(settlement.values.some((v) => v === null)).toBe(true)
     expect(a.statement.superseded.map((p) => [p.end, p.form])).toEqual([
       ['2025-12-31', 'S-1'],
       ['2024-12-31', 'S-1'],

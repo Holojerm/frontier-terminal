@@ -58,6 +58,8 @@ const rangeText = (s: ReportedSeries) => {
     :columns="columns"
     :rows="inLabOrder([...series], (s) => s.lab)"
     :row-key="seriesKey"
+    :gap="(s) => reportedMedianGap(s) !== null"
+    :gap-columns="['median', 'reports']"
     nested
     stack
   >
@@ -68,11 +70,13 @@ const rangeText = (s: ReportedSeries) => {
         {{ money(row.recent.median, row.currency) }}
         <span v-if="rangeText(row)" class="block text-xs text-muted">{{ rangeText(row) }}</span>
       </template>
-      <span v-else class="text-muted">—</span>
     </template>
     <template #cell-reports="{ row }">
       <template v-if="row.recent">{{ row.recent.reports }}</template>
-      <span v-else class="text-muted">—</span>
+    </template>
+    <!-- A series with no median states why once, across the median and its report count. -->
+    <template #gap="{ row }">
+      <TerminalMeasured :of="{ value: null, gap: reportedMedianGap(row)! }" />
     </template>
     <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
     <template #cell-when="{ row }">

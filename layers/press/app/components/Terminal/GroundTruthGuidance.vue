@@ -124,12 +124,14 @@ const stamps = useStamps()
                 >{{ row.actual.form }}, {{ stamps.day(row.actual.first_filed) }}</span
               >
             </template>
-            <span v-else class="text-muted">—</span>
+            <!-- With no filed figure the cell stays empty and a phone drops its label: the
+                 result beside it says why. -->
+            <span v-else data-empty></span>
           </template>
           <template #cell-result="{ row }">{{ resultText(row) }}</template>
           <template #cell-lead="{ row }">
             <template v-if="row.lead_days !== null">{{ row.lead_days }}</template>
-            <span v-else class="text-muted">—</span>
+            <span v-else data-empty></span>
           </template>
         </TerminalTable>
       </TerminalPager>

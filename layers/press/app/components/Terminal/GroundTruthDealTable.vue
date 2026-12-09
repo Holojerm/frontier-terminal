@@ -37,8 +37,7 @@ const filedText = (d: GroundTruthDeal) =>
     : ''
 
 // The panel names the filers we read once; a row only says its filer isn't one.
-const whyText = (d: GroundTruthDeal) =>
-  d.reason === 'no-filer' ? 'Not a filer we read.' : (d.why ?? '')
+const whyText = (d: GroundTruthDeal) => (d.reason === 'no-filer' ? 'Not a filer we read.' : d.why)
 
 const columns: TableColumn[] = [
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },

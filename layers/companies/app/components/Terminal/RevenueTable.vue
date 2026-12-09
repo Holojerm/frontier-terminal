@@ -23,6 +23,12 @@ const columns: TableColumn[] = [
 // Called only on rows with no period, where revenueGap always states one.
 const gapOf = (p: RevenueProviderView): GapRef => revenueGap(p) ?? { title: EMPTY.notReadable }
 const stamps = useStamps()
+
+/** 'Alphabet Inc. (GOOGL)', or the ticker or CIK alone where the filer has no name on file. */
+const filerName = (f: NonNullable<RevenueProviderView['filer']>) => {
+  const id = f.ticker ?? `CIK ${f.cik}`
+  return f.entity_name ? `${f.entity_name} (${id})` : id
+}
 </script>
 
 <template>
@@ -40,7 +46,7 @@ const stamps = useStamps()
       <TerminalCaveatMark
         v-if="p.disclosure === 'parent' && p.filer"
         label="parent"
-        :text="`${p.filer.entity_name ?? p.filer.ticker ?? ''} (${p.filer.ticker ?? `CIK ${p.filer.cik}`}), consolidated. That’s the whole parent’s revenue, not ${p.display}’s.`"
+        :text="`${filerName(p.filer)}, consolidated. That’s the whole parent’s revenue, not ${p.display}’s.`"
         class="ml-1"
       />
     </template>

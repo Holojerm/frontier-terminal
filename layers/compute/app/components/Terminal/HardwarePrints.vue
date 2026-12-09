@@ -7,7 +7,7 @@
 // the value, where the column hint is hidden. Comtrade publishes months late, so
 // its row is greyed and says how old it is.
 
-import type { PrintsData } from '../../../shared/utils/prints'
+import type { PrintSeries, PrintsData } from '../../../shared/utils/prints'
 
 const props = defineProps<{ data: PrintsData }>()
 const stamps = useStamps()
@@ -15,6 +15,7 @@ const stamps = useStamps()
 type Point = PrintsData['series'][number]['points'][number]
 interface PrintRow {
   key: string
+  series: PrintSeries
   name: string
   ticker?: string | null
   newest: Point | null
@@ -51,6 +52,7 @@ const twRows = computed<PrintRow[]>(() =>
       const newest = months[0] ?? null
       return {
         key: s.entity.id,
+        series: s.series,
         name: s.entity.name,
         ticker: s.entity.us_ticker ? `${s.entity.ticker} · ${s.entity.us_ticker}` : s.entity.ticker,
         newest,
@@ -68,7 +70,14 @@ const korea = computed<PrintRow[]>(() => {
   const points = pointsOf('kr_chip_exports')
   return (['d10', 'd20', 'month'] as const).map((w) => {
     const newest = points.find((p) => p.window === w) ?? null
-    return { key: w, name: WINDOW_LABEL[w], newest, yoy: newest?.yoy_pct ?? null, spark: [] }
+    return {
+      key: w,
+      series: 'kr_chip_exports' as const,
+      name: WINDOW_LABEL[w],
+      newest,
+      yoy: newest?.yoy_pct ?? null,
+      spark: [],
+    }
   })
 })
 
@@ -87,6 +96,7 @@ const hs8542 = computed<PrintRow[]>(() => {
   return [
     {
       key: 'kr_hs8542_exports',
+      series: 'kr_hs8542_exports' as const,
       name: 'HS 8542 integrated circuits',
       newest,
       yoy: newest && yearAgo ? (newest.value / yearAgo.value - 1) * 100 : null,
@@ -187,6 +197,8 @@ const sources = computed(() => {
 })
 
 const billions = (v: number) => grouped(v / 1e9, 1)
+const yoyCell = (r: PrintRow) =>
+  computeMeasured(printYoyGap(r.series, r.yoy), () => signedPercent(r.yoy!))
 </script>
 
 <template>
@@ -223,8 +235,9 @@ const billions = (v: number) => grouped(v / 1e9, 1)
           >
         </template>
         <template #cell-yoy="{ row: r }">
-          {{ r.yoy == null ? '—' : signedPercent(r.yoy) }}
-          <span v-if="r.yoy != null" class="text-xs text-muted sm:hidden">YoY</span>
+          <TerminalMeasured v-slot="{ value }" :of="yoyCell(r)">
+            {{ value }} <span class="text-xs text-muted sm:hidden">YoY</span>
+          </TerminalMeasured>
         </template>
         <template #cell-trend="{ row: r }">
           <span v-if="r.spark.length > 1" class="inline-flex items-center gap-2">
@@ -233,7 +246,10 @@ const billions = (v: number) => grouped(v / 1e9, 1)
               >{{ r.spark.length }} months held</span
             >
           </span>
-          <span v-else class="text-muted">—</span>
+          <!-- A sparkline needs two months: with fewer, say how many are held. -->
+          <span v-else class="text-xs text-muted"
+            >{{ r.spark.length }} {{ r.spark.length === 1 ? 'month' : 'months' }} held</span
+          >
         </template>
         <template #cell-seen="{ row: r }">
           <span
