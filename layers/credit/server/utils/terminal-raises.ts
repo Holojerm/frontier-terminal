@@ -1,7 +1,7 @@
 // The capital-raises view behind /api/credit/raises and get_capital_raises: per tracked
 // company, every raise since RAISES_SINCE as its filings state it, newest first. Straight
 // notes come from debt_offerings (term sheets, pricing releases, closing 8-Ks); the rest from
-// capital_raises, one entry per series (a convertible's pricing and closing are one). Beside
+// capital_raises, one entry per deal (a pricing and its closing, a sale agreed and then closed). Beside
 // them, the check: the financing inflows each cash-flow statement states for a span, against
 // what the raises read for the same days add up to, and the at-the-market sales the periodic
 // reports state. And the private companies' rounds, from their Form D notices, and the campus
@@ -42,7 +42,10 @@ export async function raisesStamp(db: PipelineDb): Promise<string> {
   return stamps.join(':')
 }
 
-/** Unexplained borrowing and share sales are flagged above the larger of these. */
+/**
+ * A gap either way is flagged above the larger of these: borrowing and share sales no raise
+ * read explains, or raises read that the statement does not show (one deal counted twice).
+ */
 const FLAG_FLOOR = 250_000_000
 const FLAG_SHARE = 0.2
 
@@ -137,6 +140,8 @@ function financingSpans(
       }
       const raised = filed.debt + filed.equity
       const unexplained = raised - (read.debt + read.equity + read.atm_sales)
+      const bar = Math.max(FLAG_FLOOR, FLAG_SHARE * raised)
+      const flag = unexplained > bar ? 'short' : -unexplained > bar ? 'over' : null
       const first = rows[0]!
       return {
         period_start: start,
@@ -147,7 +152,8 @@ function financingSpans(
         filed,
         read,
         unexplained,
-        flagged: unexplained > Math.max(FLAG_FLOOR, FLAG_SHARE * raised),
+        flag,
+        flagged: flag !== null,
         lines: rows.map((l) => ({
           element: l.element,
           label: l.label,
@@ -238,6 +244,13 @@ function seriesViews(rows: readonly RaiseRow[]): RaiseView[] {
       form: r.form,
       source_url: r.source_url,
       fetched_at: r.fetched_at,
+      filings: [...new Map(sorted.map((x) => [x.accession_no, x])).values()].map((x) => ({
+        event: x.event as RaiseView['event'],
+        date: x.date,
+        accession_no: x.accession_no,
+        form: x.form,
+        source_url: x.source_url,
+      })),
     }
   })
 }
@@ -338,6 +351,15 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
           form: n.form,
           source_url: n.source_url,
           fetched_at: n.fetched_at,
+          filings: [
+            {
+              event: n.basis === 'closing-8k' ? 'closed' : 'priced',
+              date: n.date,
+              accession_no: n.accession_no,
+              form: n.form,
+              source_url: n.source_url,
+            },
+          ],
         })),
     ].sort(byDateDesc)
     const usd = (keep: (v: RaiseView) => boolean) =>
@@ -410,7 +432,11 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
     }))
   const pending = issuers.reduce((n, i) => n + i.filings.pending, 0)
   const periodicPending = issuers.reduce((n, i) => n + i.periodic.pending, 0)
-  const flagged = issuers.reduce((n, i) => n + i.financing.filter((f) => f.flagged).length, 0)
+  const flagged = issuers.reduce(
+    (n, i) => n + i.financing.filter((f) => f.flag === 'short').length,
+    0,
+  )
+  const over = issuers.reduce((n, i) => n + i.financing.filter((f) => f.flag === 'over').length, 0)
   const gaps: CreditGap[] = [
     ...(unread.length
       ? [
@@ -439,6 +465,16 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
             title: `${flagged.toLocaleString('en-US')} ${flagged === 1 ? 'period' : 'periods'} where the cash-flow statement shows more raised than the raises read`,
             reason:
               'The company’s own statement shows more borrowed or more shares sold than the notes, convertibles and share sales read for the same days. Draws on loans signed, notes sold outside a filing the reader knows, and non-dollar deals are the usual causes; each period in financing says which lines it filed.',
+          },
+        ]
+      : []),
+    ...(over
+      ? [
+          {
+            id: 'overcounted',
+            title: `${over.toLocaleString('en-US')} ${over === 1 ? 'period' : 'periods'} where the raises read add up to more than the cash-flow statement shows`,
+            reason:
+              'The notes, convertibles and share sales read for these days come to more than the company’s own statement says it borrowed and sold. One deal read twice, a raise misread, or proceeds booked in another period are the usual causes; each period in financing lists the raises read beside the lines filed.',
           },
         ]
       : []),

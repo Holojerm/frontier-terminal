@@ -48,7 +48,10 @@ export type AmountBasis = 'principal' | 'gross-proceeds' | 'commitment' | 'progr
 
 export interface RaiseTerms {
   instrument: RaiseInstrument
-  /** priced (a prospectus or pricing release), closed (an 8-K closing), signed (a loan), program. */
+  /**
+   * priced (a prospectus or pricing release), closed (an 8-K closing), signed (a loan, or a
+   * private sale agreed and not yet closed), program.
+   */
   event: 'priced' | 'closed' | 'signed' | 'program'
   /** The day the document gives for the event. */
   date: string
@@ -115,9 +118,26 @@ const dateIn = (s: string | undefined): string | null => {
 
 /** The sentence around an index: from the full stop before it to the one after. */
 function sentenceAround(text: string, at: number, end = at): string {
-  const from = text.lastIndexOf('. ', at) + 1
-  const to = text.indexOf('. ', end)
-  return text.slice(from, to < 0 ? text.length : to + 1).trim()
+  return text.slice(sentenceStart(text, at), sentenceEnd(text, end)).trim()
+}
+
+/** A full stop that ends a name, not a sentence: "CoreWeave, Inc. (the", "U.S. Bank", "N.A. as". */
+const ABBREVIATION = /(?:\b(?:Inc|Corp|Co|Ltd|No|Nos|Mr|Ms|Dr|Jr|Sr)|\b[A-Z](?:\.[A-Z])*)$/
+
+function sentenceStart(text: string, at: number): number {
+  let i = text.lastIndexOf('. ', at)
+  while (i >= 0 && ABBREVIATION.test(text.slice(Math.max(0, i - 12), i))) {
+    i = i > 0 ? text.lastIndexOf('. ', i - 1) : -1
+  }
+  return i + 1
+}
+
+function sentenceEnd(text: string, end: number): number {
+  let i = text.indexOf('. ', end)
+  while (i >= 0 && ABBREVIATION.test(text.slice(Math.max(0, i - 12), i))) {
+    i = text.indexOf('. ', i + 1)
+  }
+  return i < 0 ? text.length : i + 1
 }
 
 /**
@@ -240,10 +260,54 @@ function soldWasNotes(text: string, date: string): ReleaseNote[] {
   ]
 }
 
+/**
+ * Whether the sentence at `at` recites a financing from before the report: "As previously
+ * disclosed, on May 7, 2026, the Company entered into …", "The Company had previously issued
+ * convertible notes …", or one dated more than SAME_DEAL_DAYS before the report's own day.
+ */
+export function isRecital(text: string, at: number, date: string, end = at + 40): boolean {
+  const from = sentenceStart(text, at)
+  const lead = text.slice(from, Math.max(end, at + 40))
+  if (
+    /\b(?:as previously (?:disclosed|reported|announced)|had (?:previously )?(?:entered into|issued|sold)|previously (?:entered into|issued|sold)|(?:the|its|our) existing (?:[\w-]+\s+){0,2}?(?:credit|loan|notes?|facilit))/i.test(
+      lead,
+    ) ||
+    /\bExisting [A-Z]/.test(text.slice(from, Math.max(end, at + 60)))
+  ) {
+    return true
+  }
+  const stated = dateIn(sentenceAround(text, at))
+  return stated !== null && Date.parse(date) - Date.parse(stated) > RECITAL_DAYS * 86_400_000
+}
+
+/** A financing dated more than this before the report's own day is a recital, not news. */
+const RECITAL_DAYS = 45
+
 /** How far past "entered into" a loan's size is looked for: the agreement and the sentence after. */
 const LOAN_WINDOW = 1_000
 
 const AMOUNT = /((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?/gi
+
+/**
+ * Whether an amount is an accordion: commitments the company may ask for later, which no
+ * lender has made ("an accordion feature that allows the Company to request an increase in
+ * commitments … by up to an additional $500.0 million"). Read in the amount's own sentence.
+ */
+function isAccordion(span: string, at: number, end: number): boolean {
+  const from = Math.max(span.lastIndexOf('. ', at) + 1, at - 240)
+  const before = span.slice(from, at)
+  const after = span.slice(end, end + 60)
+  return (
+    /\b(?:accordion|uncommitted)\b/i.test(before) ||
+    /\b(?:may|option to|right to|request|permits?|allows?|ability to)\b[^.]{0,160}\b(?:increase[ds]?|incremental|additional)\b[^.]{0,120}$/i.test(
+      before,
+    ) ||
+    /\bincreased?\s+(?:[^.$]{0,60}\s)?by\s+(?:up to\s+)?(?:an additional\s+)?(?:amount of\s+)?(?:approximately\s+)?$/i.test(
+      before,
+    ) ||
+    /^\s*(?:[\w-]+\s+){0,3}?(?:accordion|uncommitted incremental)\b/i.test(after)
+  )
+}
 
 /** Each facility a window sizes, in one currency: their sum and their kinds. */
 function facilities(span: string): { total: number; currency: string; kinds: string[] } | null {
@@ -270,6 +334,7 @@ function facilities(span: string): { total: number; currency: string; kinds: str
     // A part of a facility already counted: "The final $40 Million of the Subsequent Tranche".
     const before = span.slice(Math.max(0, m.index - 30), m.index)
     if (/\b(?:final|remaining|first|of which|including an?|sublimit of)\s*$/i.test(before)) continue
+    if (isAccordion(span, m.index, m.index + m[0].length)) continue
     const amount = money(m[0])
     if (!amount) continue
     if (currency && amount.currency !== currency) continue
@@ -284,14 +349,20 @@ function facilities(span: string): { total: number; currency: string; kinds: str
  * A loan or credit facility the company entered into: the sentence that says so and the one
  * after it, each facility's size where the words around it name a loan facility (a letter
  * of credit facility is credit support, not money lent, and is left out). An amendment or
- * an incremental facility is not read: its sentence restates sizes already counted.
+ * an incremental facility is not read: its sentence restates sizes already counted. Nor is
+ * a recital of an older agreement (isRecital): the first agreement the report entered into
+ * now is the one read.
  */
 function loanRaise(text: string, date: string): RaiseTerms | null {
-  const entered =
-    /entered into (?:an?|the|that certain|certain)\s+((?:[\w-]+\s+){0,4}?(?:credit(?: and guaranty)? agreement|loan(?: and security)? agreement|financing agreements?|promissory note|loan facility|term loan))/i.exec(
-      text,
-    )
+  const all = [
+    ...text.matchAll(
+      /entered into (?:an?|the|that certain|certain)\s+((?:[\w-]+\s+){0,4}?(?:credit(?: and guaranty)? agreement|loan(?: and security)? agreement|financing agreements?|promissory note|loan facility|term loan))/gi,
+    ),
+  ]
+  const entered = all.find((m) => !isRecital(text, m.index, date))
   if (!entered) return null
+  // Past a recital, the report's first date is the older agreement's: take the new one's.
+  const signed = entered === all[0] ? date : (dateIn(sentenceAround(text, entered.index)) ?? date)
   if (/amend|incremental|joinder|restated/i.test(entered[1]!)) return null
   // A window, not sentences: agents' names ("U.S. Bank Trust Company") break a sentence split.
   // When it holds no facility's size, it opens again where the agreement's terms do, past a
@@ -320,7 +391,7 @@ function loanRaise(text: string, date: string): RaiseTerms | null {
     ...blank,
     instrument: 'loan',
     event: 'signed',
-    date,
+    date: signed,
     currency,
     amount: total,
     amount_basis: 'commitment',
@@ -339,6 +410,7 @@ function placementRaise(text: string, date: string): RaiseTerms | null {
   if (!/\bprivate placement\b|\b4\(a\)\(2\)|\bRegulation [DS]\b/i.test(text)) return null
   // The first sentence that sizes the sale: an earlier one may name the shares without a price.
   for (const sale of text.matchAll(SALE)) {
+    if (isRecital(text, sale.index, date)) continue
     const read = placementAt(text, sale, date)
     if (read) return read
   }
@@ -346,7 +418,7 @@ function placementRaise(text: string, date: string): RaiseTerms | null {
 }
 
 const SALE =
-  /(?:issuance and sale of|issued and sold|sold|issue and sell|agreed to issue|private placement (?:\([^)]{0,40}\)\s+)?of)(?:\s+to\s+[^,.]{1,60},)?\s+(?:an aggregate of\s+)?(?:approximately\s+)?([\d,]{4,})\s+(?:newly issued\s+)?(shares of (?:the Company[’']s |its |our )?(?:Class [A-Z] )?(?:common stock|Common Stock|ordinary shares)|shares of (?:the Company[’']s |its |our )?Series [A-Z]\w* (?:Convertible )?Preferred Stock|Preferred Units)/gi
+  /(?:issuance and sale of|issued and sold|sold|issue and sell|agreed to issue|private placement (?:\([^)]{0,40}\)\s+)?of)(?:\s+to\s+[^,.\d]{1,60}?,?)?\s+(?:an aggregate of\s+)?(?:approximately\s+)?([\d,]{4,})\s+(?:newly issued\s+)?(shares of (?:the Company[’']s |its |our )?(?:Class [A-Z] )?(?:common stock|Common Stock|ordinary shares)|shares of (?:the Company[’']s |its |our )?Series [A-Z]\w* (?:Convertible )?Preferred Stock|Preferred Units)/gi
 
 function placementAt(text: string, sale: RegExpMatchArray, date: string): RaiseTerms | null {
   const s = sentenceAround(text, sale.index!)
@@ -373,19 +445,38 @@ function placementAt(text: string, sale: RegExpMatchArray, date: string): RaiseT
       ? 'preferred units'
       : `${/Series ([A-Z]\w*)/.exec(sale[2]!)?.[0] ?? ''} preferred shares`.trim()
     : `${/Class [A-Z]/i.exec(sale[2]!)?.[0]?.replace(/^class/i, 'class') ?? ''} shares`.trim()
+  const closed = placementClosed(sale[0], span)
   return {
     ...blank,
     instrument: preferred ? 'preferred' : 'private-placement',
-    event: 'closed',
+    event: closed ? 'closed' : 'signed',
     date: dateIn(s) ?? date,
     currency: amount?.currency ?? 'USD',
     amount: gross,
     amount_basis: 'gross-proceeds',
     shares,
     price,
-    label: `${shares?.toLocaleString('en-US') ?? ''} ${what} sold privately`.trim(),
+    label:
+      `${shares?.toLocaleString('en-US') ?? ''} ${what}${closed ? ' sold privately' : ', privately'}`.trim(),
     quote: excerpt(s, 300),
   }
+}
+
+/**
+ * Whether a private sale has closed, or was only agreed: "agreed to issue", "will issue and
+ * sell" and "is expected to close" are a signing, whose closing 8-K follows; "completed the
+ * issuance and sale", "issued and sold" and "the Private Placement closed" are the money in.
+ */
+function placementClosed(verb: string, span: string): boolean {
+  if (
+    /\b(?:expected to (?:close|be consummated)|will (?:close|issue|sell)|subject to (?:the )?(?:satisfaction of )?(?:customary )?closing)\b/i.test(
+      span,
+    )
+  ) {
+    return /\b(?:completed|consummated|closed on)\b/i.test(span)
+  }
+  if (/^(?:issued and sold|sold)\b/i.test(verb)) return true
+  return /\b(?:completed|consummated|closed)\b/i.test(span)
 }
 
 const MONEY = String.raw`((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?`
@@ -437,10 +528,14 @@ function incrementalLoan(text: string, date: string): RaiseTerms | null {
  * where stated.
  */
 function privateConvertible(text: string, date: string): RaiseTerms | null {
-  const m = new RegExp(
-    String.raw`\bconvertible (?:senior |unsecured |secured )*(?:promissory )?notes?\b[\s\S]{0,260}?\bprincipal amount of\s+${MONEY}`,
-    'i',
-  ).exec(text)
+  const m = [
+    ...text.matchAll(
+      new RegExp(
+        String.raw`\bconvertible (?:senior |unsecured |secured )*(?:promissory )?notes?\b[\s\S]{0,260}?\bprincipal amount of\s+${MONEY}`,
+        'gi',
+      ),
+    ),
+  ].find((x) => !isRecital(text, x.index, date, x.index + x[0].length))
   if (!m) return null
   const amount = money(`${m[1]}${m[2]} ${m[3] ?? ''}`)
   if (!amount) return null
@@ -561,6 +656,10 @@ export function parseCurrentReport(text: string, filed: string): RaiseRead {
 const FINANCING_WORDS =
   /\b(?:notes|debentures|offering|private placement|financing|facility|credit agreement|loan|raises)\b/i
 
+/** A 6-K that furnishes a quarter's or half-year's results and statements (Nebius's EX-99.1 and 99.2). */
+const QUARTERLY_REPORT =
+  /\b(?:Operating and Financial Review|Management[’']s Discussion and Analysis|(?:Interim|Unaudited) (?:Condensed )?(?:Consolidated )?Financial Statements)\b/i
+
 const AMOUNT_TEXT = String.raw`((?:U\.?S\.?\s?)?\$|€|£)\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(million|billion)?`
 
 /**
@@ -676,6 +775,11 @@ export function parseForeignReport(text: string, filed: string): RaiseRead {
   })
   if (!FINANCING_WORDS.test(head)) {
     return none('a 6-K that reports no financing: results, a meeting or another notice')
+  }
+  // Its notes restate every earlier financing ("The Company had previously issued convertible
+  // notes …"): a quarter's statements report none.
+  if (QUARTERLY_REPORT.test(head)) {
+    return none('a quarterly report: its notes restate financings reported when they were made')
   }
   const date = firstDate(head) ?? filed
   const closing = /\bclos(?:ing|ed|es)\b|\bcompleted?\b/i.test(head)

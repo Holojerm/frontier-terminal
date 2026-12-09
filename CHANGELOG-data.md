@@ -23,6 +23,26 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.54.0 (2026-12-09)
+
+One deal counts once in `capital_raises`.
+
+- `series_key` groups every filing of a deal: a private sale agreed in one 8-K
+  and closed in the next, or the same loan in two reports. Before, only a
+  convertible's pricing and closing were grouped.
+- Two convertibles with the same coupon and maturity year are two deals unless
+  their filings are dated within 45 days. A second pricing of another size is a
+  tap, its own deal.
+- A private sale only agreed has `event` signed. Closed is kept for one that closed.
+- A loan's accordion and a recital of an older facility are no longer counted.
+  A 6-K of quarterly statements is no raise: Nebius's three, which restated its
+  2025 convertibles each quarter, are gone.
+
+In `/api/credit/raises` and `get_capital_raises`, each raise adds `filings`
+(every filing of the deal). Each cash-flow period adds `flag`: short where the
+raises read fall short of the statement, over where they exceed it by more than
+$250 million and a fifth. No column was added or removed.
+
 ## 1.53.0 (2026-12-09)
 
 The signal record keeps what it retires.

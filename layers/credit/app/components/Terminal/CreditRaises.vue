@@ -97,6 +97,8 @@ const details = computed(() =>
         label: r.label,
         terms: terms(r),
         quote: r.quote,
+        /** The deal's other filings: its pricing before a closing, its signing before a close. */
+        earlier: r.filings.filter((f) => f.accession_no !== r.accession_no),
         r,
       })),
   ),
@@ -156,10 +158,14 @@ const checks = computed(() =>
   ),
 )
 
-const flagged = computed(() => checks.value.filter((c) => c.f.flagged))
+const flagged = computed(() => checks.value.filter((c) => c.f.flag === 'short'))
 /** The largest gaps, named in the line above the table; the rest are in it. */
 const largest = computed(() =>
   [...flagged.value].sort((a, b) => b.unexplained - a.unexplained).slice(0, 4),
+)
+/** Periods where the raises read come to more than the statement shows. */
+const over = computed(() =>
+  checks.value.filter((c) => c.f.flag === 'over').sort((a, b) => a.unexplained - b.unexplained),
 )
 
 const atmColumns: TableColumn[] = [
@@ -306,6 +312,17 @@ const price = (p: number) => grouped(p, 2)
                 :fetched-at="row.r.fetched_at"
               />
             </span>
+            <span
+              v-for="f in row.earlier"
+              :key="f.accession_no"
+              class="block text-xs text-muted max-sm:ml-1.5 max-sm:inline"
+            >
+              <TerminalSourceLink
+                :url="f.source_url"
+                class="text-primary underline underline-offset-2"
+                >{{ EVENT_LABEL[f.event] }} {{ stamps.day(f.date) }}</TerminalSourceLink
+              >
+            </span>
           </template>
           <template #cell-amount="{ row }">
             <TerminalMeasured :of="row.amount" />
@@ -357,9 +374,17 @@ const price = (p: number) => grouped(p, 2)
             {{ usd(c.unexplained) }}</span
           >.</template
         >
-        <template v-else
+        <template v-else-if="!over.length"
           >The raises read explain what each cash-flow statement says was borrowed and
           sold.</template
+        >
+        <template v-if="over.length">
+          {{ over.length }} of {{ checks.length }} periods show more raised in the filings read than
+          the statement does:
+          <span v-for="(c, n) in over.slice(0, 4)" :key="c.key"
+            >{{ n ? ', ' : '' }}<span class="text-highlighted">{{ c.company }}</span>
+            {{ usd(-c.unexplained) }} more</span
+          >.</template
         >
       </p>
       <TerminalExpand
@@ -401,8 +426,11 @@ const price = (p: number) => grouped(p, 2)
             <span :class="row.f.flagged ? 'font-semibold text-highlighted' : undefined">{{
               usd(row.unexplained)
             }}</span>
-            <span v-if="row.f.flagged" class="block text-xs text-muted"
+            <span v-if="row.f.flag === 'short'" class="block text-xs text-muted"
               >over $250M and a fifth of the filed total</span
+            >
+            <span v-else-if="row.f.flag === 'over'" class="block text-xs text-muted"
+              >raises read exceed the statement by over $250M and a fifth</span
             >
           </template>
         </TerminalTable>
