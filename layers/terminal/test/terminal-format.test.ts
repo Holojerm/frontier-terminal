@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { fixedHalfUp } from '#layers/core/shared/utils/terminal-format'
+
 // How a stored value reads. The rule is relative inside a day, absolute
 // beyond it, exact value always one hover away — and never a relative label
 // rendered on the server, whose clock is not the reader's.
