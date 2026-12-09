@@ -136,11 +136,26 @@ describe('a lab that changed job boards', () => {
     expect(xai.series_from).toBe(switchedAt)
     expect(xai.dates[0]).toBe(switchedAt.slice(0, 10))
     expect(new Set(xai.total)).toEqual(new Set([42]))
-    expect(xai.earlier_board).toEqual({
+    expect(xai.earlier_board).toMatchObject({
       source_id: OLD,
       label: 'xAI Greenhouse jobs (retired board)',
       source_url: 'https://boards-api.greenhouse.io/v1/boards/xai/jobs',
       until: switchedAt,
     })
+  })
+
+  it('carries the old board’s own days, up to its last read and never the switch day', async () => {
+    const xai = xaiOf((await queryHiringHistory(db, await live())).providers)
+    const before = xai.earlier_board!
+    // Read once, on 2026-09-01; the new board took over on 2026-09-05.
+    expect(before.dates).toEqual(['2026-09-01'])
+    expect(before.total).toEqual([oldCount])
+    expect(before.dates.at(-1)! < xai.dates[0]!).toBe(true)
+    // The same count an as_of read before the switch answers with.
+    const then = xaiOf((await queryHiringHistory(db, await asOf(BEFORE_SWITCH))).providers)
+    expect(before.total.at(-1)).toBe(then.total.at(-1))
+    const infra = then.clusters.find((c) => c.id === before.clusters[0]!.id)!
+    expect(before.clusters[0]!.series.at(-1)).toBe(infra.series.at(-1))
+    expect(before.clusters[0]!.series.at(-1)).toBeGreaterThan(0)
   })
 })

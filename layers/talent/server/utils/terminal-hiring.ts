@@ -14,6 +14,7 @@ import type { LabId } from '#layers/core/shared/types/common'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { clusterLabeled } from '../../shared/utils/hiring-change'
 import { clusterSeries } from './terminal-clusters'
 import {
   excludedJobSources,
@@ -42,6 +43,7 @@ import {
   departmentSeries,
   NO_DEPARTMENT,
   openRolesAt,
+  replacedBoardInstants,
   type OpenRole,
 } from './terminal-hiring-history'
 import { byString, parseJson, str } from '#layers/core/server/utils/terminal-json'
@@ -430,6 +432,33 @@ export async function queryHiringHistory(
         return stamp ? { source_id: id, label: labelOf(id).label, ...stamp } : null
       })
       .filter((s): s is HiringSource => s !== null)
+    // The board it replaced, as its own series: its rows stay in the store as last
+    // read, so its days are those rows with the lab's changes before the switch undone.
+    const before = board.replaced
+    const beforeFrom = replaced ? (firstOf.get(replaced) ?? null) : null
+    const beforeDays =
+      before && replaced && beforeFrom
+        ? replacedBoardInstants(beforeFrom, stamps.get(replaced)?.fetched_at ?? null, before.at)
+        : []
+    const beforeSeries = departmentSeries(
+      before && beforeDays.length
+        ? openRolesAt(
+            roles
+              .filter((r) => before.source_ids.includes(r.source_id))
+              .map((r) => ({
+                entity_key: r.entity_key,
+                provider: r.provider,
+                department: r.department ?? NO_DEPARTMENT,
+              })),
+            sorted.filter((c) => c.provider === provider && c.detected_at < before.at),
+            beforeDays.map((g) => g.at),
+          )
+        : new Map(),
+      beforeDays,
+      provider,
+    )
+    const beforeDates = beforeDays.map((g) => g.date)
+    const beforeJoin = before?.source_ids[1] ? firstOf.get(before.source_ids[1]) : undefined
     const open = total.at(-1) ?? 0
     const compare = compareWindow(dates, total, departments, HIRING_WINDOW_DAYS)
     const thenIndex = compare ? dates.indexOf(compare.at) : null
@@ -460,6 +489,19 @@ export async function queryHiringHistory(
               label: labelOf(replaced).label,
               source_url: ctx.registry.sources.find((s) => s.source_id === replaced)?.url ?? null,
               until: board.replaced.at,
+              dates: beforeDates,
+              total: beforeSeries.total,
+              clusters: ctx.clusters
+                .map((c) => clusterSeries(c, beforeSeries.departments, beforeDates, null))
+                .filter(clusterLabeled)
+                // Days before its /departments join was first read carry no department.
+                .map((c) => ({
+                  id: c.id,
+                  label: c.label,
+                  series: c.series.map((n, i) =>
+                    beforeJoin && beforeDays[i]!.at < beforeJoin ? null : n,
+                  ),
+                })),
             }
           : null,
     })

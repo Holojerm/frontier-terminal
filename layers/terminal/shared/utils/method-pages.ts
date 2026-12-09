@@ -270,7 +270,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         id: 'open-roles',
         figure: 'Open roles over time',
         how: 'Each lab’s own job board, read every hour. A day’s count is the board at the end of that UTC day, rebuilt by undoing the change log back from the current listing.',
-        gaps: 'Meta has no public hiring feed. Google’s line starts in November 2026 and Mistral’s in November 2026. Since December 2026 xAI’s board mixes SpaceX and xAI roles, and the board doesn’t say which is which.',
+        gaps: 'Meta has no public hiring feed. Google’s line starts in November 2026 and Mistral’s in November 2026. Since December 2026 xAI’s board mixes SpaceX and xAI roles, and the board doesn’t say which is which.\n\nThe xAI line breaks on December 3, 2026. Its roles moved from its own board to SpaceX’s under new job ids.',
       },
       {
         id: 'infrastructure',
@@ -285,8 +285,8 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       },
       {
         id: 'archived',
-        figure: 'Archived job boards',
-        how: 'Open roles on the Internet Archive’s weekly copies of each lab’s board, before we read it ourselves. Google’s copies are DeepMind’s Greenhouse board, which doesn’t join with the careers feed we read live.\n\nAnthropic posted on Lever until spring 2024 and OpenAI on Greenhouse until March 2024. Mistral posted on Lever until July 2026. Each used other department names then. xAI’s copies from 2025 on mix SpaceX roles.',
+        figure: 'Each lab since 2023',
+        how: 'Open roles on the Internet Archive’s weekly copies of each lab’s board, then on our own daily reads of it. The dashed line marks our first read.\n\nA line breaks where a lab changed boards and across each gap in the table below. Google’s copies are DeepMind’s Greenhouse board, which doesn’t join with the careers feed we read live.\n\nAnthropic posted on Lever until spring 2024 and OpenAI on Greenhouse until March 2024. Mistral posted on Lever until July 2026. Each used other department names then. xAI’s copies from 2025 on mix SpaceX roles.',
         gaps: 'Meta’s careers site draws its listing with scripts and has no public board API, so it has no copies to read. The table below lists each lab’s gaps.',
       },
       {
