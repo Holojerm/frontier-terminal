@@ -45,7 +45,8 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         'Infrastructure, Facilities, Energy, Construction, Compute, Hardware, Supercompute, Physical Infra; not Software) is the capacity-buildout signal — with the ' +
         'matched department labels listed so the sum is checkable. Meta, DeepSeek, Alibaba and Moonshot AI are audited cuts (feed ' +
         'no_public_feed, reason given) with empty series; xAI carries its board caveat. xAI moved boards (earlier_board): job ids ' +
-        'did not carry over, so its series starts again at the new board’s first read, and as_of before then answers from the old board. archived[] is the history from ' +
+        'did not carry over, so its series starts again at the new board’s first read; earlier_board carries the old board’s own days (dates, total, clusters) up to its last read, ' +
+        'a separate listing that does not join the new one, and as_of before the switch answers from the old board. archived[] is the history from ' +
         'before the live series: the Internet Archive’s weekly copies of each lab’s own board (basis archived, source_id ' +
         'wayback:<era>, at = when the Archive saw it, fetched_at = when we read it), with the board total and clusters, CC BY-NC. ' +
         'Their departments are left out here: GET /api/hiring/history has them, and /export/archived_hiring.csv every row. ' +
