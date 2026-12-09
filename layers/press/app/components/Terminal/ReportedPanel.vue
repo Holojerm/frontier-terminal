@@ -3,6 +3,7 @@
 // earns, is worth and has raised. Kept apart from the filed figures above it:
 // for figures given as fact, the median of the last 30 days of reports and the
 // newest report, revenue split by the period it covers (ReportedSeriesTable);
+// the funding rounds those reports add up to, unconfirmed (ReportedRoundsTable);
 // then every recent headline, talks and forecasts included.
 
 import type { ReportedData } from '../../../shared/types/reported'
@@ -90,6 +91,21 @@ const caveats = [
       </TerminalExpand>
     </template>
     <p v-else class="text-sm text-default">No headline has been read as a reported figure yet.</p>
+
+    <TerminalExpand
+      v-if="reported.rounds.length"
+      :show="`Funding rounds the press reported, ${count(reported.rounds.length)} rounds`"
+      hide="Hide the reported rounds"
+    >
+      <p class="text-xs text-muted">
+        Reported, unconfirmed. No filing we read confirms these. Each is two or more headlines that
+        put a round of about the same size within weeks of each other.
+      </p>
+      <TerminalReportedRoundsTable
+        :rounds="reported.rounds"
+        caption="Each private lab’s funding rounds as the press reported them, unconfirmed, newest first"
+      />
+    </TerminalExpand>
 
     <TerminalTable
       v-if="reported.recent.length"
