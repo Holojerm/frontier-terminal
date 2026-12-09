@@ -53,6 +53,7 @@ export const COMPANIES_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   prospectus_concentration: prospectus('One row per filing, basis, customer, and period.'),
   prospectus_shares: prospectus('One row per filing and share-count line.'),
   prospectus_risk_factors: prospectus('One row per filing and risk-factor heading.'),
+  prospectus_equity_sales: prospectus('One row per filing and preferred-stock sale.'),
   filed_facts: {
     grain: 'One row per XBRL fact per filing.',
     cadence: 'Every 30 minutes. Company facts every 6 hours.',

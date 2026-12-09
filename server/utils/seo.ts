@@ -207,9 +207,10 @@ export const PAGE_ENTITY_TYPES: Record<string, readonly string[]> = {
     'concentration',
     'shares',
     'risk_factors',
+    'equity_sales',
   ],
   '/disclosures': ['disclosure'],
-  '/ground-truth': ['revenue'],
+  '/ground-truth': ['revenue', 'equity_sales'],
 }
 
 /** Pages that summarise every axis, so change whenever anything does. */

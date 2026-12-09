@@ -23,6 +23,7 @@ export interface ChangeView extends Prov {
     | 'concentration'
     | 'shares'
     | 'risk_factors'
+    | 'equity_sales'
     | 'filed_fact'
     | 'guidance'
     | 'guidance_check'

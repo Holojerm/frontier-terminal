@@ -372,4 +372,64 @@ export const FILING_TABLES = {
     },
     priorHeadings,
   ),
+  prospectus_equity_sales: partsView(
+    'prospectus_equity_sales',
+    'The preferred-stock sales a lab’s registration filing states. Each row is a dated sentence saying the company sold shares of a series, or issued them as notes converted, for an aggregate amount. A sale stated in two sections is one row, from the sentence that states it exactly.',
+    'equity_sales',
+    filingKeyDoc('equity_sales:<accession_no>'),
+    {
+      kind: {
+        type: 'text',
+        meaning:
+          'sale for shares sold for cash. conversion for shares issued as notes or SAFEs converted.',
+      },
+      series: {
+        type: 'text',
+        meaning: 'The series the sentence names, comma-separated (“G-1, G-2”).',
+      },
+      start: {
+        type: 'date',
+        meaning: 'First day of the months or quarter the sentence dates the sale to.',
+      },
+      end: {
+        type: 'date',
+        meaning: 'Last day of the months or quarter the sentence dates the sale to.',
+      },
+      shares: {
+        type: 'number',
+        unit: 'shares',
+        nullable: true,
+        meaning:
+          'Shares sold, summed across the series the sentence names. Null when it states none.',
+      },
+      price_per_share: {
+        type: 'number',
+        unit: usd,
+        nullable: true,
+        meaning: 'The price per share the sentence states. Null when it states none.',
+      },
+      amount: { type: 'number', unit: usd, meaning: 'The aggregate amount, in US dollars.' },
+      basis: {
+        type: 'text',
+        meaning: 'What the sentence calls the amount: purchase price, gross proceeds or proceeds.',
+      },
+      approximate: { type: 'boolean', meaning: 'True when the sentence says “approximately”.' },
+      statement: verbatim('The sentence the sale was read from'),
+    },
+    (p) =>
+      list(p.sales).map((x) => ({
+        ...filing(p),
+        kind: x.kind,
+        series: list(x.series).join(', '),
+        start: x.start,
+        end: x.end,
+        shares: x.shares,
+        price_per_share: x.price_per_share,
+        amount: x.amount,
+        basis: x.basis,
+        approximate: x.approximate,
+        statement: x.statement,
+      })),
+    none,
+  ),
 } satisfies Record<string, ExportTable>

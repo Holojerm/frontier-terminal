@@ -83,9 +83,43 @@ export interface ReportedSeries {
 }
 
 /**
+ * The preferred-stock sale a lab's own registration filing states that a reported round was
+ * checked against (scoreRounds in layers/press/server/utils/terminal-reported-rounds.ts).
+ * confirmed: the round's median is within the ground truth's tolerance of the filed amount.
+ * differs: it is further off. restated: first reported on or after the day a filing first
+ * stated the sale, so the press repeated it and it isn't scored.
+ */
+export interface ReportedRoundFiled {
+  state: 'confirmed' | 'differs' | 'restated'
+  /** (reported − filed) / filed, in percent. */
+  error_pct: number
+  /** Days from the round's first report to the day a filing first stated the sale. */
+  lead_days: number
+  /** The series the filing names: G-1, G-2. */
+  series: string[]
+  /** The months the filing dates the sale to. */
+  start: string
+  end: string
+  /** USD, as the filing states it. */
+  amount: number
+  approximate: boolean
+  /** The sentence it was read from, verbatim. */
+  statement: string
+  accession_no: string
+  form: string
+  /** The newest filing that states it, which the sentence is from. */
+  filed: string
+  first_filed: string
+  filing_url: string
+  source_url: string
+  fetched_at: string
+}
+
+/**
  * One funding round as the press reported it: the headlines that state a round of about the
  * same size for one lab within a few weeks of each other, grouped (roundsOf in
- * layers/press/server/utils/terminal-reported-rounds.ts). No filing confirms it.
+ * layers/press/server/utils/terminal-reported-rounds.ts). A private lab files nothing, so only
+ * a lab whose own registration filing states its preferred-stock sales has a round checked.
  */
 export interface ReportedRound {
   lab: LabId
@@ -103,8 +137,10 @@ export interface ReportedRound {
   in_talks_from: string | null
   /** The median valuation the same headlines state, or null when none states one. */
   valuation: number | null
-  /** Always false: a private lab's round is in no filing we read. */
-  confirmed: false
+  /** True only when `filed` is confirmed. */
+  confirmed: boolean
+  /** The filed sale it was checked against, or null: no filing we read states one near it. */
+  filed: ReportedRoundFiled | null
   first: ReportedHeadline
   latest: ReportedHeadline
 }

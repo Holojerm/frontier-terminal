@@ -1,5 +1,5 @@
 import type { LabId, Prov, Stamp } from '../../../core/shared/types/common'
-import type { ReportedHeadline, ReportedMetric, RevenuePeriodKind } from './reported'
+import type { ReportedHeadline, ReportedMetric, ReportedRound, RevenuePeriodKind } from './reported'
 import type { TrackRecordTally } from './track-record'
 import type { GroundTruthGuidanceData } from '../../../companies/shared/types/guidance'
 
@@ -211,6 +211,27 @@ export interface GroundTruthDeals {
   first_labeled_at: string | null
 }
 
+/** The press's funding rounds against the preferred-stock sales a lab's own filing states. */
+export interface GroundTruthRoundTally {
+  /** Rounds the press reported, any currency, for every lab in view. */
+  rounds: number
+  /** Rounds a filed sale was found for: confirmed, differs and restated. */
+  checked: number
+  confirmed: number
+  differs: number
+  restated: number
+  /** Rounds of labs that file no registration statement: nothing can check them. */
+  unfiled: number
+  /** Over confirmed and differs. */
+  median_abs_error_pct: number | null
+}
+
+export interface GroundTruthRounds {
+  /** Rounds with a filed sale, newest first. */
+  checked: ReportedRound[]
+  tally: GroundTruthRoundTally
+}
+
 export interface GroundTruthData extends Stamp {
   /** A report matches the nearest filed figure within this many percent. */
   tolerance_pct: number
@@ -218,6 +239,8 @@ export interface GroundTruthData extends Stamp {
   deals: GroundTruthDeals
   /** Capex guidance from earnings releases against the capex filed for the year. */
   guidance: GroundTruthGuidanceData
+  /** Funding rounds the press reported against the sales a lab's own filing states. */
+  rounds: GroundTruthRounds
   /** Newest filing first. */
   resolutions: GroundTruthResolution[]
   /** Unscored revenue reports for labs that have filed (open and mismatch), newest first. */
