@@ -17,6 +17,7 @@
 import { eq, inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { printedDate } from '#layers/core/server/pipeline/parsers/html-text'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -91,6 +92,28 @@ export function timelineFromPayload(
   }
 }
 
+const DISCOVERY_LABELS = new Set(['discovery', 'discovered', 'discovery date'])
+const LEADING_DATE = /^(by\s+)?([A-Za-z]{3,9}\.? \d{1,2}, \d{4})/i
+
+/**
+ * The discovery date a report page states when the parser found no single date: the first
+ * date on its discovery line, as "first_stated" ("Aug 20, 2026 (initial reports)", "Oct 3,
+ * 2026 (Sol); Oct 6, 2026 (Astra)") or "by" when the page bounds it ("By Aug 13, 2026").
+ */
+export function statedDiscovery(t: Pick<TimelineObservation, 'discovered_on' | 'lines'>): {
+  on: string | null
+  basis: DisclosureTimeline['discovered_basis']
+} {
+  if (t.discovered_on) return { on: t.discovered_on, basis: 'printed' }
+  for (const l of t.lines) {
+    if (!DISCOVERY_LABELS.has(l.label.trim().toLowerCase())) continue
+    const m = l.value.trim().match(LEADING_DATE)
+    const on = m ? printedDate(m[2]!) : null
+    if (on) return { on, basis: m![1] ? 'by' : 'first_stated' }
+  }
+  return { on: null, basis: null }
+}
+
 /** Whole calendar days from one ISO date to another; null if either is missing or the order is reversed. */
 export function daysBetween(from: string | null, to: string | null): number | null {
   if (!from || !to) return null
@@ -123,12 +146,14 @@ export function joinDisclosures(
       return { ...e, timeline_status: 'title_mismatch', timeline: null }
     const listed = firstListed.get(timelineKey(e.provider, e.entry_id)) ?? e.listed_on
     const disclosed_on = t.disclosed_on ?? listed
+    const discovered = statedDiscovery(t)
     const timeline: DisclosureTimeline = {
       lines: t.lines,
-      discovered_on: t.discovered_on,
+      discovered_on: discovered.on,
+      discovered_basis: discovered.basis,
       disclosed_on,
       disclosed_basis: t.disclosed_on ? 'printed' : 'first_listed',
-      days_to_disclosure: daysBetween(t.discovered_on, disclosed_on),
+      days_to_disclosure: daysBetween(discovered.on, disclosed_on),
       source_url: t.source_url,
       fetched_at: t.fetched_at,
     }

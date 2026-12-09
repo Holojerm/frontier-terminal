@@ -10,20 +10,20 @@ const stamps = useStamps()
 const props = defineProps<{ data: DataCentersData }>()
 
 // On a phone each deal stacks under its site; the issuer's and parties' quotes
-// run unlabelled (each names itself), and the source gets more than a sliver.
+// run unlabelled (each names itself). Each quote carries its own source, so no
+// source column runs off the panel's edge beside two long quotes.
 const columns: TableColumn[] = [
   { key: 'sites', label: 'Site' },
-  { key: 'issuer', label: 'Issuer', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
+  { key: 'issuer', label: 'Issuer', class: 'min-w-56 max-sm:min-w-0', stack: 'inline' },
   { key: 'date', label: 'Priced' },
   { key: 'size', label: 'Size', numeric: true },
-  { key: 'notes', label: 'Notes' },
+  { key: 'notes', label: 'Notes', hint: '≈ coupon less Treasury' },
   {
     key: 'parties',
     label: 'Tenant and backstop',
-    class: 'min-w-64 max-sm:min-w-0',
+    class: 'min-w-56 max-sm:min-w-0',
     stack: 'inline',
   },
-  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 
 const note = (n: SiteDebt['notes'][number]) => {
@@ -67,6 +67,15 @@ const rows = computed(() => {
           <span class="ml-1 font-mono text-highlighted">{{ row.deal.ticker }}</span>
         </p>
         <p class="mt-1 text-muted">“{{ row.deal.quote }}”</p>
+        <p class="mt-1 flex flex-wrap items-center gap-x-2">
+          <TerminalProvenanceTag
+            :source-url="row.deal.source_url"
+            :fetched-at="row.deal.fetched_at"
+          />
+          <NuxtLink to="/credit#deals" class="text-xs text-primary underline underline-offset-2"
+            >On Credit</NuxtLink
+          >
+        </p>
       </template>
       <template #cell-notes="{ row }">
         <span class="text-muted">{{ row.notes }}</span>
@@ -82,12 +91,6 @@ const rows = computed(() => {
           <p class="mt-1 text-muted">“{{ p.quote }}”</p>
         </div>
       </template>
-      <template #cell-source="{ row }">
-        <TerminalProvenanceTag
-          :source-url="row.deal.source_url"
-          :fetched-at="row.deal.fetched_at"
-        />
-      </template>
     </TerminalTable>
     <TerminalGap
       v-for="g in data.debt_gaps"
@@ -97,7 +100,7 @@ const rows = computed(() => {
       :reason="g.reason"
     />
     <TerminalSources>
-      <span>Source: each builder’s SEC filings. ≈ is the coupon less the Treasury yield.</span>
+      <span>Source: each builder’s SEC filings.</span>
     </TerminalSources>
   </div>
 </template>

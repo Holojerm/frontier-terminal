@@ -615,9 +615,9 @@ export const EXPOSURE_GAPS: readonly ExposureGap[] = [
     id: 'googl-anthropic',
     group: 'anthropic',
     ticker: 'GOOGL',
-    title: 'Alphabet’s Anthropic stake isn’t in its filings',
+    title: 'Alphabet’s filings don’t name Anthropic',
     reason:
-      'EDGAR full-text search finds no Alphabet 10-Q or 10-K that mentions Anthropic (checked 2026-11-04), and no XBRL fact names it. The 10-Q for the quarter to 2026-09-30 describes “our investment in one private company” without naming it. We don’t attach that to Anthropic.',
+      'Its 10-Q mentions “our investment in one private company” without naming it, so we don’t attach that to Anthropic.',
   },
   {
     id: 'meta-rpo',

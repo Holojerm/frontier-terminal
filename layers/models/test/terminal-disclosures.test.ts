@@ -6,6 +6,7 @@ import { runRefresh } from '../../core/server/pipeline/refresh'
 import { fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 import { indexPage, withReport } from './pipeline/misalignment-index'
 import { wipeStore } from '#layers/core/test/pipeline/harness'
+import { statedDiscovery } from '../server/utils/terminal-disclosures'
 
 // The disclosures axis end to end: poll the index, derive one page per
 // report from the stored rows, poll those, and read the payload the page and
@@ -195,5 +196,39 @@ describe('the disclosures axis end to end', () => {
     expect(data.entries[0]!.timeline_status).toBe('not_fetched')
     // The next tick derives the new report's page.
     expect(await reportPageIds()).toContain(`openai-misalignment-report-${NEW}`)
+  })
+})
+
+describe('statedDiscovery', () => {
+  const at = (value: string, discovered_on: string | null = null) =>
+    statedDiscovery({ discovered_on, lines: [{ label: 'Discovered', value }] })
+
+  it('keeps the parsed date', () => {
+    expect(at('Sep 20, 2026', '2026-09-20')).toEqual({ on: '2026-09-20', basis: 'printed' })
+  })
+
+  it('takes the first date of a line with a note or several dates', () => {
+    expect(at('Aug 20, 2026 (initial reports)')).toEqual({
+      on: '2026-08-20',
+      basis: 'first_stated',
+    })
+    expect(at('Oct 3, 2026 (Sol); Oct 6, 2026 (Astra)')).toEqual({
+      on: '2026-10-03',
+      basis: 'first_stated',
+    })
+  })
+
+  it('marks a bound as by', () => {
+    expect(at('By Aug 13, 2026')).toEqual({ on: '2026-08-13', basis: 'by' })
+  })
+
+  it('states nothing without a discovery line or a date on it', () => {
+    expect(
+      statedDiscovery({
+        discovered_on: null,
+        lines: [{ label: 'Incident date', value: 'Oct 6, 2026' }],
+      }),
+    ).toEqual({ on: null, basis: null })
+    expect(at('during RL training')).toEqual({ on: null, basis: null })
   })
 })
