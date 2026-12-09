@@ -311,18 +311,14 @@ export function spendMonthToDate(
   }
 }
 
-/** Every current price row, as the join reads it. */
-export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
-  const rows = await db
-    .select({
-      entity_key: tables.entities.entity_key,
-      provider: tables.entities.provider,
-      payload: tables.entities.payload,
-      source_url: tables.entities.source_url,
-      fetched_at: tables.entities.fetched_at,
-    })
-    .from(tables.entities)
-    .where(eq(tables.entities.entity_type, 'model'))
+/** An entity row as the join reads it. */
+type CatalogEntity = Pick<
+  typeof tables.entities.$inferSelect,
+  'entity_key' | 'provider' | 'payload' | 'source_url' | 'fetched_at'
+>
+
+/** Pure: the price rows of the tracked labs among stored model entities. */
+export function skuPrices(rows: readonly CatalogEntity[]): SkuPrice[] {
   const out: SkuPrice[] = []
   for (const row of rows) {
     if (!(PROVIDER_ORDER as readonly string[]).includes(row.provider)) continue
@@ -342,6 +338,21 @@ export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
     })
   }
   return out
+}
+
+/** Every current price row, as the join reads it. */
+export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
+  const rows = await db
+    .select({
+      entity_key: tables.entities.entity_key,
+      provider: tables.entities.provider,
+      payload: tables.entities.payload,
+      source_url: tables.entities.source_url,
+      fetched_at: tables.entities.fetched_at,
+    })
+    .from(tables.entities)
+    .where(eq(tables.entities.entity_type, 'model'))
+  return skuPrices(rows)
 }
 
 export async function querySpend(db: PipelineDb, ctx: QueryContext): Promise<SpendData> {

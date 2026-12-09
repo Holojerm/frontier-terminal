@@ -203,6 +203,28 @@ describe('releaseEvents', () => {
     expect(rows[0]!.also_listed_by).toEqual(['anthropic-models-md'])
   })
 
+  it('prices a SKU from a page that priced it hours after another listed it', () => {
+    const named = change({
+      ...listed,
+      id: 'n',
+      detected_at: '2026-09-01T17:50:14.863Z',
+      after_json: price(null, null, { model_slug: 'claude-fable-5-1', tier: null }),
+      source_url: 'https://platform.claude.com/docs/en/models/overview.md',
+    })
+    const late = change({ ...listed, id: 'late', detected_at: '2026-09-05T00:00:00.000Z' })
+    const { rows } = releaseEvents([named, listed], baseline, sourceIdOf)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      first_seen_at: '2026-09-01T17:50:14.863Z',
+      input_per_mtok: 10,
+      output_per_mtok: 50,
+      source_url: URL_B,
+    })
+    // A price first printed after the launch window is a later listing, not the launch price.
+    const { rows: outside } = releaseEvents([named, late], baseline, sourceIdOf)
+    expect(outside[0]!.input_per_mtok).toBeNull()
+  })
+
   it('keeps post-baseline listings newest first and counts what it dropped', () => {
     const { rows, excluded_baseline } = releaseEvents(
       [

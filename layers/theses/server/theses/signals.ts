@@ -3,9 +3,8 @@
 // stored rows it was computed from.
 //
 // Signals over rankings rows and the job change log recompute their whole
-// history on every run (those rows are kept forever). The spend premium can't:
-// it joins today's list prices, so it reads only the newest window, and its
-// older readings are the ones earlier runs wrote.
+// history on every run (those rows are kept forever). The spend premium does
+// too, joining each day to the price catalog rewound to that day.
 
 import { companyName, type CompanyId } from '#layers/core/shared/utils/companies'
 import type { HiringHistoryData } from '../../../talent/shared/types/hiring'
@@ -14,14 +13,17 @@ import type { ClaimDef, SignalSpec, ValueFormat } from '../../shared/utils/thesi
 
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import {
+  SHARE_WINDOW_DAYS,
   rankingObservations,
   type RankingObservation,
 } from '#layers/adoption/server/utils/terminal-rankings'
 import {
   splitPermaslug,
-  catalogRows,
+  skuPrices,
   summarizeSpend,
+  type SkuPrice,
 } from '#layers/adoption/server/utils/terminal-spend'
+import { entityRewinder } from '#layers/core/server/utils/terminal-asof'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { capexGuidanceShortfalls, gpuSpotToOnDemand, probePeakToOffpeak } from './capacity-signals'
 import {
@@ -61,38 +63,47 @@ const newestProv = (rows: readonly RankingObservation[]) =>
   rows.reduce((a, b) => (b.fetched_at > a.fetched_at ? b : a))
 
 /**
- * Spend share ÷ token share per lab, newest 7-day window, today's list prices.
+ * Spend share ÷ token share per lab, one reading per trailing 7 days present.
  * Both shares are over priced tokens: the spend share's denominator is the
  * priced labs' dollars, so a token share over every lab's tokens (unpriced
- * labs included) would understate it and inflate every ratio.
+ * labs included) would understate it and inflate every ratio, as the readings
+ * of Nov 4–6, 2026 did.
+ *
+ * Each window joins the catalog as it stood at the end of its last day, so a
+ * reading uses that day's list prices and today's matcher. A matcher fix
+ * restates the whole series instead of stepping it on the day it lands: when
+ * DeepSeek's dated releases first priced (Dec 7, 2026), 61% of the tokens
+ * joined the denominator and every lab's ratio rose about 2.3× overnight.
  */
-async function spendPremium(
-  db: PipelineDb,
+export function spendPremiumReadings(
+  rows: readonly RankingObservation[],
+  catalogAt: (at: string) => readonly SkuPrice[],
   company: LabId,
   comparator: LabId | null,
-): Promise<SignalReading[]> {
-  const [rows, catalog] = await Promise.all([rankingObservations(db), catalogRows(db)])
-  const summary = summarizeSpend(rows, catalog)
-  if (!summary.window) return []
-  const ratios: Partial<Record<LabId, number>> = {}
-  for (const p of summary.providers) {
-    if (p.share_low === null || p.share_high === null || !p.priced_token_share) continue
-    ratios[p.provider] = round((p.share_low + p.share_high) / 2 / p.priced_token_share)
-  }
-  const value = ratios[company]
-  if (value === undefined) return []
-  // A comparator with nothing priced has no ratio. Say so on the reading
-  // rather than letting the floor check run as if there were no comparator.
-  const compare = comparator ? (ratios[comparator] ?? null) : null
-  const compare_unavailable =
-    comparator && compare === null
-      ? `${companyName(comparator)} had no priced tokens in the window, so it could not be compared.`
-      : null
-  const { from, to } = summary.window
-  const prov = newestProv(rows.filter((r) => r.date >= from && r.date <= to))
-  const own = summary.providers.find((p) => p.provider === company)!
-  return [
-    {
+): SignalReading[] {
+  const dates = [...new Set(rows.map((r) => r.date))].sort()
+  const out: SignalReading[] = []
+  for (let i = SHARE_WINDOW_DAYS - 1; i < dates.length; i++) {
+    const window = dates.slice(i - SHARE_WINDOW_DAYS + 1, i + 1)
+    const to = window.at(-1)!
+    const summary = summarizeSpend(rows, catalogAt(`${to}T23:59:59.999Z`), () => window)
+    const ratios: Partial<Record<LabId, number>> = {}
+    for (const p of summary.providers) {
+      if (p.share_low === null || p.share_high === null || !p.priced_token_share) continue
+      ratios[p.provider] = round((p.share_low + p.share_high) / 2 / p.priced_token_share)
+    }
+    const value = ratios[company]
+    if (value === undefined) continue
+    // A comparator with nothing priced has no ratio. Say so on the reading
+    // rather than letting the floor check run as if there were no comparator.
+    const compare = comparator ? (ratios[comparator] ?? null) : null
+    const compare_unavailable =
+      comparator && compare === null
+        ? `${companyName(comparator)} had no priced tokens in the window, so it could not be compared.`
+        : null
+    const prov = newestProv(rows.filter((r) => r.date >= window[0]! && r.date <= to))
+    const own = summary.providers.find((p) => p.provider === company)!
+    out.push({
       date: to,
       value,
       detail: {
@@ -108,8 +119,23 @@ async function spendPremium(
       },
       source_url: prov.source_url,
       fetched_at: prov.fetched_at,
-    },
-  ]
+    })
+  }
+  return out
+}
+
+async function spendPremium(
+  db: PipelineDb,
+  company: LabId,
+  comparator: LabId | null,
+  days: number,
+): Promise<SignalReading[]> {
+  // The first reading needs its window's six earlier days.
+  const [rows, rewind] = await Promise.all([
+    rankingObservations(db, days + SHARE_WINDOW_DAYS - 1),
+    entityRewinder(db, 'model'),
+  ])
+  return spendPremiumReadings(rows, (at) => skuPrices(rewind(at).rows), company, comparator)
 }
 
 /** The company's share of the tracked labs' tokens over each trailing 7 days present. */
@@ -190,6 +216,7 @@ export async function readSignal(
         db,
         company,
         spec.rule.rule === 'sustained-floor' ? spec.rule.comparator : null,
+        historyDays,
       )
     case 'openrouter-lab-token-share':
       if (!isLab(company)) return []
@@ -229,7 +256,6 @@ export async function readSignal(
  * pages as last fetched, guidance as it stands) cannot be recomputed for a
  * past day: only their newest reading is written. */
 export const recomputable = (spec: Measured) =>
-  spec.signal !== 'openrouter-spend-premium' &&
   spec.signal !== 'flagship-blended-price' &&
   spec.signal !== 'flagship-price-to-gpu' &&
   spec.signal !== 'gpu-spot-to-on-demand' &&
