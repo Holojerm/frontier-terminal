@@ -83,11 +83,12 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
     </template>
     <template #cell-price="{ row: m }">
       <TerminalPrice
-        v-if="priced(m.lead)"
+        v-if="m.standard && priced(m.lead)"
         :input="m.lead.input_per_mtok"
         :output="m.lead.output_per_mtok"
       />
-      <span v-else class="font-sans text-xs text-muted">no price listed</span>
+      <span v-else-if="m.standard" class="font-sans text-xs text-muted">no price listed</span>
+      <span v-else class="font-sans text-xs text-muted">standard tier not listed</span>
       <span v-if="m.lead_label" class="block font-sans text-xs text-muted">{{ m.lead_label }}</span>
     </template>
     <template #cell-eci="{ row: m }">

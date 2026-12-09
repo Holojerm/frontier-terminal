@@ -75,7 +75,7 @@ const tabs = computed(() => [
             <TerminalPanel
               id="share"
               title="7-day share"
-              note="Share of all OpenRouter tokens, last 7 days."
+              note="Share of every OpenRouter token, labs we don’t track included, last 7 days."
             >
               <TerminalDemandShare :rankings="rankings" />
             </TerminalPanel>
@@ -112,7 +112,7 @@ const tabs = computed(() => [
             v-if="rankings.status === 'ok'"
             id="weekly"
             title="Weekly share"
-            note="Share of all OpenRouter tokens per week. The charts share one y-axis."
+            note="Share of every OpenRouter token per week, as in the 7-day share."
           >
             <TerminalRankingsWeekly :rankings="rankings" />
           </TerminalPanel>

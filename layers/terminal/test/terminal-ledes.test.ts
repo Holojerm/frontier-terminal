@@ -94,6 +94,21 @@ describe('skuLede', () => {
     expect(delisting({ ...h, removed: false })).toBeNull()
   })
 
+  it('calls a page dropping a still-priced SKU no delisting (gpt-4.1)', () => {
+    const h = history([
+      point('baseline', '2026-08-25T11:10:40Z', null, null),
+      point('current', '2026-09-22T06:01:55Z', 2, 8),
+      point('removed', '2026-11-02T21:30:04Z', null, null),
+    ])
+    const dropped = h.points[2]!
+    expect(pricePointEvent(h, dropped)).toBe('dropped from page')
+    expect(pricePointEvent(h, h.points[1]!)).toBe('current')
+    expect(skuLede(h)).toContain('That price has held since at least Sep 22, 2026.')
+    // Once every page has dropped it, the first removal after its last price delists it.
+    const gone = { ...h, removed: true }
+    expect(pricePointEvent(gone, dropped)).toBe('delisted')
+  })
+
   it('has nothing to say without a published price', () => {
     expect(skuLede(history([point('baseline', '2026-09-02T00:35:00Z', null, null)]))).toBeNull()
   })

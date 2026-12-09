@@ -81,16 +81,17 @@ useSeo({
   ],
 })
 
+// The words come from pricePointEvent: a removal is "delisted" only when it delisted the SKU.
 const KIND: Record<
   PricePoint['kind'],
-  { label: string; color: 'neutral' | 'success' | 'warning' | 'info'; icon: string }
+  { color: 'neutral' | 'success' | 'warning' | 'info'; icon: string }
 > = {
-  archived: { label: 'Internet Archive', color: 'neutral', icon: 'i-lucide-archive' },
-  baseline: { label: 'first seen', color: 'info', icon: 'i-lucide-flag' },
-  added: { label: 'listed', color: 'success', icon: 'i-lucide-plus' },
-  modified: { label: 'revised', color: 'warning', icon: 'i-lucide-pencil' },
-  removed: { label: 'delisted', color: 'neutral', icon: 'i-lucide-minus' },
-  current: { label: 'current', color: 'neutral', icon: 'i-lucide-check' },
+  archived: { color: 'neutral', icon: 'i-lucide-archive' },
+  baseline: { color: 'info', icon: 'i-lucide-flag' },
+  added: { color: 'success', icon: 'i-lucide-plus' },
+  modified: { color: 'warning', icon: 'i-lucide-pencil' },
+  removed: { color: 'neutral', icon: 'i-lucide-minus' },
+  current: { color: 'neutral', icon: 'i-lucide-check' },
 }
 
 const priced = computed(() =>
@@ -216,7 +217,7 @@ const POINT_COLUMNS: TableColumn[] = [
               variant="subtle"
               size="sm"
             >
-              {{ KIND[p.kind].label }}
+              {{ pricePointEvent(history, p) }}
             </UBadge>
           </template>
           <template #cell-input_per_mtok="{ row: p }">{{ money(p.input_per_mtok) }}</template>

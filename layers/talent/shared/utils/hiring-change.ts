@@ -48,5 +48,20 @@ export function hiringChangeLabel(
  * counts labels, not roles.
  */
 export function clusterCount(c: { now: number; departments: readonly unknown[] }): string {
-  return c.departments.length === 0 ? 'not labeled' : count(c.now)
+  return clusterLabeled(c) ? count(c.now) : 'not labeled'
+}
+
+/** Some department on the board matches the cluster, so its count is a count of roles. */
+export const clusterLabeled = (c: { departments: readonly unknown[] }) => c.departments.length > 0
+
+/**
+ * An archived copy's first-cluster roles, or null where the copy has no
+ * cluster or no department matching it: drawn as 0, OpenAI's board read as
+ * three years without an infrastructure role.
+ */
+export function archivedClusterRoles(a: {
+  clusters: readonly { open_roles: number; departments: readonly unknown[] }[] | null
+}): number | null {
+  const c = a.clusters?.[0]
+  return c && clusterLabeled(c) ? c.open_roles : null
 }
