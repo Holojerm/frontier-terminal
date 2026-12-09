@@ -53,7 +53,8 @@ useSeo({
         </p>
         <p>
           Anthropic has filed an S-1 and its final prospectus, and its revenue panel reads from
-          them. A lab that hasn’t filed shows “None filed” instead of a run-rate from the press.
+          them. A lab that hasn’t filed shows “{{ EMPTY.noneFiled }}” instead of a run-rate from the
+          press.
         </p>
         <p>
           We check every source on a schedule, keep a copy of each page we read, and record what

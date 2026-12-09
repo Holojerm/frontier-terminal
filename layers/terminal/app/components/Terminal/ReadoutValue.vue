@@ -24,9 +24,7 @@ const failing = computed(() =>
 </script>
 
 <template>
-  <span v-if="cell.gap" class="block">
-    <TerminalGap inline :title="cell.gap.title" :reason="cell.gap.reason" :name="cell.gap.name" />
-  </span>
+  <span v-if="cell.gap" class="block"><TerminalMeasured :of="cell" /></span>
   <span v-else class="block whitespace-nowrap">
     <!-- The delta rides inside the link: a link beside plain text in the
          same line has to be distinguishable without color, and this one is

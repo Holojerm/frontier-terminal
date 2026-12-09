@@ -4,7 +4,13 @@
 // registry entry names (`gap`, "Not covered" when it names none), an
 // unparsed feed "Not readable".
 
-import { EMPTY, type GapLabel, type NotCoveredItem } from '../../shared/utils/empty-states'
+import {
+  EMPTY,
+  NOT_LOADED,
+  type Gap,
+  type GapLabel,
+  type NotCoveredItem,
+} from '../../shared/utils/empty-states'
 
 type FeedAxis = 'hiring' | 'incidents' | 'disclosures'
 
@@ -31,12 +37,12 @@ interface FeedRow {
 }
 
 /** The stated gap for a feed row, or null when the feed has rows to show. */
-export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
+export function feedGap(axis: FeedAxis, p: FeedRow): Gap | null {
   if (p.feed === 'ok') return null
   if (p.feed === 'no_public_feed') {
     return {
       title: p.gap ?? EMPTY.notCovered,
-      reason: p.reason ?? undefined,
+      reason: p.reason ?? null,
       name: `Why ${p.display} has no ${WHAT[axis]}`,
     }
   }
@@ -47,6 +53,22 @@ export function feedGap(axis: FeedAxis, p: FeedRow): GapRef | null {
       : 'Not checked yet.',
     name: `Why ${p.display} shows no rows`,
   }
+}
+
+/**
+ * Why a lab's headline figure on a feed axis (open roles, incidents, disclosures) is absent,
+ * for every page that prints it. feedGap, and past it the two cases a figure adds: the
+ * payload didn't load, and a feed that is fine but has no reading stored yet.
+ */
+export function feedFigureGap(axis: FeedAxis, p: FeedRow | null | undefined): Gap {
+  if (!p) return { title: EMPTY.notReadable, reason: NOT_LOADED }
+  return (
+    feedGap(axis, p) ?? {
+      title: EMPTY.notReadable,
+      reason: 'We read the feed. No count is stored from it yet.',
+      name: `Why ${p.display} shows no figure`,
+    }
+  )
 }
 
 /**

@@ -18,7 +18,7 @@ export interface FundamentalFigure {
   source: (Prov & { label?: string }) | null
   /** A figure summed over many sources credits them all: how many, and the newest read. */
   sources: SourceCount | null
-  gap: GapRef | null
+  gap: Gap | null
   /** A short trend beside the value, oldest first; empty for none. */
   spark: (number | null)[]
 }
@@ -34,7 +34,9 @@ export interface SourceCount {
   to: string
 }
 
-const figure = (f: Pick<FundamentalFigure, 'label' | 'to'> & Partial<FundamentalFigure>) => ({
+const figure = (
+  f: Pick<FundamentalFigure, 'label' | 'to'> & Partial<FundamentalFigure>,
+): FundamentalFigure => ({
   value: null,
   delta: null,
   sub: null,

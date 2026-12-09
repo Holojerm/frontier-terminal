@@ -1,0 +1,264 @@
+{
+  "app/composables/useSeo.ts": {
+    "blank-from-missing": 1
+  },
+  "layers/adoption/app/components/Terminal/AdoptionRamp.vue": {
+    "dash-for-missing": 3
+  },
+  "layers/adoption/app/components/Terminal/AgentPrs.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/adoption/app/components/Terminal/AgentPrsWeekly.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/adoption/app/components/Terminal/DemandShare.vue": {
+    "zero-from-missing": 1
+  },
+  "layers/adoption/app/components/Terminal/DownloadsTable.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/adoption/app/components/Terminal/DownloadsWeekly.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/adoption/app/components/Terminal/RankingsMonthToDate.vue": {
+    "dash-for-missing": 7
+  },
+  "layers/adoption/app/components/Terminal/RankingsWeekly.vue": {
+    "zero-from-missing": 1
+  },
+  "layers/adoption/app/components/Terminal/SpendShare.vue": {
+    "zero-from-missing": 1,
+    "blank-from-missing": 1,
+    "dash-for-missing": 6
+  },
+  "layers/adoption/shared/utils/regions.ts": {
+    "zero-from-missing": 2
+  },
+  "layers/alerts/app/components/Terminal/SignalTable.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/alerts/app/pages/alerts/index.vue": {
+    "zero-from-missing": 1
+  },
+  "layers/companies/app/components/Terminal/CallGuidance.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/companies/app/components/Terminal/CallGuidanceTable.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/companies/app/components/Terminal/ExposureCard.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/companies/app/components/Terminal/ExposureFacts.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/companies/app/components/Terminal/ExposureSummary.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/companies/app/components/Terminal/RevenueTable.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/companies/app/components/Terminal/Suppliers.vue": {
+    "blank-from-missing": 2,
+    "dash-for-missing": 1
+  },
+  "layers/companies/shared/utils/call-guidance.ts": {
+    "zero-from-missing": 1
+  },
+  "layers/companies/shared/utils/terminal-dependencies.ts": {
+    "zero-from-missing": 4
+  },
+  "layers/companies/shared/utils/terminal-exposure.ts": {
+    "blank-from-missing": 2
+  },
+  "layers/companies/shared/utils/terminal-prospectus.ts": {
+    "dash-for-missing": 1
+  },
+  "layers/compute/app/components/Terminal/CampusDebt.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/compute/app/components/Terminal/EpochNames.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/compute/app/components/Terminal/ErcotLargeLoads.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/compute/app/components/Terminal/FrontierScale.vue": {
+    "dash-for-missing": 5
+  },
+  "layers/compute/app/components/Terminal/GpuArchive.vue": {
+    "dash-for-missing": 4
+  },
+  "layers/compute/app/components/Terminal/GpuHistory.vue": {
+    "zero-from-missing": 2,
+    "blank-from-missing": 3
+  },
+  "layers/compute/app/components/Terminal/GridLoad.vue": {
+    "zero-from-missing": 1,
+    "dash-for-missing": 4
+  },
+  "layers/compute/app/components/Terminal/HardwarePrints.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/compute/app/components/Terminal/PowerSites.vue": {
+    "blank-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/compute/app/components/Terminal/RevenuePerMw.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/compute/app/pages/power.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/core/app/components/Terminal/ArchiveReach.vue": {
+    "dash-for-missing": 3
+  },
+  "layers/core/app/components/Terminal/LineChart.vue": {
+    "zero-from-missing": 6
+  },
+  "layers/core/app/components/Terminal/Table.vue": {
+    "zero-from-missing": 2,
+    "blank-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/core/app/components/Terminal/Tabs.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/core/app/composables/useChartWidth.ts": {
+    "zero-from-missing": 1
+  },
+  "layers/core/shared/utils/terminal-format.ts": {
+    "dash-for-missing": 3
+  },
+  "layers/credit/app/components/Terminal/CreditDeals.vue": {
+    "blank-from-missing": 2,
+    "dash-for-missing": 6
+  },
+  "layers/credit/app/components/Terminal/CreditObligations.vue": {
+    "blank-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/credit/app/components/Terminal/CreditRaises.vue": {
+    "dash-for-missing": 5
+  },
+  "layers/models/app/components/Terminal/DisclosureTable.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/models/app/components/Terminal/ReleaseModels.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/models/app/pages/disclosures.vue": {
+    "blank-from-missing": 1,
+    "dash-for-missing": 4
+  },
+  "layers/models/shared/utils/release-models.ts": {
+    "blank-from-missing": 2
+  },
+  "layers/press/app/components/Terminal/GroundTruth.vue": {
+    "zero-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/press/app/components/Terminal/GroundTruthDealTable.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/press/app/components/Terminal/GroundTruthGuidance.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/press/app/components/Terminal/ReportedSeriesTable.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/press/app/components/Terminal/TrackRecord.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/press/app/components/Terminal/TrackRecordSide.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/pricing/app/components/Terminal/LimitsTable.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/pricing/app/components/Terminal/PriceTable.vue": {
+    "dash-for-missing": 4
+  },
+  "layers/pricing/app/utils/price-display.ts": {
+    "blank-from-missing": 1
+  },
+  "layers/reliability/app/components/Terminal/IncidentArchive.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/reliability/app/components/Terminal/IncidentTable.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/reliability/app/components/Terminal/ProbeStrain.vue": {
+    "blank-from-missing": 2
+  },
+  "layers/reliability/app/components/Terminal/Reliability.vue": {
+    "zero-from-missing": 2,
+    "blank-from-missing": 1
+  },
+  "layers/reliability/app/components/Terminal/StrainTable.vue": {
+    "dash-for-missing": 1
+  },
+  "layers/signals/app/components/Terminal/SignalWaves.vue": {
+    "blank-from-missing": 1
+  },
+  "layers/signals/shared/utils/signals.ts": {
+    "zero-from-missing": 3
+  },
+  "layers/talent/app/components/Terminal/BuildoutPanel.vue": {
+    "zero-from-missing": 1,
+    "blank-from-missing": 2
+  },
+  "layers/talent/app/components/Terminal/HiringSummary.vue": {
+    "dash-for-missing": 3
+  },
+  "layers/talent/app/components/Terminal/ListedHiring.vue": {
+    "dash-for-missing": 5
+  },
+  "layers/talent/shared/utils/listed-hiring.ts": {
+    "blank-from-missing": 1
+  },
+  "layers/terminal/app/components/Lab/Alerts.vue": {
+    "zero-from-missing": 1
+  },
+  "layers/terminal/app/components/Lab/Companies.vue": {
+    "zero-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/terminal/app/components/Lab/Operations.vue": {
+    "zero-from-missing": 1
+  },
+  "layers/terminal/app/components/Lab/Prices.vue": {
+    "zero-from-missing": 2,
+    "dash-for-missing": 3
+  },
+  "layers/terminal/app/components/Terminal/CoveragePanel.vue": {
+    "dash-for-missing": 2
+  },
+  "layers/terminal/app/pages/hiring.vue": {
+    "zero-from-missing": 1,
+    "blank-from-missing": 4,
+    "dash-for-missing": 1
+  },
+  "layers/terminal/app/pages/labs/[lab]/index.vue": {
+    "zero-from-missing": 3
+  },
+  "layers/terminal/app/utils/home-fundamentals.ts": {
+    "zero-from-missing": 1
+  },
+  "layers/terminal/app/utils/tear-sheet-recipes.ts": {
+    "blank-from-missing": 1,
+    "dash-for-missing": 1
+  },
+  "layers/terminal/app/utils/tear-sheet.ts": {
+    "zero-from-missing": 1
+  },
+  "layers/terminal/shared/utils/listed.ts": {
+    "zero-from-missing": 1
+  },
+  "layers/theses/app/components/Thesis/ClaimMeasured.vue": {
+    "blank-from-missing": 1
+  },
+  "shared/utils/site.ts": {
+    "blank-from-missing": 1
+  }
+}

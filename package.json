@@ -75,6 +75,7 @@
     "sources:pages": "bun run scripts/source-pages.ts",
     "domains:check": "bun run scripts/check-domains.ts",
     "copy:check": "bun run scripts/check-copy.ts",
+    "gaps:check": "bun run scripts/check-gaps.ts",
     "deploy:secrets": "bun run scripts/deploy-secrets.ts",
     "deploy:smoke": "bun run scripts/deploy-smoke.ts",
     "deploy": "nuxt build && wrangler --cwd .output deploy",

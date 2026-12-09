@@ -220,3 +220,18 @@ export function pressCounterparties(
   }
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)
 }
+
+/**
+ * Why a lab has no listed company tied to it, for every page that counts them. Null when
+ * at least one is. `companies` is how many /api/listed?lab= names; null when it didn't load.
+ */
+export function listedGap(companies: number | null | undefined, display: string): Gap | null {
+  if (companies === null || companies === undefined) return absent('notReadable', NOT_LOADED)
+  return companies > 0
+    ? null
+    : absent(
+        'noneFiled',
+        `No filing or cited page we read ties a listed company to ${display} by name.`,
+        `Why ${display} has no tied companies`,
+      )
+}

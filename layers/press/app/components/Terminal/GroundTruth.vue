@@ -55,11 +55,12 @@ interface Tile {
   value?: string
   sub?: string
   to: string
-  gap?: { title: string }
+  gap?: Gap
 }
 
 const tiles = computed((): Tile[] => {
-  const none = { title: 'Nothing scored yet.' }
+  // No filing has printed the figure a report or a call stated, so there is nothing to score.
+  const none = absent('noneFiled', 'Nothing scored yet.')
   const c = calls.data.value?.tally
   const t = tally.value
   const g = props.truth.guidance.tally

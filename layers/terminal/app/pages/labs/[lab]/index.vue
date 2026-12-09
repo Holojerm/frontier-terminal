@@ -38,29 +38,7 @@ const figures = computed(() =>
 )
 // Which tickers move with the lab: the first thing the page answers.
 const listed = computed(() => data.listed.data.value)
-const tickersCell = computed<ReadoutCell>(() => {
-  const companies = listed.value?.companies ?? []
-  return {
-    label: 'Tied tickers',
-    value: companies.length ? String(companies.length) : null,
-    delta: null,
-    sub: companies.length
-      ? `${companies
-          .slice(0, 5)
-          .map((c) => c.ticker)
-          .join(' ')}${companies.length > 5 ? ' …' : ''}`
-      : null,
-    to: `${labPath(lab)}#companies`,
-    source: null,
-    gap: companies.length
-      ? null
-      : {
-          title: EMPTY.noneFiled,
-          reason: `No filing or cited page we read ties a listed company to ${display} by name.`,
-          name: `Why ${display} has no tied tickers`,
-        },
-  }
-})
+const tickersCell = computed(() => tiedCell(lab, display, listed.value))
 // The readout as two groups. A lab with no SEC revenue gives that slot to its tickers, so
 // no top-row tile is a dead "None filed"; power has no axis of its own, so it joins here.
 const readoutGroups = computed(() => {

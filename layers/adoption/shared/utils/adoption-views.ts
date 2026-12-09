@@ -103,3 +103,28 @@ export function rampChange(now: number, before: number): string {
   const sign = d > 0 ? '+' : d < 0 ? '−' : ''
   return `${sign}${Math.abs(d).toFixed(digits)} pp`
 }
+
+/**
+ * Why a lab has no Ramp share, for every page that prints one: the index reports no line
+ * for it, or its newest month is blank. Null when the newest month has a value.
+ */
+export function rampGap(
+  ramp:
+    | {
+        months: readonly string[]
+        series: readonly { lab: LabId | null; values: readonly (number | null)[] }[]
+      }
+    | null
+    | undefined,
+  lab: LabId,
+  display: string,
+): Gap | null {
+  if (!ramp) return absent('notReadable', NOT_LOADED)
+  const name = `Why ${display} has no Ramp share`
+  const series = ramp.series.find((s) => s.lab === lab)
+  if (!series)
+    return absent('notDisclosed', `The Ramp AI Index reports no line for ${display}.`, name)
+  return (series.values[ramp.months.length - 1] ?? null) === null
+    ? absent('notDisclosed', 'Ramp’s newest month is blank.', name)
+    : null
+}
