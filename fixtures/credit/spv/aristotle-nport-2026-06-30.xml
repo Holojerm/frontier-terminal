@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/nport" xmlns:com="http://www.sec.gov/edgar/common" xmlns:ncom="http://www.sec.gov/edgar/nportcommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <headerData>
+    <submissionType>NPORT-P</submissionType>
+    <isConfidential>false</isConfidential>
+    <filerInfo>
+
+      <filer>
+        <issuerCredentials>
+          <cik>0001959372</cik>
+          <ccc>XXXXXXXX</ccc>
+        </issuerCredentials>
+      </filer>
+
+
+      <seriesClassInfo>
+        <seriesId>S000093340</seriesId>
+        <classId>C000261551</classId>
+      </seriesClassInfo>
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <genInfo>
+      <regName>Aristotle Fund Series Trust</regName>
+      <regFileNumber>811-23850</regFileNumber>
+      <regCik>0001959372</regCik>
+      <regLei>549300FDPZVU0VTJQB52</regLei>
+      <regStreet1>11000 Santa Monica Blvd</regStreet1>
+      <regStreet2>Suite 1700</regStreet2>
+      <regCity>Los Angeles</regCity>
+      <regStateConditional regCountry="US" regState="US-CA"/>
+      <regZipOrPostalCode>90025</regZipOrPostalCode>
+      <regPhone>3104784005</regPhone>
+      <seriesName>Aristotle Pacific EXclusive Series (I)</seriesName>
+      <seriesId>S000093340</seriesId>
+      <seriesLei>254900KF9K49OUBVBR09</seriesLei>
+      <repPdEnd>2027-03-31</repPdEnd>
+      <repPdDate>2026-06-30</repPdDate>
+      <isFinalFiling>N</isFinalFiling>
+    </genInfo>
+    <fundInfo>
+      <totAssets>3592572.870000000000</totAssets>
+      <totLiabs>15945.840000000000</totLiabs>
+      <netAssets>3576627.030000000000</netAssets>
+      <assetsAttrMiscSec>0.000000000000</assetsAttrMiscSec>
+      <assetsInvested>0.000000000000</assetsInvested>
+      <amtPayOneYrBanksBorr>0.000000000000</amtPayOneYrBanksBorr>
+      <amtPayOneYrCtrldComp>0.000000000000</amtPayOneYrCtrldComp>
+      <amtPayOneYrOthAffil>0.000000000000</amtPayOneYrOthAffil>
+      <amtPayOneYrOther>0.000000000000</amtPayOneYrOther>
+      <amtPayAftOneYrBanksBorr>0.000000000000</amtPayAftOneYrBanksBorr>
+      <amtPayAftOneYrCtrldComp>0.000000000000</amtPayAftOneYrCtrldComp>
+      <amtPayAftOneYrOthAffil>0.000000000000</amtPayAftOneYrOthAffil>
+      <amtPayAftOneYrOther>0.000000000000</amtPayAftOneYrOther>
+      <delayDeliv>0.000000000000</delayDeliv>
+      <standByCommit>0.000000000000</standByCommit>
+      <liquidPref>0.000000000000</liquidPref>
+      <curMetrics>
+        <curMetric>
+          <curCd>USD</curCd>
+          <intrstRtRiskdv01 period10Yr="252.178953000000" period1Yr="329.559189000000" period30Yr="195.368997000000" period3Mon="14.837793000000" period5Yr="270.062382000000"/>
+          <intrstRtRiskdv100 period10Yr="25217.895769000000" period1Yr="32955.920289000000" period30Yr="19536.899928000000" period3Mon="1483.779485000000" period5Yr="27006.239647000000"/>
+        </curMetric>
+      </curMetrics>
+      <creditSprdRiskInvstGrade period10Yr="238.601351000000" period1Yr="319.186117000000" period30Yr="189.729597000000" period3Mon="64.559354000000" period5Yr="250.475315000000"/>
+      <creditSprdRiskNonInvstGrade period10Yr="9.623792000000" period1Yr="17.118032000000" period30Yr="0.000000000000" period3Mon="3.924102000000" period5Yr="22.832357000000"/>
+      <isNonCashCollateral>N</isNonCashCollateral>
+      <returnInfo>
+        <monthlyTotReturns>
+          <monthlyTotReturn classId="C000261551" rtn1=".600000000000" rtn2=".420000000000" rtn3=".110000000000"/>
+        </monthlyTotReturns>
+        <othMon1 netRealizedGain=".030000000000" netUnrealizedAppr="4901.460000000000"/>
+        <othMon2 netRealizedGain="-566.000000000000" netUnrealizedAppr="104.460000000000"/>
+        <othMon3 netRealizedGain="329.360000000000" netUnrealizedAppr="-10859.110000000000"/>
+      </returnInfo>
+      <mon1Flow redemption=".000000000000" reinvestment="14608.900000000000" sales=".000000000000"/>
+      <mon2Flow redemption=".000000000000" reinvestment="14346.000000000000" sales=".000000000000"/>
+      <mon3Flow redemption=".000000000000" reinvestment="14955.820000000000" sales=".000000000000"/>
+
+
+      <varInfo>
+
+        <fundsDesignatedInfo>
+          <nameDesignatedIndex>N/A</nameDesignatedIndex>
+          <indexIdentifier>N/A</indexIdentifier>
+
+        </fundsDesignatedInfo>
+
+      </varInfo>
+    </fundInfo>
+    <invstOrSecs>
+      <invstOrSec>
+        <name>HUT 8 DC LLC</name>
+        <lei>2549001DBTVKADI7M690</lei>
+        <title>HUT 8 DC LLC</title>
+        <cusip>44813DAA4</cusip>
+        <identifiers>
+          <isin value="US44813DAA46"/>
+        </identifiers>
+        <balance>45000.000000000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>45598.650000000000</valUSD>
+        <pctVal>1.2749064864</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2042-11-15</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>6.192000000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>BEIGNET INVESTOR LLC</name>
+        <lei>N/A</lei>
+        <title>Beignet Investor LLC</title>
+        <cusip>076912AA2</cusip>
+        <identifiers>
+          <isin value="US076912AA21"/>
+        </identifiers>
+        <balance>80000.000000000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>81651.880000000000</valUSD>
+        <pctVal>2.2829296797</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2049-05-30</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>6.581000000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+    </invstOrSecs>
+</formData>
+</edgarSubmission>

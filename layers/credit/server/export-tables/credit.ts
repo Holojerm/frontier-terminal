@@ -538,4 +538,64 @@ export const CREDIT_TABLES = {
     undefined,
     eq(tables.formDFilings.status, 'read'),
   ),
+  spv_holdings: plainTable(
+    'spv_holdings',
+    'One row per holding of a campus vehicle’s notes that a fund reported on Form N-PORT. The vehicles are the issuers spv.ts ties to a campus a tracked company leases. Each row is one fund’s principal at a month’s end and the value it marked it at.',
+    tables.spvHoldings,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: 'The report’s accession number and the CUSIP, joined by a colon.',
+      },
+      vehicle_id: { type: 'text', meaning: 'Our id for the vehicle: beignet, rd-michigan.' },
+      accession_no: { type: 'text', meaning: 'The fund report’s EDGAR accession number.' },
+      filer: { type: 'text', meaning: 'The fund trust that filed the report, as EDGAR names it.' },
+      series: {
+        type: 'text',
+        nullable: true,
+        meaning: 'The fund within the trust, as the report names it.',
+      },
+      period: { type: 'date', meaning: 'The last day of the month the report covers.' },
+      name: { type: 'text', meaning: 'The issuer’s name as the fund states it.' },
+      title: { type: 'text', meaning: 'The security’s title as the fund states it.' },
+      cusip: {
+        type: 'text',
+        meaning: 'The note’s CUSIP. Its first six characters are the issuer’s.',
+      },
+      balance: { type: 'number', meaning: 'The amount held: principal when units is PA.' },
+      units: { type: 'text', meaning: 'PA for principal amount, NS for shares.' },
+      currency: { type: 'text', meaning: 'The currency of the balance.' },
+      value_usd: { type: 'number', unit: 'USD', meaning: 'The fund’s fair value of the holding.' },
+      price: {
+        type: 'number',
+        nullable: true,
+        meaning:
+          'derived: value_usd over balance, in percent of principal. Null unless units is PA.',
+      },
+      coupon: {
+        type: 'number',
+        nullable: true,
+        meaning: 'The annual coupon in percent, as the fund states it.',
+      },
+      maturity: {
+        type: 'date',
+        nullable: true,
+        meaning: 'The maturity date, as the fund states it.',
+      },
+      asset_cat: {
+        type: 'text',
+        nullable: true,
+        meaning: 'DBT for a debt security, LON for a loan.',
+      },
+      fair_value_level: {
+        type: 'integer',
+        nullable: true,
+        meaning: 'How the fund valued it: 1 quoted, 2 from observable inputs, 3 by its own model.',
+      },
+      ...provenance('fund report as EDGAR serves it'),
+    },
+    [tables.spvHoldings.id],
+    'a holding is written once, when its report is read.',
+  ),
 } satisfies Record<string, ExportTable>

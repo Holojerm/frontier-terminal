@@ -4,7 +4,9 @@
 // capital_raises, one entry per series (a convertible's pricing and closing are one). Beside
 // them, the check: the financing inflows each cash-flow statement states for a span, against
 // what the raises read for the same days add up to, and the at-the-market sales the periodic
-// reports state. And the private companies' rounds, from their Form D notices.
+// reports state. And the private companies' rounds, from their Form D notices, and the campus
+// vehicles' notes, from the fund reports that hold them (terminal-spv.ts). Beside them, never
+// added in, the private labs' rounds as the press reported them (press's reported rounds).
 
 import { and, count, eq, gte, max } from 'drizzle-orm'
 
@@ -13,6 +15,11 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { CREDIT_ISSUERS, PRIVATE_FILERS } from '../issuers'
 import { periodStart } from '../parse/atm-sales'
 import { RAISES_SINCE } from '../raises'
+import {
+  queryReportedRounds,
+  reportedRoundsStamp,
+} from '#layers/press/server/utils/terminal-reported-rounds'
+import { queryCampusVehicles, spvStamp } from './terminal-spv'
 
 export const RAISES_CAVEAT =
   'Each raise is as its filing states it, on the day it states. A loan is what the lenders committed, not what was drawn, and a program is the most it may sell, not money raised: the totals keep the three apart and count US dollars only. The cash-flow check puts each statement’s financing lines, as filed, beside the raises read for the same days: a gap there points to money raised in a way no filing read here reports. Not investment advice.'
@@ -20,9 +27,9 @@ export const RAISES_CAVEAT =
 /** How many unread filings the payload lists; the count is in each company's tally. */
 const UNREAD_LISTED = 40
 
-/** The cache key: the raises, the notes, the filings read, the cash flows and the Form Ds. */
+/** The cache key: the raises, the notes, the filings read, the cash flows, the Form Ds, the vehicles and the press rounds. */
 export async function raisesStamp(db: PipelineDb): Promise<string> {
-  const [[r], [f], [d], [c], [d2]] = await Promise.all([
+  const [[r], [f], [d], [c], [d2], spv, press] = await Promise.all([
     db.select({ n: count(), at: max(tables.capitalRaises.fetched_at) }).from(tables.capitalRaises),
     db.select({ n: count(), at: max(tables.raiseFilings.fetched_at) }).from(tables.raiseFilings),
     db.select({ n: count(), at: max(tables.debtTranches.fetched_at) }).from(tables.debtTranches),
@@ -30,8 +37,10 @@ export async function raisesStamp(db: PipelineDb): Promise<string> {
       .select({ n: count(), at: max(tables.cashFlowFilings.fetched_at) })
       .from(tables.cashFlowFilings),
     db.select({ n: count(), at: max(tables.formDFilings.fetched_at) }).from(tables.formDFilings),
+    spvStamp(db),
+    reportedRoundsStamp(db),
   ])
-  return [r, f, d, c, d2].map((x) => `${x?.n ?? 0}:${x?.at ?? ''}`).join(':')
+  return [...[r, f, d, c, d2].map((x) => `${x?.n ?? 0}:${x?.at ?? ''}`), spv, press].join(':')
 }
 
 /** Unexplained borrowing and share sales are flagged above the larger of these. */
@@ -238,53 +247,59 @@ const byDateDesc = (a: { date: string }, b: { date: string }) =>
   a.date < b.date ? 1 : a.date > b.date ? -1 : 0
 
 export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
-  const [raises, notes, filings, unread, lines, atm, periodic, notices] = await Promise.all([
-    db.select().from(tables.capitalRaises).where(gte(tables.capitalRaises.date, RAISES_SINCE)),
-    db
-      .select({
-        cik: tables.debtTranches.cik,
-        date: tables.debtTranches.trade_date,
-        basis: tables.debtOfferings.basis,
-        currency: tables.debtTranches.currency,
-        principal: tables.debtTranches.principal,
-        coupon: tables.debtTranches.coupon,
-        maturity: tables.debtTranches.maturity,
-        label: tables.debtTranches.label,
-        quote: tables.debtTranches.quote,
-        accession_no: tables.debtOfferings.accession_no,
-        form: tables.debtOfferings.form,
-        source_url: tables.debtTranches.source_url,
-        fetched_at: tables.debtTranches.fetched_at,
-      })
-      .from(tables.debtTranches)
-      .innerJoin(tables.debtOfferings, eq(tables.debtOfferings.id, tables.debtTranches.offering_id))
-      .where(
-        and(
-          eq(tables.debtOfferings.scope, 'tracked'),
-          gte(tables.debtTranches.trade_date, RAISES_SINCE),
+  const [raises, notes, filings, unread, lines, atm, periodic, notices, vehicles, reported] =
+    await Promise.all([
+      db.select().from(tables.capitalRaises).where(gte(tables.capitalRaises.date, RAISES_SINCE)),
+      db
+        .select({
+          cik: tables.debtTranches.cik,
+          date: tables.debtTranches.trade_date,
+          basis: tables.debtOfferings.basis,
+          currency: tables.debtTranches.currency,
+          principal: tables.debtTranches.principal,
+          coupon: tables.debtTranches.coupon,
+          maturity: tables.debtTranches.maturity,
+          label: tables.debtTranches.label,
+          quote: tables.debtTranches.quote,
+          accession_no: tables.debtOfferings.accession_no,
+          form: tables.debtOfferings.form,
+          source_url: tables.debtTranches.source_url,
+          fetched_at: tables.debtTranches.fetched_at,
+        })
+        .from(tables.debtTranches)
+        .innerJoin(
+          tables.debtOfferings,
+          eq(tables.debtOfferings.id, tables.debtTranches.offering_id),
+        )
+        .where(
+          and(
+            eq(tables.debtOfferings.scope, 'tracked'),
+            gte(tables.debtTranches.trade_date, RAISES_SINCE),
+          ),
         ),
-      ),
-    db
-      .select({
-        ticker: tables.raiseFilings.ticker,
-        status: tables.raiseFilings.status,
-        n: count(),
-      })
-      .from(tables.raiseFilings)
-      .groupBy(tables.raiseFilings.ticker, tables.raiseFilings.status),
-    db.select().from(tables.raiseFilings).where(eq(tables.raiseFilings.status, 'unread')),
-    db.select().from(tables.financingLines),
-    db.select().from(tables.atmSales),
-    db
-      .select({
-        ticker: tables.cashFlowFilings.ticker,
-        status: tables.cashFlowFilings.status,
-        n: count(),
-      })
-      .from(tables.cashFlowFilings)
-      .groupBy(tables.cashFlowFilings.ticker, tables.cashFlowFilings.status),
-    db.select().from(tables.formDFilings),
-  ])
+      db
+        .select({
+          ticker: tables.raiseFilings.ticker,
+          status: tables.raiseFilings.status,
+          n: count(),
+        })
+        .from(tables.raiseFilings)
+        .groupBy(tables.raiseFilings.ticker, tables.raiseFilings.status),
+      db.select().from(tables.raiseFilings).where(eq(tables.raiseFilings.status, 'unread')),
+      db.select().from(tables.financingLines),
+      db.select().from(tables.atmSales),
+      db
+        .select({
+          ticker: tables.cashFlowFilings.ticker,
+          status: tables.cashFlowFilings.status,
+          n: count(),
+        })
+        .from(tables.cashFlowFilings)
+        .groupBy(tables.cashFlowFilings.ticker, tables.cashFlowFilings.status),
+      db.select().from(tables.formDFilings),
+      queryCampusVehicles(db),
+      queryReportedRounds(db),
+    ])
 
   const tally = (ticker: string, ...statuses: string[]) =>
     filings
@@ -448,11 +463,18 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
       id: 'private-markets',
       title: 'Most private rounds file nothing with the SEC',
       reason:
-        'Crusoe and Lambda file Form D for their rounds, and those are here. OpenAI, Together AI, Verda, Mistral, DeepSeek and Moonshot AI file none under their own names, and a campus vehicle’s own loans and a foreign filer’s home-market deals file nothing either. The press-reported rounds are in /api/reported.',
+        'Crusoe and Lambda file Form D for their rounds, and those are here. OpenAI, Together AI, Verda, Mistral, DeepSeek and Moonshot AI file none under their own names, and a foreign filer’s home-market deals file nothing either. The labs’ rounds as the press reported them are in reported_rounds, unconfirmed.',
+    },
+    {
+      id: 'campus-vehicles',
+      title: 'Only the campus vehicles a filing names are read',
+      reason:
+        'A campus vehicle’s notes are read from the fund reports that hold them, once another company’s filing names the vehicle and its tenant. A vehicle no filing names, and a vehicle’s bank loans, which funds rarely hold, are not here.',
     },
   ]
 
-  const newest = [...raises, ...notes, ...lines, ...atm, ...notices].reduce<string | null>(
+  const held = vehicles.flatMap((v) => v.notes.flatMap((n) => n.marks.flatMap((m) => m.holdings)))
+  const newest = [...raises, ...notes, ...lines, ...atm, ...notices, ...held].reduce<string | null>(
     (at, r) => (at === null || r.fetched_at > at ? r.fetched_at : at),
     null,
   )
@@ -461,6 +483,8 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
     since: RAISES_SINCE,
     issuers,
     private: privateRaisers,
+    vehicles,
+    reported_rounds: reported.rounds,
     unread: unreadList,
     gaps,
     caveat: RAISES_CAVEAT,

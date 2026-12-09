@@ -23,6 +23,23 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.50.0 (2026-12-09)
+
+The campus vehicles' notes, and the labs' rounds as the press reported them.
+One new table:
+
+- `spv_holdings`: each fund's holding of a campus vehicle's notes, from the
+  fund's N-PORT report: the note's CUSIP, coupon and maturity, the principal
+  held, its value in US dollars and the price per 100 of principal. The
+  vehicles are Beignet Investor (Meta's Hyperion campus) and RD Michigan
+  Property Owner 1 (Oracle's Saline campus).
+
+`/api/credit/raises` and `get_capital_raises` add `vehicles` (each vehicle's
+notes with their quarterly marks, and the filings that tie it to its campus,
+tenant and support) and `reported_rounds`. `/api/reported` and `get_reported`
+add `rounds`: the private labs' funding rounds, grouped from the headlines that
+report them, each `confirmed: false`.
+
 ## 1.49.0 (2026-12-09)
 
 No export column changed.

@@ -203,6 +203,44 @@ const rounds = computed(() =>
     })),
   ),
 )
+
+const figures = useFigures()
+const money = (amount: number, currency: 'USD' | 'EUR') =>
+  currency === 'EUR' ? figures.usd(amount).replace('$', '€') : figures.usd(amount)
+
+// On a phone the table stacks, so the amounts sit under the date.
+const reportedColumns: TableColumn[] = [
+  { key: 'first', label: 'First reported', class: 'whitespace-nowrap' },
+  { key: 'amount', label: 'Amount', numeric: true, hint: 'median of the reports' },
+  { key: 'valuation', label: 'Valuation', numeric: true },
+  { key: 'reports', label: 'Reports', numeric: true },
+]
+const reportedRounds = computed(() =>
+  props.data.reported_rounds.map((r) => ({
+    key: `${r.lab}|${r.currency}|${r.first_reported}`,
+    lab: labName(r.lab),
+    r,
+  })),
+)
+
+const vehicleColumns: TableColumn[] = [
+  { key: 'note', label: 'Notes' },
+  { key: 'latest', label: 'Marked at', numeric: true },
+  { key: 'prior', label: 'The period before', numeric: true },
+]
+const vehicleNotes = computed(() =>
+  props.data.vehicles.flatMap((v) =>
+    v.notes.map((n) => ({
+      key: `${v.id}|${n.cusip}`,
+      vehicle: `${v.issuer}, for ${v.tenant} in ${v.campus}`,
+      n,
+      latest: n.marks[0] ?? null,
+      prior: n.marks[1] ?? null,
+    })),
+  ),
+)
+const ROLE_LABEL = { issuer: 'The vehicle', tenant: 'The tenant', support: 'Support' } as const
+const price = (p: number) => grouped(p, 2)
 </script>
 
 <template>
@@ -486,11 +524,133 @@ const rounds = computed(() =>
       </TerminalExpand>
     </div>
 
+    <div v-if="reportedRounds.length" class="space-y-2">
+      <TerminalExpand
+        :show="`The labs’ rounds as the press reported them, ${grouped(reportedRounds.length)} rounds`"
+        hide="Hide the reported rounds"
+      >
+        <p class="text-sm text-muted">
+          Reported, unconfirmed. No filing we read confirms these. Each is two or more headlines
+          that put a round of about the same size within weeks of each other, and none is added to
+          the totals above.
+        </p>
+        <TerminalTable
+          caption="The private labs’ funding rounds as the press reported them, unconfirmed"
+          :columns="reportedColumns"
+          :rows="reportedRounds"
+          :row-key="(r) => r.key"
+          :group="(r) => r.lab"
+          align="top"
+          nested
+        >
+          <template #cell-first="{ row }">
+            {{ stamps.day(row.r.first_reported) }}
+            <span class="block text-xs text-muted">
+              <TerminalSourceLink
+                :url="row.r.first.url"
+                class="text-primary underline underline-offset-2"
+                >{{ row.r.first.outlet }}</TerminalSourceLink
+              >
+            </span>
+            <span v-if="row.r.in_talks_from" class="block text-xs text-muted"
+              >In talks from {{ stamps.day(row.r.in_talks_from) }}</span
+            >
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.r.first.source_url"
+                :fetched-at="row.r.first.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-amount="{ row }">
+            {{ money(row.r.amount, row.r.currency) }}
+            <span v-if="row.r.low !== row.r.high" class="block text-xs text-muted"
+              >{{ money(row.r.low, row.r.currency) }} to
+              {{ money(row.r.high, row.r.currency) }}</span
+            >
+          </template>
+          <template #cell-valuation="{ row }">
+            <span v-if="row.r.valuation !== null">{{
+              money(row.r.valuation, row.r.currency)
+            }}</span>
+            <span v-else class="text-muted">{{ EMPTY.notDisclosed }}</span>
+          </template>
+          <template #cell-reports="{ row }">{{ grouped(row.r.reports) }}</template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
+    <div v-if="data.vehicles.length" class="space-y-2">
+      <TerminalExpand
+        :show="`Campus vehicles’ notes, ${grouped(data.vehicles.length)} vehicles`"
+        hide="Hide the campus vehicles"
+      >
+        <p class="text-sm text-muted">
+          These vehicles sold notes to fund a campus a tracked company leases. They file nothing
+          themselves. Another company’s filing names each one, and the funds that hold the notes
+          report the price they marked them at.
+        </p>
+        <TerminalTable
+          v-if="vehicleNotes.length"
+          caption="Campus vehicles’ notes, as the funds that hold them report them on Form N-PORT"
+          :columns="vehicleColumns"
+          :rows="vehicleNotes"
+          :row-key="(r) => r.key"
+          :group="(r) => r.vehicle"
+          align="top"
+          nested
+        >
+          <template #cell-note="{ row }">
+            <span class="font-mono">{{ row.n.coupon !== null ? `${row.n.coupon}%` : '' }}</span>
+            {{ row.n.maturity ? `due ${stamps.day(row.n.maturity)}` : '' }}
+            <span class="block text-xs text-muted">CUSIP {{ row.n.cusip }}</span>
+          </template>
+          <template #cell-latest="{ row }">
+            <template v-if="row.latest">
+              <span class="font-mono">{{ price(row.latest.price) }}</span>
+              <span class="block text-xs text-muted"
+                >{{ stamps.day(row.latest.period) }}, {{ grouped(row.latest.funds) }}
+                {{ row.latest.funds === 1 ? 'fund' : 'funds' }}, {{ price(row.latest.low) }} to
+                {{ price(row.latest.high) }}</span
+              >
+              <span class="block">
+                <TerminalProvenanceTag
+                  :source-url="row.latest.holdings[0]!.source_url"
+                  :fetched-at="row.latest.holdings[0]!.fetched_at"
+                />
+              </span>
+            </template>
+          </template>
+          <template #cell-prior="{ row }">
+            <template v-if="row.prior">
+              <span class="font-mono">{{ price(row.prior.price) }}</span>
+              <span class="block text-xs text-muted">{{ stamps.day(row.prior.period) }}</span>
+            </template>
+            <span v-else class="text-muted">{{ EMPTY.notCovered }}</span>
+          </template>
+        </TerminalTable>
+        <dl class="space-y-3 text-sm">
+          <div v-for="v in data.vehicles" :key="v.id">
+            <dt class="text-highlighted">{{ v.issuer }}</dt>
+            <dd v-for="(t, n) in v.ties" :key="n" class="text-muted">
+              {{ ROLE_LABEL[t.role] }}: “{{ t.quote }}”
+              <TerminalSourceLink
+                :url="t.source_url"
+                class="text-primary underline underline-offset-2"
+                >{{ t.filer }}, {{ t.form }}</TerminalSourceLink
+              >
+            </dd>
+          </div>
+        </dl>
+      </TerminalExpand>
+    </div>
+
     <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">
       <span
-        >Source: each company’s 8-Ks, 6-Ks, prospectus supplements, 10-Qs, 10-Ks and 20-Fs, and the
-        private companies’ Form D notices, on SEC EDGAR.</span
+        >Source: each company’s 8-Ks, 6-Ks, prospectus supplements, 10-Qs, 10-Ks and 20-Fs, the
+        private companies’ Form D notices, and funds’ N-PORT reports, on SEC EDGAR. The reported
+        rounds are news headlines found through GDELT.</span
       >
     </TerminalSources>
   </div>

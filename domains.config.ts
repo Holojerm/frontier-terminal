@@ -189,8 +189,8 @@ export const DOMAIN_LAYERS = {
   credit: {
     // New-issue debt and off-balance-sheet obligations read from the issuers' own SEC filings.
     // Builds on core's fetcher, raw store and alert contracts, nothing in companies yet
-    // beyond the CIKs it repeats.
-    uses: ['core'],
+    // beyond the CIKs it repeats. Press's reported rounds sit beside the filed raises.
+    uses: ['core', 'press'],
     public: [
       // The repricing events the signals harness tests, and the readers the fixture fill runs.
       'server/spreads.ts',
@@ -199,6 +199,8 @@ export const DOMAIN_LAYERS = {
       'server/raises.ts',
       'server/cash-flow.ts',
       'server/form-d.ts',
+      'server/spv.ts',
+      'server/spv-reads.ts',
     ],
   },
   signals: {

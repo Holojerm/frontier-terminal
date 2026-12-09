@@ -82,8 +82,37 @@ export interface ReportedSeries {
   quarters: ReportedQuarter[]
 }
 
+/**
+ * One funding round as the press reported it: the headlines that state a round of about the
+ * same size for one lab within a few weeks of each other, grouped (roundsOf in
+ * layers/press/server/utils/terminal-reported-rounds.ts). No filing confirms it.
+ */
+export interface ReportedRound {
+  lab: LabId
+  currency: 'USD' | 'EUR'
+  /** The median of the amounts its headlines state. */
+  amount: number
+  low: number
+  high: number
+  /** Distinct headlines. */
+  reports: number
+  /** When GDELT first read its earliest and its newest headline. */
+  first_reported: string
+  last_reported: string
+  /** The earliest headline that put a round of this size in talks or planned, up to TALKS_DAYS before; null when none did. */
+  in_talks_from: string | null
+  /** The median valuation the same headlines state, or null when none states one. */
+  valuation: number | null
+  /** Always false: a private lab's round is in no filing we read. */
+  confirmed: false
+  first: ReportedHeadline
+  latest: ReportedHeadline
+}
+
 export interface ReportedData extends Stamp {
   series: ReportedSeries[]
+  /** Funding rounds the press reported, newest first: reported, unconfirmed. */
+  rounds: ReportedRound[]
   /** Every basis, newest first. */
   recent: ReportedHeadline[]
   coverage: {

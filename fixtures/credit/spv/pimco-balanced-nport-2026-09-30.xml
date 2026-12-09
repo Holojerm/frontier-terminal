@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/nport" xmlns:com="http://www.sec.gov/edgar/common" xmlns:ncom="http://www.sec.gov/edgar/nportcommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sec.gov/edgar/nport eis_NPORT_Filer.xsd">
+  <headerData>
+    <submissionType>NPORT-P</submissionType>
+    <isConfidential>false</isConfidential>
+    <filerInfo>
+
+      <filer>
+        <issuerCredentials>
+          <cik>0001047304</cik>
+          <ccc>XXXXXXXX</ccc>
+        </issuerCredentials>
+      </filer>
+
+
+      <seriesClassInfo>
+        <seriesId>S000036160</seriesId>
+        <classId>C000110708</classId>
+      </seriesClassInfo>
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <genInfo>
+      <regName>PIMCO VARIABLE INSURANCE TRUST</regName>
+      <regFileNumber>811-08399</regFileNumber>
+      <regCik>0001047304</regCik>
+      <regLei>549300KNGHUU7TTJOR56</regLei>
+      <regStreet1>650 NEWPORT CENTER DRIVE</regStreet1>
+      <regCity>NEWPORT BEACH</regCity>
+      <regStateConditional regCountry="US" regState="US-CA"/>
+      <regZipOrPostalCode>92660</regZipOrPostalCode>
+      <regPhone>888-877-4626</regPhone>
+      <seriesName>PIMCO Balanced Allocation Portfolio</seriesName>
+      <seriesId>S000036160</seriesId>
+      <seriesLei>HORMD52IZ5249V1T5X73</seriesLei>
+      <repPdEnd>2026-12-31</repPdEnd>
+      <repPdDate>2026-09-30</repPdDate>
+      <isFinalFiling>N</isFinalFiling>
+    </genInfo>
+    <fundInfo>
+      <totAssets>146383176.01</totAssets>
+      <totLiabs>15036657.47</totLiabs>
+      <netAssets>131346518.54</netAssets>
+      <assetsAttrMiscSec>0.00000000</assetsAttrMiscSec>
+      <assetsInvested>0.00000000</assetsInvested>
+      <amtPayOneYrBanksBorr>482500.00000000</amtPayOneYrBanksBorr>
+      <amtPayOneYrCtrldComp>0.00000000</amtPayOneYrCtrldComp>
+      <amtPayOneYrOthAffil>0.00000000</amtPayOneYrOthAffil>
+      <amtPayOneYrOther>0.00000000</amtPayOneYrOther>
+      <amtPayAftOneYrBanksBorr>0.00000000</amtPayAftOneYrBanksBorr>
+      <amtPayAftOneYrCtrldComp>0.00000000</amtPayAftOneYrCtrldComp>
+      <amtPayAftOneYrOthAffil>0.00000000</amtPayAftOneYrOthAffil>
+      <amtPayAftOneYrOther>0.00000000</amtPayAftOneYrOther>
+      <delayDeliv>0.00000000</delayDeliv>
+      <standByCommit>0.00000000</standByCommit>
+      <liquidPref>0.00000000</liquidPref>
+      <cshNotRptdInCorD>1372582.15000000</cshNotRptdInCorD>
+      <curMetrics>
+        <curMetric>
+          <curCd>AUD</curCd>
+          <intrstRtRiskdv01 period10Yr="283.90000000" period1Yr="0.00000000" period30Yr="0.00000000" period3Mon="0.00000000" period5Yr="268.44000000"/>
+          <intrstRtRiskdv100 period10Yr="27064.36000000" period1Yr="0.00000000" period30Yr="0.00000000" period3Mon="0.00000000" period5Yr="25590.04000000"/>
+        </curMetric>
+        <curMetric>
+          <curCd>EUR</curCd>
+          <intrstRtRiskdv01 period10Yr="0.00000000" period1Yr="0.26000000" period30Yr="0.00000000" period3Mon="3.95000000" period5Yr="0.00000000"/>
+          <intrstRtRiskdv100 period10Yr="0.00000000" period1Yr="25.33000000" period30Yr="0.00000000" period3Mon="386.98000000" period5Yr="0.00000000"/>
+        </curMetric>
+        <curMetric>
+          <curCd>JPY</curCd>
+          <intrstRtRiskdv01 period10Yr="310.50000000" period1Yr="-43.14000000" period30Yr="211.37000000" period3Mon="0.00000000" period5Yr="-496.08000000"/>
+          <intrstRtRiskdv100 period10Yr="27185.47000000" period1Yr="-4189.15000000" period30Yr="18505.90000000" period3Mon="0.00000000" period5Yr="-48175.18000000"/>
+        </curMetric>
+        <curMetric>
+          <curCd>USD</curCd>
+          <intrstRtRiskdv01 period10Yr="15291.82000000" period1Yr="3001.80000000" period30Yr="977.53000000" period3Mon="-1410.37000000" period5Yr="15421.10000000"/>
+          <intrstRtRiskdv100 period10Yr="1484095.81000000" period1Yr="297084.84000000" period30Yr="87650.98000000" period3Mon="-149021.08000000" period5Yr="1565190.87000000"/>
+        </curMetric>
+      </curMetrics>
+      <creditSprdRiskInvstGrade period10Yr="8249.02000000" period1Yr="496.30000000" period30Yr="0.00000000" period3Mon="703.21000000" period5Yr="14175.10000000"/>
+      <creditSprdRiskNonInvstGrade period10Yr="6.21000000" period1Yr="67.61000000" period30Yr="0.00000000" period3Mon="4.05000000" period5Yr="334.56000000"/>
+      <isNonCashCollateral>N</isNonCashCollateral>
+      <returnInfo>
+        <monthlyTotReturns>
+          <monthlyTotReturn classId="C000110708" rtn1="-0.20000000" rtn2="1.38000000" rtn3="-2.31000000"/>
+        </monthlyTotReturns>
+        <monthlyReturnCats>
+          <creditContracts>
+            <mon1 netRealizedGain="0.00000000" netUnrealizedAppr="-1935.17000000"/>
+            <mon2 netRealizedGain="0.00000000" netUnrealizedAppr="2755.58000000"/>
+            <mon3 netRealizedGain="2693.63000000" netUnrealizedAppr="-5807.36000000"/>
+            <swapCategory>
+              <instrMon1 netRealizedGain="0.00000000" netUnrealizedAppr="-1935.17000000"/>
+              <instrMon2 netRealizedGain="0.00000000" netUnrealizedAppr="2755.58000000"/>
+              <instrMon3 netRealizedGain="2693.63000000" netUnrealizedAppr="-5807.36000000"/>
+            </swapCategory>
+          </creditContracts>
+          <equityContracts>
+            <mon1 netRealizedGain="7259.99000000" netUnrealizedAppr="213644.51000000"/>
+            <mon2 netRealizedGain="41162.62000000" netUnrealizedAppr="1600759.06000000"/>
+            <mon3 netRealizedGain="931760.71000000" netUnrealizedAppr="-2442550.06000000"/>
+            <futureCategory>
+              <instrMon1 netRealizedGain="7259.99000000" netUnrealizedAppr="213644.51000000"/>
+              <instrMon2 netRealizedGain="41162.62000000" netUnrealizedAppr="1600759.06000000"/>
+              <instrMon3 netRealizedGain="931760.71000000" netUnrealizedAppr="-2442550.06000000"/>
+            </futureCategory>
+          </equityContracts>
+          <foreignExchgContracts>
+            <mon1 netRealizedGain="5888.96000000" netUnrealizedAppr="16838.00000000"/>
+            <mon2 netRealizedGain="725.87000000" netUnrealizedAppr="-27882.06000000"/>
+            <mon3 netRealizedGain="-6206.06000000" netUnrealizedAppr="6523.86000000"/>
+            <forwardCategory>
+              <instrMon1 netRealizedGain="5888.96000000" netUnrealizedAppr="16838.00000000"/>
+              <instrMon2 netRealizedGain="725.87000000" netUnrealizedAppr="-27882.06000000"/>
+              <instrMon3 netRealizedGain="-6206.06000000" netUnrealizedAppr="6523.86000000"/>
+            </forwardCategory>
+          </foreignExchgContracts>
+          <interestRtContracts>
+            <mon1 netRealizedGain="4052.58000000" netUnrealizedAppr="28279.93000000"/>
+            <mon2 netRealizedGain="40774.76000000" netUnrealizedAppr="-40284.58000000"/>
+            <mon3 netRealizedGain="-57211.05000000" netUnrealizedAppr="82833.39000000"/>
+            <futureCategory>
+              <instrMon1 netRealizedGain="-11769.49000000" netUnrealizedAppr="-65270.83000000"/>
+              <instrMon2 netRealizedGain="-10718.97000000" netUnrealizedAppr="-19241.74000000"/>
+              <instrMon3 netRealizedGain="-57211.05000000" netUnrealizedAppr="-110683.58000000"/>
+            </futureCategory>
+            <swapCategory>
+              <instrMon1 netRealizedGain="15822.07000000" netUnrealizedAppr="93550.76000000"/>
+              <instrMon2 netRealizedGain="51493.73000000" netUnrealizedAppr="-21042.84000000"/>
+              <instrMon3 netRealizedGain="0.00000000" netUnrealizedAppr="193516.97000000"/>
+            </swapCategory>
+          </interestRtContracts>
+        </monthlyReturnCats>
+        <othMon1 netRealizedGain="-70163.86000000" netUnrealizedAppr="-957868.68000000"/>
+        <othMon2 netRealizedGain="-23428.40000000" netUnrealizedAppr="57304.23000000"/>
+        <othMon3 netRealizedGain="-169392.35000000" netUnrealizedAppr="-1841646.62000000"/>
+      </returnInfo>
+      <mon1Flow redemption="2359438.13000000" reinvestment="0.00000000" sales="18223.60000000"/>
+      <mon2Flow redemption="1944204.22000000" reinvestment="0.00000000" sales="4602.43000000"/>
+      <mon3Flow redemption="1697026.13000000" reinvestment="1250012.46000000" sales="54217.82000000"/>
+
+
+      <varInfo>
+
+        <fundsDesignatedInfo>
+          <nameDesignatedIndex>40% Bloomberg US Aggregate Index, 35% S&amp;P 500 Index, 25% MSCI EAFE Net Total Return Index</nameDesignatedIndex>
+          <indexIdentifier>LBUSTRUU, SPTR, NDDUEAFE</indexIdentifier>
+
+        </fundsDesignatedInfo>
+
+      </varInfo>
+    </fundInfo>
+    <invstOrSecs>
+      <invstOrSec>
+        <name>AIR CANADA 2015-2AA PTT</name>
+        <lei>N/A</lei>
+        <title>Air Canada Pass-Through Trust</title>
+        <cusip>009088AA3</cusip>
+        <identifiers>
+          <isin value="US009088AA38"/>
+        </identifiers>
+        <balance>51778.66000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>50838.72000000</valUSD>
+        <pctVal>0.038705799411</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>CA</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2029-06-15</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>3.75000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>BEIGNET INVESTOR LLC</name>
+        <lei>N/A</lei>
+        <title>Beignet Investor LLC</title>
+        <cusip>076912AA2</cusip>
+        <identifiers>
+          <isin value="US076912AA21"/>
+        </identifiers>
+        <balance>630000.00000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>581470.96000000</valUSD>
+        <pctVal>0.442699940937</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2049-05-30</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>6.58000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>RD MICHIGAN PROP OWNER I</name>
+        <lei>N/A</lei>
+        <title>Road Michigan Property Owner I LLC</title>
+        <cusip>74941YAA0</cusip>
+        <identifiers>
+          <isin value="US74941YAA01"/>
+        </identifiers>
+        <balance>100000.00000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>92019.23000000</valUSD>
+        <pctVal>0.070058370045</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2045-03-30</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>7.50000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+    </invstOrSecs>
+</formData>
+</edgarSubmission>
