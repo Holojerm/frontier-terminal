@@ -7,17 +7,18 @@
 // track record's totals.
 //
 // A report is scored only against a figure that was not yet filed when it was
-// published. Most headlines name no year, so the period is the nearest
-// not-yet-filed figure within TOLERANCE_PCT, and the row says which way it was
-// chosen. A quarter no filing prints is one filed period minus another with
-// the same start (nine months minus six), public from the later filing.
+// published, and only when the headline names its period: a year, a month, a
+// quarter or half by number ("Q3", "first half"), or nine months, the year from
+// its date when it names none. Only such a report can miss. A quarter no filing
+// prints is one filed period minus another with the same start (nine months
+// minus six), public from the later filing.
 //
-// A headline that says what kind of period its figure covers (a quarter, a
-// half-year, nine months, a year: pipeline/reported/periods.ts) is compared
-// only with a filed figure of that kind. When the nearest filed figure is of
-// another kind, the report is a mismatch: shown, never given an error, and
-// left out of every count of the scored. One that names no period is compared
-// only when it is within the tolerance of a filed figure.
+// A headline that names no period is never scored. Within TOLERANCE_PCT of a
+// figure not yet filed it is `near`: its amount chose the figure, so it could not
+// have missed, and it is shown apart from the score. Further off it is open. A
+// headline that says only the kind of period ("quarterly") is held to figures of
+// that kind; when the latest period of that kind is printed only inside a longer
+// one, it is a mismatch: shown, never given an error, and never scored.
 //
 // `found_at` is kept beside `published_at` because the two differ for a
 // headline read back from GDELT's archive: the press had it before the filing
@@ -248,19 +249,39 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
     },
     filed: null,
   })
-  const scored = (filed: GroundTruthFiled, matched_by: 'stated' | 'nearest'): Scored => {
+  const scored = (filed: GroundTruthFiled): Scored => {
     const { error_pct } = compared(filed)
     return {
       report: {
         ...base,
         state: Math.abs(error_pct) <= TOLERANCE_PCT ? 'matched' : 'missed',
-        matched_by,
+        matched_by: 'stated',
         ...compared(filed),
         lead_days: daysBetween(day, filed.first_filed),
         held_before_filing: dayOf(h.found_at) < filed.first_filed,
       },
       filed,
     }
+  }
+  const near = (filed: GroundTruthFiled): Scored => ({
+    report: {
+      ...base,
+      state: 'near',
+      matched_by: 'nearest',
+      ...compared(filed),
+      lead_days: null,
+      held_before_filing: null,
+    },
+    filed: null,
+  })
+  const exactOf = (target: { start: string; end: string }) =>
+    figures.find((f) => spanKey(f) === spanKey(target))
+  // No filing prints that period: name the shortest one that holds it (a half-year for a quarter).
+  const unprinted = (target: { start: string; end: string }): Scored => {
+    const holding = figures
+      .filter((f) => f.start <= target.start && f.end >= target.end)
+      .sort((a, b) => a.days - b.days)[0]
+    return holding ? mismatch(holding) : unscored('open', null)
   }
 
   // No filing prints a run rate: a month's revenue scaled to a year.
@@ -269,22 +290,29 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
   const span = h.period ? statedSpan(h.period) : null
   const spanKind = span ? filedKind(daysBetween(span.start, span.end) + 1) : null
   if (span && (kind === null || kind === spanKind)) {
-    const target = figures.find((f) => spanKey(f) === spanKey(span))
+    const target = exactOf(span)
     if (!target) return unscored('open', null)
-    return target.first_filed <= day
-      ? unscored('restated', target, 'stated')
-      : scored(target, 'stated')
+    return target.first_filed <= day ? unscored('restated', target, 'stated') : scored(target)
+  }
+  const year = span ? Number(h.period!.slice(0, 4)) : null
+  // "Q3", "first half", "nine months": one period of the year, the latest over by its day.
+  if ((kind && ordinal) || kind === 'nine-month') {
+    const target = latestSpan(kind, ordinal, day, year)
+    if (!target) return unscored('open', null)
+    const exact = exactOf(target)
+    if (!exact) return unprinted(target)
+    return exact.first_filed <= day ? unscored('restated', exact, 'stated') : scored(exact)
   }
 
-  // A headline that says its kind of period is compared only with filed figures of
-  // that kind; one that names a year as well ("first half of 2026" read as 2026), in that year.
+  // No period named. A headline that says its kind is compared only with filed figures of
+  // that kind; one that names a year as well ("quarterly revenue in 2026"), in that year.
   const pool = kind
     ? figures.filter(
-        (f) => filedKind(f.days) === kind && (!span || f.end.slice(0, 4) === h.period!.slice(0, 4)),
+        (f) => filedKind(f.days) === kind && (!span || Number(f.end.slice(0, 4)) === year),
       )
     : figures
   const within = (n: { error: number } | null) => n !== null && Math.abs(n.error) <= TOLERANCE_PCT
-  // A figure already filed can only be repeated. One not yet filed, for a period already over, can be scored.
+  // A figure already filed can only be repeated. One not yet filed, for a period already over, is near.
   const filedBy = nearest(
     h.amount,
     pool.filter((f) => f.first_filed <= day),
@@ -300,18 +328,14 @@ export function scoreReport(h: StoredHeadline, figures: readonly GroundTruthFile
   ) {
     return unscored('restated', filedBy.filed, 'nearest')
   }
-  if (pending && within(pending)) return scored(pending.filed, 'nearest')
+  if (pending && within(pending)) return near(pending.filed)
   // Outside the tolerance, a figure that names no period has nothing to be compared with.
   if (!kind) return unscored('open', null)
-  const target = latestSpan(kind, ordinal, day, span ? Number(h.period!.slice(0, 4)) : null)
+  // One that names only its kind is shown beside the latest period of that kind, unscored.
+  const target = latestSpan(kind, null, day, year)
   if (!target) return unscored('open', null)
-  const exact = figures.find((f) => spanKey(f) === spanKey(target))
-  if (exact) return unscored('open', exact)
-  // No filing prints that period: name the shortest one that holds it (a half-year for a quarter).
-  const holding = figures
-    .filter((f) => f.start <= target.start && f.end >= target.end)
-    .sort((a, b) => a.days - b.days)[0]
-  return holding ? mismatch(holding) : unscored('open', null)
+  const exact = exactOf(target)
+  return exact ? unscored('open', exact) : unprinted(target)
 }
 
 /** Scored reports grouped by the filed figure, newest filing first. */
@@ -398,6 +422,7 @@ export function tallyOf(
   restated: number,
   open: number,
   mismatched = 0,
+  near = 0,
 ): GroundTruthTally {
   const reports = resolutions.flatMap((r) => r.reports)
   return {
@@ -412,6 +437,7 @@ export function tallyOf(
     restated,
     open,
     mismatched,
+    near,
   }
 }
 
@@ -622,6 +648,7 @@ export async function queryGroundTruth(
 
   const resolutions: GroundTruthResolution[] = []
   const open: GroundTruthReport[] = []
+  const near: GroundTruthReport[] = []
   let restated = 0
   let mismatched = 0
   for (const issuer of issuers) {
@@ -635,11 +662,13 @@ export async function queryGroundTruth(
         .filter((s) => s.report.state === 'open' || s.report.state === 'mismatch')
         .map((s) => s.report),
     )
+    near.push(...scored.filter((s) => s.report.state === 'near').map((s) => s.report))
     restated += scored.filter((s) => s.report.state === 'restated').length
     mismatched += scored.filter((s) => s.report.state === 'mismatch').length
   }
   resolutions.sort((a, b) => b.filed.first_filed.localeCompare(a.filed.first_filed))
   open.sort((a, b) => b.published_at.localeCompare(a.published_at))
+  near.sort((a, b) => b.published_at.localeCompare(a.published_at))
 
   const rounds = roundCheck(
     stored.headlines,
@@ -665,12 +694,14 @@ export async function queryGroundTruth(
     rounds: rounds.payload,
     resolutions,
     open: open.slice(0, OPEN_LIMIT),
+    // Every one, so a reader can count what the score leaves out.
+    near,
     // A funding headline in a round a filing was found for is scored there, not waiting.
     waiting: waitingOf(
       stored.headlines.filter((h) => !rounds.urls.has(h.url)),
       filers,
     ),
-    tally: tallyOf(resolutions, restated, open.length - mismatched, mismatched),
+    tally: tallyOf(resolutions, restated, open.length - mismatched, mismatched, near.length),
     first_stored_at: found[0] ?? null,
     alerts: {
       from: record.from,
