@@ -34,6 +34,7 @@ export const cashFlowFilings = sqliteTable(
   (t) => [
     index('cash_flow_filings_status_idx').on(t.status, t.filed),
     index('cash_flow_filings_ticker_idx').on(t.ticker, t.filed),
+    index('cash_flow_filings_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -140,5 +141,6 @@ export const formDFilings = sqliteTable(
   (t) => [
     index('form_d_filings_status_idx').on(t.status, t.filed),
     index('form_d_filings_entity_idx').on(t.entity_id, t.filed),
+    index('form_d_filings_fetched_idx').on(t.fetched_at),
   ],
 )

@@ -36,6 +36,9 @@ export const creditDocuments = sqliteTable(
   (t) => [
     index('credit_documents_status_idx').on(t.status, t.filed),
     index('credit_documents_cik_idx').on(t.cik, t.filed),
+    // The *_fetched_idx indexes in this layer answer a cache stamp's max(fetched_at)
+    // from one row (countedStamp, layers/core/server/utils/row-counts.ts).
+    index('credit_documents_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -71,6 +74,7 @@ export const debtOfferings = sqliteTable(
   (t) => [
     index('debt_offerings_cik_idx').on(t.cik, t.trade_date),
     index('debt_offerings_scope_idx').on(t.scope, t.trade_date),
+    index('debt_offerings_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -112,6 +116,7 @@ export const debtTranches = sqliteTable(
     index('debt_tranches_cik_idx').on(t.cik, t.trade_date),
     index('debt_tranches_offering_idx').on(t.offering_id),
     index('debt_tranches_curve_idx').on(t.benchmark_kind, t.trade_date),
+    index('debt_tranches_fetched_idx').on(t.fetched_at),
   ],
 )
 

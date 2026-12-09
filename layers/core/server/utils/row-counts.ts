@@ -2,7 +2,8 @@
 // (layers/core/server/db/tables/pipeline.ts › rowCounts). Its own file so the
 // fleet plugin doesn't load the query layer to read four numbers.
 
-import { eq, sql } from 'drizzle-orm'
+import { eq, getTableName, sql } from 'drizzle-orm'
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 
 import * as tables from '#server/db/schema'
 import type { ExtensionDb } from '#server/utils/extensions'
@@ -23,6 +24,42 @@ export async function countsByKey(db: CountsDb, table: CountedTable): Promise<Ma
     .from(tables.rowCounts)
     .where(eq(tables.rowCounts.table_name, table))
   return new Map(rows.filter((r) => r.n > 0).map((r) => [r.key, r.n]))
+}
+
+/** The tables counted whole, under the key '' (migration 0087), each with an index on fetched_at. */
+export const STAMPED_TABLES = [
+  'credit_documents',
+  'debt_offerings',
+  'debt_tranches',
+  'obligation_filings',
+  'off_balance_obligations',
+  'capital_raises',
+  'raise_filings',
+  'cash_flow_filings',
+  'form_d_filings',
+  'spv_holdings',
+  'spv_reports',
+] as const
+
+/**
+ * A cache stamp for one of STAMPED_TABLES, as `rows:newest fetched_at`. A route
+ * reads its stamp on every request. As count(*) with max() that read the whole
+ * table each time (about 100M rows a day across the credit routes, 2026-12-09);
+ * this reads the counter row and the end of the fetched_at index. Throws for a
+ * table no trigger counts, so a new stamp cannot read 0 for ever.
+ */
+export async function countedStamp(db: PipelineDb, fetchedAt: SQLiteColumn): Promise<string> {
+  const name = getTableName(fetchedAt.table)
+  if (!(STAMPED_TABLES as readonly string[]).includes(name)) {
+    throw new Error(`${name} has no row_counts triggers: add them before stamping it`)
+  }
+  const counter = tables.rowCounts
+  const [row] = await db.all<{ n: number | null; at: string | null }>(
+    sql`select
+      (select ${counter.n} from ${counter} where ${counter.table_name} = ${name} and ${counter.key} = '') as n,
+      (select max(${fetchedAt}) from ${fetchedAt.table}) as at`,
+  )
+  return `${row?.n ?? 0}:${row?.at ?? ''}`
 }
 
 /** Every counted table's total, in one read of the counters. */
