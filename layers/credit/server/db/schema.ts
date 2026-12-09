@@ -4,3 +4,4 @@
 
 export * from './tables/credit'
 export * from './tables/obligations'
+export * from './tables/raises'

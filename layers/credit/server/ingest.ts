@@ -9,11 +9,13 @@
 //   3. Reads: the newest pending documents, tracked before sweep, each stored in R2,
 //      parsed, and written as a deal and its tranches, or marked unparsed, not-debt or
 //      a duplicate (a co-registrant's copy of a term sheet already read).
+//      A release's convertible notes go to the capital-raises record (raise-store.ts).
 //   4. Derived spreads for the 8-K notes, once the curve covers their trade date.
-//   5. The new-issue alert for the tracked deals just read (alerts.ts).
+//   5. The new-issue alert for the tracked deals just read (alerts.ts), and the raise
+//      alert for the convertibles (raise-alerts.ts).
 // On a SEC 429 the run stops and spools one ops event.
 
-import { and, desc, eq, isNull, lt, max, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, max, or } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { recordOpsEvent } from '#server/utils/ops'
@@ -21,6 +23,9 @@ import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { writeNewIssueAlerts } from './alerts'
 import { CREDIT_ISSUERS, ISSUER_BY_CIK } from './issuers'
 import { parsePricingRelease } from './parse/pricing-release'
+import { releaseRaises } from './parse/raises'
+import { writeRaiseAlerts } from './raise-alerts'
+import { insertRaises, sameDeal } from './raise-store'
 import { parseTermSheet } from './parse/term-sheet'
 import { filingText } from './parse/text'
 import { parCurveOn, readTreasuryYears } from './treasury'
@@ -54,6 +59,8 @@ export interface CreditReadReport {
   swept_month: string | null
   read: { document_id: string; scope: Scope; status: string; tranches: number }[]
   derived: number
+  /** Convertibles a release priced, written to capital_raises. */
+  raises: number
   alerts: number
   unsearched: string[]
   rate_limited: boolean
@@ -178,7 +185,7 @@ async function readDocument(
   db: PipelineDb,
   deps: CreditDeps,
   doc: DocumentRow,
-): Promise<{ status: string; tranches: number }> {
+): Promise<{ status: string; tranches: number; raises?: string[] }> {
   const now = deps.now.toISOString()
   const res = await deps.fetcher({
     source_id: `credit-${doc.accession_no}`,
@@ -271,12 +278,38 @@ async function readDocument(
   }
 
   const release = parsePricingRelease(text, doc.filed)
+  // A tracked issuer's convertibles: a raise, not a spread (their coupon prices the option).
+  const raises =
+    doc.scope === 'tracked' && release.convertible_notes.length
+      ? await insertRaises(
+          db,
+          {
+            cik: doc.cik,
+            accession_no: doc.accession_no,
+            form: doc.form,
+            filed: doc.filed,
+            raw_key: key,
+            source_url: doc.source_url,
+          },
+          releaseRaises(text, release.trade_date, release.convertible_notes),
+          now,
+        )
+      : []
   if (release.notes.length === 0) {
-    const detail = release.convertibles ? `${release.convertibles} convertible, left out` : null
+    const detail = release.convertibles
+      ? `${release.convertibles} convertible, in capital_raises`
+      : null
     await markDocument(db, doc, 'not-debt', now, { raw_key: key, detail })
-    return { status: 'not-debt', tranches: 0 }
+    return { status: 'not-debt', tranches: 0, raises }
   }
-  if (await isDuplicate(db, release.trade_date, release.notes)) {
+  // Stored already from this release's twin, or from the deal's closing 8-K.
+  const closed = await Promise.all(
+    release.notes.map((n) => sameDeal(db, doc.cik, release.trade_date, n)),
+  )
+  if (
+    (await isDuplicate(db, release.trade_date, release.notes)) ||
+    (doc.scope === 'tracked' && closed.every(Boolean))
+  ) {
     await markDocument(db, doc, 'duplicate', now, { raw_key: key })
     return { status: 'duplicate', tranches: 0 }
   }
@@ -327,7 +360,7 @@ async function readDocument(
   }))
   for (const row of rows) await db.insert(tables.debtTranches).values(row).onConflictDoNothing()
   await markDocument(db, doc, 'read', now, { raw_key: key, tranches: rows.length })
-  return { status: 'read', tranches: rows.length }
+  return { status: 'read', tranches: rows.length, raises }
 }
 
 /**
@@ -351,7 +384,7 @@ export async function fillDerivedSpreads(db: PipelineDb): Promise<number> {
     .innerJoin(tables.debtOfferings, eq(tables.debtOfferings.id, tables.debtTranches.offering_id))
     .where(
       and(
-        eq(tables.debtOfferings.basis, 'pricing-release'),
+        inArray(tables.debtOfferings.basis, ['pricing-release', 'closing-8k']),
         eq(tables.debtTranches.currency, 'USD'),
         eq(tables.debtTranches.rate_type, 'fixed'),
         isNull(tables.debtTranches.spread_basis),
@@ -389,6 +422,7 @@ export async function runCreditReads(db: PipelineDb, deps: CreditDeps): Promise<
     swept_month: null,
     read: [],
     derived: 0,
+    raises: 0,
     alerts: 0,
     unsearched: [],
     rate_limited: false,
@@ -421,14 +455,16 @@ export async function runCreditReads(db: PipelineDb, deps: CreditDeps): Promise<
     }
 
     const fresh: string[] = []
+    const freshRaises: string[] = []
     for (const [scope, limit] of [
       ['tracked', deps.trackedPerRun ?? TRACKED_DOCS_PER_RUN],
       ['sweep', deps.sweepPerRun ?? SWEEP_DOCS_PER_RUN],
     ] as const) {
       for (const doc of await dueDocuments(db, scope, limit, deps.now)) {
         try {
-          const r = await readDocument(db, deps, doc)
+          const { raises = [], ...r } = await readDocument(db, deps, doc)
           report.read.push({ document_id: doc.document_id, scope, ...r })
+          freshRaises.push(...raises)
           if (scope === 'tracked' && r.status === 'read') fresh.push(doc.document_id)
         } catch (error) {
           if (error instanceof RateLimited) throw error
@@ -443,7 +479,10 @@ export async function runCreditReads(db: PipelineDb, deps: CreditDeps): Promise<
     }
 
     report.derived = await fillDerivedSpreads(db)
-    report.alerts = await writeNewIssueAlerts(db, { now: deps.now, offeringIds: fresh })
+    report.raises = freshRaises.length
+    report.alerts =
+      (await writeNewIssueAlerts(db, { now: deps.now, offeringIds: fresh })) +
+      (await writeRaiseAlerts(db, { now: deps.now, ids: freshRaises }))
   } catch (error) {
     if (!(error instanceof RateLimited)) throw error
     report.rate_limited = true

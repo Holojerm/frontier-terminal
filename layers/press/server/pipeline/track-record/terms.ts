@@ -48,6 +48,7 @@ const CAPEX = ['capex', 'capital expenditures']
 const GUIDANCE = ['guidance', 'outlook']
 const BONDS = ['bond sale', 'bond offering', 'debt offering', 'notes offering']
 const OFF_BALANCE = ['off-balance-sheet', 'off balance sheet', 'lease commitments', 'guarantees']
+const RAISES = ['share sale', 'stock offering', 'convertible notes', 'raises']
 
 /** What the press calls an SEC form's event. */
 function formTerms(form: string): string[] {
@@ -238,6 +239,11 @@ function termsOf(change: ChangeRow): SearchTerms | null {
       // or guarantees.
       const issuer = str(p.issuer)
       return issuer ? { who: [issuer], what: OFF_BALANCE, also: [] } : null
+    }
+    case 'capital_raise': {
+      // A company's new raise: a story names the company and the sale.
+      const issuer = str(p.issuer)
+      return issuer ? { who: [issuer], what: RAISES, also: [] } : null
     }
     default:
       return null

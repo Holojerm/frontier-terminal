@@ -23,6 +23,27 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.46.0 (2026-12-09)
+
+Capital raises. `capital_raises` is a new table: every raise the companies
+behind the AI build reported since 2024 other than straight notes, read from
+the filings the SEC requires (8-Ks with Item 2.03 or 3.02, and prospectus
+supplements on Forms 424B2 to 424B7) and from the convertibles an 8-K
+pricing release prices. One row per raise per filing: convertible notes,
+mandatory convertible preferred, preferred, shares sold to the public or
+privately (with any warrants), at-the-market programs and loans signed. Each has
+its amount and what the amount is (principal, gross proceeds, a loan's
+commitment or a program's cap), shares, price, the last sale price before it,
+conversion terms and the filing's words. `series_key` ties a convertible's
+pricing to its closing. `debt_offerings` and `debt_tranches` gain the straight
+notes a closing 8-K states that no pricing release announced (`basis`
+`closing-8k`), with a derived spread. `/api/credit/raises` and
+`get_capital_raises` serve both per company, with the filings not yet read. A
+rule joins: `raise-floor`, a new raise on the credit axis, critical when it is
+the company's first of its kind since 2024.
+
+- `capital_raises`: new table.
+
 ## 1.45.0 (2026-12-09)
 
 Numbers that disagreed between pages. No export column changed; some `/api`

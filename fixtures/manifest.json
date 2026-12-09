@@ -3279,6 +3279,326 @@
       "raw_bytes": 160578,
       "trim": "filings.recent cut to nine filings (the two 10-Qs above, a 10-Q from 2023, two 8-Ks and four Form 4s), every array kept in step, and filings.files emptied, 160578 -> 2713 bytes",
       "note": "NVIDIA’s EDGAR submissions feed, the obligations reader’s list of 10-Qs, 10-Ks and 20-Fs."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-closing-2026-06-18.html",
+      "source_id": "credit-raise-coreweave-closing-2026-06-18",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000291/crwv-20260618.htm",
+      "fetched_at": "2026-12-09T02:11:33Z",
+      "http_status": 200,
+      "raw_bytes": 37645,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K of 2026-06-18 (items 1.01, 2.03): the closing of $1,250 million of 9.625% and €2,000 million of 8.500% senior notes due 2032, which it filed no pricing release for."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-closing-2025-12-11.html",
+      "source_id": "credit-raise-coreweave-closing-2025-12-11",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962825000105/crwv-20251208.htm",
+      "fetched_at": "2026-12-09T02:11:33Z",
+      "http_status": 200,
+      "raw_bytes": 54229,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K of 2025-12-11 (items 1.01, 3.02, 8.01, no 2.03): the closing of its 1.75% convertible senior notes due 2031."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-closing-2026-09-22.html",
+      "source_id": "credit-raise-coreweave-closing-2026-09-22",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000432/crwv-20260917.htm",
+      "fetched_at": "2026-12-09T02:11:34Z",
+      "http_status": 200,
+      "raw_bytes": 56760,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K of 2026-09-22 (items 1.01, 3.02, 8.01): the closing of its upsized 2.875% convertible senior notes due 2033, the purchasers’ option included."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-ddtl-2026-05-18.html",
+      "source_id": "credit-raise-coreweave-ddtl-2026-05-18",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000236/crwv-20260515.htm",
+      "fetched_at": "2026-12-09T02:11:34Z",
+      "http_status": 200,
+      "raw_bytes": 39622,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K of 2026-05-18 (items 1.01, 2.03): a subsidiary’s $3.1 billion delayed draw term loan facility (DDTL 5.0)."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-placement-2026-01-26.html",
+      "source_id": "credit-raise-coreweave-placement-2026-01-26",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000044/crwv-20260123.htm",
+      "fetched_at": "2026-12-09T02:11:35Z",
+      "http_status": 200,
+      "raw_bytes": 33314,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 8-K of 2026-01-26 (items 3.02, 7.01, 8.01): Class A shares sold to NVIDIA under a securities purchase agreement."
+    },
+    {
+      "path": "fixtures/credit/raises/iren-closing-2026-05-14.html",
+      "source_id": "credit-raise-iren-closing-2026-05-14",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126021285/ef20073507_8k.htm",
+      "fetched_at": "2026-12-09T02:11:35Z",
+      "http_status": 200,
+      "raw_bytes": 47293,
+      "trim": "none, committed whole",
+      "note": "IREN’s 8-K of 2026-05-14 (items 1.01, 2.03, 3.02): convertible notes issued, worded “principal amount” with no “aggregate”."
+    },
+    {
+      "path": "fixtures/credit/raises/cipher-closing-2026-10-16.html",
+      "source_id": "credit-raise-cipher-closing-2026-10-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000119312526424297/d313847d8k.htm",
+      "fetched_at": "2026-12-09T02:11:35Z",
+      "http_status": 200,
+      "raw_bytes": 47184,
+      "trim": "none, committed whole",
+      "note": "Cipher Digital’s 8-K of 2026-10-16 (items 1.01, 2.03, 3.02): $850.0 million of convertible notes issued."
+    },
+    {
+      "path": "fixtures/credit/raises/core-scientific-credit-2026-08-27.html",
+      "source_id": "credit-raise-core-scientific-credit-2026-08-27",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000021/core-20260825.htm",
+      "fetched_at": "2026-12-09T02:11:36Z",
+      "http_status": 200,
+      "raw_bytes": 43021,
+      "trim": "none, committed whole",
+      "note": "Core Scientific’s 8-K of 2026-08-27 (items 1.01, 2.03): a credit agreement."
+    },
+    {
+      "path": "fixtures/credit/raises/applied-digital-guarantee-2026-03-04.html",
+      "source_id": "credit-raise-applied-digital-guarantee-2026-03-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315226008849/form8-k.htm",
+      "fetched_at": "2026-12-09T02:11:37Z",
+      "http_status": 200,
+      "raw_bytes": 48404,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K of 2026-03-04 (items 1.01, 2.03): a guarantee in favor of Babcock & Wilcox, not money raised."
+    },
+    {
+      "path": "fixtures/credit/raises/applied-digital-closing-2026-06-16.html",
+      "source_id": "credit-raise-applied-digital-closing-2026-06-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000149315226028899/form8-k.htm",
+      "fetched_at": "2026-12-09T02:11:37Z",
+      "http_status": 200,
+      "raw_bytes": 55810,
+      "trim": "none, committed whole",
+      "note": "Applied Digital’s 8-K of 2026-06-16 (items 1.01, 2.03): a campus subsidiary’s 7.000% senior secured notes closed, the size stated after the coupon."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-424b2-fees-2026-12-07.html",
+      "source_id": "credit-raise-coreweave-424b2-fees-2026-12-07",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000162828026077548/crwvex127exfilingfees.htm",
+      "fetched_at": "2026-12-09T02:11:37Z",
+      "http_status": 200,
+      "raw_bytes": 36209,
+      "trim": "none, committed whole",
+      "note": "CoreWeave’s 424B2 of 2026-12-07: the filing-fee exhibit, which the submissions feed names as the filing’s primary document."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-424b2-index-2026-12-07.html",
+      "source_id": "credit-raise-coreweave-424b2-index-2026-12-07",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000162828026077548/0001628280-26-077548-index.htm",
+      "fetched_at": "2026-12-09T02:11:38Z",
+      "http_status": 200,
+      "raw_bytes": 9557,
+      "trim": "the accession line and the document table kept; the EDGAR page chrome dropped",
+      "note": "EDGAR’s index page for CoreWeave’s 424B2 of 2026-12-07: the document table, whose 424B2 row is the prospectus supplement."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-424b2-2026-12-07.html",
+      "source_id": "credit-raise-coreweave-424b2-2026-12-07",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000162828026077548/coreweave-finalprosupp.htm",
+      "fetched_at": "2026-12-09T02:11:38Z",
+      "http_status": 200,
+      "raw_bytes": 564684,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "CoreWeave’s final prospectus supplement of 2026-12-07: 7,000,000 Class A shares and 43,000,000 pre-funded warrants, each with a $95.00 warrant, at $60.00."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-424b2-preliminary-2026-12-07.html",
+      "source_id": "credit-raise-coreweave-424b2-preliminary-2026-12-07",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000162828026077540/coreweave-prelimprosupp.htm",
+      "fetched_at": "2026-12-09T02:11:39Z",
+      "http_status": 200,
+      "raw_bytes": 565685,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "CoreWeave’s preliminary prospectus supplement of 2026-12-07, subject to completion."
+    },
+    {
+      "path": "fixtures/credit/raises/coreweave-424b5-atm-2026-09-17.html",
+      "source_id": "credit-raise-coreweave-424b5-atm-2026-09-17",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1769628/000162828026062362/coreweave-424b5.htm",
+      "fetched_at": "2026-12-09T02:11:39Z",
+      "http_status": 200,
+      "raw_bytes": 505687,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "CoreWeave’s 424B5 of 2026-09-17: an equity distribution agreement for up to 35,000,000 Class A shares, sized in shares."
+    },
+    {
+      "path": "fixtures/credit/raises/oracle-424b5-common-2026-11-04.html",
+      "source_id": "credit-raise-oracle-424b5-common-2026-11-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445847/d181425d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:40Z",
+      "http_status": 200,
+      "raw_bytes": 428011,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Oracle’s 424B5 of 2026-11-04: 86,206,897 shares of common stock, beside a concurrent notes offering."
+    },
+    {
+      "path": "fixtures/credit/raises/oracle-424b5-atm-2026-02-02.html",
+      "source_id": "credit-raise-oracle-424b5-atm-2026-02-02",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526032756/d77737d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:40Z",
+      "http_status": 200,
+      "raw_bytes": 346409,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Oracle’s 424B5 of 2026-02-02: an equity distribution agreement for up to $20 billion of common stock."
+    },
+    {
+      "path": "fixtures/credit/raises/oracle-424b5-atm-agents-2026-06-23.html",
+      "source_id": "credit-raise-oracle-424b5-atm-agents-2026-06-23",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526278585/d120346d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:41Z",
+      "http_status": 200,
+      "raw_bytes": 10133,
+      "trim": "none, committed whole",
+      "note": "Oracle’s 424B5 of 2026-06-23: a supplement adding sales agents to the February program, no new program."
+    },
+    {
+      "path": "fixtures/credit/raises/oracle-424b5-mandatory-2026-02-04.html",
+      "source_id": "credit-raise-oracle-424b5-mandatory-2026-02-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526037818/d60756d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:41Z",
+      "http_status": 200,
+      "raw_bytes": 818437,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Oracle’s 424B5 of 2026-02-04: 100,000,000 depositary shares of 6.50% Series D mandatory convertible preferred stock."
+    },
+    {
+      "path": "fixtures/credit/raises/meta-424b5-mandatory-2026-10-28.html",
+      "source_id": "credit-raise-meta-424b5-mandatory-2026-10-28",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526436405/d133631d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:42Z",
+      "http_status": 200,
+      "raw_bytes": 827188,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Meta’s 424B5 of 2026-10-28: 250,000,000 depositary shares of 6.50% Series A mandatory convertible preferred stock."
+    },
+    {
+      "path": "fixtures/credit/raises/alphabet-424b5-mandatory-2026-06-04.html",
+      "source_id": "credit-raise-alphabet-424b5-mandatory-2026-06-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526257690/d159942d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:42Z",
+      "http_status": 200,
+      "raw_bytes": 887178,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Alphabet’s 424B5 of 2026-06-04: 167,500,000 Series A depositary shares of 6.25% mandatory convertible preferred stock."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-424b5-common-2025-09-12.html",
+      "source_id": "credit-raise-nebius-424b5-common-2025-09-12",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000141057825002147/tm2525503-7_424b5.htm",
+      "fetched_at": "2026-12-09T02:11:43Z",
+      "http_status": 200,
+      "raw_bytes": 773993,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Nebius’s 424B5 of 2025-09-12: 10,810,811 Class A shares at $92.50."
+    },
+    {
+      "path": "fixtures/credit/raises/nebius-424b5-atm-2025-11-12.html",
+      "source_id": "credit-raise-nebius-424b5-atm-2025-11-12",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465925110025/tm2530771-1_424b5.htm",
+      "fetched_at": "2026-12-09T02:11:44Z",
+      "http_status": 200,
+      "raw_bytes": 609458,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Nebius’s 424B5 of 2025-11-12: an equity distribution agreement for up to 25,000,000 Class A shares."
+    },
+    {
+      "path": "fixtures/credit/raises/iren-424b5-direct-2025-12-04.html",
+      "source_id": "credit-raise-iren-424b5-direct-2025-12-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000114036125044381/ny20060080x3_424b5.htm",
+      "fetched_at": "2026-12-09T02:11:44Z",
+      "http_status": 200,
+      "raw_bytes": 775621,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "IREN’s 424B5 of 2025-12-04: a registered direct offering of 39,699,102 ordinary shares beside its convertible notes."
+    },
+    {
+      "path": "fixtures/credit/raises/cipher-424b5-convertible-2025-05-22.html",
+      "source_id": "credit-raise-cipher-424b5-convertible-2025-05-22",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000119312525124285/d920705d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:45Z",
+      "http_status": 200,
+      "raw_bytes": 862472,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Cipher Mining’s 424B5 of 2025-05-22: $150,000,000 of 1.75% convertible senior notes due 2030."
+    },
+    {
+      "path": "fixtures/credit/raises/cipher-424b5-hedge-2025-05-23.html",
+      "source_id": "credit-raise-cipher-424b5-hedge-2025-05-23",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1819989/000119312525125868/d876435d424b5.htm",
+      "fetched_at": "2026-12-09T02:11:45Z",
+      "http_status": 200,
+      "raw_bytes": 415997,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Cipher Mining’s 424B5 of 2025-05-23: shares sold short by the underwriter to hedge convertible investors, no proceeds to the company."
+    },
+    {
+      "path": "fixtures/credit/raises/terawulf-424b5-common-2026-04-16.html",
+      "source_id": "credit-raise-terawulf-424b5-common-2026-04-16",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1083301/000110465926044031/tm2611661-8_424b5.htm",
+      "fetched_at": "2026-12-09T02:11:46Z",
+      "http_status": 200,
+      "raw_bytes": 775539,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "TeraWulf’s 424B5 of 2026-04-16: 47,400,000 shares of common stock at $19.00."
+    },
+    {
+      "path": "fixtures/credit/raises/core-scientific-424b3-resale-2025-04-08.html",
+      "source_id": "credit-raise-core-scientific-424b3-resale-2025-04-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000162828025016974/a4725-prospectussupplement.htm",
+      "fetched_at": "2026-12-09T02:11:46Z",
+      "http_status": 200,
+      "raw_bytes": 38956,
+      "trim": "none, committed whole",
+      "note": "Core Scientific’s 424B3 of 2025-04-08: a supplement to a resale prospectus."
+    },
+    {
+      "path": "fixtures/credit/raises/galaxy-424b3-resale-2026-02-26.html",
+      "source_id": "credit-raise-galaxy-424b3-resale-2026-02-26",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1859392/000185939226000017/a424decemberresales-1xfy20.htm",
+      "fetched_at": "2026-12-09T02:11:47Z",
+      "http_status": 200,
+      "raw_bytes": 4181670,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Galaxy’s 424B3 of 2026-02-26: a resale prospectus."
+    },
+    {
+      "path": "fixtures/credit/raises/equinix-424b2-notes-2026-12-08.html",
+      "source_id": "credit-raise-equinix-424b2-notes-2026-12-08",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1101239/000110465926135586/tm2630906-2_424b2.htm",
+      "fetched_at": "2026-12-09T02:11:47Z",
+      "http_status": 200,
+      "raw_bytes": 1078370,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Equinix’s 424B2 of 2026-12-08: registered notes, which its pricing term sheet already gives the credit reader."
+    },
+    {
+      "path": "fixtures/credit/raises/applied-digital-424b5-preferred-2024-05-17.html",
+      "source_id": "credit-raise-applied-digital-424b5-preferred-2024-05-17",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1144879/000114487924000132/preferredcapitalprospectus.htm",
+      "fetched_at": "2026-12-09T02:11:48Z",
+      "http_status": 200,
+      "raw_bytes": 486160,
+      "trim": "markup cut at the end of the first block element (p, div, tr, table) where the text passes 40,000 characters; the reader reads only the first 30,000",
+      "note": "Applied Digital’s 424B5 of 2024-05-17: up to 2,000,000 shares of 9.0% Series E redeemable preferred stock at $25.00."
+    },
+    {
+      "path": "fixtures/credit/raises/hut8-424b5-atm-2026-02-25.html",
+      "source_id": "credit-raise-hut8-424b5-atm-2026-02-25",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1964789/000110465926019441/tm267254d1_424b5.htm",
+      "fetched_at": "2026-12-09T02:11:49Z",
+      "http_status": 200,
+      "raw_bytes": 11237,
+      "trim": "none, committed whole",
+      "note": "Hut 8’s 424B5 of 2026-02-25: a supplement to its $1 billion at-the-market program."
     }
   ]
 }

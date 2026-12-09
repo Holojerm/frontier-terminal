@@ -17,6 +17,7 @@ import { runPowerSiteReads, type PowerReadReport } from '#layers/compute/server/
 import { runPrintReads, type PrintReadReport } from '#layers/compute/server/prints/ingest'
 import { runCreditReads, type CreditReadReport } from '#layers/credit/server/ingest'
 import { runObligationReads, type ObligationReadReport } from '#layers/credit/server/obligations'
+import { runRaiseReads, type RaiseReadReport } from '#layers/credit/server/raises'
 import {
   runSupplierReads,
   type SupplierReadReport,
@@ -100,6 +101,8 @@ export interface FixtureFillReport {
   credit: CreditReadReport
   /** The committed 10-Qs (fixtures/credit/obligations/), listed by feeds built from them. */
   obligations: ObligationReadReport
+  /** The committed 8-Ks and prospectus supplements (fixtures/credit/raises/), listed by feeds built from them. */
+  raises: RaiseReadReport
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
@@ -143,6 +146,62 @@ function obligationsFetcher(read: FixtureFillDeps['read']): SourceFetcher {
       recent.filingDate!.push(date)
       recent.reportDate!.push(date)
       recent.primaryDocument!.push(m[5]!)
+    }
+    const text = JSON.stringify({ cik, filings: { recent } })
+    return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
+ * EDGAR submissions feeds answered from the committed raise filings under
+ * fixtures/credit/raises/: each company's feed lists one row per accession, filed on the date
+ * in the file name, an 8-K with Item 2.03 or 3.02, or the 424B its name says. A supplement
+ * whose fee exhibit is committed lists that as its primary document, so the fill reads the
+ * prospectus through the committed index page, as EDGAR serves it. Everything else is
+ * answered by URL.
+ */
+function raisesFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const rows = new Map<
+    string,
+    { cik: number; form: string; items: string; date: string; primary: string; fees: boolean }
+  >()
+  for (const f of manifestFixtures) {
+    if (!f.path.startsWith('fixtures/credit/raises/') || f.path.includes('-index-')) continue
+    const m = /edgar\/data\/(\d+)\/(\d{10})(\d{2})(\d{6})\/([^/]+)$/.exec(f.source_url)
+    const date = /(\d{4}-\d{2}-\d{2})/.exec(f.path)?.[1]
+    if (!m || !date) continue
+    const accession = `${m[2]}-${m[3]}-${m[4]}`
+    const fees = f.path.includes('-fees-')
+    if (rows.get(accession)?.fees) continue
+    const form = /-(424b\d)-/.exec(f.path)?.[1]?.toUpperCase() ?? '8-K'
+    rows.set(accession, {
+      cik: Number(m[1]),
+      form,
+      items:
+        form !== '8-K' ? '' : f.path.includes('-placement-') ? '3.02,7.01,9.01' : '1.01,2.03,9.01',
+      date,
+      primary: m[5]!,
+      fees,
+    })
+  }
+  return async (source) => {
+    const cik = /^https:\/\/data\.sec\.gov\/submissions\/CIK(\d{10})\.json$/.exec(source.url)?.[1]
+    if (!cik) return byUrl(source)
+    const recent = {
+      form: [],
+      accessionNumber: [],
+      filingDate: [],
+      primaryDocument: [],
+      items: [],
+    } as Record<string, string[]>
+    for (const [accession, r] of rows) {
+      if (r.cik !== Number(cik)) continue
+      recent.form!.push(r.form)
+      recent.accessionNumber!.push(accession)
+      recent.filingDate!.push(r.date)
+      recent.primaryDocument!.push(r.primary)
+      recent.items!.push(r.items)
     }
     const text = JSON.stringify({ cik, filings: { recent } })
     return { ok: true, status: 200, text, bytes: text.length }
@@ -249,6 +308,13 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     allFeeds: true,
     filingsPerRun: 50,
   })
+  const raises = await runRaiseReads(db, {
+    raw,
+    fetcher: raisesFetcher(deps.read),
+    now: now(),
+    allFeeds: true,
+    filingsPerRun: 50,
+  })
   const theses = await evaluateTheses(db, { sourcesYaml, now })
   return {
     polls,
@@ -259,6 +325,7 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     prints,
     credit,
     obligations,
+    raises,
     theses,
   }
 }
