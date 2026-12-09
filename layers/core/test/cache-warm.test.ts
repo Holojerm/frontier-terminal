@@ -76,6 +76,28 @@ describe('warmCaches', () => {
   })
 })
 
+describe('warmedStatus', () => {
+  const response = (status: number, headers: Record<string, string> = {}) =>
+    new Response('', { status, headers })
+
+  it('counts a 200 with a failed data request as a failure', async () => {
+    // The HTML cache refused that page, so a marker would leave it cold (and
+    // wrong, before the cache refused it) until the next poll.
+    const degraded = response(200, { [DEGRADED_HEADER]: '1' })
+    expect(warmedStatus(degraded)).not.toBe(200)
+
+    const { d, map } = deps({ render: async () => warmedStatus(degraded) })
+    expect(await warmCaches(d, ['/'])).toMatchObject({ status: 'warmed', failed: ['/'] })
+    expect(map.has(warmMarkerKey('abc', 's1'))).toBe(false)
+  })
+
+  it('passes every other status through', () => {
+    expect(warmedStatus(response(200))).toBe(200)
+    expect(warmedStatus(response(404))).toBe(404)
+    expect(warmedStatus(response(503, { [DEGRADED_HEADER]: '1' }))).toBe(503)
+  })
+})
+
 describe('warmCaches backs off', () => {
   it('renders nothing while a poll holds the lock, and warms once it is free', async () => {
     let polling = true

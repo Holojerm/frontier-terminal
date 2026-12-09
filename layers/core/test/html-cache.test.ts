@@ -75,6 +75,18 @@ describe('isStorableResponse', () => {
     expect(isStorableResponse({ statusCode: 200, headers: html, body: undefined })).toBe(false)
   })
 
+  it('never stores a page that rendered around a failed data request', () => {
+    // A 200 with "Part of this page didn't load" on it. Stored, every reader
+    // got it until the next poll (the front page, 2026-12-09).
+    expect(
+      isStorableResponse({
+        statusCode: 200,
+        headers: { ...html, [DEGRADED_HEADER]: '1' },
+        body: '<html></html>',
+      }),
+    ).toBe(false)
+  })
+
   it('tolerates a header name in any case, since h3 does not normalise these', () => {
     expect(
       isStorableResponse({

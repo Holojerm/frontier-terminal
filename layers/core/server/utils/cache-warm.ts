@@ -100,11 +100,24 @@ export function warmLeaseKey(build: string, stamp: string | null): string {
   return `cache-warm-lease:${build}:${stamp ?? 'never-polled'}`
 }
 
+/**
+ * The status the warm counts a render as. A page that rendered around a failed
+ * data request answers 200 with DEGRADED_HEADER, and the HTML cache did not keep
+ * it, so to the warm it is a 503: the marker stays unwritten and the next tick
+ * renders the page again.
+ */
+export function warmedStatus(res: {
+  status: number
+  headers: { has(name: string): boolean }
+}): number {
+  return res.status === 200 && res.headers.has(DEGRADED_HEADER) ? 503 : res.status
+}
+
 export interface WarmDeps {
   store: CacheStore
   build: string
   stamp: () => Promise<string | null>
-  /** Renders one path in-process and resolves to its HTTP status. */
+  /** Renders one path in-process and resolves to its status (warmedStatus). */
   render: (path: string) => Promise<number>
   /**
    * True while a poll holds the poll lock. Every row it writes moves the stamp,
