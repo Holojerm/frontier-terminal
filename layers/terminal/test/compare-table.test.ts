@@ -104,7 +104,7 @@ describe('compareRows', () => {
     const truth = (scored: number, missed: number) =>
       ({
         tally: { reports: 0, periods: 0, median_abs_error_pct: null },
-        deals: { reports: 77, scored, missed },
+        deals: { reports: 77, scored, deals: scored ? 3 : 0, missed },
         tolerance_pct: 5,
         filed: null,
       }) as never
@@ -113,6 +113,9 @@ describe('compareRows', () => {
     const deals = byId('deals', i)
     expect(deals.label).toBe('Deal sizes within 5% of a filing')
     expect(deals.cells[0].value).toBe('26 of 77')
+    expect(deals.cells[0].sub).toBe(
+      'reports of 3 deals scored against a later filing, of 77 deal reports',
+    )
     expect(deals.cells[1].gap?.title).toBe('None filed')
   })
 

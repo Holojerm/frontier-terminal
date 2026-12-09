@@ -617,7 +617,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'deals',
         figure: 'Deal sizes against filings',
-        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company, kept only when the amount, the lab and that company are in the headline. The filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it. A report within 5% of a figure already filed repeats it and isn’t scored.',
+        how: 'A model labels a headline’s amount as a contract, an investment or a loan and names the other company, kept only when the amount, the lab and that company are in the headline. The filed side is the other company’s own number, or the lab’s prospectus for its total commitments. A report of an amount added is held to the quarter it was published in. A report of a total is held to the first balance dated on or after it. A balance dated more than a quarter after the report doesn’t settle it, unless the filer dates the total’s last change before the report, as Microsoft does for its $13 billion in OpenAI. A report within 5% of a figure already filed repeats it and isn’t scored.',
         gaps: 'Amazon files the backlog left on its OpenAI contract, which falls as it delivers, so no headline is scored against it. Amazon files no dollar amount invested in Anthropic. A headline in euros isn’t scored against filings in dollars. Before we labeled deal sizes, a headline was kept only when it used a revenue, valuation or funding word.',
       },
       {

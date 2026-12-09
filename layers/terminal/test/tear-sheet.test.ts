@@ -454,7 +454,7 @@ describe('tear sheet fundamentals', () => {
       open: 1,
       mismatched: 0,
     },
-    deals: { tally: { reports: 34, scored: 5, missed: 5 } },
+    deals: { tally: { reports: 34, scored: 5, deals: 2, missed: 5 } },
     waiting: [{ reports: 6 }, { reports: 2 }],
     resolutions: [
       {
@@ -511,7 +511,7 @@ describe('tear sheet fundamentals', () => {
       '30 press reports stated Anthropic’s revenue before a filing printed it, across 1 filed figure.',
       'The median report was 0.9% off, and the first report came a median 19 days before the filing.',
       // The lab page's own sentences (truth-lines.ts), so the two print the same counts.
-      '34 press reports stated the size of a deal as fact. 5 could be checked against a figure filed later, and 0 were within 5%.',
+      '34 press reports stated the size of a deal as fact. A later filing settles 5 reports of 2 deals, none within 5%.',
       '8 reports of revenue, valuation or funding wait for a filing that can check them.',
     ])
   })
