@@ -2,7 +2,8 @@
 // The top of /compute: each public reading of how busy the capacity looks, one
 // figure apiece with what it measures, linked to the panel (or the /power
 // chart) that has it in full. Each measures something different, so none is
-// summed or called a utilization figure.
+// summed or called a utilization figure. OpenRouter's demand shape lives only
+// here, so its licence citation is printed under the strip.
 
 import type { UtilizationData } from '../../../shared/utils/compute-views'
 import type { ErcotMonth } from '../../../shared/utils/grid-load'
@@ -18,9 +19,17 @@ const stamps = useStamps()
 const span = (low: number, high: number) =>
   Math.abs(low - high) < 0.0005 ? sharePct(low) : `${sharePct(low)}–${sharePct(high)}`
 
+interface Reading {
+  label: string
+  value: string
+  sub: string
+  to?: string
+  source?: { source_url: string; fetched_at: string } | null
+}
+
 const readings = computed(() => {
   const u = props.utilization
-  const out: { label: string; value: string; sub: string; to: string }[] = []
+  const out: Reading[] = []
   const floor = u?.coreweave?.floor
   if (floor) {
     out.push({
@@ -47,8 +56,8 @@ const readings = computed(() => {
     out.push({
       label: 'OpenRouter’s average day against its busiest',
       value: sharePct(shape.ratio),
-      sub: `${shape.days} days to ${stamps.day(shape.window.to)}`,
-      to: '#implied-load',
+      sub: `${shape.days} days to ${stamps.day(shape.window.to)}. Busiest ${stamps.day(shape.peak_date)}, ${compactTokens(shape.peak_tokens)} tokens.`,
+      source: shape.source,
     })
   }
   const e = props.ercot
@@ -62,14 +71,22 @@ const readings = computed(() => {
   }
   return out
 })
+
+// OpenRouter's citation is its license's own wording: only the instant in it
+// is read as a stamp, the rest prints as given.
+const citation = computed(() => {
+  const c = props.utilization?.demand_shape?.citation
+  return c ? splitInstants(c) : []
+})
 </script>
 
 <template>
   <TerminalPanel
     v-if="readings.length"
     id="readings"
-    title="How busy the capacity looks"
+    title="Capacity readings"
     note="Public readings, each of something different. None measures how busy a data center is."
+    :more="{ label: 'How each is computed', to: '/data#method-compute' }"
   >
     <dl class="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
       <TerminalFigure
@@ -79,7 +96,16 @@ const readings = computed(() => {
         :value="r.value"
         :sub="r.sub"
         :to="r.to"
+        :source="r.source"
       />
     </dl>
+    <p v-if="citation.length" class="mt-3 text-xs text-toned">
+      <template v-for="(part, i) in citation" :key="i"
+        ><time v-if="'iso' in part" :datetime="part.iso" :title="part.iso">{{
+          stamps.absolute(part.iso)
+        }}</time
+        ><template v-else>{{ part.text }}</template></template
+      >
+    </p>
   </TerminalPanel>
 </template>

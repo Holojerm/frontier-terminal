@@ -35,6 +35,7 @@ const id = computed(() => `dataset-${props.link.to.slice(1)}`)
         :source="figure.source"
         :sources="figure.sources"
         :gap="figure.gap"
+        brief
       />
     </dl>
     <TerminalGap v-else inline title="Didn’t load." />

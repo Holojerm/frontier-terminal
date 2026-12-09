@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Spot against on-demand, per provider. A combined figure appears only once enough
-// providers print a spot price for the same GPU (the payload decides, not the page).
-// Two decimals; the exact printed value is the tooltip.
+// providers print a spot price for the same GPU (the payload decides, not the page;
+// the quorum is on /data#method-compute-spot). Two decimals; the exact printed value
+// is the tooltip. On a phone the GPU, the share and the source share one line.
 
 import type { UtilizationData } from '../../../shared/utils/compute-views'
 
@@ -14,10 +15,9 @@ const range = (b: Bounds, f: (n: number) => string) =>
 const columns: TableColumn[] = [
   { key: 'provider_name', label: 'Provider' },
   { key: 'gpu', label: 'GPU', stack: 'inline' },
-  { key: 'share', label: 'Spot as % of on-demand', numeric: true },
+  { key: 'share', label: 'Spot as % of on-demand', numeric: true, stack: 'inline' },
   { key: 'spot_price', label: 'Spot', numeric: true },
   { key: 'on_demand', label: 'On-demand', numeric: true },
-  { key: 'rows', label: 'Rows', numeric: true },
   { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ]
 
@@ -33,7 +33,7 @@ const rows = computed(() =>
   })),
 )
 
-const combined = computed(() => props.spot.combined.filter((c) => c.providers > 0))
+const combined = computed(() => props.spot.combined.filter((c) => c.ratio !== null))
 </script>
 
 <template>
@@ -53,7 +53,8 @@ const combined = computed(() => props.spot.combined.filter((c) => c.providers > 
         stack
       >
         <template #cell-share="{ row: r }">
-          <span class="font-mono text-highlighted">{{ r.share }}</span>
+          <span class="font-mono text-highlighted">{{ r.share }}</span
+          ><span class="text-xs text-muted sm:hidden"> of on-demand</span>
         </template>
         <template #cell-spot_price="{ row: r }">
           <span :title="r.spot_exact">{{ r.spot_price }}</span>
@@ -67,14 +68,8 @@ const combined = computed(() => props.spot.combined.filter((c) => c.providers > 
       </TerminalTable>
 
       <p v-for="c in combined" :key="c.gpu" class="text-xs text-muted">
-        <template v-if="c.ratio">
-          {{ c.gpu }}: median across {{ c.providers }} providers
-          <span class="font-mono text-highlighted">{{ range(c.ratio, pct) }}</span>
-        </template>
-        <template v-else>
-          {{ c.gpu }}: {{ c.providers }} of the {{ spot.providers_needed }} providers we need before
-          we print a combined figure.
-        </template>
+        {{ c.gpu }}: median across {{ c.providers }} providers
+        <span class="font-mono text-highlighted">{{ range(c.ratio!, pct) }}</span>
       </p>
     </template>
 

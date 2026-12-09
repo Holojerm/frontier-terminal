@@ -35,7 +35,8 @@ export interface TableColumn {
    * In a `stack` table below `sm`, where each cell is a label/value line:
    * `inline` drops the label and runs the value on one shared line with the
    * row's other inline cells (a time, a lab, a topic); `hide` drops a
-   * secondary column on a phone.
+   * secondary column on a phone. On the row header, `inline` starts that
+   * shared line instead of taking a line of its own.
    */
   stack?: 'inline' | 'hide'
 }

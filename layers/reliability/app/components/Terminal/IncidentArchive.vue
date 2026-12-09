@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Status-page incidents per month before our first read of each lab's feed,
 // from the Internet Archive's copies of the same feeds. A month the copies
-// don't reach whole is a break in the line, not a low count.
+// don't reach whole is a break in the line, not a low count. Labs run in the
+// site's lab order, like By lab above, and months read "Jan 2023" as everywhere.
 
 import { count } from '#layers/core/shared/utils/terminal-format'
 import type { IncidentArchiveView } from '../../../shared/types/incidents'
@@ -9,12 +10,9 @@ import type { IncidentArchiveView } from '../../../shared/types/incidents'
 const props = defineProps<{ archived: IncidentArchiveView }>()
 
 const stamps = useStamps()
-// Five full YYYY-MM labels collide in a card; the readout keeps the full month.
-const tickLabel = (m: string) => m.slice(2)
-const monthYear = (m: string) => m
 
 const charts = computed(() =>
-  props.archived.labs
+  inLabOrder(props.archived.labs, (l) => l.provider)
     .map((l) => ({ lab: l, values: l.counts.map((c, i) => (l.covered[i] === 1 ? c : null)) }))
     .filter((c) => c.values.filter((v) => v !== null).length > 1),
 )
@@ -28,18 +26,23 @@ const columns: TableColumn[] = [
   { key: 'incidents', label: 'Incidents', numeric: true },
   { key: 'source', label: 'Source', keep: true },
 ]
-const rows = computed(() => [
-  ...props.archived.labs.map((l) => ({ ...l, none: false })),
-  ...props.archived.not_covered.map((n) => ({
-    provider: n.provider,
-    display: n.display,
-    first_copy: null,
-    last_copy: null,
-    incidents: 0,
-    feeds: [],
-    none: true,
-  })),
-])
+const rows = computed(() =>
+  inLabOrder(
+    [
+      ...props.archived.labs.map((l) => ({ ...l, none: false })),
+      ...props.archived.not_covered.map((n) => ({
+        provider: n.provider,
+        display: n.display,
+        first_copy: null,
+        last_copy: null,
+        incidents: 0,
+        feeds: [],
+        none: true,
+      })),
+    ],
+    (r) => r.provider,
+  ),
+)
 </script>
 
 <template>
@@ -57,7 +60,7 @@ const rows = computed(() => [
           :x="archived.months"
           :series="[{ id: 'count', label: 'Incidents', values: c.values }]"
           :format="(v) => count(v)"
-          :x-label="tickLabel"
+          :x-label="monthYear"
           :point-label="monthYear"
           :y-max="yMax"
           :height="140"
@@ -65,6 +68,13 @@ const rows = computed(() => [
         />
       </TerminalCard>
     </div>
+    <TerminalGap
+      v-for="n in inLabOrder(archived.not_covered, (r) => r.provider)"
+      :key="n.provider"
+      inline
+      :title="`${n.display}: Not covered`"
+      :reason="n.reason"
+    />
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
       <TerminalGapNote :series="charts" />
       <TerminalChartTools

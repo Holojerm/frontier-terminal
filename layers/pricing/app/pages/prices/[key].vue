@@ -131,16 +131,26 @@ const diffText = (p: PricePoint) =>
     .map((d) => `${d.field.replace(/_per_mtok$/, '')} ${d.before ?? '∅'} → ${d.after ?? '∅'}`)
     .join('; ')
 
-// On a phone each observation stacks under its time, so the prices sit on screen.
-const POINT_COLUMNS: TableColumn[] = [
+// On a phone each observation stacks under its time, so the prices sit on screen. Beside the
+// chart the table has about 700px, so a revision's diff sits under its event and a cached
+// column with no price anywhere is left out; otherwise the source column overflows the panel.
+const pointColumns = computed<TableColumn[]>(() => [
   { key: 'at', label: 'Observed', class: 'whitespace-nowrap' },
   { key: 'kind', label: 'Event', stack: 'inline' },
   { key: 'input_per_mtok', label: 'In $/Mtok', numeric: true },
-  { key: 'cached_input_per_mtok', label: 'Cached in', numeric: true, class: 'text-muted' },
+  ...(points.value.some((p) => p.cached_input_per_mtok !== null)
+    ? [
+        {
+          key: 'cached_input_per_mtok',
+          label: 'Cached in',
+          numeric: true,
+          class: 'text-muted',
+        },
+      ]
+    : []),
   { key: 'output_per_mtok', label: 'Out $/Mtok', numeric: true },
-  { key: 'diff', label: 'What changed', class: 'font-mono text-xs text-muted' },
   { key: 'source', label: 'Source', stack: 'inline' },
-]
+])
 </script>
 
 <template>
@@ -156,16 +166,30 @@ const POINT_COLUMNS: TableColumn[] = [
     <template #title><span class="font-mono">{{ name }}</span></template>
     <template v-if="history" #lede>
       <span v-if="summary" class="mb-1 block text-default">{{ summary }}</span>
-      {{ labName(history.provider) }} ·
+      <NuxtLink
+        v-if="isLab(history.provider)"
+        :to="labPath(history.provider)"
+        class="underline underline-offset-2 hover:text-default"
+        >{{ labName(history.provider) }}</NuxtLink
+      >
+      <template v-else>{{ labName(history.provider) }}</template>
+      ·
       <span class="font-mono">{{ history.entity_key }}</span>
       <template v-if="history.context_window"> · {{ history.context_window }} context</template>
       <template v-if="history.removed"> · delisted</template>
       <template v-if="history.archive_only"> · Internet Archive only</template>
+      ·
+      <NuxtLink
+        :to="`/prices?provider=${history.provider}#catalog`"
+        class="underline underline-offset-2 hover:text-default"
+        >All {{ labName(history.provider) }} prices</NuxtLink
+      >
     </template>
 
     <!-- Chart and its table side by side from xl: the table is the chart's
-         keyboard-reachable twin, so it belongs beside it, not a screen below. -->
-    <div v-if="history" class="grid items-start gap-6 xl:grid-cols-2">
+         keyboard-reachable twin, so it belongs beside it, not a screen below.
+         The table takes the wider share, since its source column is the provenance. -->
+    <div v-if="history" class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <TerminalPanel
         id="chart"
         title="$ per million tokens"
@@ -201,7 +225,7 @@ const POINT_COLUMNS: TableColumn[] = [
       >
         <TerminalTable
           caption="Every observation of this SKU with prices and provenance"
-          :columns="POINT_COLUMNS"
+          :columns="pointColumns"
           :rows="history.points"
           :row-key="(p) => `${p.kind}:${p.at}:${p.source_id}`"
           align="top"
@@ -219,13 +243,15 @@ const POINT_COLUMNS: TableColumn[] = [
             >
               {{ pricePointEvent(history, p) }}
             </UBadge>
+            <span v-if="p.diff.length" class="mt-1 block font-mono text-xs text-muted">{{
+              diffText(p)
+            }}</span>
           </template>
           <template #cell-input_per_mtok="{ row: p }">{{ money(p.input_per_mtok) }}</template>
           <template #cell-cached_input_per_mtok="{ row: p }">
             {{ money(p.cached_input_per_mtok) }}
           </template>
           <template #cell-output_per_mtok="{ row: p }">{{ money(p.output_per_mtok) }}</template>
-          <template #cell-diff="{ row: p }">{{ diffText(p) || '—' }}</template>
           <template #cell-source="{ row: p }">
             <TerminalProvenanceTag
               :label="p.source_id"
