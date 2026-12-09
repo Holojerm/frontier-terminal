@@ -176,6 +176,17 @@ const RULES: Rule[] = [
       /\b(?:not labeled|None tagged|Impact not published|no price listed|Not scored by Epoch|No power company read yet|left out today)\b/gi,
     remedy: GAP_REMEDY,
   },
+
+  // ── Links (DESIGN.md › Link targets) ───────────────────────────────────────
+  // A link to one of our own files or raw routes says what it opens. The browser sweep
+  // holds every route to that, but only on what the fixtures render.
+  {
+    name: 'own file link without its format',
+    pattern:
+      /<(?!TerminalFileLink\b)[A-Za-z][\w-]*\b(?:(?!>)[\s\S])*?\s:?(?:to|href)=["'`]{1,2}(?:\/export\/|\/api\/|\/alerts\.xml)(?:(?!>)[\s\S])*?>/g,
+    remedy: 'link it with <TerminalFileLink to="…">, which prints the format and data-format',
+    scope: 'file',
+  },
 ]
 
 /** Rules whose regex intentionally over-matches, narrowed here rather than in the

@@ -1018,3 +1018,73 @@ export function sourceLabel(source: SignalSource): string {
       return `filed_facts: ${source.filers.map((f) => `${f.ticker} ${f.concept}`).join(', ')}, total, ${source.measure === 'flow' ? '3 months' : 'at quarter end'}, first filed, log change on the ${source.versus}${source.filers.length > 1 ? ', summed like for like' : ''}`
   }
 }
+
+/** A page of the site that shows the data a series reads, by its title. */
+export interface SignalPage {
+  path: string
+  title: string
+}
+
+const PAGES = {
+  demand: { path: '/rankings', title: 'Demand' },
+  incidents: { path: '/incidents', title: 'Incidents' },
+  gpu: { path: '/compute', title: 'GPU prices' },
+  hiring: { path: '/hiring', title: 'Hiring' },
+  prices: { path: '/prices', title: 'API prices' },
+  claims: { path: '/ground-truth', title: 'Claims vs filings' },
+  power: { path: '/power', title: 'Power' },
+  hardware: { path: '/hardware', title: 'Chips & servers' },
+  hyperscalers: { path: '/exposure', title: 'Hyperscalers' },
+  credit: { path: '/credit', title: 'Credit' },
+} as const satisfies Record<string, SignalPage>
+
+/** The recipes a series reads that a page shows. */
+const RECIPE_PAGES: Record<string, SignalPage> = {
+  'ramp-ai-index': PAGES.demand,
+  'sec-googl-api-tokens': PAGES.demand,
+  'limits-anthropic': PAGES.incidents,
+}
+
+/** The filers whose capex and remaining performance obligations /exposure charts. */
+const EXPOSURE_FILERS = new Set(['MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL'])
+
+/** The page that shows the data a series reads, or null when no page shows it. */
+export function sourcePage(source: SignalSource): SignalPage | null {
+  switch (source.kind) {
+    case 'recipe':
+    case 'quarterly_growth':
+    case 'limit_raises':
+      return RECIPE_PAGES[source.recipe] ?? null
+    case 'download_series':
+    case 'openrouter_share':
+      return PAGES.demand
+    case 'probe_days':
+    case 'archived_incidents':
+      return PAGES.incidents
+    case 'gpu':
+    case 'archived_gpu':
+      return PAGES.gpu
+    case 'hiring':
+    case 'listed_hiring':
+      return PAGES.hiring
+    case 'launches':
+    case 'price_changes':
+      return PAGES.prices
+    case 'revenue_vs_reported':
+    case 'release_surprise':
+    case 'guidance_revision':
+      return PAGES.claims
+    case 'grid_load':
+    case 'ercot_large_loads':
+      return PAGES.power
+    case 'prints':
+      return PAGES.hardware
+    case 'filed_quarters':
+      return PAGES.hyperscalers
+    case 'filed_growth':
+      return source.filers.every((f) => EXPOSURE_FILERS.has(f.ticker)) ? PAGES.hyperscalers : null
+    case 'credit_reprice':
+    case 'credit_reprice_pooled':
+      return PAGES.credit
+  }
+}

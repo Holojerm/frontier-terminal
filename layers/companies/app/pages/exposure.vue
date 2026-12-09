@@ -185,13 +185,11 @@ const titleOf = (series: ExposureSeries[]) => {
     </TerminalTabs>
 
     <p class="text-sm">
-      <NuxtLink
+      <TerminalFileLink
         to="/export/exposure_quarters.csv"
-        external
-        data-format="CSV"
+        label="Download the quarters (CSV)"
         class="text-primary underline underline-offset-2"
-        >Download the quarters (CSV)</NuxtLink
-      >
+      />
       ·
       <NuxtLink to="/credit" class="text-primary underline underline-offset-2"
         >What the same companies pay to borrow</NuxtLink

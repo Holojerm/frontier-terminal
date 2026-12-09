@@ -456,9 +456,7 @@ const code = 'font-mono text-highlighted'
       Computed from stored records at
       <time :datetime="data.computed_at">{{ at(data.computed_at) }}</time>. The same figures, with
       every timestamp and source URL, are at
-      <NuxtLink to="/api/reliability" external :class="`${link} font-mono`"
-        >/api/reliability</NuxtLink
-      >
+      <TerminalFileLink to="/api/reliability" :class="`${link} font-mono`" />
       and the MCP tool <code :class="code">get_reliability</code>.
     </template>
   </TerminalPanel>

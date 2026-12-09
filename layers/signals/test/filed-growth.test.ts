@@ -181,6 +181,7 @@ describe('families', () => {
     tickers: ['MSFT', 'NVDA'],
     pooled: false,
     source: 'filed_facts',
+    page: null,
     transform: 'change',
     frequency: 'monthly',
     test: 'lead_lag',

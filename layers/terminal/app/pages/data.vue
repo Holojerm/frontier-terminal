@@ -188,19 +188,15 @@ const stamps = useStamps()
             </p>
             <p>
               Machine-readable at
-              <NuxtLink
+              <TerminalFileLink
                 to="/export/dictionary.json"
-                external
                 class="font-mono text-primary underline underline-offset-2"
-                >/export/dictionary.json</NuxtLink
-              >
+              />
               and
-              <NuxtLink
+              <TerminalFileLink
                 to="/export/dictionary.csv"
-                external
                 class="font-mono text-primary underline underline-offset-2"
-                >/export/dictionary.csv</NuxtLink
-              >, one row per table and column.
+              />, one row per table and column.
             </p>
           </template>
         </TerminalPanel>
@@ -214,25 +210,19 @@ const stamps = useStamps()
             <p v-if="dictionary">{{ dictionary.joining }}</p>
             <p>
               Download
-              <NuxtLink
+              <TerminalFileLink
                 to="/export/entity_identifiers.csv"
-                external
                 class="font-mono break-words text-primary underline underline-offset-2"
-                >/export/entity_identifiers.csv</NuxtLink
-              >
+              />
               and
-              <NuxtLink
+              <TerminalFileLink
                 to="/export/entity_securities.csv"
-                external
                 class="font-mono break-words text-primary underline underline-offset-2"
-                >/export/entity_securities.csv</NuxtLink
-              >, or read both at
-              <NuxtLink
+              />, or read both at
+              <TerminalFileLink
                 to="/api/identifiers"
-                external
                 class="font-mono text-primary underline underline-offset-2"
-                >/api/identifiers</NuxtLink
-              >. Each table’s Join on line in the list above names its columns.
+              />. Each table’s Join on line in the list above names its columns.
             </p>
           </div>
         </TerminalPanel>
@@ -299,12 +289,10 @@ const stamps = useStamps()
             <p>
               Add <code class="font-mono text-highlighted">?as_of=</code> with an ISO-8601 timestamp
               and a timezone, such as
-              <NuxtLink
+              <TerminalFileLink
                 to="/api/prices?as_of=2026-10-01T00:00:00Z"
-                external
                 class="font-mono text-primary underline underline-offset-2"
-                >/api/prices?as_of=2026-10-01T00:00:00Z</NuxtLink
-              >. You get what we held at that moment. A row counts from when we fetched it. A judged
+              />. You get what we held at that moment. A row counts from when we fetched it. A judged
               alert counts from when the model could have written it, not from the event it
               describes.
             </p>
@@ -350,22 +338,18 @@ const stamps = useStamps()
         <TerminalPanel id="feed" title="Feed">
           <p class="text-sm text-default">
             Alerts as an Atom feed at
-            <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2">
-              /alerts.xml</NuxtLink
-            >. Add
-            <NuxtLink
+            <TerminalFileLink to="/alerts.xml" class="text-primary underline underline-offset-2" />. Add
+            <TerminalFileLink
               :to="`/alerts.xml?${INFO_FEED_QUERY}`"
-              external
+              :label="`?${INFO_FEED_QUERY}`"
               class="font-mono text-primary underline underline-offset-2"
-              >?{{ INFO_FEED_QUERY }}</NuxtLink
-            >
+            />
             for the minor changes, or
-            <NuxtLink
+            <TerminalFileLink
               :to="`/alerts.xml?${CRITICAL_FEED_QUERY}`"
-              external
+              :label="`?${CRITICAL_FEED_QUERY}`"
               class="font-mono text-primary underline underline-offset-2"
-              >?{{ CRITICAL_FEED_QUERY }}</NuxtLink
-            >
+            />
             for critical alerts only.
           </p>
         </TerminalPanel>

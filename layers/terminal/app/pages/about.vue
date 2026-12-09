@@ -214,9 +214,11 @@ useSeo({
           <span class="text-muted"> for our data, and the attribution line.</span>
         </li>
         <li>
-          <NuxtLink to="/alerts.xml" external class="text-primary underline underline-offset-2">
-            Atom feed
-          </NuxtLink>
+          <TerminalFileLink
+            to="/alerts.xml"
+            label="Atom feed"
+            class="text-primary underline underline-offset-2"
+          />
           <span class="text-muted"> of notable and critical alerts.</span>
         </li>
         <li>
