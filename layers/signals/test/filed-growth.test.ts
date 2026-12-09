@@ -132,8 +132,8 @@ describe('wave registration', () => {
         ['wave-credit', 'wave-credit-pooled'],
       ],
     )
-    // A replaced wave is kept whole: nothing is removed from the registry.
-    expect(SIGNAL_WAVES).toHaveLength(6)
+    // A replaced wave is kept whole: nothing is removed from the registry (signals-lock.test.ts).
+    expect(SIGNAL_WAVES.length).toBeGreaterThanOrEqual(6)
   })
 
   it('registers wave 2 on the archived histories, one horizon each', () => {

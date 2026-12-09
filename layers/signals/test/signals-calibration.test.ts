@@ -179,9 +179,18 @@ describe('the harness over noise', () => {
       .map(([k, t]) => `${k.padEnd(38)} ${show(t)}`)
       .join('\n')
 
-    // Nothing lets through far more than it should.
+    // Nothing lets through more than three standard errors over the nominal rate, at each
+    // statistic's own count: 7.1% at 960 results (6 panels × 40 series × 4 tickers), 7.4%
+    // at 720 (pooled, 6 × 120) and 8.0% at 480 (events, 6 × 40 × 2). The highest here is
+    // 6.8% (a persistent weekly signal at 5 days). The bars on /signals sit near p 0.01 and
+    // below, so the 1% tail is held the same way. Results within a key share a panel, so
+    // the binomial error understates the spread a little: a cap at two errors would sit on
+    // rates the 6 panels give by chance.
+    const capAt = (rate: number, n: number) => rate + 3 * Math.sqrt((rate * (1 - rate)) / n)
     for (const [key, t] of out) {
-      if (t.n >= 400) expect(t.p05 / t.n, `${key}\n${report}`).toBeLessThanOrEqual(0.08)
+      if (t.n < 400) continue
+      expect(t.p05 / t.n, `${key}\n${report}`).toBeLessThanOrEqual(capAt(0.05, t.n))
+      expect(t.p01 / t.n, `${key}\n${report}`).toBeLessThanOrEqual(capAt(0.01, t.n))
     }
     // Where returns don't overlap, the rate is the textbook one.
     for (const key of [
