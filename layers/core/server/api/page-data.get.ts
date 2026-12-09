@@ -33,6 +33,9 @@ export default defineEventHandler(async (event) => {
   if (page.status !== 200) {
     throw createError({ statusCode: page.status === 404 ? 404 : 502 })
   }
+  // A render with a failed or last good payload is one moment's page. The
+  // prefetch drops this answer and the click fetches for itself.
+  if (page.headers.has(DEGRADED_HEADER)) throw createError({ statusCode: 502 })
   const payload = (await page.text()).match(PAYLOAD_RE)?.[1]
   if (!payload) throw createError({ statusCode: 502 })
 

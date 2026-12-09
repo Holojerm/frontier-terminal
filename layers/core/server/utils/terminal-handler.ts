@@ -5,6 +5,10 @@
 // five minutes at the edge (TERMINAL_CACHE_CONTROL), while the HTML cache
 // (renderer/html-cache.ts) is keyed on the stamp and never serves a page rendered
 // from an older one.
+//
+// While D1 refuses reads a live payload is the route's last good one, with its
+// own older `as_of` (shared/utils/stale-payload.ts). A point-in-time payload
+// never is.
 
 import { db } from '@nuxthub/db'
 import type { H3Event } from 'nitro/h3'
@@ -41,11 +45,18 @@ function resolveVariant(name: string, variant: Variant, timings?: ServerTimings)
 }
 export type RebuiltAsOf = Exclude<AsOfMode, 'none'>
 
+export interface PayloadOptions extends CacheOptions {
+  /** Called with the payload's own `as_of` when it is the route's last good one, not this tick's. */
+  onStale?: (asOf: string | null) => void
+}
+
 /**
  * The payload for `name` in the current tick, computed with `query` on a cache
  * miss. An empty database gets an honest empty shape, never a 500. An
- * unreachable one throws, which Nitro turns into a 503 and the error plugin
- * spools as an ops event.
+ * unreachable one answers with the last payload a compute stored for the route
+ * (freshOrLastGood), logged as `stale_payload_served`. With none stored it
+ * throws, which Nitro turns into a 503 and the error plugin spools as an ops
+ * event.
  *
  * Takes no event so the MCP tools (layers/core/server/utils/mcp.ts) read the
  * same KV entries the JSON routes fill.
@@ -56,15 +67,18 @@ export async function terminalPayload<T>(
   // The cache key must include anything that changes the payload. A route
   // with input (alerts?limit=) passes it here.
   variant: Variant = '',
-  options: CacheOptions = {},
+  options: PayloadOptions = {},
 ): Promise<T> {
-  const [stamp, key] = await Promise.all([
-    timed(options.timings, 'stamp', liveStamp),
-    resolveVariant(name, variant, options.timings),
-  ])
-  const context = queryContext(sourcesYaml, stamp.poll)
-  return served(
-    await cachedTerminal(
+  // A variant read is the route's own stamp, not its input, so every stamp of
+  // the route shares one pointer and a failed read of it still finds the entry.
+  const lastGood = lastGoodKey(cacheName(name, typeof variant === 'string' ? variant : ''))
+  const { value, fault } = await freshOrLastGood(kv, lastGood, async () => {
+    const [stamp, key] = await Promise.all([
+      timed(options.timings, 'stamp', liveStamp),
+      resolveVariant(name, variant, options.timings),
+    ])
+    const context = queryContext(sourcesYaml, stamp.poll)
+    return cachedTerminal(
       kv,
       cacheName(name, key),
       stamp.key,
@@ -73,9 +87,19 @@ export async function terminalPayload<T>(
           markFailing(await query(context), await failingNow(stamp, context)),
         ),
       ),
-      options,
-    ),
-  )
+      { ...options, lastGood },
+    )
+  })
+  if (fault !== undefined) {
+    const asOf = payloadAsOf(value)
+    logEvent('warn', 'stale_payload_served', {
+      route: name,
+      as_of: asOf,
+      error: errorDetail(fault),
+    })
+    options.onStale?.(asOf)
+  }
+  return served(value)
 }
 
 /** The failing sources for this tick, read once and shared by every payload computed in it. */
@@ -197,6 +221,18 @@ export function refuseAsOf(event: H3Event, name: string): void {
   })
 }
 
+/**
+ * A last good payload is kept by no cache, names its `as_of` in a header, and
+ * tells the page render it is part of (shared/utils/stale-payload.ts). A
+ * request from outside a render has no list to add to.
+ */
+function markStale(event: H3Event, asOf: string | null): void {
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  setResponseHeader(event, STALE_PAYLOAD_HEADER, asOf ?? 'unknown')
+  const rendering = event.context[STALE_PAYLOADS_CONTEXT] as (string | null)[] | undefined
+  rendering?.push(asOf)
+}
+
 interface ServeOptions {
   /** Anything besides the stamps that changes the payload. */
   variant?: Variant
@@ -231,10 +267,11 @@ export async function serveTerminal(
   if (asOf === 'none') refuseAsOf(event, name)
   else at = (await getValidatedQuery(event, parseAsOfQuery)).as_of
   setResponseHeader(event, 'Cache-Control', cacheControlFor(event, TERMINAL_CACHE_CONTROL))
-  const options: CacheOptions & { timings: ServerTiming[] } = {
+  const options: PayloadOptions & { timings: ServerTiming[] } = {
     timings: [],
     // The KV write on a miss runs after the response is sent.
     defer: (promise) => event.waitUntil(promise),
+    onStale: (asOf) => markStale(event, asOf),
   }
   const payload =
     at === undefined || asOf === 'none'
