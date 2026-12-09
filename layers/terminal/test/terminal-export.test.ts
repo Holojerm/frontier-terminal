@@ -134,6 +134,7 @@ describe('the table registry', () => {
       'financing_lines',
       'atm_sales',
       'form_d_filings',
+      'spv_holdings',
       'signal_results',
       'forward_calls',
       'forward_call_scores',

@@ -294,6 +294,12 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
     'fetched_at',
     tables.formDFilings.filed,
   ),
+  spv_holdings: windowed(
+    ['period'],
+    'period, the month’s end the fund report covers',
+    'fetched_at',
+    tables.spvHoldings.period,
+  ),
   power_site_ties: whole(
     'rows are restamped to newer filings and ended in place, so the table holds the ties as read now.',
     null,

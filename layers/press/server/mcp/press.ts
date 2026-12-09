@@ -20,6 +20,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'series is per lab, metric, currency and period_kind, basis reported only. period_kind is what a revenue figure covers (month, quarter, half, nine-month, annual, run-rate), or null when the headline doesn’t say; null for other metrics. ' +
         'recent is the median, low and high of the reports in the 30 days up to the newest (from, to, reports), and is the figure to quote: latest is the newest report from any outlet. low and high leave out reports under a quarter of the median or over four times it; outside counts them. ' +
         'quarters has, per quarter of reporting, the median, low, high and number of distinct headlines. Revenue with no stated period has recent null and no quarters. ' +
+        'rounds groups the funding headlines read as fact into rounds, newest first: per lab and currency, headlines whose amounts are within a quarter of each other and no more than 60 days apart. Each has amount (the median), low, high, reports (distinct headlines, at least two), first_reported, last_reported, in_talks_from (the earliest headline that put a round of that size in talks, or null), valuation (the median the same headlines state, or null), and its first and latest headline. confirmed is always false: no filing confirms a private lab’s round. Quote one as reported, unconfirmed. ' +
         'coverage says where the read starts, how many GDELT files are read and waiting, and how many headlines the judge hasn’t read. ' +
         'A headline is one outlet’s claim, often citing unnamed sources; GDELT misses Bloomberg, Reuters, the WSJ and the FT. get_ground_truth scores these figures against the filings that came later. ' +
         'Not investment advice. Optional provider keeps one lab. ' +
@@ -39,6 +40,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         return json({
           ...data,
           series: data.series.filter((s) => s.lab === provider),
+          rounds: data.rounds.filter((r) => r.lab === provider),
           recent: data.recent.filter((r) => r.lab === provider),
         })
       }),

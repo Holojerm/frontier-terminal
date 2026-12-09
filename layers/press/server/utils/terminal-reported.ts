@@ -438,6 +438,7 @@ export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<
 
   return {
     series: seriesOf(headlines),
+    rounds: roundsOf(stored.headlines).rounds,
     recent: headlines.slice(0, RECENT_LIMIT),
     coverage: {
       from: GKG_FROM,

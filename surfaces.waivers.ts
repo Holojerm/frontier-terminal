@@ -82,6 +82,8 @@ export const SURFACE_WAIVERS = {
       'internal: the raises reader’s fetch log; each capital_raises row names its filing, and /api/credit/raises lists the unread ones',
     cash_flow_filings:
       'internal: the cash-flow reader’s fetch log; each financing_lines and atm_sales row names its filing, and /api/credit/raises counts those still to read',
+    spv_reports:
+      'internal: the campus-vehicle reader’s fetch log; each spv_holdings row names its fund report, and /api/credit/raises counts those still to read',
     raise_feed_pages:
       'internal: which older pages of the submissions feeds the raises reader has read',
     filed_fact_reads: 'internal: the fetch log behind filed_facts',

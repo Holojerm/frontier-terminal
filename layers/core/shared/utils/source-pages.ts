@@ -145,6 +145,7 @@ export const SOURCE_PAGES: ReadonlyArray<readonly [fetched: string, page: string
     'https://developers.cloudflare.com/changelog/rss/index.xml',
     'https://developers.cloudflare.com/changelog/',
   ],
+  ['https://efts.sec.gov/LATEST/search-index', 'https://www.sec.gov/edgar/search/'],
   ['https://epoch.ai/data/ai_chip_sales_chip_types.csv', 'https://epoch.ai/data/ai-chip-sales'],
   [
     'https://epoch.ai/data/ai_chip_users_intermediates_by_lab.csv',

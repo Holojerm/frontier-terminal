@@ -1396,3 +1396,27 @@ gains the 6-K. Same terms as `credit-sec-periodic-filings`. `rights: ours`. Read
   and 5 notices under `fixtures/credit/form-d/`. `layers/credit/test/credit-funding.test.ts`
   reads each. Coverage across every filing since 2024 is not yet counted: production reads
   them a few an hour.
+
+## Addendum, 2026-12-09: the campus vehicles (credit)
+
+Read for `layers/credit/server/spv.ts` and `layers/credit/server/spv-reads.ts`. Entry
+`credit-sec-nport` under `credit_sources` in `sources.yaml`. Same terms as
+`credit-sec-periodic-filings`. `rights: ours`. Read 2026-12-09.
+
+- **Why fund reports.** A campus vehicle sells its notes under Rule 144A and files nothing,
+  and rating agencies' releases on them sit behind a login. Every registered fund files
+  Form N-PORT, which states each bond it holds by CUSIP with its coupon, maturity, the
+  principal held and the fund's fair value. The search for "Beignet" found 3,737 reports filed from
+  May to December 2026. Twelve a period is enough to see the price.
+- **Why a tie first.** A holding's name says nothing about the tenant. Colossus AcquireCo LLC,
+  which an infrastructure fund holds, reads like xAI's Colossus. Ares's own schedule files it
+  under oil and gas: a pipeline loan. A vehicle is read only once a filing names it with its
+  campus and tenant. Beignet: Blue Owl Real Estate Net Lease Trust's 10-Q (2025-11-07) and
+  Meta's 10-Q (2025-10-30). RD Michigan: DTE Energy's power agreement filed with its 10-K
+  (2026-02-17) and its results release (8-K, 2026-02-17).
+- **What we rejected.** Sponsors' press releases (Meta, Blue Owl, Crusoe) state the same deals
+  but are not filings and change without notice. EDGAR full-text search for loans tied to
+  Stargate sites finds only fund names (Blue Owl GP Stakes Stargate), not a borrower.
+- **Funds disagree on precision.** PIMCO states Beignet's coupon as 6.58, Aristotle and Blue
+  Owl as 6.581. The note's coupon is the most precise any fund states.
+
