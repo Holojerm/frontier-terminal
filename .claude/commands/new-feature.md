@@ -108,8 +108,8 @@ bun run surfaces:check --matrix
 ```
 
 Every `✗` in your dataset's row is either fixed or waived in `surfaces.waivers.ts` with a
-one-line reason (`.claude/docs/surfaces.md`). Then `bun run ci:fast` while iterating, and
-`bun run ci` once before pushing.
+one-line reason (`.claude/docs/surfaces.md`). Then `bun run ci:fast` while iterating; the full
+`bun run ci` runs on the pushed branch (Workers Builds), not locally.
 
 ## Checklist to print at the end
 
