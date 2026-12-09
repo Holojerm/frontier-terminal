@@ -7,7 +7,7 @@ import { plainTable, type ExportTable } from '#layers/core/server/utils/terminal
 export const POWER_SITE_TABLES = {
   power_site_ties: plainTable(
     'power_site_ties',
-    'Who supplies power to the data-center sites Epoch AI ties to a lab: one row per company a public page ties to a site (the utility, a generator, an equipment maker, the site host), and one for the grid where a page names it. Each is read from a filing, a regulator’s page, or the company’s own, never press coverage. The first rows were read by hand. When a new SEC filing names a site, a model reads it, and a row is kept only where the quote, the company, the site and any megawatt figure are in the filing word for word (basis). A row from a filing ends when the filer’s next filing of the same periodic form no longer has its quote, and stays in the table with ended_at set. A row from any other page is re-read weekly. The sites, their power, and their users are Epoch’s, in recipe_observations.',
+    'Who supplies power to the data-center sites Epoch AI ties to a lab. One row per company a public page ties to a site (the utility, a generator, an equipment maker, the site host). One more for the grid where a page names it.\n\nEach is read from a filing, a regulator’s page, or the company’s own, never press coverage. The first rows were read by hand.\n\nWhen a new SEC filing names a site, a model reads it. A row is kept only where the quote, the company, the site and any megawatt figure are in the filing word for word (basis).\n\nA row from a filing ends when the filer’s next filing of the same periodic form no longer has its quote, and stays in the table with ended_at set. A row from any other page is re-read weekly. The sites, their power, and their users are Epoch’s, in recipe_observations.',
     tables.powerSiteTies,
     {
       id: {
@@ -45,7 +45,7 @@ export const POWER_SITE_TABLES = {
         type: 'text',
         nullable: true,
         meaning:
-          'Why there is no ticker: municipal, federal, private, or not matched to a listing (a company a model read that the table has not listed before and is not the filer). Null when there is one, and on a grid row.',
+          'Why there is no ticker. It is municipal, federal, private, or not matched to a listing. The last is a company a model read that the table has not listed before and is not the filer. Null when there is one, and on a grid row.',
       },
       mw: {
         type: 'number',

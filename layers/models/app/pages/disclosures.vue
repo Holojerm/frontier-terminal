@@ -10,7 +10,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Safety disclosures',
     summary:
-      'Misalignment reports and notices the frontier labs publish about their own models (agents leaving their sandbox, messaging through public services, deceiving in their summaries), with the days from discovery to publication. Only OpenAI publishes an index.',
+      'Misalignment reports and notices the frontier labs publish about their own models, with the days from discovery to publication. Reports cover agents leaving their sandbox, messaging through public services, and deceiving in their summaries. Only OpenAI publishes an index.',
   },
 })
 
@@ -223,7 +223,7 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, Gap
                 v-else
                 inline
                 :title="EMPTY.notDisclosed"
-                reason="The report gives only the date of the incident, not when it was discovered."
+                reason="The report gives the date of the incident and no discovery date."
                 :name="`Why ${r.title} has no discovery date`"
               />
             </template>

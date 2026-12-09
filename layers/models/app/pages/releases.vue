@@ -11,7 +11,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Releases',
     summary:
-      'Every model first listed on the pricing pages of OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba, or Moonshot AI since tracking began, newest first, one row per model with its price when first seen, its other price tiers, its Epoch Capabilities Index score and where that sat against the closed frontier on its release day, and its source URL.',
+      'Every model first listed on the pricing pages of OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba, or Moonshot AI since tracking began, newest first. Each row has its price when first seen, its Epoch Capabilities Index score against the closed frontier on its release day, and its source URL.',
   },
 })
 

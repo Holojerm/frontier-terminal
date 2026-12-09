@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Chips & servers',
     summary:
-      'The monthly revenue of TSMC and the Taiwan server, networking and power makers as first printed, with each revision, Korea’s chip exports for the first 10 and 20 days and the whole month, Korea’s HS 8542 integrated-circuit exports since 2013 from UN Comtrade, the quoted ties naming who each company builds for, and MLPerf Inference tokens per second per accelerator in each round we hold, each with its source page.',
+      'Monthly revenue of TSMC and the Taiwan server, networking and power makers, as first printed. Korea’s chip exports by 10 days, 20 days and month, and HS 8542 exports since 2013 from UN Comtrade. Also who each company builds for, as quoted, and MLPerf Inference tokens per second per accelerator.',
   },
 })
 

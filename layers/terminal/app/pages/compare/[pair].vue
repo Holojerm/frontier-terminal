@@ -14,7 +14,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Compare',
     summary:
-      'Two frontier labs in one table: listed companies tied to each, disclosed SEC revenue, revenue and deal-size press reports scored against filings, OpenRouter demand share, Ramp adoption, flagship API price, the newest model’s Epoch capability score, open and infrastructure roles, status-page incidents, data-center power and our probes.',
+      'Two frontier labs in one table. Rows cover listed companies tied to each, disclosed SEC revenue, press reports scored against filings, OpenRouter demand share, Ramp adoption and flagship API price. Also the newest model’s Epoch capability score, open and infrastructure roles, status-page incidents, data-center power and our probes.',
   },
 })
 

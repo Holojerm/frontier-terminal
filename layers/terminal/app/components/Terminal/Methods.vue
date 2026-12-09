@@ -63,7 +63,7 @@ const ROWS = [
             <template v-for="r in ROWS" :key="r.key">
               <template v-if="f[r.key]">
                 <dt class="text-xs text-muted sm:pt-0.5">{{ r.label }}</dt>
-                <dd class="text-default">{{ f[r.key] }}</dd>
+                <dd class="whitespace-pre-line text-default">{{ f[r.key] }}</dd>
               </template>
             </template>
           </dl>

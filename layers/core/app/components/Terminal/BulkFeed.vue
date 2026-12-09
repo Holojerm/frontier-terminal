@@ -53,9 +53,11 @@ const block =
         >
         lists each table as a gzipped CSV and as a Parquet file, rebuilt once a day. Each entry has
         the file’s URL, rows, bytes, SHA-256, build time, schema version, and license, with the
-        Parquet file’s under <code :class="code">parquet</code>. Compare the SHA-256 with your copy
-        and download only what changed. The manifest and the files also answer
-        <code :class="code">If-None-Match</code> with a 304.
+        Parquet file’s under <code :class="code">parquet</code>.
+      </p>
+      <p>
+        Compare the SHA-256 with your copy and download only what changed. The manifest and the
+        files also answer <code :class="code">If-None-Match</code> with a 304.
       </p>
       <p>
         The files hold the last {{ LICENSE_WINDOW_DAYS }} days of each table that grows, and all of

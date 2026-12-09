@@ -108,7 +108,7 @@ export const CLAIM_TABLES = {
       subject: {
         type: 'text',
         meaning:
-          'What the verdict rates: the changes.id of a price cut, the entity_key of an incident or disclosure (so an incident updated twice is rated once), or the recipe_observations.id of a recipe item.',
+          'What the verdict rates. It is the changes.id of a price cut, or the entity_key of an incident or disclosure (so an incident updated twice is rated once). For a recipe item it is the recipe_observations.id.',
       },
       change_id: {
         type: 'text',

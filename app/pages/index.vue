@@ -13,7 +13,7 @@ definePageMeta({
     priority: '1.0',
     title: 'Overview',
     summary:
-      'Every dataset in the terminal with its newest figure: the labs’ API prices, demand, releases, revenue, hiring, incidents and safety disclosures; the companies tied to them, hyperscaler capex and credit; GPU prices, chips and servers, and data-center power; press reports scored against filings and signal tests; then each lab at a glance, the newest alerts and the theses.',
+      'Every dataset in the terminal with its newest figure. The labs’ API prices, demand, releases, revenue, hiring, incidents and safety disclosures. The companies tied to them, hyperscaler capex, credit, GPU prices, chips and servers, and data-center power. Press reports scored against filings, signal tests, alerts and theses.',
   },
 })
 

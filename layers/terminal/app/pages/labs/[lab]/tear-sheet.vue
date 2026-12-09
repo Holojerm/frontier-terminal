@@ -15,7 +15,7 @@ definePageMeta({
     priority: '0.6',
     title: 'Lab tear sheet',
     summary:
-      'One frontier lab on one printable page, in the lab page’s order: the listed companies tied to it, hyperscaler filings, their hiring and earnings-call guidance, and data-center power; disclosed revenue and press reports scored against it; OpenRouter demand, implied spend share, Ramp adoption and package downloads; API prices with the last change, new SKUs and capability at release; open roles and posted pay; incidents, measured latency strain, misalignment disclosures and published rate limits; the newest alerts; and every source with its fetch time.',
+      'One frontier lab on one printable page, in the lab page’s order. It has the listed companies tied to it, revenue, demand, API prices, open roles, incidents, disclosures, rate limits and the newest alerts. Every figure has a numbered source with its fetch time.',
   },
 })
 

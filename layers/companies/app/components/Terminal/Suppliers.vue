@@ -147,7 +147,7 @@ const rows = computed(() => {
           label="Supplier passage pages"
         >
           <TerminalTable
-            caption="One filed passage per supplier that ties it to a lab, a cloud or an unnamed large customer, with its figures and the document it is in; the company’s other passages open under it"
+            caption="One filed passage per supplier that ties it to a lab, a cloud or an unnamed large customer, with its figures and the document it is in. The company’s other passages open under it."
             :columns="rowColumns"
             :rows="page"
             :row-key="(r) => r.ticker"

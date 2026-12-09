@@ -144,8 +144,8 @@ const docs = (c: CallCoverage) =>
         </TerminalExpand>
 
         <p class="max-w-2xl text-xs text-muted">
-          Replays marked transcribed are our machine transcript (AssemblyAI), not the company’s;
-          audio and transcripts are never published here.
+          Replays marked transcribed are our own machine transcript (AssemblyAI). Audio and
+          transcripts are never published here.
         </p>
       </template>
     </div>

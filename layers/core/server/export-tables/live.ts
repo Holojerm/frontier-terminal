@@ -182,7 +182,7 @@ export const LIVE_TABLES = {
   ),
   disclosures: entityView(
     'disclosures',
-    'Every entry on a lab’s own misalignment-disclosure index (only OpenAI publishes one). Each row has the report or notice, title, summary, model, and context verbatim, and the date the index prints beside it. A count measures what a lab disclosed, not how its models behaved.',
+    'Every entry on a lab’s own misalignment-disclosure index (only OpenAI publishes one). Each row has the report or notice, title, summary, model, and context verbatim, and the date the index prints beside it. A count measures what a lab disclosed. It doesn’t show how its models behaved.',
     'disclosure',
     entityKey('disclosure:<provider>:<kind>:<entry_id>'),
     {

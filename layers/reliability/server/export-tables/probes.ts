@@ -24,7 +24,7 @@ export const PROBE_TABLES = {
   latency_probes: renamedColumns(
     plainTable(
       'latency_probes',
-      'Every latency probe we have sent: once an hour, one fixed streaming request to each lab’s flagship model through OpenRouter, pinned to the lab’s own endpoint with no fallback. Each row has the outcome and the timings we measured from the stream. Rows are never edited. Our own measurements, from one account and one router, so a row is a reading of strain and not of utilization. Timings for xAI before 2026-11-20 counted its reasoning, so they aren’t comparable with later ones.',
+      'Every latency probe we have sent. Once an hour we send one fixed streaming request to each lab’s flagship model through OpenRouter, pinned to the lab’s own endpoint with no fallback. Each row has the outcome and the timings we measured from the stream. Rows are never edited.\n\nThese are our own measurements, from one account and one router, so a row is a reading of strain and not of utilization. Timings for xAI before 2026-11-20 counted its reasoning, so they aren’t comparable with later ones.',
       tables.latencyProbes,
       {
         id: { type: 'text', key: true, meaning: 'The probe, a random UUID.' },
@@ -118,7 +118,7 @@ export const PROBE_TABLES = {
         placement: {
           type: 'text',
           meaning:
-            'Where the probe was meant to leave from: a Cloudflare location hint (enam, eastern North America) for a probe run from a fixed place, or unpinned for every probe before that, which left from whichever data center ran the hourly job. Compare a series within one placement only.',
+            'Where the probe was meant to leave from. A probe run from a fixed place has a Cloudflare location hint (enam, eastern North America). Every probe before that is unpinned and left from whichever data center ran the hourly job. Compare a series within one placement only.',
         },
         rate_limit_headers: {
           type: 'json',
@@ -152,7 +152,7 @@ export const PROBE_TABLES = {
   ),
   probe_days: plainTable(
     'probe_days',
-    'The daily strain reading behind /api/probes and the Incidents page: per lab, UTC day and placement, how many probes were rate limited or failed, and median throughput and time to first token in the lab’s working hours against its night. A day that changed model is read from the newest model’s probes only. The strained share is (rate_limited + failed) / probes, and peak against off-peak is peak_tps / offpeak_tps.',
+    'The daily strain reading behind /api/probes and the Incidents page. Per lab, UTC day and placement, it has how many probes were rate limited or failed. It also has median throughput and time to first token in the lab’s working hours against its night.\n\nA day that changed model is read from the newest model’s probes only. The strained share is (rate_limited + failed) / probes, and peak against off-peak is peak_tps / offpeak_tps.',
     tables.probeDays,
     {
       lab: { ...LAB, key: true },
