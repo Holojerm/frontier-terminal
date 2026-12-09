@@ -42,9 +42,7 @@ const belowCutRow = (p: SpendProviderView) => p.tokens === 0
 /** A matched SKU's two prices: the vendor may list one side only. */
 const side = (m: SpendModel, which: 'input' | 'output'): Measured<number> => {
   const v = which === 'input' ? m.input_per_mtok : m.output_per_mtok
-  return v === null
-    ? { value: null, gap: spendPriceSideGap(which, m.model_permaslug) }
-    : { value: v, gap: null }
+  return measured(v === null ? priceSideGap(which, m.model_permaslug) : null, () => v!)
 }
 
 // Below this much of a lab's tokens priced, its dollar share undercounts it: say so beside it.
@@ -132,7 +130,7 @@ const stamps = useStamps()
               {{ range(p.share_low, p.share_high, sharePct) }}
             </span>
             <span v-if="compact && partly(p)" class="whitespace-nowrap text-xs text-muted"
-              >{{ sharePct(p.coverage) }} priced</span
+              >{{ sharePct(p.coverage!) }} priced</span
             >
           </span>
           <TerminalGap v-else-if="gap(p)" inline v-bind="gap(p)!" />
@@ -144,9 +142,10 @@ const stamps = useStamps()
           <template v-else>{{ range(p.spend_low, p.spend_high, figures.usd) }}</template>
         </template>
         <template #cell-tokens="{ row: p }">
-          {{ sharePct(p.token_share) }} · {{ figures.tokens(p.tokens) }}
+          <!-- A gap row (no tokens) draws neither cell; a lab with tokens has both figures. -->
+          {{ sharePct(p.token_share!) }} · {{ figures.tokens(p.tokens) }}
         </template>
-        <template #cell-coverage="{ row: p }">{{ sharePct(p.coverage) }}</template>
+        <template #cell-coverage="{ row: p }">{{ sharePct(p.coverage!) }}</template>
         <template #gap="{ row: p }">
           <TerminalGap v-if="gap(p)" inline v-bind="gap(p)!" />
         </template>

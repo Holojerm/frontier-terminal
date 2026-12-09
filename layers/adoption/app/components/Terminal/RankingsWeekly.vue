@@ -44,7 +44,11 @@ const charts = computed(() =>
   LABS.map((p) => ({
     id: p,
     label: LAB_DISPLAY[p],
-    newest: headline.value?.share[p] ?? null,
+    // The headline week's share, or why the lab has none that week.
+    newest: measured(
+      headline.value ? periodShareGap(headline.value.share[p], LAB_DISPLAY[p]) : NO_FULL_WEEK_GAP,
+      () => sharePct(headline.value!.share[p]!),
+    ),
     series: [
       {
         id: p,
@@ -69,7 +73,10 @@ const rows = computed(() =>
     week: w.week,
     days: String(w.days),
     ...Object.fromEntries(
-      (Object.keys(LAB_DISPLAY) as ProviderId[]).map((p) => [p, sharePct(w.share[p])]),
+      (Object.keys(LAB_DISPLAY) as ProviderId[]).map((p) => [
+        p,
+        measured(periodShareGap(w.share[p], LAB_DISPLAY[p]), () => sharePct(w.share[p]!)),
+      ]),
     ),
   })),
 )
@@ -97,7 +104,7 @@ const rows = computed(() =>
         <section v-for="c in charts" :id="`weekly-${c.id}`" :key="c.id" class="space-y-1">
           <h3 class="flex items-baseline justify-between gap-2 text-sm">
             <span class="text-default">{{ c.label }}</span>
-            <span class="font-mono text-highlighted">{{ sharePct(c.newest) }}</span>
+            <span class="font-mono text-highlighted"><TerminalMeasured :of="c.newest" /></span>
           </h3>
           <TerminalLineChart
             :gap-note="false"

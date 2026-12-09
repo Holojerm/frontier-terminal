@@ -134,6 +134,16 @@ const diffText = (p: PricePoint) =>
 // On a phone each observation stacks under its time, so the prices sit on screen. Beside the
 // chart the table has about 700px, so a revision's diff sits under its event and a cached
 // column with no price anywhere is left out; otherwise the source column overflows the panel.
+/** One observation's price cells: what the page listed at that read, by the catalog's rule. */
+const pointCells = (p: PricePoint) =>
+  priceCells({
+    provider: history.value!.provider,
+    model_slug: history.value!.model_slug,
+    input_per_mtok: p.input_per_mtok,
+    cached_input_per_mtok: p.cached_input_per_mtok,
+    output_per_mtok: p.output_per_mtok,
+  })
+
 const pointColumns = computed<TableColumn[]>(() => [
   { key: 'at', label: 'Observed', class: 'whitespace-nowrap' },
   { key: 'kind', label: 'Event', stack: 'inline' },
@@ -243,11 +253,15 @@ const pointColumns = computed<TableColumn[]>(() => [
               diffText(p)
             }}</span>
           </template>
-          <template #cell-input_per_mtok="{ row: p }">{{ money(p.input_per_mtok) }}</template>
-          <template #cell-cached_input_per_mtok="{ row: p }">
-            {{ money(p.cached_input_per_mtok) }}
+          <template #cell-input_per_mtok="{ row: p }">
+            <TerminalCell :of="pointCells(p).input" />
           </template>
-          <template #cell-output_per_mtok="{ row: p }">{{ money(p.output_per_mtok) }}</template>
+          <template #cell-cached_input_per_mtok="{ row: p }">
+            <TerminalCell :of="pointCells(p).cached" />
+          </template>
+          <template #cell-output_per_mtok="{ row: p }">
+            <TerminalCell :of="pointCells(p).output" />
+          </template>
           <template #cell-source="{ row: p }">
             <TerminalProvenanceTag
               :label="p.source_id"

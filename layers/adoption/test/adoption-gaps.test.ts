@@ -11,7 +11,7 @@ import {
   downloadShareGap,
 } from '../shared/utils/download-gaps'
 import { MIN_PROJECTION_DAYS, NO_PROJECTION_GAP } from '../shared/utils/month-to-date'
-import { spendGap, spendModelGap, spendPriceSideGap } from '../shared/utils/spend-gaps'
+import { spendGap, spendModelGap } from '../shared/utils/spend-gaps'
 
 const months = Array.from(
   { length: 14 },
@@ -208,12 +208,48 @@ describe('the spend gaps', () => {
     expect(spendModelGap(model('unlisted'), 'openai')?.title).toBe(EMPTY.notCovered)
     expect(spendModelGap(model('unpriced'), 'openai')?.title).toBe(EMPTY.notDisclosed)
     expect(spendModelGap(model('unpriced'), 'moonshot')?.title).toBe(EMPTY.notReadable)
-    expect(spendPriceSideGap('output', 'x/y').reason).toBe(
-      'The lab’s page lists no output price for this model.',
-    )
   })
 
   it('names the days a projection waits for', () => {
     expect(NO_PROJECTION_GAP.reason).toContain(`${MIN_PROJECTION_DAYS} days`)
+  })
+})
+
+describe('shares the rankings leave out', () => {
+  it('states a lab with no share in a period as below the cut, and a share as a figure', () => {
+    expect(periodShareGap(0.12)).toBeNull()
+    // A real zero share is a figure.
+    expect(periodShareGap(0)).toBeNull()
+    expect(periodShareGap(null, 'Mistral')).toEqual({
+      title: EMPTY.notDisclosed,
+      reason: BELOW_CUT_REASON,
+      name: 'Why Mistral has no share',
+    })
+  })
+
+  it('states a group with no lab above the cut, and an unread window as unread', () => {
+    expect(regionShareGap(0.4)).toBeNull()
+    expect(regionShareGap(null, { display: 'EU labs' })).toMatchObject({
+      title: EMPTY.notDisclosed,
+      name: 'Why EU labs have no share',
+    })
+    expect(regionShareGap(null, { unread: true })).toEqual({
+      title: EMPTY.notReadable,
+      reason: 'We hold no OpenRouter rankings for this window yet.',
+    })
+  })
+
+  it('states a model with no lab total to take its share over', () => {
+    expect(modelShareGap(0.5, 'x/y')).toBeNull()
+    expect(modelShareGap(null, 'x/y')?.title).toBe(EMPTY.notReadable)
+  })
+
+  it('states a package with no full 28 days once for its row', () => {
+    expect(downloadWindowGap({ package: 'openai', last_28d: 10 })).toBeNull()
+    expect(downloadWindowGap({ package: 'openai', last_28d: null })).toEqual({
+      title: EMPTY.notReadable,
+      reason: 'No full 28 days on record yet.',
+      name: 'Why openai has no figures',
+    })
   })
 })

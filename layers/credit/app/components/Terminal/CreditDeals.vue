@@ -25,10 +25,10 @@ const stale = (d: CreditDeal | null) =>
 
 /** A cell of the deal `d`, or null on a company's row with no deal (the row states that). */
 const cells = (d: CreditDeal) => ({
-  rating: creditMeasured(dealRatingGap(d), () => d.composite!),
-  s5: creditMeasured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
-  s10: creditMeasured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
-  market: creditMeasured(marketGap(d), () =>
+  rating: measured(dealRatingGap(d), () => d.composite!),
+  s5: measured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
+  s10: measured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
+  market: measured(marketGap(d), () =>
     signedBp(Math.round((d.spread_5y! - d.market_5y!) * 10) / 10),
   ),
 })
@@ -74,7 +74,7 @@ const summary = computed(() =>
       date: d ? stamps.day(d.trade_date) : '',
       cells: d ? cells(d) : null,
       grade: d?.grade ?? null,
-      change: creditMeasured(spreadChangeGap(i), () => signedBp(i.change_5y!)),
+      change: measured(spreadChangeGap(i), () => signedBp(i.change_5y!)),
       median: d?.market_5y ?? null,
       noSpread: d !== null && dealHasNoSpread(d),
       stale: stale(d),
@@ -117,10 +117,10 @@ const deals = computed(() =>
       key: d.offering_id,
       company: i.name,
       date: stamps.day(d.trade_date),
-      ratings: creditMeasured(dealRatingGap(d), () => ratings(d)),
-      s5: creditMeasured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
-      s10: creditMeasured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
-      size: creditMeasured(dealSizeGap(d), () => compactUsd(d.principal_usd!)),
+      ratings: measured(dealRatingGap(d), () => ratings(d)),
+      s5: measured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
+      s10: measured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
+      size: measured(dealSizeGap(d), () => compactUsd(d.principal_usd!)),
       notes: d.tranches
         .map((t) => {
           const s =

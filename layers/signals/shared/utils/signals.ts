@@ -226,7 +226,8 @@ export interface SignalFamilyView {
 export function signalFamilyCellHolds(c: SignalFamilyCell, bonferroniP: number | null): boolean {
   if (!c.cell || !signalCellHolds(c.cell, bonferroniP)) return false
   if (c.direction === 'either') return true
-  return Math.sign(c.cell.out.estimate ?? 0) === (c.direction === 'up' ? 1 : -1)
+  const estimate = c.cell.out.estimate
+  return estimate !== null && Math.sign(estimate) === (c.direction === 'up' ? 1 : -1)
 }
 
 /** Clears the Bonferroni bar out of sample, with the same sign in sample. */
@@ -237,7 +238,9 @@ export function signalCellHolds(cell: SignalCell, bonferroniP: number | null): b
     cell.in.status === 'ok' &&
     cell.out.p_value !== null &&
     cell.out.p_value < bonferroniP &&
-    Math.sign(cell.out.estimate ?? 0) === Math.sign(cell.in.estimate ?? 0)
+    cell.out.estimate !== null &&
+    cell.in.estimate !== null &&
+    Math.sign(cell.out.estimate) === Math.sign(cell.in.estimate)
   )
 }
 

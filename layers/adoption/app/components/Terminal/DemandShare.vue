@@ -61,9 +61,10 @@ const widest = computed(() =>
             :name="`Why ${s.display} has no share`"
           />
           <span v-else class="whitespace-nowrap text-right font-mono">
-            <span class="text-highlighted">{{ sharePct(s.share) }}</span>
+            <!-- demandGap is null exactly when the lab has a share. -->
+            <span class="text-highlighted">{{ sharePct(s.share!) }}</span>
             <span
-              v-if="s.delta_pp !== null"
+              v-if="s.delta_pp !== null && s.prior_share !== null"
               class="ml-2 text-xs text-muted"
               :title="`prior window ${sharePct(s.prior_share)}`"
               >{{ ppLabel(s.delta_pp) }}</span

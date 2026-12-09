@@ -11,7 +11,8 @@ const stamps = useStamps()
 
 const current = computed(() => props.data.families.filter((f) => !f.superseded_by))
 const replaced = computed(() => props.data.families.filter((f) => f.superseded_by))
-const labelOf = (id: string | null) => props.data.families.find((f) => f.id === id)?.label ?? ''
+// A wave is replaced by a registered one; its id stands in if the registry ever lacks it.
+const labelOf = (id: string) => props.data.families.find((f) => f.id === id)?.label ?? id
 
 const open = ref<Record<string, boolean>>({})
 const replacedOpen = ref(false)
@@ -88,7 +89,7 @@ const summary = (f: SignalFamilyView) =>
         <div v-for="f in replaced" :id="f.id" :key="f.id" class="border-t border-default">
           <p class="px-3 pt-3 text-sm text-highlighted">
             {{ f.label }}
-            <span class="text-xs text-muted">replaced by {{ labelOf(f.superseded_by) }}</span>
+            <span class="text-xs text-muted">replaced by {{ labelOf(f.superseded_by!) }}</span>
           </p>
           <TerminalSignalFamily :data="data" :family="f" />
         </div>

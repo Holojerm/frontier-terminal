@@ -3,6 +3,7 @@
 // add up to the whole of OpenRouter's traffic. Pure.
 
 import type { LabId } from '../../../core/shared/types/common'
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
 import type {
   LabRegion,
   ProviderShare,
@@ -74,4 +75,24 @@ export function regionWeeks(weeks: readonly RankingWeek[]): RegionWeek[] {
     }
     return { week: w.week, from: w.from, to: w.to, days: w.days, share }
   })
+}
+
+/**
+ * Why a group of labs has no share in a period: none of its labs made OpenRouter's top 50
+ * then, so there is nothing to add up. Null when it has one.
+ */
+export function regionShareGap(
+  share: number | null,
+  opts: { display?: string; unread?: boolean } = {},
+): Gap | null {
+  if (share !== null) return null
+  const name = opts.display === undefined ? undefined : `Why ${opts.display} have no share`
+  // `unread`: the window holds no rankings at all, so no group has a share to add up.
+  return opts.unread
+    ? absent('notReadable', 'We hold no OpenRouter rankings for this window yet.', name)
+    : absent(
+        'notDisclosed',
+        'No lab in this group made OpenRouter’s top 50 in this period. OpenRouter names only its 50 most-used models each day and adds up the rest in one unnamed “other” row.',
+        name,
+      )
 }

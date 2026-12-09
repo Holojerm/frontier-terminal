@@ -295,8 +295,8 @@ describe('tear sheet panels', () => {
       date: 'Nov 20, 2026',
       model: 'model-0',
       tier: 'Standard',
-      input: '$3.00',
-      output: '$15.00',
+      input: { value: '$3.00', gap: null },
+      output: { value: '$15.00', gap: null },
       ref: refOf(PRICES),
       source: { source_url: PRICES, fetched_at: AT },
     })
@@ -315,10 +315,22 @@ describe('tear sheet panels', () => {
     const folded = buildTearSheet('anthropic', {
       releases: releasesInput({ ...releases, rows: [...tiers, release(1)] }, 'anthropic'),
     })
-    expect(folded.releases.rows.map((r) => [r.model, r.tier, r.input, r.output])).toEqual([
+    expect(
+      folded.releases.rows.map((r) => [r.model, r.tier, r.input.value, r.output.value]),
+    ).toEqual([
       ['model-0', '3 tiers', '$1.50–$6.00', '$7.50–$30.00'],
-      ['model-1', null, '$3.00', '$15.00'],
+      // A price under no tier reads as /releases words it.
+      ['model-1', 'Listed', '$3.00', '$15.00'],
     ])
+  })
+
+  it('states a SKU listed with no price as the price table does, never as a dash', () => {
+    const unpriced = { ...release(0), input_per_mtok: null, output_per_mtok: null }
+    const [row] = buildTearSheet('anthropic', {
+      releases: releasesInput({ ...releases, rows: [unpriced] }, 'anthropic'),
+    }).releases.rows
+    expect(row!.input).toEqual({ value: null, gap: skuPriceGap('anthropic') })
+    expect(row!.output).toEqual({ value: null, gap: skuPriceGap('anthropic') })
   })
 
   it('prints implied spend as a range, footnoted to the rankings and the price page', () => {
@@ -360,12 +372,23 @@ describe('tear sheet panels', () => {
 
   it('lists each tied board with its week change, a failing read and a board not read yet', () => {
     expect(
-      sheet.boards.rows.map((r) => [r.ticker, r.open, r.datacenter, r.change, r.read]),
+      sheet.boards.rows.map((r) => [
+        r.ticker,
+        r.open?.value ?? null,
+        r.datacenter,
+        r.change?.value ?? null,
+        r.read,
+      ]),
     ).toEqual([
       ['CRWV', '316', '44', '+12 open, −3 data-center', 'Nov 23, 2026'],
-      ['GOOGL', null, '44', 'First week on record', 'Nov 20, 2026, failing since Nov 22, 2026'],
-      ['NBIS', null, '', '', ''],
+      ['GOOGL', null, '44', null, 'Nov 20, 2026, failing since Nov 22, 2026'],
+      ['NBIS', null, '', null, ''],
     ])
+    // Each absent figure is the gap /hiring's table states for it (talent's resolvers).
+    const [, google, nebius] = sheet.boards.rows
+    expect(google!.open?.gap).toEqual(listedScopeGap('Google', 'total'))
+    expect(google!.change?.gap).toEqual(listedFirstWeekGap('Google'))
+    expect(nebius).toMatchObject({ open: null, change: null })
     expect(sheet.boards.rows[2]!.gap?.title).toBe('Not readable')
     expect(sheet.boards.notes).toEqual([
       'Google: we read only its data-center roles, so there is no total.',
@@ -445,7 +468,12 @@ describe('tear sheet panel gaps', () => {
     today.probes!.labs = [probeLab({ days: [] })]
     expect(buildTearSheet('anthropic', today).probes.gap?.title).toBe('Not readable')
     today.probes!.labs = [probeLab({ status: 'not_probed', gap: 'No first-party endpoint.' })]
-    expect(buildTearSheet('anthropic', today).probes.gap).toEqual({
+    // The gap the probe table on /reliability states, name and all.
+    const lab = today.probes!.labs[0]!
+    expect(buildTearSheet('anthropic', today).probes.gap).toEqual(
+      probeGap(lab, today.probes!.placement),
+    )
+    expect(buildTearSheet('anthropic', today).probes.gap).toMatchObject({
       title: 'Not covered',
       reason: 'No first-party endpoint.',
     })

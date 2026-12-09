@@ -5,9 +5,11 @@ import { fillFromFixtures, type FixtureFillReport } from '../server/dev/fixture-
 import { compareRows } from '../app/utils/compare-table'
 import { powerCell, readoutCells, tiedCell } from '../app/utils/readout'
 import { buildTearSheet } from '../app/utils/tear-sheet'
+import { releasesInput } from '../app/utils/tear-sheet-panels'
 import { feedFigureGap, feedGap } from '#layers/core/app/utils/feed-gap'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
+import { queryListedHiring } from '#layers/talent/server/listed-hiring/query'
 
 // The offline fill, as dev:fixtures and the browser suites run it. The suites
 // sweep whatever the fill stores, so a page whose rows the fill stops reaching
@@ -352,5 +354,74 @@ describe('one gap per figure', () => {
     expect(seen.values).toBeGreaterThan(10)
     expect(seen.gaps).toBeGreaterThan(10)
     expect(labels.size).toBeGreaterThan(1)
+  })
+
+  // The lab page's tables print cells the dataset pages also print: a package's change on
+  // the 28 days before (/rankings), a new SKU's launch price (/releases), a tied company's
+  // open roles (/hiring). Each cell on the lab page has to state the gap the dataset page's
+  // own resolver gives, or a value where that resolver gives none.
+  it('states a table cell’s gap on the lab page as the dataset page’s table does', async () => {
+    const [adoption, releases, listedHiring] = await Promise.all([
+      queryAdoption(db),
+      queryReleases(db, ctx()),
+      queryListedHiring(db),
+    ])
+    const seen = { downloads: 0, releases: 0, boards: 0, gaps: 0 }
+    const same = (what: string, mine: Gap | null | undefined, theirs: Gap | null) => {
+      expect(stated(mine), what).toEqual(stated(theirs))
+      if (theirs) seen.gaps++
+    }
+    for (const lab of LABS) {
+      const sheet = buildTearSheet(lab, {
+        adoption,
+        releases: releasesInput(releases, lab),
+        listedHiring,
+      })
+
+      for (const row of sheet.downloads.rows) {
+        const d = adoption.downloads.find((x) => x.recipe_id === row.key)!
+        same(`${d.package}, 28 days`, row.gap, downloadWindowGap(d))
+        // A row with no window states that once; its change cell is not drawn.
+        if (row.gap) expect(row.change, d.package).toBeNull()
+        else same(`${d.package}, change`, row.change!.gap, downloadChangeGap(d))
+        seen.downloads++
+      }
+
+      const mine = releases.rows.filter((r) => r.provider === lab)
+      for (const row of sheet.releases.all) {
+        const first = mine.find((r) => r.change_id === row.key)!
+        const tiers = mine.filter(
+          (r) =>
+            r.model_slug === first.model_slug &&
+            r.first_seen_at.slice(0, 10) === first.first_seen_at.slice(0, 10),
+        )
+        // /releases states skuPriceGap for a SKU its page lists with no price.
+        const unpriced = (side: 'input_per_mtok' | 'output_per_mtok') =>
+          tiers.every((r) => r[side] === null) ? skuPriceGap(lab) : null
+        same(`${row.model}, input`, row.input.gap, unpriced('input_per_mtok'))
+        same(`${row.model}, output`, row.output.gap, unpriced('output_per_mtok'))
+        seen.releases++
+      }
+
+      for (const row of sheet.boards.rows) {
+        const b = listedHiring.boards.find((x) => x.id === row.key)!
+        same(`${b.company}, board`, row.gap, listedBoardGap(b))
+        if (row.gap) expect([row.open, row.change], b.company).toEqual([null, null])
+        else {
+          same(
+            `${b.company}, open roles`,
+            row.open!.gap,
+            b.latest!.total === null ? listedScopeGap(b.company, 'total') : null,
+          )
+        }
+        seen.boards++
+      }
+    }
+    // Not vacuous: the filled store has packages and boards, and some state a gap. One
+    // fill lists no new SKU (a release needs a second read of a page), so the release
+    // cells are held to the same rule in tear-sheet-panels.test.ts.
+    expect(seen.downloads, JSON.stringify(seen)).toBeGreaterThan(0)
+    expect(seen.boards, JSON.stringify(seen)).toBeGreaterThan(0)
+    expect(seen.gaps, JSON.stringify(seen)).toBeGreaterThan(0)
   })
 })

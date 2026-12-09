@@ -43,7 +43,7 @@ const rows = computed(() => {
       key: d.accession_no,
       sites: d.sites.join(', '),
       date: stamps.day(d.trade_date),
-      size: computeMeasured(siteDebtSizeGap(d), () => compactUsd(d.principal_usd!)),
+      size: measured(siteDebtSizeGap(d), () => compactUsd(d.principal_usd!)),
       notes: d.notes.map(note).join('; '),
       deal: d,
     }))

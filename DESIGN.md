@@ -386,11 +386,22 @@ does. The data below it is the content.
   page, the tear sheet, compare and the dataset page state the same label and the same
   reason. A payload that didn't load is *Not readable*, never a finding about the source.
   `TerminalMeasured` draws a `Measured`, and `TerminalFigure` takes a `Gap`, so a caller has
-  no missing value to format. `bun run gaps:check` fails on a label written outside that
-  file and on a missing value coerced for display (`?? 0`, `|| ''`, a lone dash) in `app/`
-  or `shared/utils`. `gaps.baseline.json` holds the violations that predate it and may only
-  shrink. A test builds every lab's shared measures on all three surfaces from the
-  fixture-filled store and holds them to one gap (`layers/terminal/test/fixture-fill.test.ts`).
+  no missing value to format. The shared formatters hold the same line: `money`, `sharePct`
+  and `gpuHour` take a number and refuse anything else, so none can print a missing value
+  as `$0.00` or a dash. A table cell follows it too: a column with no slot prints the row's
+  value, a `Measured` as its value or its gap, and nothing for a missing one (the cell is
+  empty and marked `data-empty`, which drops its label from a phone's stacked row).
+  `TerminalCell` draws the same three cases in a slot. A cell is left empty only where no
+  figure applies (a cached price a page lists none of, a day before a series began, a
+  second cell of a row whose first already states the gap); a figure a reader would expect
+  there is a `Measured`. `bun run gaps:check` fails on a label written outside that file
+  and on a missing value coerced for display (`?? 0`, `|| ''`, a lone dash) in `app/` or
+  `shared/utils`. Every page is converted and `gaps.baseline.json` is empty, so a new
+  stand-in fails the build outright; a line that is not a figure (a sort key, a tally's
+  start) carries `gap-check-ignore` and why. A test builds every lab's shared measures on
+  all three surfaces from the fixture-filled store and holds them to one gap, and the lab
+  page's table cells to the dataset pages' resolvers
+  (`layers/terminal/test/fixture-fill.test.ts`).
 - **Alerts:** the description renders at full opacity. NuxtUI dims it to 90%, which takes
   info-700 on its own tint from 5.06:1 to 3.9:1 (below AA) on the line that carries the
   alert's content.
