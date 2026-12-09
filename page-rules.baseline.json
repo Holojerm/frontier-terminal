@@ -1,11 +1,3 @@
 {
-  "/revenue": { "pastRightEdge": 5 },
-  "/signals": { "noLinkOut": true },
-  "/credit": { "pastRightEdge": 4 },
-  "/alerts": { "machineLinks": 1 },
-  "/alerts?lab=anthropic&topic=pricing&tier=critical": { "machineLinks": 1 },
-  "/alerts?tab=track-record": { "machineLinks": 1 },
-  "/incidents": { "pastRightEdge": 1 },
-  "/data": { "machineLinks": 13, "pastRightEdge": 1 },
-  "/about": { "machineLinks": 1 }
+
 }
