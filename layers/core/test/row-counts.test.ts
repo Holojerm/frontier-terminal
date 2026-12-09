@@ -1,6 +1,9 @@
 import { env } from 'cloudflare:test'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, getTableColumns, getTableName, is, sql } from 'drizzle-orm'
+import { SQLiteTable, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { describe, expect, it } from 'vitest'
+
+import { STAMPED_TABLES, countedStamp } from '../server/utils/row-counts'
 
 // row_counts and alert_cites are written by triggers (migration 0060), never
 // by the pipeline. These write the counted tables the ways the writers do
@@ -110,5 +113,51 @@ describe('row_counts follows every kind of write', () => {
       { alert_id: 'a1', provider: 'anthropic', entity_type: 'job' },
       { alert_id: 'a1', provider: 'openai', entity_type: 'model' },
     ])
+  })
+})
+
+// The credit tables are counted whole (migration 0087) so a cache stamp reads
+// one counter row. A row is written with raw SQL from the table's own column
+// list, so a table added to STAMPED_TABLES is covered without a fixture.
+describe('the tables counted whole', () => {
+  const one = async <T>(statement: string, ...binds: unknown[]) =>
+    env.DB.prepare(statement)
+      .bind(...binds)
+      .first<T>()
+
+  it.each(STAMPED_TABLES)('%s: its counter and stamp follow a write and a delete', async (name) => {
+    const table = Object.values(schema).find(
+      (t): t is SQLiteTable => is(t, SQLiteTable) && getTableName(t) === name,
+    )!
+    const fetchedAt = getTableColumns(table).fetched_at as SQLiteColumn
+    const { results: columns } = await env.DB.prepare(`pragma table_info(${name})`).all<{
+      name: string
+      type: string
+      notnull: number
+      dflt_value: string | null
+    }>()
+    const required = columns.filter((c) => c.notnull === 1 && c.dflt_value === null)
+    const value = (c: { name: string; type: string }) =>
+      c.name === 'fetched_at' ? AT : c.type.toUpperCase() === 'TEXT' ? `counted-${c.name}` : 1
+    await env.DB.prepare(
+      `insert into ${name} (${required.map((c) => `"${c.name}"`).join(', ')}) values (${required.map(() => '?').join(', ')})`,
+    )
+      .bind(...required.map(value))
+      .run()
+
+    const counter = () =>
+      one<{ n: number }>(`select n from row_counts where table_name = ? and key = ''`, name)
+    const scan = () => one<{ n: number }>(`select count(*) as n from ${name}`)
+    expect((await counter())?.n).toBe((await scan())?.n)
+    expect(await countedStamp(db, fetchedAt)).toBe(`${(await scan())?.n}:${AT}`)
+
+    await env.DB.prepare(`delete from ${name} where fetched_at = ?`).bind(AT).run()
+    expect((await counter())?.n).toBe((await scan())?.n)
+  })
+
+  it('refuses to stamp a table no trigger counts', async () => {
+    await expect(countedStamp(db, schema.snapshots.fetched_at)).rejects.toThrow(
+      'no row_counts triggers',
+    )
   })
 })

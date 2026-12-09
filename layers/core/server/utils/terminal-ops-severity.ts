@@ -123,6 +123,12 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
       'A survey, careers or filings tick was skipped; its sources are one tick staler (an hour for the survey, six for the careers and filings lanes). Price lists, catalogs and status pages keep their 30-, 5- and 15-minute polls.',
   },
   class_basis_still_stale: { severity: 'warning' },
+  // terminalPayload (terminal-handler.ts): readers were answered, D1 was not.
+  stale_payload_served: {
+    severity: 'warning',
+    action:
+      'D1 refused reads and readers got each route’s last good payload. Run `bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d`: a query near the top whose average rows read equals its table’s size is scanning it and needs an index or a counter (row_counts).',
+  },
   // The daily number invariants (number-invariants.ts).
   number_invariant_broken: {
     severity: 'warning',

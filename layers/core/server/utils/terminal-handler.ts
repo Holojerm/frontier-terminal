@@ -50,7 +50,8 @@ export interface PayloadOptions extends CacheOptions {
  * The payload for `name` in the current tick, computed with `query` on a cache
  * miss. An empty database gets an honest empty shape, never a 500. An
  * unreachable one answers with the last payload a compute stored for the route
- * (freshOrLastGood), logged as `stale_payload_served`. With none stored it
+ * (freshOrLastGood), logged as `stale_payload_served` and spooled as an ops
+ * event at most once per isolate per ten minutes. With none stored it
  * throws, which Nitro turns into a 503 and the error plugin spools as an ops
  * event.
  *
@@ -94,9 +95,21 @@ export async function terminalPayload<T>(
       error: errorDetail(fault),
     })
     options.onStale?.(asOf)
+    const report = staleReports.note(name, errorDetail(fault))
+    if (report) {
+      if (options.defer) {
+        options.defer(
+          new Promise((resolve) => setTimeout(resolve, STALE_REPORT_DELAY_MS)).then(report),
+        )
+      } else await report()
+    }
   }
   return served(value)
 }
+
+const staleReports = staleReporter((detail) =>
+  recordOpsEvent(db, { kind: STALE_PAYLOAD_KIND, detail }),
+)
 
 /** The failing sources for this tick, read once and shared by every payload computed in it. */
 function failingNow(stamp: TerminalStamps, context: QueryContext): Promise<Record<string, string>> {

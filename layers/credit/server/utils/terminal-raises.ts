@@ -8,10 +8,11 @@
 // vehicles' notes, from the fund reports that hold them (terminal-spv.ts). Beside them, never
 // added in, the private labs' rounds as the press reported them (press's reported rounds).
 
-import { and, count, eq, gte, max } from 'drizzle-orm'
+import { and, count, eq, gte } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { countedStamp } from '#layers/core/server/utils/row-counts'
 import { CREDIT_ISSUERS, PRIVATE_FILERS } from '../issuers'
 import { periodStart } from '../parse/atm-sales'
 import { RAISES_SINCE } from '../raises'
@@ -29,18 +30,16 @@ const UNREAD_LISTED = 40
 
 /** The cache key: the raises, the notes, the filings read, the cash flows, the Form Ds, the vehicles and the press rounds. */
 export async function raisesStamp(db: PipelineDb): Promise<string> {
-  const [[r], [f], [d], [c], [d2], spv, press] = await Promise.all([
-    db.select({ n: count(), at: max(tables.capitalRaises.fetched_at) }).from(tables.capitalRaises),
-    db.select({ n: count(), at: max(tables.raiseFilings.fetched_at) }).from(tables.raiseFilings),
-    db.select({ n: count(), at: max(tables.debtTranches.fetched_at) }).from(tables.debtTranches),
-    db
-      .select({ n: count(), at: max(tables.cashFlowFilings.fetched_at) })
-      .from(tables.cashFlowFilings),
-    db.select({ n: count(), at: max(tables.formDFilings.fetched_at) }).from(tables.formDFilings),
+  const stamps = await Promise.all([
+    countedStamp(db, tables.capitalRaises.fetched_at),
+    countedStamp(db, tables.raiseFilings.fetched_at),
+    countedStamp(db, tables.debtTranches.fetched_at),
+    countedStamp(db, tables.cashFlowFilings.fetched_at),
+    countedStamp(db, tables.formDFilings.fetched_at),
     spvStamp(db),
     reportedRoundsStamp(db),
   ])
-  return [...[r, f, d, c, d2].map((x) => `${x?.n ?? 0}:${x?.at ?? ''}`), spv, press].join(':')
+  return stamps.join(':')
 }
 
 /** Unexplained borrowing and share sales are flagged above the larger of these. */
