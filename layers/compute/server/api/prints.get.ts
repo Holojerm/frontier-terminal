@@ -6,6 +6,6 @@ import { printsStamp } from '../prints/store'
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'prints', limit: 60, windowSeconds: 60 })
-  const variant = await printsStamp(terminalDb)
+  const variant = () => printsStamp(terminalDb)
   return serveTerminal(event, 'prints', (ctx) => queryPrints(terminalDb, ctx), { variant })
 })

@@ -3,7 +3,7 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'utilization', limit: 60, windowSeconds: 60 })
-  const variant = await recipeRunsStamp(terminalDb, UTILIZATION_RECIPES)
+  const variant = () => recipeRunsStamp(terminalDb, UTILIZATION_RECIPES)
   return serveTerminal(event, 'utilization', (ctx) => queryUtilization(terminalDb, ctx), {
     variant,
   })

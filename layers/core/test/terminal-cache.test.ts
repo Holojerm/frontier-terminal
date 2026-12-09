@@ -274,3 +274,42 @@ describe('sharedTerminalStamp', () => {
     expect(reads).toBe(1)
   })
 })
+
+describe('sharedVariantStamp', () => {
+  // Every lab page calls the same routes with a different ?lab=, so each route's
+  // own stamp read is shared under its payload name, the same way.
+
+  it('collapses concurrent reads of one route, and keeps routes apart', async () => {
+    let reads = 0
+    let release: (() => void) | undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const read = (value: string) => async () => {
+      reads += 1
+      await gate
+      return value
+    }
+
+    const all = Promise.all([
+      ...Array.from({ length: 9 }, () => sharedVariantStamp('probes', read('p1'))),
+      sharedVariantStamp('pay', read('y1')),
+    ])
+    release!()
+
+    expect(await all).toEqual([...Array.from({ length: 9 }, () => 'p1'), 'y1'])
+    expect(reads).toBe(2)
+  })
+
+  it('does not share with the poll stamp, and reads again once settled', async () => {
+    let reads = 0
+    const read = async () => `v${++reads}`
+
+    const [variant, stamp] = await Promise.all([
+      sharedVariantStamp('terminal', read),
+      sharedTerminalStamp(async () => 'tick'),
+    ])
+    expect([variant, stamp]).toEqual(['v1', 'tick'])
+    expect(await sharedVariantStamp('terminal', read)).toBe('v2')
+  })
+})
