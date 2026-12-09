@@ -23,7 +23,7 @@ export function registerRateLimitTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'limits',
         () => queryLimits(deps.db),
-        await recipeRunsStamp(deps.db, LIMIT_RECIPE_IDS),
+        () => recipeRunsStamp(deps.db, LIMIT_RECIPE_IDS),
       )
       if (!provider) return json(data)
       return json({ ...data, pages: data.pages.filter((p) => p.lab === provider) })

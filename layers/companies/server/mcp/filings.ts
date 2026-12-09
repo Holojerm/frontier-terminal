@@ -31,7 +31,7 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
             'call-guidance',
             as_of,
             (ctx) => queryCallGuidance(deps.db, ctx, ticker ? { ticker } : null),
-            `${await callGuidanceStamp(deps.db)}${ticker ? `:${ticker}` : ''}`,
+            { input: ticker ?? '', stamp: () => callGuidanceStamp(deps.db) },
             'filed',
           ),
         ),

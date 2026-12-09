@@ -101,7 +101,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
       const data = await deps.serve(
         'hiring-listed',
         () => queryListedHiring(deps.db),
-        await listedHiringStamp(deps.db),
+        () => listedHiringStamp(deps.db),
       )
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
@@ -127,7 +127,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
       const data = await deps.serve(
         'pay',
         () => queryPay(deps.db),
-        await recipeRunsStamp(deps.db, PAY_RECIPE_IDS),
+        () => recipeRunsStamp(deps.db, PAY_RECIPE_IDS),
       )
       if (!provider) return json(data)
       return json({ ...data, boards: data.boards.filter((b) => b.lab === provider) })

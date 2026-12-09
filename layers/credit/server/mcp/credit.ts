@@ -25,7 +25,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'credit',
         () => queryCredit(deps.db),
-        await creditStamp(deps.db),
+        () => creditStamp(deps.db),
       )
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
@@ -52,7 +52,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'credit-obligations',
         () => queryObligations(deps.db),
-        await obligationsStamp(deps.db),
+        () => obligationsStamp(deps.db),
       )
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
@@ -83,7 +83,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       const data = await deps.serve(
         'credit-raises',
         () => queryRaises(deps.db),
-        await raisesStamp(deps.db),
+        () => raisesStamp(deps.db),
       )
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()

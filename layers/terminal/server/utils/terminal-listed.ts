@@ -3,6 +3,9 @@
 // site already serves and adds no figure of its own, so a reader gets every name in one
 // place and follows each tie back to the table that holds its filing or page.
 
+import { suppliersStamp } from '#layers/companies/server/suppliers/store'
+import { powerSitesStamp } from '#layers/compute/server/power/stamp'
+
 export const LISTED_RULE =
   'One row per listed company that the graph, the suppliers table, the power table or the hardware prints name. Each tie is what a filing or a cited page says, and the tables measure different things, so the rows aren’t ranked. A row says a source names the company. It isn’t a view on the stock. Not investment advice.'
 
@@ -121,6 +124,12 @@ export function buildListed(
       lab_tied: all.filter((c) => c.lab || c.labs.length || c.site_labs.length).length,
     },
   }
+}
+
+/** What changes the listed table besides the poll tick: the supplier and power-site reads that land between polls. */
+export async function listedStamp(db: PipelineDb): Promise<string> {
+  const [power, suppliers] = await Promise.all([powerSitesStamp(db), suppliersStamp(db)])
+  return `${suppliers}:${power}`
 }
 
 export async function queryListed(db: PipelineDb, ctx: QueryContext): Promise<ListedData> {

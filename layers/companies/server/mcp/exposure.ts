@@ -103,7 +103,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
         await deps.serve(
           'parents',
           () => queryParents(deps.db),
-          await recipeRunsStamp(deps.db, PARENT_RECIPE_IDS),
+          () => recipeRunsStamp(deps.db, PARENT_RECIPE_IDS),
         ),
       ),
   )
@@ -144,7 +144,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
       const data = await deps.serve(
         'suppliers',
         () => querySuppliers(deps.db),
-        await suppliersStamp(deps.db),
+        () => suppliersStamp(deps.db),
       )
       if (!ticker && !counterparty) return json(data)
       const rows = data.rows.filter(
