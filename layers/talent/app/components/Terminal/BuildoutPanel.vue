@@ -54,8 +54,8 @@ const fed = computed(() => providers.value.filter((p) => !feedGap('hiring', p)))
 const unfed = computed(() => providers.value.filter((p) => feedGap('hiring', p)))
 
 const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
-  const total = p.total.at(-1) ?? 0
-  return total === 0 ? '' : `${Math.round((n / total) * 100)}% of the board`
+  const total = p.total.at(-1)
+  return total ? `${Math.round((n / total) * 100)}% of the board` : null
 }
 </script>
 
@@ -68,7 +68,7 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
       :format="count"
       :x-label="dayLabel"
       :point-label="stamps.day"
-      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0] ?? '')} to ${stamps.day(chart.x.at(-1) ?? '')}`"
+      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}`"
     />
 
     <div class="grid gap-3 @2xl:grid-cols-2 @6xl:grid-cols-4">
@@ -106,7 +106,9 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
         />
         <!-- An unlabeled board states its gap in the card's meta, where the count would be. -->
         <template v-else-if="clusterLabeled(clusterOf(p)!)">
-          <p class="text-xs text-muted">{{ shareOfBoard(p, clusterOf(p)!.now) }}</p>
+          <p v-if="shareOfBoard(p, clusterOf(p)!.now)" class="text-xs text-muted">
+            {{ shareOfBoard(p, clusterOf(p)!.now) }}
+          </p>
           <TerminalTable
             :caption="`${p.display} ${label} roles by the board’s own department label`"
             :columns="[

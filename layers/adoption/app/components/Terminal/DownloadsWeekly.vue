@@ -61,7 +61,8 @@ const packages = computed(() =>
       return { ...d, weeks, newest: drawn.at(-1) ?? null }
     })
     .filter((d) => d.weeks.length > 0)
-    .sort((a, b) => (b.newest?.value ?? -1) - (a.newest?.value ?? -1)),
+    // A package with no drawn week yet sorts last.
+    .sort((a, b) => (b.newest ? b.newest.value : -1) - (a.newest ? a.newest.value : -1)),
 )
 
 const yMax = computed(() =>
@@ -80,7 +81,10 @@ const charts = computed(() =>
             const at = new Map(p.weeks.map((w) => [w.week, w]))
             return x.map((c) => (at.get(c)?.drawn ? at.get(c)!.value : null))
           })()
-    return { ...p, x, series: [{ id: p.recipe_id, label: p.package, values }] }
+    const headline: Measured = p.newest
+      ? { value: tick.value(p.newest.value), gap: null }
+      : { value: null, gap: NO_FULL_WEEK_GAP }
+    return { ...p, x, headline, series: [{ id: p.recipe_id, label: p.package, values }] }
   }),
 )
 
@@ -104,18 +108,16 @@ const columns = computed<TableColumn[]>(() => [
   })),
 ])
 
-const cell = (w: Week | undefined) =>
-  !w ? '—' : w.days < 7 ? `${format.value(w.value)} (${w.days} of 7 days)` : format.value(w.value)
+const weekText = (w: Week) =>
+  w.days < 7 ? `${format.value(w.value)} (${w.days} of 7 days)` : format.value(w.value)
 
+// A week before a package's first has no cell: its history starts later (weekCell).
 const rows = computed(() => {
-  const at = new Map(
-    packages.value.map((p) => [p.recipe_id, new Map(p.weeks.map((w) => [w.week, w]))]),
-  )
   const weeks = [...new Set(packages.value.flatMap((p) => p.weeks.map((w) => w.week)))].sort()
   return weeks.reverse().map((week) => ({
     week,
-    ...Object.fromEntries(
-      packages.value.map((p) => [p.recipe_id, cell(at.get(p.recipe_id)!.get(week))]),
+    cells: Object.fromEntries(
+      packages.value.map((p) => [p.recipe_id, weekCell(p.weeks, week, weekText)]),
     ),
   }))
 })
@@ -171,9 +173,9 @@ const caption = computed(() => {
               <span v-else class="font-mono text-default">{{ c.package }}</span>
               <span class="text-toned"> · {{ c.registry }} · {{ LAB_DISPLAY[c.lab] }}</span>
             </span>
-            <span class="shrink-0 font-mono text-highlighted">{{
-              c.newest ? tick(c.newest.value) : '—'
-            }}</span>
+            <span class="shrink-0 font-mono text-highlighted">
+              <TerminalMeasured :of="c.headline" />
+            </span>
           </h3>
           <TerminalLineChart
             :gap-note="false"
@@ -237,6 +239,9 @@ const caption = computed(() => {
         nested
       >
         <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+        <template v-for="p in packages" :key="p.recipe_id" #[`cell-${p.recipe_id}`]="{ row: r }">
+          <TerminalMeasured v-if="r.cells[p.recipe_id]" :of="r.cells[p.recipe_id]!" />
+        </template>
       </TerminalTable>
     </TerminalExpand>
 

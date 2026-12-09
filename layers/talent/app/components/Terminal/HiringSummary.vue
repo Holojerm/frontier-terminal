@@ -48,12 +48,10 @@ const columns = computed<TableColumn[]>(() => [
 const hasRows = (p: HiringHistoryProvider) => p.feed === 'ok' && p.total.length > 0
 
 // Boards with the same gap share one line after the figures, each lab's own
-// reason beside its name.
-const gapOf = (p: HiringHistoryProvider): GapRef =>
-  feedGap('hiring', p) ?? {
-    title: EMPTY.notReadable,
-    reason: 'No roles read yet. We count them once we’ve read the board’s current listing.',
-  }
+// reason beside its name. The gap is the one the lab page states for open roles.
+const gapOf = (p: HiringHistoryProvider): Gap => feedFigureGap('hiring', p)
+
+const cells = (p: HiringHistoryProvider) => clusterCells(p.display, cluster(p), change(p))
 </script>
 
 <template>
@@ -76,24 +74,15 @@ const gapOf = (p: HiringHistoryProvider): GapRef =>
       <span class="text-highlighted">{{ count(p.total.at(-1)!) }}</span>
     </template>
     <template #cell-delta="{ row: p }">
-      {{ change(p) ? hiringChangeLabel(change(p)!, 'cell') : '—' }}
+      <template v-if="change(p)">{{ hiringChangeLabel(change(p)!, 'cell') }}</template>
+      <TerminalGap v-else inline v-bind="hiringChangeGap(p.display)" />
     </template>
     <template #cell-cluster="{ row: p }">
-      <TerminalGap
-        v-if="cluster(p) && !clusterLabeled(cluster(p)!)"
-        inline
-        v-bind="CLUSTER_UNLABELED_GAP"
-        :name="`Why ${p.display} has no infrastructure count`"
-      />
-      <span v-else-if="cluster(p)">{{ clusterCount(cluster(p)!) }}</span>
-      <template v-else>—</template>
+      <TerminalMeasured :of="cells(p).count" />
     </template>
+    <!-- A board with no infrastructure count states why once, in the count's cell. -->
     <template #cell-cluster_delta="{ row: p }">
-      {{
-        cluster(p)?.departments.length && cluster(p)!.then !== null && change(p)
-          ? hiringChangeLabel({ ...change(p)!, delta: cluster(p)!.now - cluster(p)!.then! }, 'cell')
-          : '—'
-      }}
+      <TerminalMeasured v-if="cells(p).count.gap === null" :of="cells(p).delta" />
     </template>
     <template #cell-mover="{ row: p }">
       <template v-if="topMover(p)">

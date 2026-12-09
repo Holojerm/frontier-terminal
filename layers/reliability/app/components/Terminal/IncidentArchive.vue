@@ -29,15 +29,16 @@ const columns: TableColumn[] = [
 const rows = computed(() =>
   inLabOrder(
     [
-      ...props.archived.labs.map((l) => ({ ...l, none: false })),
+      ...props.archived.labs.map((l) => ({ ...l, none: null })),
+      // A lab with no archived history we read is a gap row: its reason, and no figures.
       ...props.archived.not_covered.map((n) => ({
         provider: n.provider,
         display: n.display,
         first_copy: null,
         last_copy: null,
-        incidents: 0,
+        incidents: null,
         feeds: [],
-        none: true,
+        none: absent('notCovered', n.reason, `Why ${n.display} has no archived incidents`),
       })),
     ],
     (r) => r.provider,
@@ -95,6 +96,7 @@ const rows = computed(() =>
         :columns="columns"
         :rows="rows"
         :row-key="(r) => r.provider"
+        :gap="(r) => r.none !== null"
         align="top"
         flow
         stack
@@ -106,7 +108,9 @@ const rows = computed(() =>
           >
           <span v-else class="text-muted">none</span>
         </template>
-        <template #cell-incidents="{ row: r }">{{ r.none ? '—' : count(r.incidents) }}</template>
+        <template #cell-incidents="{ row: r }">
+          <template v-if="r.incidents !== null">{{ count(r.incidents) }}</template>
+        </template>
         <template #cell-source="{ row: r }">
           <ul v-if="r.feeds.length" class="space-y-1">
             <li v-for="f in r.feeds" :key="f.url">
@@ -117,7 +121,9 @@ const rows = computed(() =>
               >
             </li>
           </ul>
-          <span v-else class="text-muted">—</span>
+        </template>
+        <template #gap="{ row: r }">
+          <TerminalGap v-if="r.none" inline v-bind="r.none" />
         </template>
       </TerminalTable>
     </TerminalExpand>

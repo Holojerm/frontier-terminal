@@ -18,27 +18,33 @@ const props = defineProps<{
 
 // Dollars are ordered by construction (input ≤ output price); a share is not (a lab with
 // cheap output can hold a larger slice at the input bound), so both ends are sorted.
-const range = (a: number | null, b: number | null, f: (n: number) => string) => {
-  if (a === null || b === null) return '—'
+const range = (a: number, b: number, f: (n: number) => string) => {
   const [low, high] = a <= b ? [a, b] : [b, a]
   return f(low) === f(high) ? f(low) : `${f(low)}–${f(high)}`
 }
 
-const widest = computed(() => Math.max(...props.spend.providers.map((p) => p.share_high ?? 0), 0))
+// The bars' scale: the widest share among the labs that have one.
+const widest = computed(() =>
+  Math.max(
+    0,
+    ...props.spend.providers.flatMap((p) => (p.share_high === null ? [] : [p.share_high])),
+  ),
+)
 
 const priced = (p: SpendProviderView) => p.priced_tokens > 0
 
 /** Why a lab has no dollar share: out of OpenRouter's list, an unreadable price page, or no price. */
-const gap = (p: SpendProviderView) =>
-  p.tokens === 0
-    ? BELOW_CUT_GAP
-    : {
-        title: UNREADABLE_PRICE_PAGES.includes(p.provider) ? EMPTY.notReadable : EMPTY.notDisclosed,
-        reason: excludedWhy(p),
-      }
-const excludedWhy = (p: SpendProviderView) => {
-  const why = props.spend.excluded.find((e) => e.provider === p.provider)?.reason
-  return why ? `${why}.` : undefined
+const gap = (p: SpendProviderView) => spendGap(p, props.spend.excluded)
+
+// A lab below OpenRouter's cut has no tokens, so none of its four figures: one gap for the row.
+const belowCutRow = (p: SpendProviderView) => p.tokens === 0
+
+/** A matched SKU's two prices: the vendor may list one side only. */
+const side = (m: SpendModel, which: 'input' | 'output'): Measured<number> => {
+  const v = which === 'input' ? m.input_per_mtok : m.output_per_mtok
+  return v === null
+    ? { value: null, gap: spendPriceSideGap(which, m.model_permaslug) }
+    : { value: v, gap: null }
 }
 
 // Below this much of a lab's tokens priced, its dollar share undercounts it: say so beside it.
@@ -80,12 +86,6 @@ const joined = computed(() =>
   ),
 )
 
-const skuText = (m: SpendModel) =>
-  m.reason === 'unpriced'
-    ? 'listed, no published price'
-    : m.reason === 'free'
-      ? 'OpenRouter free tier'
-      : 'no catalog SKU matched'
 const stamps = useStamps()
 </script>
 
@@ -113,6 +113,7 @@ const stamps = useStamps()
         :columns="columns"
         :rows="watchlist.first(spend.providers, (p) => p.provider)"
         :row-key="(p) => p.provider"
+        :gap="belowCutRow"
         :edge="false"
         stack
       >
@@ -122,7 +123,10 @@ const stamps = useStamps()
         <template #cell-share="{ row: p }">
           <!-- The Priced column says how much is priced; only the compact rows, which drop it,
                say so here. Repeated, it pushed the columns past a half-width panel. -->
-          <span v-if="priced(p)" class="flex items-center gap-2">
+          <span
+            v-if="priced(p) && p.share_low !== null && p.share_high !== null"
+            class="flex items-center gap-2"
+          >
             <span class="w-16 shrink-0"><TerminalBar :value="p.share_high" :max="widest" /></span>
             <span class="whitespace-nowrap font-mono text-highlighted">
               {{ range(p.share_low, p.share_high, sharePct) }}
@@ -131,21 +135,19 @@ const stamps = useStamps()
               >{{ sharePct(p.coverage) }} priced</span
             >
           </span>
-          <TerminalGap
-            v-else
-            inline
-            :title="gap(p).title"
-            :reason="gap(p).reason"
-            :name="`Why ${p.display} has no spend share`"
-          />
+          <TerminalGap v-else-if="gap(p)" inline v-bind="gap(p)!" />
         </template>
         <template #cell-dollars="{ row: p }">
-          {{ priced(p) ? range(p.spend_low, p.spend_high, figures.usd) : '—' }}
+          <TerminalGap v-if="gap(p)" inline v-bind="gap(p)!" />
+          <template v-else>{{ range(p.spend_low, p.spend_high, figures.usd) }}</template>
         </template>
         <template #cell-tokens="{ row: p }">
-          {{ p.tokens === 0 ? '—' : `${sharePct(p.token_share)} · ${figures.tokens(p.tokens)}` }}
+          {{ sharePct(p.token_share) }} · {{ figures.tokens(p.tokens) }}
         </template>
         <template #cell-coverage="{ row: p }">{{ sharePct(p.coverage) }}</template>
+        <template #gap="{ row: p }">
+          <TerminalGap v-if="gap(p)" inline v-bind="gap(p)!" />
+        </template>
       </TerminalTable>
 
       <!-- The two shares have different universes; say which, or a reader divides one by the other. -->
@@ -184,27 +186,35 @@ const stamps = useStamps()
               :columns="JOIN_COLUMNS"
               :rows="p.models"
               :row-key="(m) => m.model_permaslug"
+              :gap="(m) => m.reason !== null"
+              :gap-columns="['sku', 'prices', 'implied']"
               nested
               stack
             >
               <template #cell-tokens="{ row: m }">{{ figures.tokens(m.tokens) }}</template>
               <template #cell-sku="{ row: m }">
                 <NuxtLink
-                  v-if="m.matched_key && !m.reason"
+                  v-if="m.matched_key"
                   :to="`/prices/${encodeURIComponent(m.matched_key)}`"
                   class="font-mono underline underline-offset-2 hover:text-highlighted"
                   >{{ m.matched_key }}</NuxtLink
                 >
-                <span v-else class="text-muted" :title="m.matched_key ?? ''">{{ skuText(m) }}</span>
               </template>
               <template #cell-prices="{ row: m }">
-                <template v-if="!m.reason">
-                  {{ m.input_per_mtok ?? '—' }} / {{ m.output_per_mtok ?? '—' }}
-                </template>
-                <template v-else>—</template>
+                <TerminalMeasured :of="side(m, 'input')" /> /
+                <TerminalMeasured :of="side(m, 'output')" />
               </template>
               <template #cell-implied="{ row: m }">
-                {{ range(m.spend_low, m.spend_high, figures.usd) }}
+                <template v-if="m.spend_low !== null && m.spend_high !== null">{{
+                  range(m.spend_low, m.spend_high, figures.usd)
+                }}</template>
+                <template v-else-if="m.spend_low !== null || m.spend_high !== null"
+                  >{{ m.spend_low === null ? 'up to' : 'from' }}
+                  {{ figures.usd((m.spend_low ?? m.spend_high)!) }}</template
+                >
+              </template>
+              <template #gap="{ row: m }">
+                <TerminalGap inline v-bind="spendModelGap(m, p.provider)!" />
               </template>
             </TerminalTable>
           </div>

@@ -5,7 +5,7 @@ import { fillFromFixtures, type FixtureFillReport } from '../server/dev/fixture-
 import { compareRows } from '../app/utils/compare-table'
 import { powerCell, readoutCells, tiedCell } from '../app/utils/readout'
 import { buildTearSheet } from '../app/utils/tear-sheet'
-import { feedGap } from '#layers/core/app/utils/feed-gap'
+import { feedFigureGap, feedGap } from '#layers/core/app/utils/feed-gap'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
 
@@ -249,9 +249,14 @@ describe('one gap per figure', () => {
       )
       const compare = (id: string) => rows.find((r) => r.id === id)!.cells[0]
       const view = summary.revenue.view
+      const share = rankings.shares.find((s) => s.provider === lab)
+      const rampSeries = ramp?.series.find((s) => s.lab === lab)
+      const board = summary.hiring.view!
+      const boardHasRows = board.feed === 'ok' && board.total.length > 0
 
       // Each measure, and the gap every surface that prints it states. The dataset page's
-      // entry is the resolver its own table calls (/revenue, /hiring, /incidents).
+      // entry is the resolver its own table calls (/revenue, /rankings, /hiring, /incidents,
+      // the Ramp vendor table, the probe table), so a page that rewords a gap fails here.
       const measures: Record<string, Record<string, Gap | null | undefined>> = {
         'SEC revenue': {
           'lab page': readout.revenue.gap,
@@ -263,6 +268,7 @@ describe('one gap per figure', () => {
           'lab page': readout.demand.gap,
           'tear sheet': sheet.demand.gap,
           compare: compare('demand').gap,
+          '/rankings': demandGap(share),
         },
         'flagship price': {
           'lab page': readout.prices.gap,
@@ -273,9 +279,9 @@ describe('one gap per figure', () => {
           'lab page': readout.hiring.gap,
           'tear sheet': sheet.hiring.gap,
           compare: compare('roles').gap,
-          ...(summary.hiring.view?.feed === 'ok'
-            ? {}
-            : { '/hiring': feedGap('hiring', summary.hiring.view!) }),
+          ...(board.feed === 'ok' ? {} : { '/hiring': feedGap('hiring', board) }),
+          // The summary table's gap row, for a board with no roles to print.
+          ...(boardHasRows ? {} : { 'hiring summary': feedFigureGap('hiring', board) }),
         },
         incidents: {
           'lab page': readout.incidents.gap,
@@ -295,8 +301,28 @@ describe('one gap per figure', () => {
           'tear sheet': sheet.listed.gap,
           compare: compare('listed').gap,
         },
-        'Ramp share': { 'tear sheet': sheet.adoption[0]!.gap, compare: compare('ramp').gap },
-        probes: { 'tear sheet': sheet.probes.gap, compare: compare('probes').gap },
+        'Ramp share': {
+          'tear sheet': sheet.adoption[0]!.gap,
+          compare: compare('ramp').gap,
+          // The vendor table has a row only for a lab Ramp reports a line for.
+          ...(ramp && rampSeries
+            ? {
+                'Ramp table': rampRow(ramp.months, {
+                  key: lab,
+                  label: display,
+                  values: rampSeries.values,
+                }).now.gap,
+              }
+            : {}),
+        },
+        probes: {
+          'tear sheet': sheet.probes.gap,
+          compare: compare('probes').gap,
+          'probe table': probeGap(
+            probes.labs.find((l) => l.lab === lab),
+            probes.placement,
+          ),
+        },
         capability: { 'tear sheet': sheet.capability.gap, compare: compare('capability').gap },
       }
 

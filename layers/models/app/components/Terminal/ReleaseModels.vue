@@ -34,6 +34,8 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
     :rows="models"
     :row-key="(m) => m.key"
     row-header="model"
+    :gap="(m) => m.capability === null"
+    :gap-columns="['eci', 'frontier']"
     align="top"
     :flow="flow"
     stack
@@ -101,27 +103,20 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
       <span v-if="m.lead_label" class="block font-sans text-xs text-muted">{{ m.lead_label }}</span>
     </template>
     <template #cell-eci="{ row: m }">
-      <span v-if="m.capability" class="text-highlighted">{{ grouped(m.capability.eci, 1) }}</span>
-      <TerminalGap
-        v-else
-        inline
-        :title="EMPTY.notDisclosed"
-        reason="Epoch AI’s Capabilities Index scores no release of this model."
-        :name="`Why ${m.model} has no score`"
-      />
+      <span class="text-highlighted">{{ grouped(m.capability!.eci, 1) }}</span>
     </template>
     <template #cell-frontier="{ row: m }">
-      <template v-if="m.capability">
-        <span :class="m.capability.position === 'behind' ? 'text-default' : 'text-highlighted'">{{
-          frontierPlace(m.capability.position)
-        }}</span>
-        <span v-if="m.capability.frontier" class="block text-xs text-muted">
-          {{ m.capability.frontier.model }} {{ grouped(m.capability.frontier.eci, 1) }}, released
-          {{ stamps.day(m.capability.frontier.released) }}
-        </span>
-      </template>
-      <!-- No score, no position: the ECI cell states the gap. -->
-      <span v-else class="text-muted">—</span>
+      <span :class="m.capability!.position === 'behind' ? 'text-default' : 'text-highlighted'">{{
+        frontierPlace(m.capability!.position)
+      }}</span>
+      <span v-if="m.capability!.frontier" class="block text-xs text-muted">
+        {{ m.capability!.frontier.model }} {{ grouped(m.capability!.frontier.eci, 1) }}, released
+        {{ stamps.day(m.capability!.frontier.released) }}
+      </span>
+    </template>
+    <!-- No score, no position: one gap spans the two cells. -->
+    <template #gap="{ row: m }">
+      <TerminalGap inline v-bind="releaseScoreGap(m.model)" />
     </template>
     <template #cell-source="{ row: m }">
       <TerminalProvenanceTag :source-url="m.lead.source_url" :fetched-at="m.lead.fetched_at" />

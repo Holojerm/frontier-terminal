@@ -27,12 +27,19 @@ const charts = computed(() =>
     const live = weekValues(a.weekly, x, (w) => !w.retrospective || w.week === handover)
     const later = weekValues(a.weekly, x, (w) => w.retrospective)
     const anyLater = a.weekly.some((w) => w.retrospective)
+    const full = newestFullWeek(a.weekly)
+    // A stopped count heads its chart with the gap, not its last week's 0.
+    const stopped = agentPrGap(a, through.value)
+    const newest: Measured = stopped
+      ? { value: null, gap: { ...stopped, name: `Why ${a.agent} has no newest week` } }
+      : full
+        ? { value: compactCount(full.total), gap: null }
+        : { value: null, gap: NO_FULL_WEEK_GAP }
     return {
       ...a,
       x,
-      newest: newestFullWeek(a.weekly),
-      // A stopped count heads its chart with the gap, not its last week's 0.
-      stopped: agentPrGap(a, through.value),
+      newest,
+      stopped,
       // Daily always takes the first slot, so "counted later" keeps one ink on
       // every chart, including one with no daily week yet.
       series: [
@@ -55,8 +62,7 @@ const columns = computed<TableColumn[]>(() => [
   })),
 ])
 
-function cell(w: AdoptionData['agent_prs'][number]['weekly'][number] | undefined): string {
-  if (!w) return '—'
+function weekText(w: AdoptionData['agent_prs'][number]['weekly'][number]): string {
   const notes = [
     ...(w.partial ? [`${w.days} of 7 days`] : []),
     ...(w.retrospective ? ['counted later'] : []),
@@ -64,15 +70,13 @@ function cell(w: AdoptionData['agent_prs'][number]['weekly'][number] | undefined
   return notes.length ? `${count(w.total)} (${notes.join(', ')})` : count(w.total)
 }
 
+// A week before an agent's first has no cell: the agent had not launched (weekCell).
 const rows = computed(() => {
-  const at = new Map(
-    shown.value.map((a) => [a.recipe_id, new Map(a.weekly.map((w) => [w.week, w]))]),
-  )
   const weeks = [...new Set(shown.value.flatMap((a) => a.weekly.map((w) => w.week)))].sort()
   return weeks.reverse().map((week) => ({
     week,
-    ...Object.fromEntries(
-      shown.value.map((a) => [a.recipe_id, cell(at.get(a.recipe_id)!.get(week))]),
+    cells: Object.fromEntries(
+      charts.value.map((c) => [c.recipe_id, weekCell(c.weekly, week, weekText, c.stopped)]),
     ),
   }))
 })
@@ -98,17 +102,9 @@ const rows = computed(() => {
               <span class="text-default">{{ c.agent }}</span>
               <span class="text-toned"> · {{ LAB_DISPLAY[c.lab] }}</span>
             </span>
-            <TerminalGap
-              v-if="c.stopped"
-              inline
-              class="shrink-0"
-              :title="c.stopped.title"
-              :reason="c.stopped.reason"
-              :name="`Why ${c.agent} has no newest week`"
-            />
-            <span v-else class="shrink-0 font-mono text-highlighted">{{
-              c.newest ? compactCount(c.newest.total) : '—'
-            }}</span>
+            <span class="shrink-0 font-mono text-highlighted">
+              <TerminalMeasured :of="c.newest" />
+            </span>
           </h3>
           <TerminalLineChart
             :gap-note="false"
@@ -162,6 +158,9 @@ const rows = computed(() => {
         nested
       >
         <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
+        <template v-for="a in shown" :key="a.recipe_id" #[`cell-${a.recipe_id}`]="{ row: r }">
+          <TerminalMeasured v-if="r.cells[a.recipe_id]" :of="r.cells[a.recipe_id]!" />
+        </template>
       </TerminalTable>
     </TerminalExpand>
 

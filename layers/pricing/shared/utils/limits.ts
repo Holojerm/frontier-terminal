@@ -3,6 +3,8 @@
 // the snapshot before, and the Internet Archive copies of the same page. Every
 // figure carries the URL it was read from and when.
 
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
+
 export interface LimitRow {
   model: string
   tier: string
@@ -11,6 +13,14 @@ export interface LimitRow {
   /** Text limits ("256 concurrent streams") where a page gives no number. */
   text: string | null
 }
+
+/** Why a row has no value under a metric another row of its page has: the page prints none for it. */
+export const limitGap = (metric: string, model: string): Gap =>
+  absent(
+    'notDisclosed',
+    `The page prints no ${metric} for this model and tier.`,
+    `Why ${model} has no ${metric}`,
+  )
 
 export interface LimitsData {
   as_of: string | null

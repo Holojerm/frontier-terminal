@@ -7,6 +7,8 @@
 // Pure: no clocks, no I/O. The classifier reads only the board's own title
 // and department, so a count is reproducible from the stored roles.
 
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
+
 export type RoleClass = 'datacenter' | 'infrastructure' | 'other'
 
 /** Job-board APIs we have a reader for. */
@@ -236,6 +238,7 @@ const INFRASTRUCTURE_DEPARTMENT =
 /** The class of one role, from the board's own title and department labels. */
 export function classifyRole(title: string, department: string | null): RoleClass {
   const t = title.trim()
+  // gap-check-ignore: a classifier input, not a figure. A role with no department matches no department rule.
   const d = (department ?? '').trim()
   if (CORPORATE.test(t)) return 'other'
   if (DATACENTER_TITLE.test(t)) return 'datacenter'
@@ -339,3 +342,35 @@ export function weeklyCounts(reads: readonly ReadCounts[]): ListedHiringWeek[] {
   }
   return weeks
 }
+
+// ---- gaps -------------------------------------------------------------------
+
+/** Why a listed board has no figures: no read of it has succeeded yet. Null once one has. */
+export function listedBoardGap(
+  b: Pick<ListedHiringBoard, 'company' | 'latest' | 'failing'>,
+): Gap | null {
+  if (b.latest) return null
+  return absent(
+    'notReadable',
+    b.failing
+      ? 'Our last read of the board failed, and none has succeeded yet.'
+      : 'We haven’t read this board yet.',
+    `Why ${b.company} has no open roles`,
+  )
+}
+
+/** Where a data-center-only board's total or infrastructure count would be: we read neither. */
+export const listedScopeGap = (company: string, what: 'total' | 'infrastructure count'): Gap =>
+  absent(
+    'notCovered',
+    'We read this board for its data-center roles only.',
+    `Why ${company} has no ${what}`,
+  )
+
+/** Where a board's weekly change would be in its first week on record. */
+export const listedFirstWeekGap = (company: string): Gap =>
+  absent(
+    'notReadable',
+    'One week on record so far, so there is no week before to compare.',
+    `Why ${company} has no weekly change`,
+  )

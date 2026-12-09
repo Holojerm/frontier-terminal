@@ -55,7 +55,7 @@ const gapOf = (p: Provider): GapRef => feedGap('disclosures', p) ?? { title: '' 
         {{ days(p.median_days_to_disclosure) }}
         <span class="text-xs text-muted">({{ p.timed_reports }} reports)</span>
       </template>
-      <span v-else class="text-muted">—</span>
+      <TerminalGap v-else-if="medianLagGap(p)" inline v-bind="medianLagGap(p)!" />
     </template>
     <template #cell-source="{ row: p }">
       <TerminalSources

@@ -91,8 +91,15 @@ const columns = computed<TableColumn[]>(() => [
       >{{ minutes(p.minutes_open_last_window) }}
     </template>
     <template #cell-median="{ row: p }">
-      <span class="text-xs text-muted sm:hidden">median </span
-      >{{ p.median_minutes_last_window === null ? '—' : minutes(p.median_minutes_last_window) }}
+      <!-- A window with no incident has no median to take: the cell stays empty. -->
+      <template v-if="p.median_minutes_last_window !== null">
+        <span class="text-xs text-muted sm:hidden">median </span
+        >{{ minutes(p.median_minutes_last_window) }}
+      </template>
+      <template v-else-if="medianLengthGap(p)">
+        <span class="text-xs text-muted sm:hidden">median </span>
+        <TerminalGap inline v-bind="medianLengthGap(p)!" />
+      </template>
     </template>
     <template #cell-open="{ row: p }">
       <span class="text-xs text-muted sm:hidden">open now </span>

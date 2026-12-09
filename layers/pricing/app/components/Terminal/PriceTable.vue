@@ -184,8 +184,13 @@ function deltaText(row: PriceRowView): string | null {
       <template #cell-context_window="{ row: r }">
         <!-- The tag's link carries the table's tap padding (36px tall), so the figure centres
              on it with that padding cancelled, and stays on the line of the row's other cells. -->
-        <span class="flex items-center gap-x-2 whitespace-nowrap max-sm:inline-flex">
-          {{ r.context_window ?? '—' }}
+        <TerminalGap
+          v-if="r.context_window === null"
+          inline
+          v-bind="contextWindowGap(r.model_slug)"
+        />
+        <span v-else class="flex items-center gap-x-2 whitespace-nowrap max-sm:inline-flex">
+          {{ r.context_window }}
           <TerminalProvenanceTag
             v-if="r.context_window_source"
             class="-my-1.5"
@@ -206,7 +211,9 @@ function deltaText(row: PriceRowView): string | null {
         <span v-if="r.delta" :title="`change detected ${r.delta.detected_at}`">
           {{ deltaText(r) }}
         </span>
-        <span v-else class="text-muted">—</span>
+        <!-- No change on record since we first read the row: a real none, dropped from a
+             phone's shared line (`data-empty`). -->
+        <span v-else data-empty class="text-muted">none</span>
       </template>
       <template #cell-history="{ row: r }">
         <NuxtLink
@@ -218,14 +225,16 @@ function deltaText(row: PriceRowView): string | null {
           <TerminalSparkline :values="r.spark.values" />
           <span>{{ r.revisions }}×</span>
         </NuxtLink>
-        <span v-else class="text-muted">—</span>
+        <!-- One observation: a count, and no line to draw yet. -->
+        <span v-else class="text-xs text-muted">{{ r.revisions }}×</span>
       </template>
       <template #cell-window="{ row: r }">
         <template v-if="r.effective_from || r.effective_until">
           {{ r.effective_from ? stamps.day(r.effective_from) : '…' }} →
           {{ r.effective_until ? stamps.day(r.effective_until) : '…' }}
         </template>
-        <template v-else>—</template>
+        <!-- The vendor states no window for this row: nothing to print, and no label on a phone. -->
+        <span v-else data-empty />
       </template>
       <template #cell-source="{ row: r }">
         <TerminalProvenanceTag

@@ -5,7 +5,7 @@
 // with several tiers opens on each model's lowest tier (Anthropic prints 36
 // rows: 12 models × 3 tiers); the full grid is one click away.
 
-import type { LimitsData } from '../../../shared/utils/limits'
+import type { LimitRow, LimitsData } from '../../../shared/utils/limits'
 
 const figures = useFigures()
 const stamps = useStamps()
@@ -19,16 +19,24 @@ const columnsOf = (p: LimitsData['pages'][number]): TableColumn[] => [
   ...(p.rows.some((r) => r.text) ? [{ key: 'text', label: 'Other limits' }] : []),
 ]
 
-const fmt = (v: number | null | undefined) =>
-  v === undefined ? '' : v === null ? 'None' : v >= 1e6 ? figures.tokens(v) : count(v)
+const fmt = (v: number | null) => (v === null ? 'None' : v >= 1e6 ? figures.tokens(v) : count(v))
+
+/** A metric the page prints for other rows and not this one is a stated gap, not a blank. */
+const cellOf = (r: LimitRow, metric: string): Measured => {
+  const v = r.values[metric]
+  return v === undefined
+    ? { value: null, gap: limitGap(metric, r.model) }
+    : { value: fmt(v), gap: null }
+}
 
 const rowsOf = (p: LimitsData['pages'][number]) =>
   p.rows.map((r) => ({
     id: `${r.model}|${r.tier}`,
     model: r.model,
     tier: r.tier === 'all' ? 'All' : r.tier,
-    text: r.text ?? '',
-    ...Object.fromEntries(p.metrics.map((m) => [`m:${m}`, fmt(r.values[m])])),
+    // Null when the page prints no other limit for the row: the cell stays empty.
+    text: r.text,
+    cells: Object.fromEntries(p.metrics.map((m) => [m, cellOf(r, m)])),
   }))
 
 type LimitsRow = ReturnType<typeof rowsOf>[number]
@@ -89,7 +97,14 @@ const changeRows = (a: NonNullable<LimitsData['pages'][number]['archived']>) =>
         :rows="p.shown"
         :row-key="(r) => r.id"
         nested
-      />
+      >
+        <template v-for="m in p.metrics" :key="m" #[`cell-m:${m}`]="{ row: r }">
+          <TerminalMeasured :of="r.cells[m]!" />
+        </template>
+        <template #cell-text="{ row: r }">
+          <template v-if="r.text">{{ r.text }}</template>
+        </template>
+      </TerminalTable>
       <UButton
         v-if="p.folds"
         color="neutral"
