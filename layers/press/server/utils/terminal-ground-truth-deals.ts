@@ -14,8 +14,13 @@
 // and of the same date: a balance from the quarter after the report, or the
 // prospectus on file that day, never a later amendment. A stake's value, one
 // funding round against a total, and a figure other than one already filed and
-// unchanged are other measures, never misses. A total whose filer dates its last
-// change settles reports from that day to its first balance (Measure.stoodFrom).
+// unchanged are other measures, never misses.
+//
+// Only a report whose date picks its filed figure is scored, since only it can
+// miss. Where the amount picks it instead (a quarter that had ended before the
+// report, or a total whose filer dates its last change before the report:
+// Measure.stoodFrom), a report within tolerance is `near`, shown and never scored,
+// and one outside it is open or another measure.
 //
 // A supplier whose filings the dependencies page reads (SUPPLIER_FILERS) is held to
 // the dollar figures its passages state for the same lab (scoreSupplier). A passage
@@ -385,23 +390,26 @@ const stakeValue = (deal: Pick<StoredDeal, 'metric' | 'title'>): boolean =>
 
 /**
  * The quarter's figure a contract report is held to, among figures not public
- * on its day: the quarter the report was published in, else the nearest
- * quarter that had ended and wasn't filed yet, when within tolerance.
+ * on its day: the quarter the report was published in (`dated`), else the
+ * nearest quarter that had ended and wasn't filed yet, when within tolerance.
+ * Only the first can miss; the amount chose the second.
  */
 function pendingQuarter(
   amount: number,
   day: string,
   figures: readonly Figure[],
   tolerance: number,
-): Figure | null {
+): { figure: Figure; dated: boolean } | null {
   const later = figures.filter((f) => f.first_filed > day)
   const current = later.find((f) => f.start !== null && f.start <= day && day <= f.end)
-  if (current) return current
+  if (current) return { figure: current, dated: true }
   const ended = nearest(
     amount,
     later.filter((f) => f.end < day),
   )
-  return ended && Math.abs(errorPct(amount, ended.value)) <= tolerance ? ended : null
+  return ended && Math.abs(errorPct(amount, ended.value)) <= tolerance
+    ? { figure: ended, dated: false }
+    : null
 }
 
 export interface DealContext {
@@ -473,6 +481,14 @@ function scored(deal: StoredDeal, base: Base, target: Figure, tolerance: number)
     held_before_filing: dayOf(deal.found_at) < target.first_filed,
   }
 }
+
+/** Within tolerance of a figure its amount chose: it could not have missed, so it isn't scored. */
+const near = (deal: StoredDeal, base: Base, target: Figure): GroundTruthDeal => ({
+  ...base,
+  state: 'near',
+  filed: strip(target),
+  error_pct: errorPct(deal.amount, target.value),
+})
 
 const unsettled = (base: Base, why: string): GroundTruthDeal => ({
   ...base,
@@ -560,7 +576,7 @@ function scoreBalance(
   const stood = m.stoodFrom
   if (!known && stood && day >= stood.day) {
     return Math.abs(errorPct(deal.amount, next.value)) <= tolerance
-      ? scored(deal, base, next, tolerance)
+      ? near(deal, base, next)
       : unsettled(
           base,
           `${filer}’s filings date the total’s last change before ${dayStamp(stood.day)}, and its first balance is ${compactUsd(next.value)}, so the headline’s ${deal.amount_text} is another measure.`,
@@ -687,7 +703,10 @@ export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
     return scoreBalance(deal, base, measure, figures, ctx.tolerance_pct)
   }
   const target = pendingQuarter(deal.amount, day, figures, ctx.tolerance_pct)
-  return target ? scored(deal, base, target, ctx.tolerance_pct) : { ...base, state: 'open' }
+  if (!target) return { ...base, state: 'open' }
+  return target.dated
+    ? scored(deal, base, target.figure, ctx.tolerance_pct)
+    : near(deal, base, target.figure)
 }
 
 export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTally {
@@ -703,6 +722,7 @@ export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTal
     restated_deals: new Set(restated.map((d) => filedDealKey(d.filed!))).size,
     open: count('open'),
     unsettled: count('unsettled'),
+    near: count('near'),
     held: scored.filter((d) => d.held_before_filing).length,
     median_abs_error_pct: scored.length ? middle(scored.map((d) => Math.abs(d.error_pct!))) : null,
   }

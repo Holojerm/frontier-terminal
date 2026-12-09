@@ -149,7 +149,7 @@ describe('scoring against the filings, one kind of period at a time', () => {
     }
   })
 
-  it('compares a figure that names no period only when it is within the tolerance', () => {
+  it('never scores a figure that names no period: near within the tolerance, open outside it', () => {
     expect(reportOf('Anthropic nears first operating profit')).toMatchObject({
       state: 'open',
       filed_label: null,
@@ -160,8 +160,10 @@ describe('scoring against the filings, one kind of period at a time', () => {
       filed_label: null,
     })
     expect(reportOf('Anthropic Reveals $16.8B Revenue')).toMatchObject({
-      state: 'matched',
+      state: 'near',
+      matched_by: 'nearest',
       filed_label: 'Q3 2026',
+      lead_days: null,
     })
   })
 
