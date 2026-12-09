@@ -6,8 +6,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'dr
 import { count as countLabel } from '#layers/core/shared/utils/terminal-format'
 
 import * as tables from '#server/db/schema'
-import { repeatAlertIds } from '../../shared/utils/alert-repeats'
-import { storedRepeatCandidates, utcDay } from '../pipeline/stored-repeats'
+import { repeatIdsOnDays, utcDay } from '../pipeline/stored-repeats'
 import { attributionMaps, changeAttribution, type AttributionMaps } from './alert-attribution'
 
 // ---- movement (the signal band) ---------------------------------------------
@@ -506,27 +505,6 @@ function attributedAlerts(
   return candidates.filter((a) => a.rows.some((c) => rowMatches(c, filter))).map((a) => a.id)
 }
 
-/**
- * The shown alerts that repeat another alert of their day (alert-repeats.ts),
- * judged against every alert stored on those days, whatever the filters, so an
- * alert reads the same way on every page and filter.
- */
-async function repeatsAmong(
-  db: PipelineDb,
-  ctx: QueryContext,
-  shown: readonly AlertView[],
-): Promise<Set<string>> {
-  if (shown.length === 0) return new Set()
-  const known = ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
-  const others = await storedRepeatCandidates(
-    db,
-    [...new Set(shown.map((a) => utcDay(a.created_at)))],
-    new Set(shown.map((a) => a.id)),
-    known,
-  )
-  return repeatAlertIds([...shown.map((a) => ({ ...a, cites: a.changes })), ...others])
-}
-
 const olderThan = (c: AlertCursor) =>
   or(
     lt(tables.alerts.created_at, c.created_at),
@@ -546,8 +524,10 @@ export async function queryAlerts(
       ? attributedAlerts(await attributionCandidates(db, maps), filter)
       : null
   let where = and(tierWhere(tier), citesWhere(filter, attributed))
-  if (ctx.at !== null) {
-    where = and(where, alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at)))
+  const known =
+    ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
+  if (known) {
+    where = and(where, known)
     ctx.notes.method.add(ALERTS_METHOD)
   }
   // One extra row says whether an older page exists without a second query.
@@ -560,15 +540,24 @@ export async function queryAlerts(
   const rows = fetched.slice(0, limit)
   const last = rows.at(-1)
   const next_cursor = fetched.length > limit && last ? formatAlertCursor(last) : null
-  const [totalRow] = await db.select({ total: count() }).from(tables.alerts).where(where)
+  // Repeats are judged against every alert stored on the matching alerts' days, whatever the
+  // filter, so an alert reads the same on every page; the total counts what the list can show.
+  const matching = await db
+    .select({ id: tables.alerts.id, created_at: tables.alerts.created_at })
+    .from(tables.alerts)
+    .where(where)
+  const repeats = await repeatIdsOnDays(
+    db,
+    [...new Set(matching.map((a) => utcDay(a.created_at)))],
+    known,
+  )
   const views = await resolveAlerts(db, rows, (row) => toChangeView(row, maps))
   // The cursor stays the stored page's last row, so hiding a repeat never skips an alert.
-  const repeats = await repeatsAmong(db, ctx, views)
   return {
     ...stampOf(ctx),
     tier,
     rows: views.filter((v) => !repeats.has(v.id)),
-    total: totalRow?.total ?? 0,
+    total: matching.filter((a) => !repeats.has(a.id)).length,
     next_cursor,
   }
 }
