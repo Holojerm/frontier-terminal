@@ -31,7 +31,7 @@ useSeo({
   ],
 })
 
-const ORDER = ['MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL']
+const ORDER: ExposureTicker[] = ['MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL']
 
 /** The series of one group, one entry per chart, in filer order. */
 function charts(group: ExposureGroup): { id: string; series: ExposureSeries[] }[] {
@@ -72,30 +72,34 @@ const titleOf = (series: ExposureSeries[]) => {
   const s = series[0]!
   return s.group === 'capex' ? `${s.filer} capex` : `${s.filer} backlog`
 }
-
-const filerLine = computed(() =>
-  (data.value?.filers ?? [])
-    .map((f) => `${f.name} (CIK ${f.cik}, fiscal year ends ${f.fiscal_year_end})`)
-    .join(', '),
-)
 </script>
 
 <template>
   <TerminalPage
     range
     title="Exposure"
-    lede="What the hyperscalers spend and have sold forward, and what Microsoft and Amazon report about OpenAI and Anthropic. Quarterly from 2020, read from XBRL (the SEC’s tagged financial data) in each filing."
+    lede="What the hyperscalers spend and have sold forward, and what Microsoft and Amazon report about OpenAI and Anthropic."
     :as-of="data?.as_of"
+    method="exposure"
     :error="Boolean(error)"
     error-title="Exposure didn’t load"
     error-body="Try reloading in a minute."
   >
     <template v-if="data">
       <TerminalPanel
-        id="capex"
-        title="Capex per quarter"
-        note="Cash spent on property and equipment. Quarters worked out from year-to-date figures are marked derived."
+        id="summary"
+        title="Newest quarter"
+        note="Capex is cash spent on property and equipment. Backlog is contracted revenue not yet recognized."
       >
+        <TerminalExposureSummary :series="data.series" :order="ORDER" />
+        <template #foot>
+          <TerminalSources>
+            <span>Source: each company’s 10-Q and 10-K on SEC EDGAR.</span>
+          </TerminalSources>
+        </template>
+      </TerminalPanel>
+
+      <TerminalPanel id="capex" title="Capex per quarter">
         <div class="grid gap-3 lg:grid-cols-2">
           <TerminalExposureCard
             v-for="c in capex"
@@ -111,7 +115,7 @@ const filerLine = computed(() =>
       <TerminalPanel
         id="backlog"
         title="Backlog"
-        note="Remaining performance obligations at each quarter end: contracted revenue not yet recognized. Cloud figures where the filer tags one."
+        note="Remaining performance obligations at each quarter end, and the cloud figure where the filer tags one."
       >
         <div class="grid gap-3 lg:grid-cols-2">
           <TerminalExposureCard
@@ -128,7 +132,7 @@ const filerLine = computed(() =>
       <TerminalPanel
         id="openai"
         title="Microsoft on OpenAI"
-        note="Every figure Microsoft tags on OpenAI in its 10-Q and 10-K, from the first filing that tags it. These are Microsoft’s numbers. They aren’t OpenAI’s results."
+        note="Microsoft’s numbers, not OpenAI’s results."
       >
         <TerminalExposureCard
           v-if="openaiChart.length"
@@ -152,7 +156,7 @@ const filerLine = computed(() =>
       <TerminalPanel
         id="anthropic"
         title="Amazon on Anthropic"
-        note="Every figure Amazon tags on Anthropic, from the first filing that tags it. Amazon’s marks follow prices for its preferred stock and aren’t Anthropic’s valuation."
+        note="Amazon’s numbers, not Anthropic’s valuation."
       >
         <TerminalExposureFacts
           v-if="anthropic.length"
@@ -167,25 +171,23 @@ const filerLine = computed(() =>
           :reason="g.reason"
         />
       </TerminalPanel>
-
-      <TerminalPanel id="how" title="Filers and downloads">
-        <div class="max-w-2xl space-y-3 text-sm text-default">
-          <p>{{ filerLine }}.</p>
-          <p>
-            Download
-            <NuxtLink to="/export/exposure_quarters.csv" external class="text-primary underline"
-              >exposure_quarters</NuxtLink
-            >
-            and
-            <NuxtLink to="/export/filed_facts.csv" external class="text-primary underline"
-              >filed_facts</NuxtLink
-            >. Add <code>?as_of=</code> for what was filed before a date, and
-            <code>?history=full</code> for the series back to 2020, which is
-            <NuxtLink to="/license" class="text-primary underline">CC BY-NC 4.0</NuxtLink> from
-            {{ dayStamp(LICENSE_SPLIT_EFFECTIVE) }} on.
-          </p>
-        </div>
-      </TerminalPanel>
     </template>
+
+    <p class="text-sm">
+      <NuxtLink
+        to="/export/exposure_quarters.csv"
+        external
+        class="text-primary underline underline-offset-2"
+        >Download the quarters (CSV)</NuxtLink
+      >
+      ·
+      <NuxtLink to="/credit" class="text-primary underline underline-offset-2"
+        >What the same companies pay to borrow</NuxtLink
+      >
+      ·
+      <NuxtLink to="/dependencies#listed" class="text-primary underline underline-offset-2"
+        >Every ticker tied to the labs</NuxtLink
+      >
+    </p>
   </TerminalPage>
 </template>

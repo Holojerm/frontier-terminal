@@ -34,6 +34,12 @@ const rows = computed(() =>
   })),
 )
 
+// The newest month with both figures: the reading /compute leads with.
+const ratio = computed(() => {
+  const m = props.ercot.months.findLast((m) => m.approved_mw && m.observed_peak_mw !== null)
+  return m ? { m, share: m.observed_peak_mw! / m.approved_mw! } : null
+})
+
 const stated = computed(() =>
   [
     ...props.ercot.queue.map((f) => ({
@@ -48,6 +54,17 @@ const stated = computed(() =>
     })),
   ].sort((a, b) => b.posted.localeCompare(a.posted)),
 )
+// The reports restate the queue as it grows; the newest of each figure leads, the rest fold.
+const newest = computed(() => {
+  const seen = new Set<string>()
+  return stated.value.filter((s) => {
+    const kind = s.key.slice(0, 1)
+    if (seen.has(kind)) return false
+    seen.add(kind)
+    return true
+  })
+})
+const older = computed(() => stated.value.filter((s) => !newest.value.includes(s)))
 </script>
 
 <template>
@@ -58,6 +75,11 @@ const stated = computed(() =>
       reason="The first read of ERCOT’s monthly reports has not run."
     />
     <template v-else>
+      <p v-if="ratio" class="text-sm text-muted">
+        <span class="font-mono text-lg text-highlighted">{{ sharePct(ratio.share) }}</span>
+        of approved large load showed up in {{ monthYear(ratio.m.period) }}:
+        {{ mw(ratio.m.observed_peak_mw!) }} of {{ mw(ratio.m.approved_mw!) }}.
+      </p>
       <TerminalLineChart
         v-if="ercot.months.length > 1"
         :x="x"
@@ -79,13 +101,26 @@ const stated = computed(() =>
         </template>
       </TerminalTable>
     </template>
-    <ul v-if="stated.length" class="space-y-2 text-sm">
-      <li v-for="s in stated" :key="s.key">
+    <ul v-if="newest.length" class="space-y-2 text-sm">
+      <li v-for="s in newest" :key="s.key">
         <p class="font-mono text-highlighted">{{ s.what }}</p>
         <p class="text-muted">“{{ s.quote }}”</p>
         <TerminalProvenanceTag :source-url="s.source_url" :fetched-at="s.fetched_at" />
       </li>
     </ul>
+    <TerminalExpand
+      v-if="older.length"
+      :show="`${older.length} earlier ${older.length === 1 ? 'statement' : 'statements'} of the queue`"
+      hide="Hide the earlier statements"
+    >
+      <ul class="space-y-2 text-sm">
+        <li v-for="s in older" :key="s.key">
+          <p class="font-mono text-highlighted">{{ s.what }}</p>
+          <p class="text-muted">“{{ s.quote }}”</p>
+          <TerminalProvenanceTag :source-url="s.source_url" :fetched-at="s.fetched_at" />
+        </li>
+      </ul>
+    </TerminalExpand>
     <TerminalSources :caveats="[{ text: caveat, label: 'how to read this' }]">
       <span>Source: ERCOT</span>
     </TerminalSources>
