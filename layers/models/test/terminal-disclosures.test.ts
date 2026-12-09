@@ -113,6 +113,14 @@ describe('the disclosures axis end to end', () => {
     // 5 (DNS), 90 (self-replicating), 114 (uploading), each to its printed date: the median is 90.
     expect(openai.median_days_to_disclosure).toBe(90)
     expect(openai.sources[0]!.source_id).toBe(INDEX_ID)
+    // The reports whose page we hold no dates from are counted apart: unread, not undated.
+    const unread = data.entries.filter(
+      (e) =>
+        e.kind === 'report' &&
+        (e.timeline_status === 'not_fetched' || e.timeline_status === 'title_mismatch'),
+    ).length
+    expect(unread).toBeGreaterThan(0)
+    expect(openai.unread_reports).toBe(unread)
 
     const byId = new Map(data.entries.map((e) => [e.entry_id, e]))
     expect(byId.get(DNS)!.timeline).toMatchObject({

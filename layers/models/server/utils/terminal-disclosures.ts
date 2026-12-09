@@ -204,6 +204,7 @@ export function summarizeDisclosures(
         notices: 0,
         median_days_to_disclosure: null,
         timed_reports: 0,
+        unread_reports: 0,
         sources: [],
       }
     }
@@ -222,6 +223,11 @@ export function summarizeDisclosures(
       notices: mine.filter((e) => e.kind === 'notice').length,
       median_days_to_disclosure: median(lags),
       timed_reports: lags.length,
+      unread_reports: mine.filter(
+        (e) =>
+          e.kind === 'report' &&
+          (e.timeline_status === 'not_fetched' || e.timeline_status === 'title_mismatch'),
+      ).length,
       sources: ref ? [ref] : [],
     }
   })

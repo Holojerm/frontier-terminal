@@ -27,20 +27,8 @@ const priorWhole = computed(
 )
 const running = computed(() => month.value !== null && month.value.to < lastDayOf(month.value.to))
 
-const belowCutLabs = computed(() =>
-  month.value
-    ? props.rankings.shares
-        .filter((s) => belowCut(s.provider, month.value!.tokens[s.provider]))
-        .map((s) => s.display)
-    : [],
-)
-
-const range = (a: number | null, b: number | null) =>
-  a === null || b === null
-    ? '—'
-    : figures.usd(a) === figures.usd(b)
-      ? figures.usd(a)
-      : `${figures.usd(a)}–${figures.usd(b)}`
+const range = (a: number, b: number) =>
+  figures.usd(a) === figures.usd(b) ? figures.usd(a) : `${figures.usd(a)}–${figures.usd(b)}`
 
 // On a phone a lab's six figures share lines, each behind its label: three lines, not six.
 const LABELLED = 'labelled' as const
@@ -64,26 +52,50 @@ const columns = computed<TableColumn[]>(() => [
     : []),
 ])
 
+const FIGURES = ['pace', 'prior', 'change', 'spend', 'spend_pace'] as const
+
 const rows = computed(() => {
   const m = month.value
   if (!m) return []
   return props.rankings.shares.map(({ provider, display }) => {
+    const figure = (gap: Gap | null, text: () => string): Measured =>
+      gap ? { value: null, gap } : { value: text(), gap: null }
+    const cutGap = (what: string) =>
+      absent('notDisclosed', BELOW_CUT_REASON, `Why ${display} has no ${what}`)
     // A lab with no row in a month is below the top-50 cut: unmeasured, never 0 or −100%.
+    // This month it is a gap row, folded under the table with the others.
     const cut = belowCut(provider, m.tokens[provider])
-    const pace = cut ? null : (m.projected?.[provider] ?? null)
-    const priorTokens = prior.value?.tokens[provider] ?? null
-    const before = priorTokens === null || belowCut(provider, priorTokens) ? null : priorTokens
-    const s = mtd.value?.providers.find((p) => p.provider === provider) ?? null
+    const priorCut =
+      prior.value && belowCut(provider, prior.value.tokens[provider])
+        ? cutGap(`tokens in ${monthYear(prior.value.month)}`)
+        : null
+    const paceGap = m.projected ? null : NO_PROJECTION_GAP
+    const before = prior.value && !priorCut ? prior.value.tokens[provider] : null
+    const pace = m.projected ? m.projected[provider] : null
     const change = priorWhole.value ? pctChange(before, pace) : null
+    const s = mtd.value?.providers.find((p) => p.provider === provider) ?? null
+    const unpriced = s
+      ? spendGap(s, mtd.value!.excluded)
+      : absent('notCovered', 'We price the tracked labs’ models only.')
     return {
       provider,
       display,
-      tokens: cut ? '—' : figures.tokens(m.tokens[provider]),
-      pace: pace === null ? '—' : figures.tokens(pace),
-      prior: before === null ? '—' : figures.tokens(before),
-      change: change === null ? '—' : pctLabel(change),
-      spend: s && s.priced_tokens > 0 ? range(s.spend_low, s.spend_high) : '—',
-      spend_pace: s ? range(s.projected_low, s.projected_high) : '—',
+      cut,
+      tokens: figures.tokens(m.tokens[provider]),
+      pace: figure(paceGap, () => figures.tokens(pace!)),
+      prior: figure(priorCut, () => figures.tokens(before!)),
+      change: figure(
+        change === null
+          ? (priorCut ?? paceGap ?? absent('notReadable', 'No tokens last month to compare.'))
+          : null,
+        () => pctLabel(change!),
+      ),
+      spend: figure(unpriced, () => range(s!.spend_low, s!.spend_high)),
+      spend_pace: figure(
+        unpriced ??
+          (s!.projected_low === null || s!.projected_high === null ? NO_PROJECTION_GAP : null),
+        () => range(s!.projected_low!, s!.projected_high!),
+      ),
     }
   })
 })
@@ -117,7 +129,10 @@ const rows = computed(() => {
           {{ range(mtd.totals.spend_low, mtd.totals.spend_high) }}
         </dd>
       </div>
-      <div v-if="mtd && mtd.totals.projected_low !== null" class="space-y-1">
+      <div
+        v-if="mtd && mtd.totals.projected_low !== null && mtd.totals.projected_high !== null"
+        class="space-y-1"
+      >
         <dt class="text-sm text-default">Implied spend at this pace</dt>
         <dd class="font-mono text-lg text-highlighted">
           {{ range(mtd.totals.projected_low, mtd.totals.projected_high) }}
@@ -136,22 +151,28 @@ const rows = computed(() => {
       :columns="columns"
       :rows="rows"
       :row-key="(r) => r.provider"
+      :gap="(r) => r.cut"
+      :fold-gaps="() => BELOW_CUT_GAP.title"
       :edge="false"
       stack
-    />
+    >
+      <template v-for="key in FIGURES" :key="key" #[`cell-${key}`]="{ row }">
+        <TerminalMeasured :of="row[key]" />
+      </template>
+      <template #gap="{ rows: folded }">
+        <TerminalGap
+          inline
+          :title="BELOW_CUT_GAP.title"
+          :reason="BELOW_CUT_GAP.reason"
+          :name="`Why ${(folded ?? []).map((r) => r.display).join(', ')} have no tokens this month`"
+        />
+      </template>
+    </TerminalTable>
 
     <p class="text-xs text-muted">
       <NuxtLink :to="methodPath('rankings')" class="underline underline-offset-2 hover:text-default"
         >How the month’s pace is worked out</NuxtLink
       >
-    </p>
-    <p v-if="belowCutLabs.length" class="text-xs text-muted">
-      {{ BELOW_CUT_GAP.title }} this month: {{ belowCutLabs.join(', ')
-      }}<TerminalCaveatMark
-        :name="`Why ${belowCutLabs.join(', ')} have no tokens this month`"
-        :text="BELOW_CUT_GAP.reason"
-        class="ml-1 align-middle"
-      />
     </p>
     <p v-if="prior && !priorWhole" class="text-xs text-muted">
       {{ monthYear(prior.month) }} has {{ prior.days }} of {{ prior.days_in_month }} days on record,

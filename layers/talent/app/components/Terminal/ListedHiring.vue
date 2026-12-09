@@ -14,12 +14,29 @@ const columns: TableColumn[] = [
   { key: 'source', label: 'Source', keep: true },
 ]
 
+// A board with no successful read is a gap row (listedBoardGap). One read for its
+// data-center roles only has no total and no infrastructure count, and says so.
 const rows = computed(() =>
   props.data.boards.map((b) => {
-    const week = b.weeks.at(-1)
-    return { ...b, week }
+    const figure = (n: number | null | undefined, gap: () => Gap): Measured =>
+      n === null || n === undefined ? { value: null, gap: gap() } : { value: count(n), gap: null }
+    const change = b.weeks.at(-1)?.datacenter_change
+    return {
+      ...b,
+      unread: listedBoardGap(b),
+      total: figure(b.latest?.total, () => listedScopeGap(b.company, 'total')),
+      datacenter: b.latest ? count(b.latest.datacenter) : null,
+      dc_change:
+        change === null || change === undefined
+          ? { value: null, gap: listedFirstWeekGap(b.company) }
+          : { value: signed(change), gap: null },
+      infrastructure: figure(b.latest?.infrastructure, () =>
+        listedScopeGap(b.company, 'infrastructure count'),
+      ),
+    }
   }),
 )
+const FIGURES = ['total', 'dc_change', 'infrastructure'] as const
 
 const weeks = computed(() =>
   [...new Set(props.data.boards.flatMap((b) => b.weeks.map((w) => w.week)))].sort(),
@@ -34,8 +51,6 @@ const chart = computed(() => ({
       return { id: b.ticker, label: b.ticker, values: weeks.value.map((w) => at.get(w) ?? null) }
     }),
 }))
-
-const cell = (n: number | null | undefined) => (n === null || n === undefined ? '—' : count(n))
 </script>
 
 <template>
@@ -54,6 +69,7 @@ const cell = (n: number | null | undefined) => (n === null || n === undefined ? 
       :columns="columns"
       :rows="rows"
       :row-key="(r) => r.id"
+      :gap="(r) => r.unread !== null"
       nested
     >
       <template #cell-ticker="{ row: r }">
@@ -63,18 +79,12 @@ const cell = (n: number | null | undefined) => (n === null || n === undefined ? 
         {{ r.company }}
         <TerminalCaveatMark v-if="r.caveat" label="about this board" :text="r.caveat" />
       </template>
-      <template #cell-total="{ row: r }">{{ r.latest ? cell(r.latest.total) : '—' }}</template>
-      <template #cell-datacenter="{ row: r }">
-        <span :class="r.host ? 'text-highlighted' : 'text-muted'">{{
-          r.latest ? cell(r.latest.datacenter) : '—'
-        }}</span>
+      <template v-for="key in FIGURES" :key="key" #[`cell-${key}`]="{ row: r }">
+        <TerminalMeasured :of="r[key]" />
       </template>
-      <template #cell-dc_change="{ row: r }">{{
-        r.week && r.week.datacenter_change !== null ? signed(r.week.datacenter_change) : '—'
-      }}</template>
-      <template #cell-infrastructure="{ row: r }">{{
-        r.latest ? cell(r.latest.infrastructure) : '—'
-      }}</template>
+      <template #cell-datacenter="{ row: r }">
+        <span :class="r.host ? 'text-highlighted' : 'text-muted'">{{ r.datacenter }}</span>
+      </template>
       <template #cell-source="{ row: r }">
         <TerminalProvenanceTag
           v-if="r.latest"
@@ -82,7 +92,10 @@ const cell = (n: number | null | undefined) => (n === null || n === undefined ? 
           :fetched-at="r.latest.fetched_at"
           label="Board"
         />
-        <span v-else class="text-muted">{{ EMPTY.notReadable }}</span>
+        <span v-else data-empty />
+      </template>
+      <template #gap="{ row: r }">
+        <TerminalGap v-if="r.unread" inline v-bind="r.unread" />
       </template>
     </TerminalTable>
     <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted">

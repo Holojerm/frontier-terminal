@@ -39,3 +39,10 @@ export function priceCellGap(
   const gap: Gap = { title: priceGapTitle(cell), reason: cell.gap }
   return display ? { ...gap, name: `Why ${display} has no price here` } : gap
 }
+
+/** Why a SKU has no context window: no stored row of the model, on any page we read, states one. */
+export const contextWindowGap = (model: string): Gap => ({
+  title: EMPTY.notDisclosed,
+  reason: 'No page we read for this model states a context window.',
+  name: `Why ${model} has no context window`,
+})

@@ -13,7 +13,10 @@ const props = defineProps<{ rankings: RankingsData }>()
 
 const window = computed(() => props.rankings.meta.coverage.window)
 const prior = computed(() => props.rankings.meta.coverage.prior_window)
-const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.share ?? 0), 0))
+// The bars' scale: the widest share among the labs that have one.
+const widest = computed(() =>
+  Math.max(0, ...props.rankings.shares.flatMap((s) => (s.share === null ? [] : [s.share]))),
+)
 </script>
 
 <template>
@@ -51,11 +54,10 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
             :tone="s.provider === 'other' ? 'neutral' : 'primary'"
           />
           <TerminalGap
-            v-if="!s.listed"
+            v-if="demandGap(s)"
             inline
             class="whitespace-nowrap text-right"
-            :title="BELOW_CUT_GAP.title"
-            :reason="BELOW_CUT_GAP.reason"
+            v-bind="demandGap(s)!"
             :name="`Why ${s.display} has no share`"
           />
           <span v-else class="whitespace-nowrap text-right font-mono">

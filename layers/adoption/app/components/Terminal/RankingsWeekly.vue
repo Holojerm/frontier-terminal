@@ -27,8 +27,17 @@ const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 // Ticks fall on 12.5% steps when the top is 50%; one decimal, dropped when zero.
 const tickPct = (v: number) => percent(v * 100)
 
+// The shared y-axis top: the largest share any lab has in any week.
 const yMax = computed(() =>
-  Math.max(0, ...weeks.value.flatMap((w) => LABS.map((p) => w.share[p] ?? 0))),
+  Math.max(
+    0,
+    ...weeks.value.flatMap((w) =>
+      LABS.flatMap((p) => {
+        const share = w.share[p]
+        return share === null || share === undefined ? [] : [share]
+      }),
+    ),
+  ),
 )
 
 const charts = computed(() =>
