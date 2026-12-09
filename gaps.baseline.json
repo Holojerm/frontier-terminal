@@ -258,6 +258,9 @@
   "layers/theses/app/components/Thesis/ClaimMeasured.vue": {
     "blank-from-missing": 1
   },
+  "layers/theses/app/components/Thesis/Scorecard.vue": {
+    "dash-for-missing": 1
+  },
   "shared/utils/site.ts": {
     "blank-from-missing": 1
   }
