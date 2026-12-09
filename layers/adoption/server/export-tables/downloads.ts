@@ -65,7 +65,7 @@ const DOWNLOAD_SERIES_REFUSAL =
 const downloadSeriesView: ExportTable = {
   name: 'download_series',
   description:
-    'Package downloads made comparable, by day: npm downloads divided by the median of five non-AI npm packages (react, typescript, express, lodash, axios), each against its own June 2025 average, so swings across all of npm cancel; and each lab’s main SDK as a share of the tracked labs’ main SDKs on npm and on PyPI. Days npm reported as an outage are left out. Computed from recipe_observations.',
+    'Package downloads made comparable, by day. One series is npm downloads divided by the median of five non-AI npm packages (react, typescript, express, lodash, axios), each against its own June 2025 average. That cancels swings across all of npm.\n\nThe other is each lab’s main SDK as a share of the tracked labs’ main SDKs on npm and on PyPI. Days npm reported as an outage are left out. Computed from recipe_observations.',
   columns: Object.keys(DOWNLOAD_SERIES_DOCS),
   docs: DOWNLOAD_SERIES_DOCS,
   async page(db, after, limit) {

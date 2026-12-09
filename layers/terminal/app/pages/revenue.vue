@@ -10,7 +10,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Revenue',
     summary:
-      'Disclosed revenue per frontier lab from SEC XBRL filings. Where a public parent files, we show its consolidated figure or the one segment it reports. Where none does, we say “no audited disclosure”. For a lab that files its own S-1, we show the full statement of operations, commitments, customer concentration, share counts, and risk-factor changes. Press reports of revenue, valuations and funding sit in their own tab, never mixed with filed figures.',
+      'Revenue per frontier lab from SEC XBRL filings. Where a public parent files, we show its consolidated figure or its one segment. Where none does, we say “no audited disclosure”. A lab’s own S-1 adds the full statement of operations. Press reports sit in their own tab, never mixed with filed figures.',
   },
 })
 

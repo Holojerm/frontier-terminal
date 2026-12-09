@@ -37,9 +37,9 @@ useSeo({
         </p>
         <p>
           For each lab we follow API prices, hiring (including the roles that build data centers and
-          power), SEC filings and disclosed revenue, OpenRouter demand share and the spend share it
-          implies at list price, status-page incidents and response times, and misalignment
-          disclosures.
+          power), SEC filings and disclosed revenue. We follow OpenRouter demand share and the spend
+          share it implies at list price. We also follow status-page incidents, response times, and
+          misalignment disclosures.
         </p>
         <p>
           Around the labs we follow the public companies tied to them. That covers hyperscaler capex
@@ -49,9 +49,11 @@ useSeo({
         </p>
         <p>
           Most of these labs are still private, so hiring, prices, and usage are the best data there
-          is on them. We check EDGAR for each lab’s first public filing. Anthropic has filed an S-1
-          and its final prospectus, and its revenue panel reads from them. A lab that hasn’t filed
-          shows “None filed” instead of a run-rate from the press.
+          is on them. We check EDGAR for each lab’s first public filing.
+        </p>
+        <p>
+          Anthropic has filed an S-1 and its final prospectus, and its revenue panel reads from
+          them. A lab that hasn’t filed shows “None filed” instead of a run-rate from the press.
         </p>
         <p>
           We check every source on a schedule, keep a copy of each page we read, and record what
@@ -82,10 +84,12 @@ useSeo({
         </p>
         <p class="text-sm text-muted">
           Jeremy follows a written trading policy. Each thesis shows his position. He doesn’t trade
-          a covered company within 48 hours after a notable or critical alert on it, holds positions
-          at least 30 days, doesn’t trade against a published thesis before revising it, and doesn’t
-          take IPO allocations in a covered company. The full policy is available on request. Write
-          to
+          a covered company within 48 hours after a notable or critical alert on it. He holds
+          positions at least 30 days.
+        </p>
+        <p class="text-sm text-muted">
+          He doesn’t trade against a published thesis before revising it, and doesn’t take IPO
+          allocations in a covered company. The full policy is available on request. Write to
           <a
             href="mailto:contact@frontierterm.com"
             class="text-primary underline underline-offset-2"
@@ -98,15 +102,18 @@ useSeo({
     <TerminalPanel id="provenance" title="The provenance rule">
       <div class="max-w-2xl space-y-3 text-default">
         <p>
-          Every number links to the page we read it from and shows when we read it, in New York time
-          (the settings menu switches it to your own zone, UTC or any other). If we can’t fetch it
-          again, we don’t store it.
+          Every number links to the page we read it from and shows when we read it. Times are in New
+          York time, and the settings menu switches them to your own zone, UTC or any other. If we
+          can’t fetch it again, we don’t store it.
         </p>
         <p>
           When a source publishes no figure, the page says so. Meta has no public hiring feed, and
-          neither Meta nor Alibaba publishes its incident history. OpenRouter’s price list is a
-          third party’s copy of vendor prices, so we only use it as a cross-check. Its usage
-          rankings are one aggregator’s traffic, so we don’t treat them as market share.
+          neither Meta nor Alibaba publishes its incident history.
+        </p>
+        <p>
+          OpenRouter’s price list is a third party’s copy of vendor prices, so we only use it as a
+          cross-check. Its usage rankings are one aggregator’s traffic, so we don’t treat them as
+          market share.
         </p>
         <p>
           We check sources every 5 minutes to 6 hours.
@@ -136,8 +143,11 @@ useSeo({
         <p>
           If you subscribe to the weekly digest, we store your email address, when you signed up,
           and the page you signed up from. We use them to send the digest and for nothing else. We
-          don’t sell or share them. Resend, our mail provider, sends the emails and sees the address
-          and the message. An address that never confirms is deleted after 30 days.
+          don’t sell or share them.
+        </p>
+        <p>
+          Resend, our mail provider, sends the emails and sees the address and the message. An
+          address that never confirms is deleted after 30 days.
         </p>
         <p>
           The unsubscribe link in every digest stops the mail. We keep the address, marked as
@@ -152,14 +162,21 @@ useSeo({
     </TerminalPanel>
 
     <TerminalPanel id="analytics" title="Analytics">
-      <p class="max-w-2xl text-sm text-default">
-        We use PostHog to see which pages people read. It records page views, clicks and errors, and
-        stores nothing in your browser: no cookie, nothing in local storage. It counts visitors with
-        a hash that changes every day, so it can’t follow you from one day to the next. PostHog also
-        uses your IP address to estimate your location. We don’t record your screen, and there’s no
-        account or email to tie any of it to you. The tokens in digest links are removed before
-        anything reaches PostHog. Cloudflare Web Analytics also counts page loads, without a cookie.
-      </p>
+      <div class="max-w-2xl space-y-3 text-sm text-default">
+        <p>
+          We use PostHog to see which pages people read. It records page views, clicks and errors.
+          It stores nothing in your browser, so no cookie and nothing in local storage.
+        </p>
+        <p>
+          It counts visitors with a hash that changes every day, so it can’t follow you from one day
+          to the next. PostHog also uses your IP address to estimate your location. We don’t record
+          your screen, and there’s no account or email to tie any of it to you.
+        </p>
+        <p>
+          The tokens in digest links are removed before anything reaches PostHog. Cloudflare Web
+          Analytics also counts page loads, without a cookie.
+        </p>
+      </div>
     </TerminalPanel>
 
     <TerminalPanel id="disclaimer" title="Not investment advice">

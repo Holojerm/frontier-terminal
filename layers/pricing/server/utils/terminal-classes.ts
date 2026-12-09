@@ -303,7 +303,7 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
  */
 export const PRICE_GAPS: Readonly<Partial<Record<LabId, string>>> = {
   moonshot:
-    'Moonshot’s pricing page (platform.kimi.ai/docs/pricing/chat) draws its price tables in the browser: the page as served, in Markdown and in HTML, holds an empty table. We read no price for any Kimi model rather than run the page’s scripts or read an aggregator’s.',
+    'Moonshot’s pricing page (platform.kimi.ai/docs/pricing/chat) draws its price tables in the browser: the page as served, in Markdown and in HTML, holds an empty table. We read no price for any Kimi model instead of running the page’s scripts or reading an aggregator’s.',
   openai:
     'OpenAI’s catalog page (developers.openai.com/api/docs/models.md) prints no prices. We read prices from a separate page, pricing.md (added 2026-09-22). No price here means pricing.md didn’t list this model at our last check. We don’t fill in a price from any other source.',
 }

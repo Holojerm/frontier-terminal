@@ -23,7 +23,7 @@ export const CORRECTIONS: readonly Correction[] = [
   {
     on: '2026-11-04',
     area: 'Demand share',
-    what: 'Two different token shares were printed without their denominators: the readout’s share of all OpenRouter tokens and the spend table’s share of the tracked labs’ tokens, side by side on /rankings.',
+    what: 'Two different token shares were printed side by side on /rankings without their denominators. One was the readout’s share of all OpenRouter tokens, the other the spend table’s share of the tracked labs’ tokens.',
     fix: `${PR}133`,
   },
   {
@@ -35,19 +35,19 @@ export const CORRECTIONS: readonly Correction[] = [
   {
     on: '2026-11-03',
     area: 'Prices',
-    what: 'Google’s pricing and model pages moved to AI Studio on Nov 2, 2026; Google prices were not refreshed from 12:05 PM ET that day until the fix. Values shown were the last ones read, not wrong ones.',
+    what: 'Google’s pricing and model pages moved to AI Studio on Nov 2, 2026. Google prices were not refreshed from 12:05 PM ET that day until the fix. Values shown were the last ones read, not wrong ones.',
     fix: `${PR}117`,
   },
   {
     on: '2026-11-01',
     area: 'Prices',
-    what: 'OpenAI redesigned its pricing page on Oct 23, 2026, and every poll failed until the fix; OpenAI prices were not refreshed for nine days.',
+    what: 'OpenAI redesigned its pricing page on Oct 23, 2026, and every poll failed until the fix. OpenAI prices were not refreshed for nine days.',
     fix: `${PR}84`,
   },
   {
     on: '2026-10-12',
     area: 'Prices',
-    what: 'Anthropic’s balanced class showed claude-sonnet-5 after the 5.5 generation launched; it is claude-sonnet-5-5.',
+    what: 'Anthropic’s balanced class showed claude-sonnet-5 after the 5.5 generation launched. It is claude-sonnet-5-5.',
     fix: `${PR}82`,
   },
   {

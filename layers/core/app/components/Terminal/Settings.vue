@@ -156,7 +156,7 @@ function resetAll() {
               </UFormField>
             </div>
             <p class="text-xs text-muted">
-              Token counts follow too ({{ figures.tokens(2.4e12) }}). Chart axes stay short.
+              Token counts follow too ({{ figures.tokens(2.4e12) }}). Chart labels stay short.
             </p>
           </fieldset>
 

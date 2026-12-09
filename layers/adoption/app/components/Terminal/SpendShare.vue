@@ -100,7 +100,7 @@ const stamps = useStamps()
       </p>
 
       <TerminalTable
-        caption="Each lab’s implied spend through OpenRouter as a range and as a share of the priced labs’ total, with its share of every tracked lab’s tokens and how much of it we could price"
+        caption="Each lab’s implied spend through OpenRouter as a range and as a share of the priced labs’ total. Also its share of every tracked lab’s tokens and how much of it we could price."
         :columns="columns"
         :rows="watchlist.first(spend.providers, (p) => p.provider)"
         :row-key="(p) => p.provider"

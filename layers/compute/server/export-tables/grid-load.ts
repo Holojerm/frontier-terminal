@@ -10,7 +10,7 @@ import {
 export const GRID_LOAD_TABLES = {
   grid_load_days: plainTable(
     'grid_load_days',
-    'Daily demand for each balancing authority that holds a lab’s data-center site, from the U.S. Energy Information Administration’s EIA-930 data (public domain; Source: U.S. Energy Information Administration): its API v2 from 2019, its six-month Grid Monitor files for 2018. One row per authority and local day: the sum of the hourly "Demand (MW) (Adjusted)" values, EIA’s cleaned copy of what the authority reported, over the hours that carry one. A load reading, not a measure of how busy any data center is. /api/grid-load derives the monthly and weekly averages and their change on a year before from these rows.',
+    'Daily demand for each balancing authority that holds a lab’s data-center site, from the U.S. Energy Information Administration’s EIA-930 data. It is public domain (Source: U.S. Energy Information Administration). We read its API v2 from 2019 and its six-month Grid Monitor files for 2018.\n\nOne row per authority and local day. The value is the sum of the hourly "Demand (MW) (Adjusted)" values over the hours that have one. Those are EIA’s cleaned copy of what the authority reported.\n\nIt is load on the whole grid and doesn’t measure how busy any data center is. The /api/grid-load route derives the monthly and weekly averages and their change on a year before from these rows.',
     tables.gridLoadDays,
     {
       ba: {
@@ -53,13 +53,13 @@ export const GRID_LOAD_TABLES = {
       },
     },
     [tables.gridLoadDays.ba, tables.gridLoadDays.date],
-    'EIA revises its files, and a day is rewritten in place when a later read differs; the value it replaced is not kept.',
+    'EIA revises its files, and a day is rewritten in place when a later read differs. The value it replaced is not kept.',
     undefined,
     { ba: tables.gridLoadDays.ba },
   ),
   ercot_large_load_facts: plainTable(
     'ercot_large_load_facts',
-    'ERCOT’s own count of large loads (mostly data centers and crypto mines) on its grid, read from its Monthly Operational Overview and its ERCOT Monthly PDFs. One row per figure a report states, with the sentence it is read from. Each report is a vintage: a month a later report restates has a row per report. approved_to_energize_mw and observed_peak_mw come from one sentence, where observed is the sum of each approved load’s own peak in the month, not their combined draw at one time.',
+    'ERCOT’s own count of large loads (mostly data centers and crypto mines) on its grid, read from its Monthly Operational Overview and its ERCOT Monthly PDFs. One row per figure a report states, with the sentence it is read from.\n\nEach report is a vintage, so a month a later report restates has a row per report. The approved_to_energize_mw and observed_peak_mw figures come from one sentence. Observed is the sum of each approved load’s own peak in the month. Their combined draw at any one time can be lower.',
     tables.ercotLargeLoadFacts,
     {
       id: {

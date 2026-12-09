@@ -16,7 +16,7 @@ const t = tables.hardwarePrints
 export const PRINT_TABLES = {
   hardware_prints: plainTable(
     'hardware_prints',
-    'Monthly prints from the hardware layer around the labs: the revenue of TSMC, the Taiwan server builders (Hon Hai, Quanta, Wistron, Wiwynn, Gigabyte), Accton and Delta, and Korea’s semiconductor exports for the first 10 and 20 days of a month and the whole month, as each source first gave it. A release that restates a month we hold at a different figure adds a row with the next vintage, so no figure is ever overwritten and a backtest can take each month as it stood at any time. Chains of vintages are per source. Rows with basis backfill were read after the release, from an archive of releases; their published_at, where set, is the release time. Korea Customs Service figures are KOGL Type 1 (attribute Korea Customs Service and the release URL). Its releases before October 2026 carry no licence mark and are not exported. Korea’s HS 8542 exports since 2013 are from UN Comtrade (Source: UN Comtrade.), each dated at the release Comtrade last made of its month.',
+    'Monthly hardware prints, as each source first gave them. They are the revenue of TSMC, the Taiwan server builders (Hon Hai, Quanta, Wistron, Wiwynn, Gigabyte), Accton and Delta, and Korea’s semiconductor exports. The exports are for the first 10 and 20 days of a month and the whole month.\n\nA release that restates a month we hold at a different figure adds a row with the next vintage. No figure is ever overwritten, so a backtest can take each month as it stood at any time. Chains of vintages are per source.\n\nRows with basis backfill were read after the release, from an archive of releases. Their published_at, where set, is the release time.\n\nKorea Customs Service figures are KOGL Type 1 (attribute Korea Customs Service and the release URL). Its releases before October 2026 carry no licence mark and are not exported.\n\nKorea’s HS 8542 exports since 2013 are from UN Comtrade (Source: UN Comtrade.), each dated at the release Comtrade last made of its month.',
     tables.hardwarePrints,
     {
       id: {
@@ -32,7 +32,7 @@ export const PRINT_TABLES = {
       entity: {
         type: 'text',
         meaning:
-          'The company: tsmc, hon-hai, quanta, wistron, wiwynn, gigabyte, accton or delta, or kr-semiconductors for both Korea series. Not yet in entity_identifiers; join on ticker. TSMC’s US listing is TSM.',
+          'The company: tsmc, hon-hai, quanta, wistron, wiwynn, gigabyte, accton or delta, or kr-semiconductors for both Korea series. Not yet in entity_identifiers, so join on ticker. TSMC’s US listing is TSM.',
       },
       ticker: {
         type: 'text',
@@ -48,7 +48,7 @@ export const PRINT_TABLES = {
       value: {
         type: 'number',
         meaning:
-          'The figure in currency units, at the source’s precision: NT$ thousand from the exchange feed and Accton’s page, NT$ million from TSMC’s 6-K, US$ million from a Korea Customs Service table, or US$ 100 million (억 달러) where a release states the figure only in a sentence.',
+          'The figure in currency units, at the source’s precision. NT$ thousand from the exchange feed and Accton’s page, NT$ million from TSMC’s 6-K. US$ million from a Korea Customs Service table, or US$ 100 million (억 달러) where a release states the figure only in a sentence.',
       },
       currency: { type: 'text', meaning: 'TWD or USD.' },
       yoy_pct: {
@@ -76,7 +76,7 @@ export const PRINT_TABLES = {
         type: 'timestamp',
         nullable: true,
         meaning:
-          'When the source says the release was made public, in UTC: the 6-K’s EDGAR acceptance time, the embargo time (보도시점) on a Korea Customs Service release, or the lastReleased of UN Comtrade’s dataset for the month (the release that put this figure out). Null where the source states none.',
+          'When the source says the release went public, in UTC. The 6-K’s EDGAR acceptance time, or the embargo time (보도시점) on a Korea Customs Service release. For UN Comtrade, the lastReleased of its dataset for the month (the release with this figure). Null where the source states none.',
       },
       due_on: {
         type: 'date',
