@@ -123,6 +123,17 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
       'A survey, careers or filings tick was skipped; its sources are one tick staler (an hour for the survey, six for the careers and filings lanes). Price lists, catalogs and status pages keep their 30-, 5- and 15-minute polls.',
   },
   class_basis_still_stale: { severity: 'warning' },
+  // The daily number invariants (number-invariants.ts).
+  number_invariant_broken: {
+    severity: 'warning',
+    action:
+      'A published figure broke one of its rules on live data. The detail names the rule and the first rows. Fix the parser or query behind the figure; change the rule in the owning layer (server/invariants.ts) only when the rule itself was wrong.',
+  },
+  number_invariant_unread: {
+    severity: 'warning',
+    action:
+      'A number invariant could not read its payload, so that rule went unchecked today. The detail carries the error; the route it reads is probably failing too.',
+  },
   source_failed: { severity: 'warning' },
   source_part_failed: { severity: 'warning' },
   source_absent: { severity: 'warning' },
