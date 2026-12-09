@@ -186,6 +186,7 @@ function callsSection(display: string, data: ListedPanelInputs['calls'], cite: C
   const rows = all
     .filter((x) => x.c.scored > 0)
     .map((x) => x.row)
+    // gap-check-ignore: a sort key; an undated row sorts last and prints no date.
     .sort((a, b) => (b.filed ?? '').localeCompare(a.filed ?? ''))
   const idle = all.filter((x) => x.c.scored === 0).map((x) => x.c.ticker)
   const t = data?.tally

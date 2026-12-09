@@ -5,7 +5,7 @@
 
 defineProps<{
   title: string
-  reason?: string
+  reason?: string | null
   inline?: boolean
   /** Accessible name for the inline reason control. */
   name?: string

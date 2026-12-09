@@ -1,7 +1,7 @@
 // The tear sheet's lab-page panels, cut to what fits on paper. A lab a dataset doesn't
 // cover gets a stated gap, never a zero.
 
-import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { NOT_LOADED, absent } from '#layers/core/shared/utils/empty-states'
 import { frontierPlace } from '#layers/models/shared/utils/frontier-place'
 
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
@@ -65,14 +65,6 @@ export interface PanelInputs {
 type Cite = (prov: Prov, label: string) => number
 
 const day = (iso: string) => dayStamp(iso)
-const gapFigure = (label: string, title: string, reason: string | null = null): SheetFigure => ({
-  label,
-  value: null,
-  delta: null,
-  lines: [],
-  gap: { title, reason },
-  ref: null,
-})
 
 /** The lab's SKUs, newest first, and how many it has. */
 export function releasesInput(d: ReleasesData, lab: LabId): SheetReleasesInput {
@@ -140,11 +132,17 @@ function spendFigure(
   spend: PanelInputs['spend'],
   cite: Cite,
 ): SheetFigure {
-  if (!spend || spend.status !== 'ok') return gapFigure(SPEND_LABEL, EMPTY.notReadable)
+  if (!spend) return gapFigure(SPEND_LABEL, absent('notReadable', NOT_LOADED))
+  if (spend.status !== 'ok') return gapFigure(SPEND_LABEL, absent('notReadable'))
   const excluded = spend.excluded.find((e) => e.provider === lab)
   if (excluded) {
-    const title = UNREADABLE_PRICE_PAGES.includes(lab) ? EMPTY.notReadable : EMPTY.notDisclosed
-    return gapFigure(SPEND_LABEL, title, `${display}: ${excluded.reason.replace(/\.$/, '')}.`)
+    return gapFigure(
+      SPEND_LABEL,
+      absent(
+        UNREADABLE_PRICE_PAGES.includes(lab) ? 'notReadable' : 'notDisclosed',
+        `${display}: ${excluded.reason.replace(/\.$/, '')}.`,
+      ),
+    )
   }
   const p = spend.providers.find((x) => x.provider === lab)
   const window = spend.window
@@ -152,13 +150,18 @@ function spendFigure(
     : 'the window'
   if (!p || p.tokens === 0) {
     // No row in the window is the top-50 cut, not zero spend (below-cut.ts).
-    return gapFigure(SPEND_LABEL, BELOW_CUT_GAP.title, `${BELOW_CUT_REASON} Window: ${window}.`)
+    return gapFigure(SPEND_LABEL, {
+      title: BELOW_CUT_GAP.title,
+      reason: `${BELOW_CUT_REASON} Window: ${window}.`,
+    })
   }
   if (p.share_low === null || p.share_high === null || p.priced_tokens === 0) {
     return gapFigure(
       SPEND_LABEL,
-      EMPTY.notDisclosed,
-      `No ${display} model on OpenRouter matched a SKU with a published price.`,
+      absent(
+        'notDisclosed',
+        `No ${display} model on OpenRouter matched a SKU with a published price.`,
+      ),
     )
   }
   // Each bound is the rankings' tokens times a list price, so both reads are footnoted.
@@ -206,20 +209,22 @@ export function probesFigure(
   cite: Cite,
 ): SheetFigure {
   const label = 'Probes rate limited or failed'
-  if (!probes) return gapFigure(label, EMPTY.notReadable)
+  if (!probes) return gapFigure(label, absent('notReadable', NOT_LOADED))
   const row = probes.labs.find((l) => l.lab === lab)
   if (!row || row.status === 'not_probed')
-    return gapFigure(label, EMPTY.notCovered, row?.gap ?? null)
-  if (row.status === 'waiting') return gapFigure(label, EMPTY.notReadable, row.gap)
+    return gapFigure(label, absent('notCovered', row?.gap ?? null))
+  if (row.status === 'waiting') return gapFigure(label, absent('notReadable', row.gap))
   // The current UTC day is still coming in, so the figure is the newest whole day.
   const d = row.days.find((x) => x.complete)
   if (!d) {
     return gapFigure(
       label,
-      EMPTY.notReadable,
-      row.other_series.length
-        ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`
-        : 'A reading needs one complete UTC day of probes. The first probes are in.',
+      absent(
+        'notReadable',
+        row.other_series.length
+          ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`
+          : 'A reading needs one complete UTC day of probes. The first probes are in.',
+      ),
     )
   }
   // The trailing window the lab page's probe table reads, so the two print one figure;
@@ -227,7 +232,10 @@ export function probesFigure(
   const w = row.window
   const span = w ? `last ${plural(w.days, 'day')}` : day(d.day)
   if (!w || w.strained_share === null)
-    return gapFigure(`${label}, ${span}`, EMPTY.notReadable, 'No probe in the window was counted.')
+    return gapFigure(
+      `${label}, ${span}`,
+      absent('notReadable', 'No probe in the window was counted.'),
+    )
   const model = d.model.slice(d.model.indexOf('/') + 1)
   const speed = probeSpeedLine(w)
   // The count leads: a share of 0.0% reads as no reading at all. The speed is its own line, so
@@ -253,9 +261,7 @@ function disclosuresFigure(
 ): SheetFigure {
   const label = 'Misalignment reports on its own index'
   const p = data?.providers.find((x) => x.provider === lab)
-  if (!p) return gapFigure(label, EMPTY.notReadable)
-  const gap = feedGap('disclosures', p)
-  if (gap) return gapFigure(label, gap.title, gap.reason ?? null)
+  if (!p || p.feed !== 'ok') return gapFigure(label, feedFigureGap('disclosures', p))
   const source = p.sources[0] ?? null
   const median = p.median_days_to_disclosure
   return {
@@ -283,13 +289,13 @@ export function capabilityFigure(
   cite: Cite,
 ): SheetFigure {
   const label = 'Newest model, Epoch Capabilities Index'
-  if (!data?.source) return gapFigure(label, EMPTY.notReadable)
+  if (!data) return gapFigure(label, absent('notReadable', NOT_LOADED))
+  if (!data.source) return gapFigure(label, absent('notReadable'))
   const own = data.labs.find((l) => l.lab === lab)
   if (!own) {
     return gapFigure(
       label,
-      EMPTY.notDisclosed,
-      'Epoch’s Capabilities Index scores no model of this lab yet.',
+      absent('notDisclosed', 'Epoch’s Capabilities Index scores no model of this lab yet.'),
     )
   }
   const n = own.newest
@@ -318,8 +324,7 @@ function tokensFigure(data: PanelInputs['tokens'], cite: Cite): SheetFigure {
   if (!own)
     return gapFigure(
       label,
-      EMPTY.notDisclosed,
-      'The lab states no token volume on its own calls or pages.',
+      absent('notDisclosed', 'The lab states no token volume on its own calls or pages.'),
     )
   const c = own.latest
   return {

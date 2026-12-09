@@ -2,6 +2,10 @@ import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { fillFromFixtures, type FixtureFillReport } from '../server/dev/fixture-fill'
+import { compareRows } from '../app/utils/compare-table'
+import { powerCell, readoutCells, tiedCell } from '../app/utils/readout'
+import { buildTearSheet } from '../app/utils/tear-sheet'
+import { feedGap } from '#layers/core/app/utils/feed-gap'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
 
@@ -154,5 +158,158 @@ describe('the fixture fill', () => {
   it('gives /ground-truth guidance to score against a filed year', async () => {
     const { guidance } = await queryGroundTruth(db, ctx())
     expect(guidance.rows.map((r) => r.ticker).sort()).toEqual(['AMZN', 'GOOGL', 'META', 'ORCL'])
+  })
+})
+
+// DESIGN.md › Empty states and gaps: why a figure is absent is decided once, by the layer
+// that owns the dataset. Every measure the lab page, the tear sheet and compare all print
+// is built here from the filled store the way each page builds it, for every lab, and the
+// gap each states (or the fact that it prints a value) has to be the same everywhere.
+describe('one gap per figure', () => {
+  type Stated = { title: string; reason: string | null } | null
+  const stated = (gap: Gap | null | undefined): Stated =>
+    gap ? { title: gap.title, reason: gap.reason } : null
+
+  it('states one label and reason for a measure on every surface that prints it', async () => {
+    const [
+      prices,
+      revenue,
+      rankings,
+      hiring,
+      incidents,
+      adoption,
+      power,
+      listed,
+      probes,
+      capability,
+    ] = await Promise.all([
+      queryPrices(db, ctx()),
+      queryRevenue(db, ctx()),
+      queryRankings(db, ctx()),
+      queryHiringHistory(db, ctx()),
+      queryIncidents(db, ctx()),
+      queryAdoption(db),
+      queryDataCenters(db),
+      queryListed(db, ctx()),
+      queryProbes(db, ctx()),
+      queryCapability(db, ctx()),
+    ])
+    const lab_inputs = { prices, revenue, rankings, hiring, incidents, alerts: [] }
+    const ramp = adoption.ramp && {
+      months: adoption.ramp.months,
+      series: adoption.ramp.series,
+      source: adoption.ramp.source,
+    }
+
+    const seen = { gaps: 0, values: 0 }
+    const labels = new Set<string>()
+    for (const [i, lab] of LABS.entries()) {
+      const display = LAB_DISPLAY[lab]
+      const other = LABS[(i + 1) % LABS.length]!
+      const mine = listedForLab(listed, lab)
+      const summary = summarizeLab(lab, lab_inputs)
+
+      // The lab page's readout tiles (labs/[lab]/index.vue).
+      const readout = {
+        ...readoutCells(summary, rankings.provenance),
+        power: powerCell(lab, display, power),
+        listed: tiedCell(lab, display, mine),
+      }
+      // The tear sheet, whose figures are also the lab page's section headlines (useLabData).
+      const sheet = buildTearSheet(lab, {
+        ...lab_inputs,
+        adoption,
+        datacenters: power,
+        listed: mine,
+        probes,
+        capability,
+      })
+      // Compare, with the lab in the first column.
+      const rows = compareRows(
+        [lab, other],
+        {
+          ...lab_inputs,
+          listed: [mine, listedForLab(listed, other)],
+          truth: [null, null],
+          capability,
+          power,
+          ramp,
+          probes,
+        },
+        { usd: compactUsd, day: (date) => date },
+      )
+      const compare = (id: string) => rows.find((r) => r.id === id)!.cells[0]
+      const view = summary.revenue.view
+
+      // Each measure, and the gap every surface that prints it states. The dataset page's
+      // entry is the resolver its own table calls (/revenue, /hiring, /incidents).
+      const measures: Record<string, Record<string, Gap | null | undefined>> = {
+        'SEC revenue': {
+          'lab page': readout.revenue.gap,
+          'tear sheet': sheet.revenue.gap,
+          compare: compare('revenue').gap,
+          '/revenue': revenueGap(view),
+        },
+        'OpenRouter demand share': {
+          'lab page': readout.demand.gap,
+          'tear sheet': sheet.demand.gap,
+          compare: compare('demand').gap,
+        },
+        'flagship price': {
+          'lab page': readout.prices.gap,
+          'tear sheet': sheet.prices.find((p) => p.class === 'flagship')?.gap,
+          compare: compare('prices').gap,
+        },
+        'open roles': {
+          'lab page': readout.hiring.gap,
+          'tear sheet': sheet.hiring.gap,
+          compare: compare('roles').gap,
+          ...(summary.hiring.view?.feed === 'ok'
+            ? {}
+            : { '/hiring': feedGap('hiring', summary.hiring.view!) }),
+        },
+        incidents: {
+          'lab page': readout.incidents.gap,
+          'tear sheet': sheet.incidents.gap,
+          compare: compare('incidents').gap,
+          ...(summary.incidents?.feed === 'ok'
+            ? {}
+            : { '/incidents': feedGap('incidents', summary.incidents!) }),
+        },
+        'data-center power': {
+          'lab page': readout.power.gap,
+          'tear sheet': sheet.power.gap,
+          compare: compare('power').gap,
+        },
+        'listed companies': {
+          'lab page': readout.listed.gap,
+          'tear sheet': sheet.listed.gap,
+          compare: compare('listed').gap,
+        },
+        'Ramp share': { 'tear sheet': sheet.adoption[0]!.gap, compare: compare('ramp').gap },
+        probes: { 'tear sheet': sheet.probes.gap, compare: compare('probes').gap },
+        capability: { 'tear sheet': sheet.capability.gap, compare: compare('capability').gap },
+      }
+
+      for (const [measure, surfaces] of Object.entries(measures)) {
+        const [first, ...rest] = Object.entries(surfaces)
+        for (const [surface, gap] of rest) {
+          expect(stated(gap), `${display}, ${measure}: ${surface} against ${first![0]}`).toEqual(
+            stated(first![1]),
+          )
+        }
+        const gap = first![1]
+        if (gap) {
+          seen.gaps++
+          labels.add(gap.title)
+          // A gap with no reason gives the info control nothing to say.
+          expect(gap.reason, `${display}, ${measure}`).toBeTruthy()
+        } else seen.values++
+      }
+    }
+    // Not vacuous: the filled store has figures and gaps, under more than one label.
+    expect(seen.values).toBeGreaterThan(10)
+    expect(seen.gaps).toBeGreaterThan(10)
+    expect(labels.size).toBeGreaterThan(1)
   })
 })

@@ -2,7 +2,7 @@
 // payload so a filing page and the revenue panel can't disagree, and the sitemap
 // lists exactly the filings a page exists for.
 
-import { EMPTY, type GapLabel } from '../../../core/shared/utils/empty-states'
+import { NOT_LOADED, absent, type Gap } from '../../../core/shared/utils/empty-states'
 
 export interface FilingPeriod extends RevenuePeriod {
   /** The later filing whose value for the same period the revenue panel shows instead; null when this one is shown. */
@@ -122,33 +122,42 @@ export function filerName(filer: Pick<RevenueFilerView, 'ticker' | 'entity_name'
 }
 
 /**
- * What a lab with no revenue figure states where it would be (DESIGN.md › Empty states and
- * gaps): None filed when no SEC filing reports it; Not readable when a filing does and we
- * haven't read the figure from it yet. Null when the lab has a figure.
+ * Why a lab has no SEC revenue figure (DESIGN.md › Empty states and gaps), for every page
+ * that prints one: None filed when no SEC filing reports it; Not readable when a filing
+ * does and we haven't read the figure from it yet, or the payload didn't load (`p` null:
+ * /api/revenue carries a row for every lab). Null when the lab has a figure.
  */
-export function revenueGap(p: {
-  disclosure: string
-  filer: Pick<RevenueFilerView, 'relation'> | null
-  periods: readonly unknown[]
-}): { title: GapLabel; reason: string } | null {
+export function revenueGap(
+  p:
+    | {
+        display?: string
+        disclosure: string
+        filer: Pick<RevenueFilerView, 'relation'> | null
+        periods: readonly unknown[]
+      }
+    | null
+    | undefined,
+): Gap | null {
+  if (!p) return absent('notReadable', NOT_LOADED)
   if (p.periods.length > 0) return null
+  const name = p.display ? `Why ${p.display} has no SEC revenue` : undefined
   if (p.disclosure === 'none')
-    return {
-      title: EMPTY.noneFiled,
-      reason:
-        'No SEC filing reports this lab’s revenue, and we don’t use run-rates from press reports.',
-    }
+    return absent(
+      'noneFiled',
+      'No SEC filing reports this lab’s revenue, and we don’t use run-rates from press reports.',
+      name,
+    )
   return p.filer?.relation === 'issuer'
-    ? {
-        title: EMPTY.notReadable,
-        reason:
-          'S-1 filed. We read its revenue from the statement of operations on our next check. XBRL (the SEC’s tagged financial data) follows with the first 10-Q.',
-      }
-    : {
-        title: EMPTY.notReadable,
-        reason:
-          'We know the filer but haven’t read its XBRL revenue yet. It shows up after our next EDGAR check.',
-      }
+    ? absent(
+        'notReadable',
+        'S-1 filed. We read its revenue from the statement of operations on our next check. XBRL (the SEC’s tagged financial data) follows with the first 10-Q.',
+        name,
+      )
+    : absent(
+        'notReadable',
+        'We know the filer but haven’t read its XBRL revenue yet. It shows up after our next EDGAR check.',
+        name,
+      )
 }
 
 /**

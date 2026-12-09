@@ -425,7 +425,24 @@ describe('buildTearSheet', () => {
   })
 
   it('states every missing axis instead of printing a zero', () => {
-    expect(sheet.revenue.gap?.title).toBe('None filed')
+    // No revenue payload was read, so the sheet can't claim the lab files none.
+    expect(sheet.revenue.gap).toEqual({ title: 'Not readable', reason: 'The figure didn’t load.' })
+    const none = buildTearSheet('anthropic', {
+      revenue: {
+        ...revenue,
+        providers: [
+          {
+            ...revenue.providers[0]!,
+            provider: 'anthropic',
+            display: 'Anthropic',
+            disclosure: 'none',
+            filer: null,
+            periods: [],
+          },
+        ],
+      },
+    })
+    expect(none.revenue.gap?.title).toBe('None filed')
     expect(sheet.hiring.value).toBeNull()
     expect(sheet.hiring.gap?.title).toBe('Not readable')
     expect(sheet.incidents.value).toBeNull()
@@ -449,7 +466,12 @@ describe('buildTearSheet', () => {
     expect(empty.sources).toEqual([])
     expect(empty.demand.gap?.title).toBe('Not readable')
     expect(empty.truth.gap?.title).toBe('Not disclosed')
-    expect(empty.listed.gap?.title).toBe('None filed')
+    // Nothing loaded: a gap says so, and never that a filing or a source has nothing.
+    expect(empty.listed.gap?.title).toBe('Not readable')
+    expect(empty.revenue.gap?.title).toBe('Not readable')
+    expect(
+      buildTearSheet('mistral', { listed: { companies: [], computed_at: AT } }).listed.gap,
+    ).toMatchObject({ title: 'None filed' })
   })
 })
 

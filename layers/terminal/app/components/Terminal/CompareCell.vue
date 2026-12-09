@@ -17,13 +17,7 @@ const failing = computed(() =>
 </script>
 
 <template>
-  <TerminalGap
-    v-if="cell.gap"
-    inline
-    :title="cell.gap.title"
-    :reason="cell.gap.reason"
-    :name="cell.gap.name"
-  />
+  <TerminalMeasured v-if="cell.gap" :of="cell" />
   <span v-else class="block">
     <span class="flex flex-wrap items-baseline gap-x-2">
       <NuxtLink :to="cell.to" class="group whitespace-nowrap font-mono">

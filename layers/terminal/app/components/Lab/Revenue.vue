@@ -23,7 +23,7 @@ const headline = computed<SheetFigure[]>(() => {
           gap: null,
           ref: newest.ref,
         }
-      : { label: 'SEC revenue', value: null, delta: null, lines: [], gap: r.gap, ref: null },
+      : gapFigure('SEC revenue', r.gap ?? revenueGap(null)!),
   ]
 })
 const notCovered = computed(() => notCoveredOf([[headline.value[0]!, 'SEC revenue filings']]))

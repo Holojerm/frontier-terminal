@@ -1,6 +1,8 @@
 // The tear sheet's recipe-read sections, each printed with the caveat its route carries.
 // A lab a recipe doesn't read gets a stated gap, never a zero.
 
+import { EMPTY, absent } from '#layers/core/shared/utils/empty-states'
+
 /** The caveats a printed page has to carry beside a recipe's numbers, one per dataset shown. */
 export interface SheetCaveat {
   label: string
@@ -66,33 +68,21 @@ const EPOCH_LICENSE = 'Data-center power: CC BY 4.0, Epoch AI.'
 
 const sites = (n: number) => `${count(n)} ${n === 1 ? 'site' : 'sites'}`
 
-const gapFigure = (label: string, title: string, reason: string | null = null): SheetFigure => ({
-  label,
-  value: null,
-  delta: null,
-  lines: [],
-  gap: { title, reason },
-  ref: null,
-})
-
 const RAMP_LABEL = 'US businesses on Ramp paying it'
 
 function rampFigure(
   lab: LabId,
   display: string,
-  ramp: AdoptionData['ramp'] | undefined,
+  input: AdoptionData['ramp'] | undefined,
   cite: Cite,
 ): SheetFigure {
-  if (!ramp) return gapFigure(RAMP_LABEL, EMPTY.notReadable)
-  const series = ramp.series.find((s) => s.lab === lab)
-  if (!series) {
-    return gapFigure(RAMP_LABEL, EMPTY.notDisclosed, `Ramp reports no ${display} line.`)
-  }
+  const gap = rampGap(input, lab, display)
+  if (gap) return gapFigure(RAMP_LABEL, gap)
+  // rampGap returns null exactly when the lab's line has a value in the newest month.
+  const ramp = input!
+  const series = ramp.series.find((s) => s.lab === lab)!
   const n = ramp.months.length
-  const now = series.values[n - 1] ?? null
-  if (now === null) {
-    return gapFigure(RAMP_LABEL, EMPTY.notDisclosed, 'Ramp’s newest month is blank.')
-  }
+  const now = series.values[n - 1]!
   const year = n > 12 ? (series.values[n - 13] ?? null) : null
   const overall = ramp.series.find((s) => s.key === 'overall')?.values[n - 1] ?? null
   return {
@@ -119,7 +109,7 @@ function agentFigures(
     .map((a) => {
       const label = `Public PRs by ${a.agent}, a week`
       const week = a.weekly.at(-1)
-      if (!week) return gapFigure(label, EMPTY.notReadable, 'No complete week on record yet.')
+      if (!week) return gapFigure(label, absent('notReadable', 'No complete week on record yet.'))
       // Only two whole weeks compare: a week with days missing undercounts.
       const before = a.weekly.at(-2) ?? null
       const ch =
@@ -142,25 +132,15 @@ function agentFigures(
 function powerFigure(
   lab: LabId,
   display: string,
-  data: RecipeInputs['datacenters'],
+  input: RecipeInputs['datacenters'],
   cite: Cite,
 ): SheetFigure {
   const label = 'Data-center power'
-  if (!data) return gapFigure(label, EMPTY.notReadable)
-  const row = data.labs.find((l) => l.lab === lab)
-  if (!row) {
-    return data.speculative_only.includes(lab)
-      ? gapFigure(
-          label,
-          EMPTY.notDisclosed,
-          'Epoch names this lab as a user only at #speculative, which we don’t count.',
-        )
-      : gapFigure(
-          label,
-          EMPTY.notDisclosed,
-          `Epoch AI’s data names no data center with ${display} as a user.`,
-        )
-  }
+  const gap = powerGap(input, lab, display)
+  if (gap) return gapFigure(label, gap)
+  // powerGap returns null exactly when Epoch's data has a row for the lab.
+  const data = input!
+  const row = data.labs.find((l) => l.lab === lab)!
   const shared = row.shared ? `, ${count(row.shared)} shared with another user` : ''
   // A site another lab owns counts for that lab, so name it rather than leave a reader to wonder.
   const away = row.elsewhere ?? []

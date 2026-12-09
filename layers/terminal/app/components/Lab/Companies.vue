@@ -27,7 +27,7 @@ const tied = computed<SheetFigure>(() => {
         gap: null,
         ref: l.ref,
       }
-    : { label: 'Listed companies tied', value: null, delta: null, lines: [], gap: l.gap, ref: null }
+    : gapFigure('Listed companies tied', l.gap ?? listedGap(null, display)!)
 })
 const headline = computed(() => [tied.value, sheet.value.power])
 const fold = computed(() => props.data.fold.value)

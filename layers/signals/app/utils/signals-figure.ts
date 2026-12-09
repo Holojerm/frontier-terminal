@@ -12,7 +12,7 @@ export function signalsFigure(d: SignalsData) {
     sub: null as string | null,
     source: null,
     sources: null,
-    gap: null as { title: string; reason: string } | null,
+    gap: null as Gap | null,
     spark: [] as number[],
   }
   const { holds, cells } = registeredHolds(d)
