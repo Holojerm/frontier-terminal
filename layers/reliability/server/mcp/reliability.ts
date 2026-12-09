@@ -18,10 +18,11 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
         'clock, so a feed that stopped answering shows an earlier window_to rather than a quiet stretch. Not an SLA and not comparable across vendors: OpenAI’s feed mixes ChatGPT with API incidents and has no component ' +
         'field; xAI’s RSS history covers Cursor’s products alongside Grok and the API (read components). DeepSeek’s titles are Chinese with the English in parentheses. Meta, ' +
         'Alibaba and Moonshot AI have NO incident history we can read and are reported as no_public_feed with the reason, never as zero incidents. ' +
-        'archived (null before the backfill) is the history from before each live feed: incidents per lab per month from the Internet Archive’s copies of the same feeds ' +
-        '(basis archived, source_id wayback:<era>), with covered, the share of each month some copy reaches (a month under 1 can hold incidents no copy listed; ' +
-        'null counts mean no copy reaches it), holes, gaps with the reason, and not_covered (Mistral). No uptime is computed from copies. ' +
-        '/export/archived_incidents.csv has every archived incident with the copy as source_url. Optional provider filter narrows providers, incidents and archived labs. ' +
+        'monthly is the whole history as one series: incidents per lab per month, from the Internet Archive’s copies of each feed before our first read of it (live_from; ' +
+        'basis archived, source_id wayback:<era>) and from our own reads since, an incident in both counted once by the feed’s incident id. covered is the share of each month ' +
+        'some read reaches (a month under 1 can hold incidents nothing listed, and the month last_read falls in is under 1 until it ends; null counts mean nothing reaches it), ' +
+        'with holes, the Archive’s gaps with the reason, and not_covered (Mistral has no copies, so its months are our reads alone). No uptime is computed from copies. ' +
+        '/export/archived_incidents.csv has every archived incident with the copy as source_url. Optional provider filter narrows providers, incidents and monthly labs. ' +
         PROVENANCE,
       inputSchema: z.object({ provider: ProviderSchema.optional() }),
       annotations: READ_ONLY,
@@ -33,16 +34,16 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
         () => incidentArchiveStamp(deps.db),
       )
       if (!provider) return json(incidents)
-      const { archived } = incidents
+      const { monthly } = incidents
       return json({
         ...incidents,
         providers: incidents.providers.filter((p) => p.provider === provider),
         incidents: incidents.incidents.filter((i) => i.provider === provider),
-        archived: archived && {
-          ...archived,
-          labs: archived.labs.filter((l) => l.provider === provider),
-          gaps: archived.gaps.filter((g) => g.provider === provider),
-          not_covered: archived.not_covered.filter((n) => n.provider === provider),
+        monthly: monthly && {
+          ...monthly,
+          labs: monthly.labs.filter((l) => l.provider === provider),
+          gaps: monthly.gaps.filter((g) => g.provider === provider),
+          not_covered: monthly.not_covered.filter((n) => n.provider === provider),
         },
       })
     },

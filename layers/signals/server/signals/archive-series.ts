@@ -34,16 +34,25 @@ export function hiringWithArchive(
 const FULL_MONTH = 0.999
 
 /**
- * A lab's incidents per month on the archived copies of its status feed, for
- * the months the copies reach in full. A month partly out of reach would read
- * as a quiet one.
+ * A lab's incidents per month before the month we began reading its status feed
+ * ourselves, for the months reached in full. A month partly out of reach would
+ * read as a quiet one. /api/incidents runs the same series on through our own
+ * reads; the signal stops where it was registered to.
  */
 export function incidentMonths(
   months: readonly string[],
-  lab: { counts: readonly (number | null)[]; covered: readonly number[] } | undefined,
+  lab:
+    | {
+        counts: readonly (number | null)[]
+        covered: readonly number[]
+        live_from: string | null
+      }
+    | undefined,
 ): Point[] {
+  const until = lab?.live_from?.slice(0, 7)
   const points: Point[] = []
   months.forEach((month, i) => {
+    if (!until || month >= until) return
     const count = lab?.counts[i] ?? null
     if (count !== null && (lab?.covered[i] ?? 0) >= FULL_MONTH) {
       points.push({ date: `${month}-01`, value: count })

@@ -935,7 +935,7 @@ Totals on the local run: 380 copies read, 3 skipped, 52.5 MB. Distinct incidents
 
 **Gaps.** Stated in `STATUS_ARCHIVE_GAPS`, each with its reason: OpenAI 2025-02-19 → 02-26 (the move to incident.io) and 2026-06-17 → 09-09 (no copy); Anthropic before 2023-03-16 and 2024-05-04 → 06-21, with shorter stretches between copies listed per lab (`holes` on `/api/incidents`); DeepSeek before 2024-05-10 and from 2026-05-06 (the move to Flashduty); xAI before 2025-01-15; Google 2026-08-12 → 09-09. Mistral is not covered (`STATUS_ARCHIVE_NOT_COVERED`): no copies of any of its feeds.
 
-**Verdict.** Include, as a one-off backfill (never on a cron), `rights: not-cleared`. Archived incidents carry `basis: archived` and stay in `archived_incidents`. The live incident windows, the signal band, the alerts and the judge read `entities` only. `/incidents` charts the months the copies reach whole, `/api/incidents` and `get_incidents` return them as `archived`, and `/export/archived_incidents` has every row.
+**Verdict.** Include, as a one-off backfill (never on a cron), `rights: not-cleared`. Archived incidents carry `basis: archived` and stay in `archived_incidents`. The live incident windows, the signal band, the alerts and the judge read `entities` only. `/incidents` charts them per month as one line with our own reads since (an incident in both is counted once, by the feed's incident id), for the months the two reach whole. `/api/incidents` and `get_incidents` return that series as `monthly`, and `/export/archived_incidents` has every archived row.
 
 ## Addendum, 2026-11-21: grid load where the lab sites are
 
