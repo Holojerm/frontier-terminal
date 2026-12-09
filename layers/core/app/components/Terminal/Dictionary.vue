@@ -205,7 +205,10 @@ watch(() => route.hash, followHash)
                 :key="e.name"
                 class="flex flex-col gap-3 pt-2"
               >
-                <p v-if="afterFirstSentence(t.description)" class="max-w-3xl text-sm text-default">
+                <p
+                  v-if="afterFirstSentence(t.description)"
+                  class="max-w-3xl text-sm whitespace-pre-line text-default"
+                >
                   {{ afterFirstSentence(t.description) }}
                 </p>
                 <dl class="grid max-w-3xl gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
@@ -255,7 +258,7 @@ watch(() => route.hash, followHash)
                     <span class="block text-xs text-muted">{{ flags(c) }}</span>
                   </template>
                   <template #cell-meaning="{ row: c }">
-                    <span class="block max-w-2xl">{{ c.meaning }}</span>
+                    <span class="block max-w-2xl whitespace-pre-line">{{ c.meaning }}</span>
                     <span v-if="c.unit" class="block text-xs text-muted">Unit: {{ c.unit }}</span>
                   </template>
                 </TerminalTable>
