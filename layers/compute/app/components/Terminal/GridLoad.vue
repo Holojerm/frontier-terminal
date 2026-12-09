@@ -14,11 +14,11 @@ const labs = (ids: readonly string[]) =>
 
 const columns: TableColumn[] = [
   { key: 'area', label: 'Grid' },
-  { key: 'sites', label: 'Lab sites' },
-  { key: 'tickers', label: 'Listed companies' },
-  { key: 'month', label: 'Month' },
-  { key: 'load', label: 'Average load', numeric: true },
-  { key: 'yoy', label: 'vs a year before', numeric: true },
+  { key: 'sites', label: 'Lab sites', stack: 'labelled' },
+  { key: 'tickers', label: 'Listed companies', stack: 'labelled' },
+  { key: 'month', label: 'Month', stack: 'labelled' },
+  { key: 'load', label: 'Average load', numeric: true, stack: 'labelled' },
+  { key: 'yoy', label: 'vs a year before', numeric: true, stack: 'labelled' },
   { key: 'source', label: 'Source', stack: 'inline' },
 ]
 
@@ -63,7 +63,7 @@ const charts = computed(() =>
 const siteColumns: TableColumn[] = [
   { key: 'site', label: 'Site' },
   { key: 'labs', label: 'Labs', stack: 'inline' },
-  { key: 'area', label: 'Grid' },
+  { key: 'area', label: 'Grid', stack: 'labelled' },
   { key: 'basis', label: 'Placed by', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
   { key: 'source', label: 'Source', stack: 'inline' },
 ]

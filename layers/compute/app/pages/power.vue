@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The power layer: Epoch AI's data-center power, who powers each lab site
 // (layers/compute/shared/utils/power-sites.ts), the filed debt behind the sites, and the grid load around them
-// (layers/compute/shared/utils/grid-load.ts). The site list runs with the page, not in a box.
+// (layers/compute/shared/utils/grid-load.ts), a tab each. The site list runs with the page, not in a box.
 
 definePageMeta({
   publicPage: {
@@ -30,10 +30,20 @@ const stamps = useStamps()
 
 const siteColumns: TableColumn[] = [
   { key: 'name', label: 'Site' },
-  { key: 'power', label: 'Power', numeric: true },
-  { key: 'h100', label: 'H100e', numeric: true },
-  { key: 'owner', label: 'Owner' },
-  { key: 'users', label: 'Users' },
+  { key: 'power', label: 'Power', numeric: true, stack: 'labelled' },
+  { key: 'h100', label: 'H100e', numeric: true, stack: 'labelled' },
+  {
+    key: 'owner',
+    label: 'Owner',
+    class: 'max-sm:flex! max-sm:basis-full! max-sm:items-baseline',
+    stack: 'labelled',
+  },
+  {
+    key: 'users',
+    label: 'Users',
+    class: 'max-sm:flex! max-sm:basis-full! max-sm:items-baseline',
+    stack: 'labelled',
+  },
   { key: 'country', label: 'Country', stack: 'inline', class: 'max-sm:text-muted' },
 ]
 // Epoch's "Oracle #confident, Google DeepMind #speculative" as names, each with its tag.
@@ -59,6 +69,21 @@ const sites = computed(() =>
   })),
 )
 const TOP_SITES = 25
+
+const hasDebt = computed(() => power.value?.site_list.some((s) => s.debt.length) ?? false)
+const hasGrid = computed(() => Boolean(grid.value?.ercot.months.length || grid.value?.areas.length))
+const hasSuppliers = computed(() =>
+  Boolean(suppliers.value?.sites.length || suppliers.value?.uncovered.length),
+)
+// Four questions, a tab each: how much power each lab has and where, who supplies it, what
+// debt funds the sites, and the load on the grids around them. On one page they ran 29
+// phone screens.
+const tabs = computed(() => [
+  ...(power.value?.snapshot ? [{ value: 'sites', label: 'Sites' }] : []),
+  ...(hasSuppliers.value ? [{ value: 'suppliers', label: 'Suppliers' }] : []),
+  ...(hasDebt.value ? [{ value: 'debt', label: 'Debt' }] : []),
+  ...(hasGrid.value ? [{ value: 'grid', label: 'Grid' }] : []),
+])
 const top = computed(() => sites.value.slice(0, TOP_SITES))
 const rest = computed(() => sites.value.slice(TOP_SITES))
 </script>
@@ -74,99 +99,110 @@ const rest = computed(() => sites.value.slice(TOP_SITES))
     error-title="Data-center power didn’t load"
     error-body="Try reloading in a minute."
   >
-    <TerminalPanel
-      v-if="power?.snapshot"
-      id="power"
-      title="Data-center power per lab"
-      note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user, or the owner when the user is speculative."
-    >
-      <TerminalDataCenterPower :data="power" />
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="suppliers?.sites.length || suppliers?.uncovered.length"
-      id="suppliers"
-      title="Who powers the lab sites"
-      note="The utility, generator, equipment maker or site host for each lab site. Planned is Epoch’s furthest estimate."
-    >
-      <TerminalPowerSites :data="suppliers" />
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="power?.site_list.some((s) => s.debt.length)"
-      id="campus-debt"
-      title="Filed debt behind the sites"
-      note="Notes a listed builder sold to fund a site’s campus, from its own SEC filings."
-    >
-      <TerminalCampusDebt :data="power" />
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="grid?.ercot.months.length"
-      id="ercot-large-loads"
-      title="Large loads on ERCOT"
-      note="Large load ERCOT has approved to energize, and the sum of each one’s monthly peak, from ERCOT’s monthly reports."
-    >
-      <TerminalErcotLargeLoads :ercot="grid.ercot" :caveat="grid.caveat" />
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="grid?.areas.length"
-      id="grid-load"
-      title="Grid load where the lab sites are"
-      note="Average demand on each grid that holds a lab site, from EIA. Grid demand, not data-center use."
-    >
-      <TerminalGridLoad :data="grid" />
-    </TerminalPanel>
-
-    <TerminalPanel
-      v-if="power?.snapshot"
-      id="sites"
-      title="Every site"
-      :note="`${count(power.sites)} sites in Epoch’s data as of ${stamps.day(power.snapshot)}, largest first.`"
-    >
-      <TerminalTable
-        caption="The largest AI data centers tracked by Epoch AI, with estimated power and named users"
-        :columns="siteColumns"
-        :rows="top"
-        :row-key="(s) => s.name"
-        nested
-        flow
-        stack
-      >
-        <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
-        <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
-        <template #cell-power="{ row }">
-          <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
-        </template>
-      </TerminalTable>
-      <TerminalExpand
-        v-if="rest.length"
-        :show="`The other ${count(rest.length)} sites`"
-        hide="Hide the other sites"
-      >
-        <TerminalTable
-          caption="The rest of the AI data centers tracked by Epoch AI, largest first"
-          :columns="siteColumns"
-          :rows="rest"
-          :row-key="(s) => s.name"
-          nested
-          flow
-          stack
+    <TerminalTabs :tabs="tabs">
+      <template #sites>
+        <TerminalPanel
+          v-if="power?.snapshot"
+          id="power"
+          title="Data-center power per lab"
+          note="Epoch AI’s estimate, for sites where Epoch names the lab a confident or likely user, or the owner when the user is speculative."
         >
-          <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
-          <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
-          <template #cell-power="{ row }">
-            <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+          <TerminalDataCenterPower :data="power" />
+        </TerminalPanel>
+
+        <TerminalPanel
+          v-if="power?.snapshot"
+          id="sites"
+          title="Every site"
+          :note="`${count(power.sites)} sites in Epoch’s data as of ${stamps.day(power.snapshot)}, largest first.`"
+        >
+          <TerminalTable
+            caption="The largest AI data centers tracked by Epoch AI, with estimated power and named users"
+            :columns="siteColumns"
+            :rows="top"
+            :row-key="(s) => s.name"
+            nested
+            flow
+            stack
+          >
+            <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
+            <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
+            <template #cell-power="{ row }">
+              <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+            </template>
+          </TerminalTable>
+          <TerminalExpand
+            v-if="rest.length"
+            :show="`The other ${count(rest.length)} sites`"
+            hide="Hide the other sites"
+          >
+            <TerminalTable
+              caption="The rest of the AI data centers tracked by Epoch AI, largest first"
+              :columns="siteColumns"
+              :rows="rest"
+              :row-key="(s) => s.name"
+              nested
+              flow
+              stack
+            >
+              <template #cell-owner="{ row }"
+                ><TerminalEpochNames :names="row.ownerTags"
+              /></template>
+              <template #cell-users="{ row }"
+                ><TerminalEpochNames :names="row.userTags"
+              /></template>
+              <template #cell-power="{ row }">
+                <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+              </template>
+            </TerminalTable>
+          </TerminalExpand>
+          <template #foot>
+            <TerminalSources :sources="power.source ? [power.source] : []">
+              <span>CC BY 4.0, Epoch AI</span>
+            </TerminalSources>
           </template>
-        </TerminalTable>
-      </TerminalExpand>
-      <template #foot>
-        <TerminalSources :sources="power.source ? [power.source] : []">
-          <span>CC BY 4.0, Epoch AI</span>
-        </TerminalSources>
+        </TerminalPanel>
       </template>
-    </TerminalPanel>
+      <template #suppliers>
+        <TerminalPanel
+          v-if="suppliers && hasSuppliers"
+          id="suppliers"
+          title="Who powers the lab sites"
+          note="The utility, generator, equipment maker or site host for each lab site. Planned is Epoch’s furthest estimate."
+        >
+          <TerminalPowerSites :data="suppliers" />
+        </TerminalPanel>
+      </template>
+      <template #debt>
+        <TerminalPanel
+          v-if="power && hasDebt"
+          id="campus-debt"
+          title="Filed debt behind the sites"
+          note="Notes a listed builder sold to fund a site’s campus, from its own SEC filings."
+        >
+          <TerminalCampusDebt :data="power" />
+        </TerminalPanel>
+      </template>
+      <template #grid>
+        <TerminalPanel
+          v-if="grid?.ercot.months.length"
+          id="ercot-large-loads"
+          title="Large loads on ERCOT"
+          note="Large load ERCOT has approved to energize, and the sum of each one’s monthly peak, from ERCOT’s monthly reports."
+        >
+          <TerminalErcotLargeLoads :ercot="grid.ercot" :caveat="grid.caveat" />
+        </TerminalPanel>
+
+        <TerminalPanel
+          v-if="grid?.areas.length"
+          id="grid-load"
+          title="Grid load where the lab sites are"
+          note="Average demand on each grid that holds a lab site, from EIA. Grid demand, not data-center use."
+        >
+          <TerminalGridLoad :data="grid" />
+        </TerminalPanel>
+      </template>
+    </TerminalTabs>
 
     <p class="text-sm">
       <NuxtLink to="/compute" class="text-primary underline underline-offset-2"

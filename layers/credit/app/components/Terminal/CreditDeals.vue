@@ -33,16 +33,29 @@ const issuerGap = (ticker: string) => props.data.gaps.find((g) => g.id === `issu
 const otherGaps = computed(() => props.data.gaps.filter((g) => !g.id.startsWith('issuer:')))
 
 // On a phone both tables stack, so the spreads sit under the company instead of off
-// the right edge.
+// the right edge. A company is a few short lines: its figures share lines, each behind
+// its label, since eighteen companies at a line a figure ran four screens.
 const summaryColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
-  { key: 'role', label: 'Role', stack: 'inline', class: 'max-sm:text-muted' },
-  { key: 'date', label: 'Last priced', hint: 'over Treasuries' },
-  { key: 'rating', label: 'Rating', hint: 'composite' },
-  { key: 's5', label: '5-year', numeric: true, hint: 'over Treasuries' },
-  { key: 's10', label: '10-year', numeric: true, hint: 'over Treasuries' },
-  { key: 'change', label: 'Change', numeric: true, hint: '5-year, vs deal before' },
-  { key: 'market', label: 'vs market', numeric: true, hint: '5-year, same rating' },
+  { key: 'role', label: 'Role', stack: 'inline', class: 'max-sm:basis-full! max-sm:text-muted' },
+  { key: 'date', label: 'Last priced', hint: 'over Treasuries', stack: 'labelled' },
+  { key: 'rating', label: 'Rating', hint: 'composite', stack: 'labelled' },
+  { key: 's5', label: '5-year', numeric: true, hint: 'over Treasuries', stack: 'labelled' },
+  { key: 's10', label: '10-year', numeric: true, hint: 'over Treasuries', stack: 'labelled' },
+  {
+    key: 'change',
+    label: 'Change',
+    numeric: true,
+    hint: '5-year, vs deal before',
+    stack: 'labelled',
+  },
+  {
+    key: 'market',
+    label: 'vs market',
+    numeric: true,
+    hint: '5-year, same rating',
+    stack: 'labelled',
+  },
   { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ]
 const summary = computed(() =>
@@ -91,11 +104,11 @@ const widest = computed(() => {
 // The company heads each group, so a row is named by its date.
 const dealColumns: TableColumn[] = [
   { key: 'date', label: 'Priced', class: 'whitespace-nowrap' },
-  { key: 'ratings', label: 'Ratings printed', hint: 'Moody’s / S&P / Fitch' },
-  { key: 's5', label: '5-year', numeric: true },
-  { key: 's10', label: '10-year', numeric: true },
-  { key: 'size', label: 'Size', numeric: true, hint: 'USD tranches' },
-  { key: 'notes', label: 'Tranches', class: 'min-w-48' },
+  { key: 'ratings', label: 'Ratings printed', hint: 'Moody’s / S&P / Fitch', stack: 'labelled' },
+  { key: 's5', label: '5-year', numeric: true, stack: 'labelled' },
+  { key: 's10', label: '10-year', numeric: true, stack: 'labelled' },
+  { key: 'size', label: 'Size', numeric: true, hint: 'USD tranches', stack: 'labelled' },
+  { key: 'notes', label: 'Tranches', class: 'min-w-48 max-sm:min-w-0', stack: 'inline' },
 ]
 const deals = computed(() =>
   props.data.issuers.flatMap((i) =>
@@ -194,7 +207,7 @@ const market5 = computed(() => {
       </template>
       <template #cell-market="{ row }">
         <span>{{ row.market }}</span>
-        <span v-if="row.median !== null" class="block text-xs text-muted"
+        <span v-if="row.median !== null" class="text-xs text-muted max-sm:ml-1.5 sm:block"
           >{{ row.rating }} median {{ bp(row.median) }}</span
         >
       </template>
@@ -237,43 +250,51 @@ const market5 = computed(() => {
       />
     </div>
 
-    <TerminalTable
-      id="deals"
-      caption="Every deal of the tracked companies, newest first, with each tranche’s spread"
-      :columns="dealColumns"
-      :rows="deals"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
-      align="top"
-      nested
-      stack
-    >
-      <template #cell-date="{ row }">
-        {{ row.date }}
-        <span class="block">
-          <TerminalProvenanceTag
-            :source-url="row.deal.source_url"
-            :fetched-at="row.deal.fetched_at"
-          />
-        </span>
-      </template>
-      <template #cell-notes="{ row }">
-        <span class="text-muted">{{ row.notes }}</span>
-        <span v-if="row.derived" class="mt-1 block text-xs text-muted">
-          Sold to institutions, no term sheet: ≈ is the coupon less the Treasury yield.
-        </span>
-        <span v-if="row.deal.campus" class="mt-1 block text-xs text-default">
-          Funds {{ row.deal.campus.campus }}
-          <NuxtLink
-            v-if="row.deal.campus.sites.length"
-            to="/power#campus-debt"
-            class="ml-1 whitespace-nowrap text-primary underline underline-offset-2"
-            >site debt</NuxtLink
-          >
-        </span>
-      </template>
-    </TerminalTable>
+    <!-- The table above is each company's newest deal, so the full list opens on request:
+         102 deals stacked ran 23 phone screens. -->
+    <div id="deals">
+      <TerminalExpand
+        :show="`All ${grouped(deals.length)} deals, by company`"
+        hide="Hide the deals"
+      >
+        <TerminalTable
+          caption="Every deal of the tracked companies, newest first, with each tranche’s spread"
+          :columns="dealColumns"
+          :rows="deals"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-date="{ row }">
+            {{ row.date }}
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.deal.source_url"
+                :fetched-at="row.deal.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-notes="{ row }">
+            <span class="text-muted">{{ row.notes }}</span>
+            <span v-if="row.derived" class="mt-1 block text-xs text-muted">
+              Sold to institutions, no term sheet: ≈ is the coupon less the Treasury yield.
+            </span>
+            <span v-if="row.deal.campus" class="mt-1 block text-xs text-default">
+              Funds {{ row.deal.campus.campus }}
+              <NuxtLink
+                v-if="row.deal.campus.sites.length"
+                to="/power#campus-debt"
+                class="ml-1 whitespace-nowrap text-primary underline underline-offset-2"
+                >site debt</NuxtLink
+              >
+            </span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
 
     <TerminalGap v-for="g in otherGaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">

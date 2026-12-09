@@ -14,10 +14,10 @@ const h100 = (v: number) => compactCount(v)
 
 const columns: TableColumn[] = [
   { key: 'lab', label: 'Lab' },
-  { key: 'mw', label: 'Power', numeric: true },
-  { key: 'h100e', label: 'H100-equivalents', numeric: true },
-  { key: 'sites', label: 'Sites', numeric: true, hint: 'shared' },
-  { key: 'largest', label: 'Largest' },
+  { key: 'mw', label: 'Power', numeric: true, stack: 'labelled' },
+  { key: 'h100e', label: 'H100-equivalents', numeric: true, stack: 'labelled' },
+  { key: 'sites', label: 'Sites', numeric: true, hint: 'shared', stack: 'labelled' },
+  { key: 'largest', label: 'Largest', stack: 'labelled' },
 ]
 const rows = computed(() =>
   props.data.labs

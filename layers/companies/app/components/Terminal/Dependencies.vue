@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The listed-companies table first (the `listed` slot), then the graph. The tables under
-// the graph carry every figure with its period and filing, so nothing is only in the picture.
+// The graph, then the tables behind it: every figure with its period and filing, so
+// nothing is only in the picture.
 
 import { type DependenciesData } from '../../../shared/utils/terminal-dependencies'
 
@@ -86,9 +86,9 @@ const filingOf = (f: DependencyFigure) => ({
 // company instead of off the right edge.
 const lineColumns: TableColumn[] = [
   { key: 'line', label: 'Line' },
-  { key: 'label', label: 'Figure' },
+  { key: 'label', label: 'Figure', stack: 'inline', class: 'max-sm:basis-full!' },
   { key: 'period', label: 'Period', class: 'whitespace-nowrap', stack: 'inline' },
-  { key: 'value', label: 'As filed', numeric: true },
+  { key: 'value', label: 'As filed', numeric: true, stack: 'labelled' },
   { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted', stack: 'inline' },
 ]
 const lineRows = computed(() =>
@@ -142,18 +142,6 @@ const sizeRows = computed(() =>
 </script>
 
 <template>
-  <!-- On a phone the graph sits a few screens under the companies: one tap reaches it. -->
-  <p v-if="graph.edges.length" class="text-sm sm:hidden">
-    <a
-      href="#graph"
-      class="inline-flex min-h-6 items-center gap-1 text-primary underline underline-offset-2"
-    >
-      Skip to the graph
-      <UIcon name="i-lucide-arrow-down" class="size-3.5" aria-hidden="true" />
-    </a>
-  </p>
-  <slot name="listed" />
-
   <TerminalPanel
     id="graph"
     title="Who buys from whom, and who funds whom"
@@ -431,6 +419,4 @@ const sizeRows = computed(() =>
       </template>
     </TerminalTable>
   </TerminalPanel>
-
-  <slot name="suppliers" />
 </template>
