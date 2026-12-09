@@ -38,10 +38,18 @@ const columns: TableColumn[] = [
 
 const seriesKey = (s: ReportedSeries) => `${s.lab}|${s.metric}|${s.currency}|${s.period_kind}`
 
-const rangeText = (s: ReportedSeries) =>
-  s.recent && s.recent.low !== s.recent.high
-    ? `${money(s.recent.low, s.currency)} to ${money(s.recent.high, s.currency)}`
+// A range whose ends print alike says nothing ("$17.0B to $17.0B").
+const rangeText = (s: ReportedSeries) => {
+  const r = s.recent
+  if (!r) return ''
+  const low = money(r.low, s.currency)
+  const high = money(r.high, s.currency)
+  const range = low === high ? '' : `${low} to ${high}`
+  const far = r.outside
+    ? `${r.outside} ${r.outside === 1 ? 'report' : 'reports'} under ¼ or over 4× the median left out`
     : ''
+  return [range, far].filter(Boolean).join('. ')
+}
 </script>
 
 <template>

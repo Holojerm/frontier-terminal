@@ -16,6 +16,7 @@ import type {
   ExposureSeries,
   ExposureTicker,
 } from '../../shared/utils/terminal-exposure'
+import { overtaken } from '../../shared/utils/terminal-exposure'
 import { labName } from '#layers/core/shared/utils/lab-names'
 import type { ProspectusData } from '../../shared/utils/terminal-prospectus'
 
@@ -142,7 +143,7 @@ export function dependencyEdges(
   const unplaced: DependenciesData['unplaced'] = []
   for (const s of series) {
     const other = counterpartyOf(s)
-    if (!other) continue
+    if (!other || overtaken(s, series)) continue
     const place = PLACEMENT[s.concept]
     const figure = place ? figureOf(s, place.short) : null
     if (!place || !figure) {

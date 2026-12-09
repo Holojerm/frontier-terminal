@@ -58,11 +58,20 @@ export function moveText(m: PriceMove): string {
   return `${m.side} ${money(m.before)} → ${money(m.after)}${pct}`
 }
 
-/** The cell's move since the previous revision: the first field that moved, or that none did. */
+/**
+ * The cell's move since the previous revision: every field that moved, the fields that moved by
+ * the same percent named once ('+100% in, out, cached'; '−33.3% in, −20% out'), or that none did.
+ */
 export function cellDelta(c: MatrixCell): string | null {
   const d = c.row?.delta
   if (!d || d.change_type !== 'modified') return null
-  const [move] = priceMoves(d)
-  if (!move) return SAME_PRICE
-  return move.pct === null ? moveText(move) : `${pctLabel(move.pct)} ${move.side}`
+  const moves = priceMoves(d)
+  if (!moves.length) return SAME_PRICE
+  if (moves.some((m) => m.pct === null)) return moves.map(moveText).join(', ')
+  const byPct = new Map<string, string[]>()
+  for (const m of moves) {
+    const label = pctLabel(m.pct!)
+    byPct.set(label, [...(byPct.get(label) ?? []), m.side])
+  }
+  return [...byPct].map(([pct, sides]) => `${pct} ${sides.join(', ')}`).join(', ')
 }

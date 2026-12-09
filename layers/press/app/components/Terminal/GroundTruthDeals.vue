@@ -19,7 +19,7 @@ const emptyReason = computed(() =>
 const isScored = (d: GroundTruthDeal) => d.state === 'matched' || d.state === 'missed'
 const scoredRows = computed(() => props.deals.reports.filter(isScored))
 const otherRows = computed(() => props.deals.reports.filter((d) => !isScored(d)))
-const unscoredCount = computed(() => props.deals.tally.reports - props.deals.tally.scored)
+const unscoredCount = computed(() => dealSplit(props.deals.tally).unscored)
 const coverage = computed(() => dealCoverageText(props.deals.tally, props.tolerancePct))
 
 interface FiledGroup {
@@ -102,9 +102,7 @@ const reasons = computed(() => {
           <span class="font-medium text-highlighted">{{
             coverage ? `${coverage}.` : 'No filed figure settles a deal report yet.'
           }}</span>
-          <span v-if="deals.tally.unsettled" class="text-muted"
-            >{{ dealUnsettledText(deals.tally) }}.</span
-          >
+          <span v-if="unscoredCount" class="text-muted">{{ dealUnscoredText(deals.tally) }}.</span>
         </p>
         <template v-if="groups.length">
           <TerminalTable
@@ -150,8 +148,8 @@ const reasons = computed(() => {
 
         <TerminalExpand
           v-if="otherRows.length"
-          :show="`Show the ${grouped(unscoredCount)} deal reports no filing settles`"
-          hide="Hide the reports no filing settles"
+          :show="dealUnscoredToggle(deals.tally)"
+          hide="Hide the reports not scored"
         >
           <p class="mb-2 max-w-2xl text-xs text-muted">
             We read the filings of Microsoft, Alphabet, Amazon, Meta and Oracle.

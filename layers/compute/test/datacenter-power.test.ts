@@ -51,22 +51,24 @@ describe('data-center power per lab', () => {
     expect(d.labs.filter((l) => l.lab !== 'google').every((l) => l.by_owner === 0)).toBe(true)
   })
 
-  it('counts a site for one lab: the one that owns it, not a lab that rents there', async () => {
+  it('counts a site two labs use for the owner, and a leased-out site for its user', async () => {
     const d = await queryDataCenters(db)
     const anthropic = d.labs.find((l) => l.lab === 'anthropic')!
     const xai = d.labs.find((l) => l.lab === 'xai')!
     // SpaceXAI owns both; Anthropic uses Colossus 2 beside it, and Colossus 1 alone.
     expect(anthropic.names).not.toContain('Colossus 2')
-    expect(anthropic.names).not.toContain('Colossus 1')
-    expect(anthropic.elsewhere).toEqual([
-      { name: 'Colossus 2', mw: 946, labs: ['xai'] },
-      { name: 'Colossus 1', mw: 340, labs: ['xai'] },
-    ])
+    expect(anthropic.names).toContain('Colossus 1')
+    expect(anthropic.elsewhere).toEqual([{ name: 'Colossus 2', mw: 946, labs: ['xai'] }])
     expect(xai.names).toContain('Colossus 2')
     expect(xai.names).not.toContain('Colossus 1')
     expect(xai.elsewhere).toEqual([])
     const counted = d.labs.flatMap((l) => l.names)
     expect(new Set(counted).size).toBe(counted.length)
+    // Every site a tracked lab uses at #confident or #likely lands in exactly one lab's total.
+    const used = d.site_list.filter((s) =>
+      /\b(Anthropic|SpaceXAI|OpenAI|Meta|Alibaba|Mistral AI) #(confident|likely)/.test(s.users),
+    )
+    for (const s of used) expect(counted).toContain(s.name)
   })
 
   it('totals every site, whoever owns or uses it, apart from the labs’ rows', async () => {

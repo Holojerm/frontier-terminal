@@ -74,6 +74,11 @@ const newestProv = (rows: readonly RankingObservation[]) =>
  * restates the whole series instead of stepping it on the day it lands: when
  * DeepSeek's dated releases first priced (Dec 7, 2026), 61% of the tokens
  * joined the denominator and every lab's ratio rose about 2.3× overnight.
+ *
+ * A lab whose list prices the catalog didn't yet hold on a day is out of that
+ * day's reading (DeepSeek and Alibaba before Nov 4, 2026, when they were first
+ * tracked). The reading where the priced set changes records it in
+ * lab_set_changed, so the step is marked on the chart rather than read as demand.
  */
 export function spendPremiumReadings(
   rows: readonly RankingObservation[],
@@ -83,6 +88,7 @@ export function spendPremiumReadings(
 ): SignalReading[] {
   const dates = [...new Set(rows.map((r) => r.date))].sort()
   const out: SignalReading[] = []
+  let pricedBefore: LabId[] | null = null
   for (let i = SHARE_WINDOW_DAYS - 1; i < dates.length; i++) {
     const window = dates.slice(i - SHARE_WINDOW_DAYS + 1, i + 1)
     const to = window.at(-1)!
@@ -103,6 +109,10 @@ export function spendPremiumReadings(
         : null
     const prov = newestProv(rows.filter((r) => r.date >= window[0]! && r.date <= to))
     const own = summary.providers.find((p) => p.provider === company)!
+    const priced = (Object.keys(ratios) as LabId[]).sort()
+    const added = pricedBefore ? priced.filter((l) => !pricedBefore!.includes(l)) : []
+    const removed = pricedBefore ? pricedBefore.filter((l) => !priced.includes(l)) : []
+    pricedBefore = priced
     out.push({
       date: to,
       value,
@@ -116,6 +126,7 @@ export function spendPremiumReadings(
         coverage: own.coverage,
         compare,
         compare_unavailable,
+        lab_set_changed: added.length || removed.length ? { added, removed } : null,
       },
       source_url: prov.source_url,
       fetched_at: prov.fetched_at,

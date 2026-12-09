@@ -2,7 +2,7 @@
 // the alerts stored on given days, ready to rank, for the feed that hides
 // repeats and for the judge's screen that stops storing them.
 
-import { and, gte, inArray, lt, notInArray, or, type SQL } from 'drizzle-orm'
+import { and, gte, inArray, lt, notInArray, or, sql, type SQL } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { ChangeRow } from '#layers/core/server/utils/contracts'
@@ -11,6 +11,7 @@ import type { AlertSeverity } from '#layers/core/shared/utils/terminal-tiers'
 import {
   NEVER_REPEAT_RULES,
   freshRepeats,
+  repeatAlertIds,
   type RepeatCandidate,
 } from '../../shared/utils/alert-repeats'
 
@@ -110,4 +111,50 @@ export async function withoutJudgeRepeats<
   // store once, the one ranked higher.
   const repeats = freshRepeats(fresh, await storedRepeatCandidates(db, days))
   return alerts.filter((_, i) => !repeats.has(`fresh:${i}`))
+}
+
+/**
+ * The ids of every alert stored on `days` that repeats another (alert-repeats.ts), read in one
+ * query with what each cites. /api/alerts counts its total after hiding these, so "47 of 229"
+ * can't sit under a list that never reaches 229.
+ */
+export async function repeatIdsOnDays(
+  db: PipelineDb,
+  days: readonly string[],
+  where?: SQL,
+): Promise<Set<string>> {
+  if (days.length === 0) return new Set()
+  const rows = await db.all<{
+    id: string
+    severity: string
+    rule: string
+    created_at: string
+    entity_key: string
+    change_type: string
+  }>(sql`
+    SELECT alerts.id AS id, alerts.severity AS severity, alerts.rule AS rule,
+      alerts.created_at AS created_at, changes.entity_key AS entity_key,
+      changes.change_type AS change_type
+    FROM alerts, json_each(alerts.change_ids) AS cited
+    JOIN changes ON changes.id = cited.value
+    WHERE substr(alerts.created_at, 1, 10) IN (SELECT value FROM json_each(${JSON.stringify(days)}))
+      AND alerts.rule NOT IN (SELECT value FROM json_each(${JSON.stringify([...NEVER_REPEAT_RULES])}))
+      ${where ? sql`AND ${where}` : sql``}
+  `)
+  const byId = new Map<
+    string,
+    RepeatCandidate & { cites: { entity_key: string; change_type: string }[] }
+  >()
+  for (const r of rows) {
+    const a = byId.get(r.id) ?? {
+      id: r.id,
+      severity: r.severity as AlertSeverity,
+      rule: r.rule,
+      created_at: r.created_at,
+      cites: [],
+    }
+    a.cites.push({ entity_key: r.entity_key, change_type: r.change_type })
+    byId.set(r.id, a)
+  }
+  return repeatAlertIds([...byId.values()])
 }

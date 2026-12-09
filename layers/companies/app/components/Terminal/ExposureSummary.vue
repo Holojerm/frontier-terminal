@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// The five filers side by side: newest quarter of capex and newest backlog, each against a
-// year before, with the filing it came from and the five added up. The per-filer charts
-// below hold the history.
+// The five filers side by side: capex for the newest quarter all five have filed (the rule
+// the home card shares, capexHeadline) and newest backlog, each against a year before, with
+// the filing it came from and the five added up. The per-filer charts below hold the history.
 
 import {
+  capexHeadline,
   exposureSummary,
   exposureTotal,
   yearChange,
@@ -39,7 +40,24 @@ interface Row {
 }
 
 const summary = computed(() => exposureSummary(props.series, props.order))
-const capexTotal = computed(() => exposureTotal(summary.value.map((r) => r.capex)))
+const head = computed(() => capexHeadline(props.series, props.order))
+/** The filer's quarter in the shared capex quarter, so the rows add up to the total. */
+const capexOf = (r: (typeof summary.value)[number]): ExposureFigure | null => {
+  const h = head.value
+  if (!h) return r.capex
+  const point = h.quarter.filers.find((f) => f.ticker === r.ticker)?.point
+  if (!point) return r.capex
+  return { point, prior: h.prior?.filers.find((f) => f.ticker === r.ticker)?.point ?? null }
+}
+const capexTotal = computed(() =>
+  head.value
+    ? { value: head.value.quarter.value, change: head.value.change }
+    : exposureTotal(summary.value.map((r) => r.capex)),
+)
+/** Filers whose own quarter ends before the calendar quarter's last day (Oracle's to Aug 31). */
+const offCalendar = computed(() =>
+  (head.value?.quarter.filers ?? []).filter((f) => f.point.end !== head.value!.quarter.end),
+)
 const rpoTotal = computed(() => exposureTotal(summary.value.map((r) => r.rpo)))
 
 const rows = computed<Row[]>(() => {
@@ -47,9 +65,9 @@ const rows = computed<Row[]>(() => {
     key: r.ticker,
     filer: r.filer,
     ticker: r.ticker,
-    capex: r.capex,
+    capex: capexOf(r),
     rpo: r.rpo,
-    capexChange: change(yearChange(r.capex)),
+    capexChange: change(yearChange(capexOf(r))),
     rpoChange: change(yearChange(r.rpo)),
     total: false,
   }))
@@ -80,8 +98,13 @@ const filingOf = (r: Row) => {
   <p v-if="capexTotal && rows.length > 1" class="mb-3 text-sm text-muted">
     The {{ rows.length - 1 }} spent
     <span class="font-mono text-highlighted">{{ figures.usd(capexTotal.value) }}</span>
-    on capex in their newest quarters{{
-      capexTotal.change !== null ? `, ${change(capexTotal.change)} on a year before` : ''
+    on capex<template v-if="head">
+      in the quarter to {{ stamps.day(head.quarter.end)
+      }}<template v-for="f in offCalendar" :key="f.ticker">
+        ({{ f.filer }}’s to {{ stamps.day(f.point.end) }})</template
+      ></template
+    ><template v-else> in their newest quarters</template
+    >{{ capexTotal.change !== null ? `, ${change(capexTotal.change)} on a year before` : ''
     }}<template v-if="rpoTotal"
       >, and the {{ summary.filter((r) => r.rpo).length }} that tag backlog hold
       <span class="font-mono text-highlighted">{{ figures.usd(rpoTotal.value) }}</span> of

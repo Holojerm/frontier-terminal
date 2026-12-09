@@ -114,8 +114,7 @@ export function releaseModels(
   const out: ReleaseModel[] = []
   for (const [key, g] of groups) {
     // The standard tier at today's terms, then a standard price the page
-    // schedules (Google listed Gemini 4 Carbon's from Dec 1 only), then an
-    // unpriced standard listing. Never another tier.
+    // schedules, then an unpriced standard listing. Never another tier.
     const std = g.entries.filter((e) => isStandardTier(e.row) && !e.band)
     const lead =
       std.find((e) => isStandard(e.row) && priced(e.row)) ??

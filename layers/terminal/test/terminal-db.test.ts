@@ -927,14 +927,18 @@ describe('the ticker/alert split', () => {
     await insertRows(db, 'alerts', [alertRow('notable', price.id, T(20)), both])
 
     const anthropic = await queryAlerts(db, await ctx(), 50, 'all', { lab: 'anthropic' })
-    expect(anthropic.total).toBe(2)
-    expect(anthropic.rows.map((r) => r.id)).toContain('both-labs')
+    // The notable alert cites only the price the critical one cites that day: a repeat, hidden
+    // from the rows and from the total alike.
+    expect(anthropic.total).toBe(1)
+    expect(anthropic.rows.map((r) => r.id)).toEqual(['both-labs'])
 
     const xai = await queryAlerts(db, await ctx(), 50, 'all', { lab: 'xai' })
-    expect(xai.total).toBe(13)
+    // 'both-labs' also cites the first xAI job, so that job's own alert of the day repeats it.
+    expect(xai.total).toBe(12)
+    expect(xai.rows).toHaveLength(12)
 
     const pricing = await queryAlerts(db, await ctx(), 50, 'alert', { topic: 'pricing' })
-    expect(pricing.total).toBe(2)
+    expect(pricing.total).toBe(1)
     const hiringCritical = await queryAlerts(db, await ctx(), 50, 'critical', {
       lab: 'xai',
       topic: 'hiring',

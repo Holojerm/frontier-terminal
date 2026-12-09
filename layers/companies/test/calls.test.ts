@@ -301,6 +301,50 @@ describe('extractStatements', () => {
   const said = (...texts: string[]) =>
     texts.map((text) => ({ text, page: null, at_ms: null, speaker: null }))
 
+  it('scores the new range a raise or cut announces, not the one it replaces', () => {
+    // Super Micro's releases of 2025-02-11 and 2022-05-03.
+    const smci = (call: string, text: string) =>
+      extractStatements(said(text), { fyEndMonth: 6, reported: reportedQuarter(6, call) })
+    expect(
+      smci(
+        '2025-02-11',
+        'For fiscal year 2025, we are updating our revenue guidance from a range of $26 billion to $30 billion to a new range of $23.5 billion to $25 billion.',
+      ).map((s) => [s.low, s.high, s.bound]),
+    ).toEqual([[23.5e9, 25e9, 'range']])
+    expect(
+      smci(
+        '2022-05-03',
+        'For fiscal year 2022, we are raising our revenue guidance range from $4.2 to $4.6 billion to a new range of $4.96 billion to $5.04 billion.',
+      ).map((s) => [s.low, s.high]),
+    ).toEqual([[4.96e9, 5.04e9]])
+  })
+
+  it('keeps "at least" on a figure that comes before the word revenue', () => {
+    // Super Micro, 2025-08-05: once stored as about $33B and scored 18.4% above.
+    const out = extractStatements(
+      said(
+        'For fiscal year 2026, I expect at least $33B in total revenue, supported by our expanding customer base.',
+      ),
+      { fyEndMonth: 6, reported: reportedQuarter(6, '2025-08-05') },
+    )
+    expect(out.map((s) => [s.metric, s.low, s.bound])).toEqual([['revenue', 33e9, 'at_least']])
+  })
+
+  it('lets a guide stated in a sentence win over a slide cell for the same line', () => {
+    // Nebius's letter of 2026-11-12: the slide's layout put revenue's $12–13B beside "capex".
+    const out = extractStatements(
+      said(
+        'Financial highlights and guidance $17–20B 2027 preliminary revenue guidance 2027 capex $12–13B 75%-85% covered by prepayments',
+        '• We expect revenue of $12-13 billion, reflecting a conservative approach to the pace of our build-out.',
+        '• We anticipate capex of $40-45 billion, with a disciplined and diversified funding mix.',
+      ),
+      { fyEndMonth: 12, reported: reportedQuarter(12, '2026-11-12') },
+    )
+    expect(out.filter((s) => s.metric === 'capex').map((s) => [s.low, s.high])).toEqual([
+      [40e9, 45e9],
+    ])
+  })
+
   it('reads a headline’s record results as results, and drops the bullets', () => {
     // Cerebras's release of 2026-11-12, as htmlSentences glues each bullet to its item.
     const out = extractStatements(

@@ -132,14 +132,17 @@ export function compareRows(
     label: string,
     cells: readonly [CompareCell, CompareCell],
     lead: { index: 0 | 1 | null; word: string } | null = null,
-  ) =>
+  ) => {
+    // Ranked on what the reader sees: two figures that print alike lead neither way.
+    const tied = cells[0].value !== null && cells[0].value === cells[1].value
     rows.push({
       id,
       group,
       label,
       cells,
-      lead: lead && lead.index !== null ? { index: lead.index, word: lead.word } : null,
+      lead: lead && lead.index !== null && !tied ? { index: lead.index, word: lead.word } : null,
     })
+  }
 
   // Companies: a count of what the filings, suppliers and power tables name. Not ranked:
   // a tie is that a source names the company, not a view on it.
@@ -242,7 +245,7 @@ export function compareRows(
       const { within, scored } = dealWithin(t.deals)
       return cell(lab, 'truth', DEALS, {
         value: `${count(within)} of ${count(scored)}`,
-        sub: `reports of ${plural(t.deals.deals, 'deal')} scored against a later filing, of ${plural(t.deals.reports, 'deal report')}`,
+        sub: `reports of ${plural(t.deals.deals, 'deal')} scored against a later filing. ${dealReportsText(t.deals)}`,
         asOf: t.filed?.fetched_at ?? null,
       })
     }),
@@ -281,7 +284,7 @@ export function compareRows(
         })
       }
       return cell(lab, 'enterprise', 'Businesses paying', {
-        value: `${grouped(v, 1)}%`,
+        value: rampPct(v),
         sub: `of US businesses on Ramp, ${monthYear(ramp.months[month]!)}`,
         source: ramp.source,
       })

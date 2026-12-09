@@ -23,6 +23,31 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.45.0 (2026-12-09)
+
+Numbers that disagreed between pages. No export column changed; some `/api`
+envelopes gain fields, and migration 0080 corrects stored rows.
+
+- Stored rows: nine Super Micro `filed_guidance` rows now hold the range a
+  raise or cut replaced the old one with, one "at least" outlook is bound
+  `at_least`, and a Nebius slide cell repeating a stated 2027 capex range is
+  removed; their `guidance_resolutions` are rescored. Two press reports misread
+  as Anthropic valuations ("$14B", "$90 billion IPO") are withdrawn in
+  `reported_figures`.
+- `/api/call-guidance` reads "to a new range of $X to $Y" as the new range
+  and "at least $X" as a floor.
+- `/api/reported` adds `outside` to each quarter and `recent` block: the
+  reports under a quarter or over four times the median, which `low` and
+  `high` leave out.
+- `/api/alerts` counts `total` after hiding repeats, so it matches the rows a
+  reader can page through.
+- `/api/datacenters` counts a site for the lab that uses it unless a tracked
+  owner of the site uses it too (Colossus 1 now counts for Anthropic).
+- `/api/signals` keeps the first call per company, metric, period and line:
+  hand and guidance calls are one line, prints-ratio calls another.
+- `/api/theses` marks the day a claim's set of labs or providers changed
+  (`detail.lab_set_changed`).
+
 ## 1.44.0 (2026-12-08)
 
 Fixes to how stored rows are read. No export column changed; some `/api`
