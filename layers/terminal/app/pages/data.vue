@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.6',
     title: 'Data',
     summary:
-      'CSV or JSON downloads of every table, grouped by subject (the labs, companies, infrastructure, track record), each row with its source URL, and each column’s type, unit, and meaning. Methods: how every figure on the site is computed, its window, and its known gaps, one section per page. Every source we read with its last check and caveat, how often we check it, the feed’s own reliability record, and every correction. Tables that grow over time download the last 90 days (CC BY 4.0) by default, and the full history (CC BY-NC 4.0) on request.',
+      'CSV or JSON downloads of every table, each row with its source URL. A dictionary of every column. Methods for every figure. Every source, with its last check and caveat. Growing tables download the last 90 days (CC BY 4.0), with full history (CC BY-NC 4.0) on request.',
   },
 })
 
@@ -333,8 +333,8 @@ const stamps = useStamps()
                 Before our first fetch, <span class="font-mono">/api/prices</span> and
                 <span class="font-mono">/api/prices/&lt;key&gt;</span> answer from the Internet
                 Archive’s copies instead, and <span class="font-mono">point_in_time</span> names the
-                copy each lab’s prices came from. That’s when the Archive saw the page, not when we
-                knew it. Every other route refuses a date that early.
+                copy each lab’s prices came from. That’s when the Archive saw the page. We read the
+                copy later. Every other route refuses a date that early.
               </li>
               <li>
                 The MCP tools for those routes take an
@@ -446,10 +446,10 @@ const stamps = useStamps()
           <dl class="grid max-w-3xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
             <dt class="text-muted">SEC filings</dt>
             <dd class="text-default">
-              We check EDGAR every 30 minutes. That covers the full-text search for new S-1s, the
-              filings of each company we track, and XBRL (the SEC’s tagged financial data) for each
-              company whose total revenue we show. Segment revenue (Google Cloud, inside Alphabet)
-              is read from each 10-Q and 10-K every 6 hours.
+              We check EDGAR every 30 minutes. That covers the full-text search for new S-1s, each
+              tracked company’s filings, and XBRL (the SEC’s tagged financial data) for each company
+              whose total revenue we show. Segment revenue (Google Cloud, inside Alphabet) is read
+              from each 10-Q and 10-K every 6 hours.
             </dd>
             <dt class="text-muted">Prices and models</dt>
             <dd class="text-default">

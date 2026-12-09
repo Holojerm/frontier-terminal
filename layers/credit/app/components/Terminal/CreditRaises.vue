@@ -153,7 +153,7 @@ const unread = computed(() =>
         <span
           v-if="!found(row.filings)"
           class="text-muted"
-          title="No 8-K or prospectus supplement since 2024 reports a raise; its notes come from term sheets and pricing releases"
+          title="No 8-K or prospectus supplement since 2024 reports a raise. Its notes come from term sheets and pricing releases."
           >—</span
         >
         <template v-else>{{ row.filings.read }} read</template>

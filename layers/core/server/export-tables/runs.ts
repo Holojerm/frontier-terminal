@@ -20,7 +20,7 @@ export const RUN_TABLES = {
       scope: {
         type: 'text',
         meaning:
-          'Which poll ran it: edgar, survey (hourly), fast (status pages and other small pages, every 15 minutes), careers (the large careers feeds, on a six-hourly tick of their own), filings (the registration filings, likewise), or tripwire (an off-cycle poll of the model catalogs).',
+          'Which poll ran it: edgar, survey (hourly), fast (status pages and other small pages, every 15 minutes), careers, filings or tripwire. The careers poll (the large careers feeds) and the filings poll (the registration filings) each run every six hours. The last is an off-schedule read of the model catalogs.',
       },
       source_id: SOURCE_NAME,
       started_at: {

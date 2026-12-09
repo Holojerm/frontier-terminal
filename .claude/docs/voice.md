@@ -143,7 +143,9 @@ These don't change for voice.
 Numbers, so "too long" isn't a matter of taste. The owner adopted them on 2026-12-09.
 
 - A paragraph is at most 50 words and a sentence at most 30. An attribution a licence
-  requires word for word (MLPerf's) is exempt.
+  requires word for word (MLPerf's) is exempt. In a Methods entry, an export-table description
+  or a column meaning, a blank line in the string (`\n\n`) starts a new paragraph, and /data
+  prints it as one.
 - "X, not Y" at most once per page.
 - Say it once per page. A sentence that would print under every chart goes in one place.
 - The patterns and words above are errors, not style notes: em dashes, the words to avoid,

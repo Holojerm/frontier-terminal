@@ -8,7 +8,7 @@ definePageMeta({
     priority: '0.8',
     title: 'GPU prices',
     summary:
-      'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, CoreWeave’s revenue per megawatt of active power, and disclosed multi-year compute contracts set against one GPU on demand per H100-equivalent hour, each with its source page.',
+      'On-demand H100 and B200 rental list prices from ten providers’ own pages, with the median across them and spot prices against on-demand. The weekly median goes back to 2023 in Internet Archive copies. Also Alphabet’s token volume against Google’s fleet, CoreWeave’s revenue per megawatt, and compute contracts per H100-equivalent hour.',
   },
 })
 

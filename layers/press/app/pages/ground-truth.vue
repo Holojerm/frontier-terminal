@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Claims vs filings',
     summary:
-      'A scorecard of figures checked against the SEC filing that printed them later: what listed companies guided on their earnings calls, press reports of an AI lab’s revenue and of deal sizes, and capex guidance from earnings releases. Also how often our alerts came before the press.',
+      'A scorecard of figures checked against the SEC filing that printed them later. It covers what listed companies guided on their earnings calls, press reports of an AI lab’s revenue and of deal sizes, and capex guidance from earnings releases. Also how often our alerts came before the press.',
   },
 })
 

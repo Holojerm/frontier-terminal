@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Credit',
     summary:
-      'What Oracle, Meta, Microsoft, Alphabet, Amazon, SpaceX, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018: the spread over Treasuries at 5 and 10 years each pricing term sheet or 8-K states, the ratings the company printed on it, and the median spread of every issuer with the same rating that month. Below that, every raise since 2024 their 8-Ks and prospectus supplements report (notes, convertibles, preferred, shares and warrants, private sales, at-the-market programs, loans), and what the same companies have signed for but keep off their balance sheets, from their 10-Qs and 10-Ks: leases not yet started, guarantees, residual value guarantees, backstops, and the most they could lose in entities they don’t consolidate.',
+      'What Oracle, Meta, Microsoft, Alphabet, Amazon, SpaceX, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow since 2018. Each deal has its spread over Treasuries and its ratings. Also every raise since 2024, and what they have signed for but keep off their balance sheets.',
   },
 })
 

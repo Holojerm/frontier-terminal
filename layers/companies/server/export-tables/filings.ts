@@ -39,7 +39,7 @@ export const FILING_TABLES = {
   ),
   report_deadlines: entityView(
     'report_deadlines',
-    'One row per periodic report a tracked filer owes: the latest 10-Q, 10-K or 20-F it filed and the next one due, with its deadline under the SEC’s filing periods and whether it came in on time. The period end is inferred from the filer’s last report, and the deadline from its EDGAR filer category, moved past weekends and federal holidays.',
+    'One row per periodic report a tracked filer owes. That is the latest 10-Q, 10-K or 20-F it filed and the next one due. Each has its deadline under the SEC’s filing periods and whether it came in on time.\n\nThe period end is inferred from the filer’s last report. The deadline comes from its EDGAR filer category, moved past weekends and federal holidays.',
     'report_deadline',
     entityKey('report_deadline:<cik>:<form>:<period_end>'),
     {
@@ -51,7 +51,7 @@ export const FILING_TABLES = {
       due_date: {
         type: 'date',
         meaning:
-          '40 days after the quarter for a 10-Q (45 for a non-accelerated filer); 60, 75 or 90 days after the year for a 10-K; four months for a 20-F. Moved to the next business day.',
+          '40 days after the quarter for a 10-Q (45 for a non-accelerated filer). 60, 75 or 90 days after the year for a 10-K. Four months for a 20-F. Moved to the next business day.',
       },
       notice_accession: {
         type: 'text',
@@ -135,7 +135,7 @@ export const FILING_TABLES = {
   ),
   prospectus_statements: partsView(
     'prospectus_statements',
-    'Every line of the statement of operations in a lab’s own registration filing (S-1, S-1/A). One row per filing, period, and line, with the line verbatim, a standard key where we have one, and the value in USD, shares, or USD per share. Null means the filing printed a dash. Interim periods are unaudited.',
+    'Every line of the statement of operations in a lab’s own registration filing (S-1, S-1/A). One row per filing, period, and line, with the line verbatim, a standard key where we have one, and the value in USD, shares, or USD per share.\n\nNull means the filing printed a dash. Interim periods are unaudited.',
     'statement',
     filingKeyDoc('statement:<cik>:<accession_no>:<start>:<end>'),
     {
@@ -181,7 +181,7 @@ export const FILING_TABLES = {
   ),
   prospectus_commitments: partsView(
     'prospectus_commitments',
-    'Contractual commitments printed in a lab’s registration filing. That covers the contractual-obligations table in MD&A (management’s discussion and analysis), the purchase-commitment schedule in the commitments note, and the one-figure totals, as of each date stated. One row per schedule line and year bucket, with bucket “Total” for the line’s total. approximate marks a figure the filing calls approximate, and statement quotes its sentence.',
+    'Contractual commitments printed in a lab’s registration filing. That covers the contractual-obligations table in MD&A (management’s discussion and analysis), the purchase-commitment schedule in the commitments note, and the one-figure totals, as of each date stated.\n\nOne row per schedule line and year bucket, with bucket “Total” for the line’s total. The approximate column marks a figure the filing calls approximate, and statement quotes its sentence.',
     'commitment',
     filingKeyDoc('commitment:<accession_no>:<schedule>:<as_of, or undated>'),
     {
@@ -324,7 +324,7 @@ export const FILING_TABLES = {
   ),
   prospectus_risk_factors: partsView(
     'prospectus_risk_factors',
-    'Every risk-factor heading in a lab’s registration filing, verbatim and in order. Each is compared with the same filer’s previous filing and marked unchanged, added, reworded (previous holds the earlier words), or removed. A removed heading is one the previous filing printed and this one doesn’t, listed after this filing’s own.',
+    'Every risk-factor heading in a lab’s registration filing, verbatim and in order. Each is compared with the filer’s previous filing and marked unchanged, added, reworded (previous holds the earlier words), or removed. A removed heading is one the previous filing printed and this one doesn’t, listed after this filing’s own.',
     'risk_factors',
     filingKeyDoc('risk_factors:<accession_no>'),
     {
