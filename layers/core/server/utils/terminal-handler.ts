@@ -28,19 +28,15 @@ export const TERMINAL_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidat
  */
 export type AsOfMode = 'none' | 'snapshot' | 'pricing' | 'hiring' | 'filed'
 
-/**
- * What changes a payload besides the stamps: the route's input (a string), or a
- * read of its own stamp. A read is shared per isolate under the payload's name
- * (sharedVariantStamp), retried once on a D1 overload and thrown as a 503.
- */
-export type Variant = string | (() => Promise<string>)
-
 function resolveVariant(name: string, variant: Variant, timings?: ServerTimings): Promise<string> {
-  if (typeof variant === 'string') return Promise.resolve(variant)
-  return timed(
-    timings,
-    'variant',
-    withDatabaseFault(() => sharedVariantStamp(name, variant)),
+  // A stamp read is shared per isolate under the payload's name
+  // (sharedVariantStamp), retried once on a D1 overload and thrown as a 503.
+  return variantKey(variant, (read) =>
+    timed(
+      timings,
+      'variant',
+      withDatabaseFault(() => sharedVariantStamp(name, read)),
+    ),
   )
 }
 export type RebuiltAsOf = Exclude<AsOfMode, 'none'>
@@ -71,7 +67,7 @@ export async function terminalPayload<T>(
 ): Promise<T> {
   // A variant read is the route's own stamp, not its input, so every stamp of
   // the route shares one pointer and a failed read of it still finds the entry.
-  const lastGood = lastGoodKey(cacheName(name, typeof variant === 'string' ? variant : ''))
+  const lastGood = lastGoodKey(cacheName(name, variantInput(variant)))
   const { value, fault } = await freshOrLastGood(kv, lastGood, async () => {
     const [stamp, key] = await Promise.all([
       timed(options.timings, 'stamp', liveStamp),
@@ -228,7 +224,7 @@ export function refuseAsOf(event: H3Event, name: string): void {
  */
 function markStale(event: H3Event, asOf: string | null): void {
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  setResponseHeader(event, STALE_PAYLOAD_HEADER, asOf ?? 'unknown')
+  setResponseHeader(event, STALE_PAYLOAD_HEADER, staleHeaderValue(asOf))
   const rendering = event.context[STALE_PAYLOADS_CONTEXT] as (string | null)[] | undefined
   rendering?.push(asOf)
 }

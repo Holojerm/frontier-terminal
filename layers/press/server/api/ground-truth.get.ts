@@ -10,12 +10,12 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'ground-truth', limit: 60, windowSeconds: 60 })
-  // Articles and readings land between polls, so they key the cache too.
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
-  const stamp = await reportedStamp(terminalDb)
   return serveTerminal(event, 'ground-truth', (ctx) => queryGroundTruth(terminalDb, ctx, lab), {
-    // The all-lab entry keys on the stamp alone.
-    variant: lab ? `${stamp}:${lab}` : stamp,
+    // Articles and readings land between polls, so their stamp keys the entry
+    // beside the lab. It is read inside serveTerminal, where a D1 fault falls
+    // back to the lab's own last good payload.
+    variant: { input: lab ?? '', stamp: () => reportedStamp(terminalDb) },
     asOf: 'snapshot',
   })
 })
