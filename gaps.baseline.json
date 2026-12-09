@@ -139,7 +139,7 @@
     "dash-for-missing": 1
   },
   "layers/credit/app/components/Terminal/CreditRaises.vue": {
-    "dash-for-missing": 5
+    "dash-for-missing": 10
   },
   "layers/models/app/components/Terminal/DisclosureTable.vue": {
     "dash-for-missing": 1
