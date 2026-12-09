@@ -38,7 +38,7 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
   },
   capital_raises: {
     grain:
-      'One row per raise a filing states: a convertible priced in a release and closed in an 8-K is two rows with one series_key.',
+      'One row per raise a filing states. The filings of one deal share a series_key: a convertible priced in a release and closed in an 8-K, a private sale agreed and then closed, the same loan in two reports. Count each series once.',
     cadence:
       'Hourly. We check a quarter of the companies’ EDGAR submissions feeds a run for 8-Ks with Item 2.03 or 3.02 and prospectus supplements, and read a few, newest first, back to 2024.',
     event: 'date',

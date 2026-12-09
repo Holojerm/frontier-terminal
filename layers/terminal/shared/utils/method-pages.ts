@@ -486,7 +486,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'raise-checks',
         figure: 'The cash-flow check',
-        how: 'Each 10-Q, 10-K and 20-F’s cash-flow statement says what the company borrowed and raised in shares. We set that beside the raises we read for the same months. A gap over $250 million and a fifth of the total is flagged. The same reports give shares sold at the market.',
+        how: 'Each 10-Q, 10-K and 20-F’s cash-flow statement says what the company borrowed and raised in shares. We set that beside the raises read for those months and flag a gap either way over $250 million and a fifth of the total. The same reports give shares sold at the market.',
         window:
           'Each fiscal year since 2024 and the latest year to date, from the newest report that states it.',
         gaps: 'A statement counts loans when drawn, so a facility drawn that year widens the gap. Nebius files no quarterly XBRL, so its check is yearly. Private rounds come from Form D notices, which give no valuation.',

@@ -7,8 +7,9 @@
 //   critical: the company's first raise of that kind since RAISES_SINCE, once every earlier
 //             filing of the company's has been read (so a backfill can't call one first)
 //
-// A convertible priced in a release and closed in an 8-K is one series: the alert's id
-// hashes the series, so its closing writes nothing new. Straight notes are not here: the
+// The filings of one deal are one series (raise-store.ts): a convertible priced in a release
+// and closed in an 8-K, a private sale agreed and then closed. The alert's id hashes the
+// series, so the second filing writes nothing new. Straight notes are not here: the
 // new-issue rule (alerts.ts) reads their spreads.
 
 import { and, eq, inArray, lt, ne, or } from 'drizzle-orm'
@@ -77,9 +78,11 @@ export async function raiseAlert(db: PipelineDb, r: Raise, now: Date): Promise<R
   const headline =
     r.event === 'program'
       ? `${r.issuer} opens ${size ? `a ${size} ` : 'an '}at-the-market program to sell shares`
-      : r.event === 'signed'
-        ? `${r.issuer} signs ${size ? `a ${size} ` : 'a '}${r.label}`
-        : `${r.issuer} ${r.event === 'priced' ? 'prices' : 'closes'} ${size ? `${size} of ` : ''}${r.label}`
+      : r.event === 'signed' && r.instrument !== 'loan'
+        ? `${r.issuer} agrees to sell ${size ? `${size} of ` : ''}${r.label}`
+        : r.event === 'signed'
+          ? `${r.issuer} signs ${size ? `a ${size} ` : 'a '}${r.label}`
+          : `${r.issuer} ${r.event === 'priced' ? 'prices' : 'closes'} ${size ? `${size} of ` : ''}${r.label}`
 
   const after = {
     ticker: r.ticker,
