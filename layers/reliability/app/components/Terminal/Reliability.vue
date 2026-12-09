@@ -63,7 +63,7 @@ const RESULT: Record<
 const resultOf = (d: DeployCheck) =>
   d.status !== 'completed'
     ? { color: 'info' as const, icon: 'i-lucide-loader', label: 'running' }
-    : (RESULT[d.conclusion ?? ''] ?? {
+    : ((d.conclusion === null ? undefined : RESULT[d.conclusion]) ?? {
         color: 'neutral' as const,
         icon: 'i-lucide-minus',
         label: d.conclusion ?? 'no result',
@@ -80,10 +80,10 @@ const facts = computed<Fact[]>(() => {
   if (!d) return []
   const all = d.building
     ? null
-    : d.sources.rows.reduce(
-        (t, s) => ({ runs: t.runs + (s.short?.runs ?? 0), good: t.good + (s.short?.good ?? 0) }),
-        { runs: 0, good: 0 },
-      )
+    : // Summed over the sources that have a 30-day window; one with none adds no checks.
+      d.sources.rows
+        .flatMap((s) => (s.short ? [s.short] : []))
+        .reduce((t, w) => ({ runs: t.runs + w.runs, good: t.good + w.good }), { runs: 0, good: 0 })
   const sec = d.freshness.find((l) => l.id === 'sec')
   const decided = d.deploys.tally.success + d.deploys.tally.failure
   return [

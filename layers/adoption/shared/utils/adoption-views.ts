@@ -104,6 +104,27 @@ export function rampChange(now: number, before: number): string {
   return `${sign}${Math.abs(d).toFixed(digits)} pp`
 }
 
+/** A stated gap in the Ramp index, under the info control's name when the cell has one. */
+const rampAbsent = (reason: string, name?: string): Gap => absent('notDisclosed', reason, name)
+
+/**
+ * Why one month of a Ramp series has no share, for the vendor table and rampGap: the index
+ * doesn't reach back to the month (`index` below 0), or Ramp leaves the vendor's month
+ * blank. Null when the month has a value.
+ */
+export function rampMonthGap(
+  months: readonly string[],
+  values: readonly (number | null)[],
+  index: number,
+  name?: string,
+): Gap | null {
+  if (index < 0) return rampAbsent('Ramp’s index doesn’t reach back a year yet.', name)
+  if ((values[index] ?? null) !== null) return null
+  return index === months.length - 1
+    ? rampAbsent('Ramp’s newest month is blank.', name)
+    : rampAbsent(`Ramp reports no share for ${monthYear(months[index]!)}.`, name)
+}
+
 /**
  * Why a lab has no Ramp share, for every page that prints one: the index reports no line
  * for it, or its newest month is blank. Null when the newest month has a value.
@@ -122,9 +143,41 @@ export function rampGap(
   if (!ramp) return absent('notReadable', NOT_LOADED)
   const name = `Why ${display} has no Ramp share`
   const series = ramp.series.find((s) => s.lab === lab)
-  if (!series)
-    return absent('notDisclosed', `The Ramp AI Index reports no line for ${display}.`, name)
-  return (series.values[ramp.months.length - 1] ?? null) === null
-    ? absent('notDisclosed', 'Ramp’s newest month is blank.', name)
-    : null
+  if (!series) return rampAbsent(`The Ramp AI Index reports no line for ${display}.`, name)
+  return rampMonthGap(ramp.months, series.values, ramp.months.length - 1, name)
+}
+
+export interface RampRow {
+  key: string
+  label: string
+  now: Measured
+  year: Measured
+  /** The change in points. Its gap is the gap of the month it lacks, the newest first. */
+  change: Measured
+}
+
+/** One vendor's line of the Ramp table: its newest month, the month a year earlier, the change. */
+export function rampRow(
+  months: readonly string[],
+  s: { key: string; label: string; values: readonly (number | null)[] },
+): RampRow {
+  const last = months.length - 1
+  const side = (index: number, what: string): Measured<number> => {
+    const gap = rampMonthGap(months, s.values, index, `Why ${s.label} has no ${what}`)
+    return gap ? { value: null, gap } : { value: s.values[index]!, gap: null }
+  }
+  const now = side(last, 'share in the newest month')
+  const year = side(last - 12, 'share a year earlier')
+  const text = (m: Measured<number>): Measured =>
+    m.gap ? m : { value: rampPct(m.value), gap: null }
+  const missing = now.gap ?? year.gap
+  return {
+    key: s.key,
+    label: s.label,
+    now: text(now),
+    year: text(year),
+    change: missing
+      ? { value: null, gap: { ...missing, name: `Why ${s.label} has no change` } }
+      : { value: rampChange(now.value!, year.value!).replace(' pp', ''), gap: null },
+  }
 }

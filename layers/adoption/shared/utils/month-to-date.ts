@@ -2,6 +2,8 @@
 // them. A projection is a straight line: the daily average of the days present, times the days
 // in the month. Missing days are left out of the average, never counted as zero.
 
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
+
 /** Fewer days than this and the newest month gets no projection: one weekend day would set it. */
 export const MIN_PROJECTION_DAYS = 3
 
@@ -31,3 +33,9 @@ export function projectable(to: string, days: number): boolean {
 /** `value` over `days` present, stretched to the whole month. */
 export const projectMonth = (value: number, days: number, daysInMonth: number) =>
   (value / days) * daysInMonth
+
+/** Where a month's pace would be while it has under MIN_PROJECTION_DAYS on record. */
+export const NO_PROJECTION_GAP: Gap = absent(
+  'notReadable',
+  `A projection starts once the month has ${MIN_PROJECTION_DAYS} days on record.`,
+)

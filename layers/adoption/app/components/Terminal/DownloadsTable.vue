@@ -21,7 +21,7 @@ const props = defineProps<{
 
 // On a phone a row is three lines: the package, with its registry and lab beside it as on
 // the weekly charts (the two columns hide), then the figures, each behind its label.
-const columns: TableColumn[] = [
+const COLUMNS: TableColumn[] = [
   { key: 'package', label: 'Package' },
   { key: 'lab', label: 'Lab', stack: 'hide' },
   { key: 'registry', label: 'Registry', stack: 'hide' },
@@ -46,19 +46,32 @@ const rows = computed(() =>
       .sort((a, b) => (b.last_28d ?? -1) - (a.last_28d ?? -1)),
     (d) => d.lab,
   ).map((d) => {
-    const change = pctChange(d.prior_28d, d.last_28d)
-    const adjusted = pctChange(d.normalized_prior_28d, d.normalized_last_28d)
+    const figure = (gap: Gap | null, text: () => string): Measured =>
+      gap ? { value: null, gap } : { value: text(), gap: null }
     return {
       ...d,
       lab: LAB_DISPLAY[d.lab],
       lab_to: `/labs/${d.lab}#downloads`,
-      last: d.last_28d === null ? '' : figures.tokens(d.last_28d),
-      change: change === null ? '—' : pctLabel(change),
-      adjusted: adjusted === null ? '—' : pctLabel(adjusted),
-      share: sharePct(d.share_28d),
-      through: d.through ? stamps.day(d.through) : '',
+      // A row with no full 28 days is a gap row (`gap` below): these cells are not drawn.
+      last: d.last_28d === null ? null : figures.tokens(d.last_28d),
+      change: figure(downloadChangeGap(d), () => pctLabel(pctChange(d.prior_28d, d.last_28d)!)),
+      adjusted: figure(downloadAdjustedGap(d), () =>
+        pctLabel(pctChange(d.normalized_prior_28d, d.normalized_last_28d)!),
+      ),
+      share: figure(downloadShareGap(d), () => sharePct(d.share_28d)),
     }
   }),
+)
+const FIGURES = ['change', 'adjusted', 'share'] as const
+// A column that applies to no row is left out: the coding agents' table has no share, and a
+// column of "not covered" repeated says less than its absence. A column we could not read
+// stays, so the gap is stated.
+const columns = computed(() =>
+  COLUMNS.filter(
+    (c) =>
+      !(FIGURES as readonly string[]).includes(c.key) ||
+      rows.value.some((r) => r[c.key as (typeof FIGURES)[number]].gap?.title !== EMPTY.notCovered),
+  ),
 )
 const sources = computed(() =>
   props.downloads
@@ -100,6 +113,13 @@ const sources = computed(() =>
           row.lab
         }}</NuxtLink>
         <template v-else>{{ row.lab }}</template>
+      </template>
+      <template v-for="key in FIGURES" :key="key" #[`cell-${key}`]="{ row }">
+        <TerminalMeasured :of="row[key]" />
+      </template>
+      <template #cell-through="{ row }">
+        <template v-if="row.through">{{ stamps.day(row.through) }}</template>
+        <span v-else data-empty />
       </template>
       <template #gap>
         <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />
