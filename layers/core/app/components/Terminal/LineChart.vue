@@ -93,18 +93,35 @@ const times = computed(() => columnTimes(xs.value))
 
 // The rule counts toward the range: a kill line off the top of the plot is
 // the one line a reader most needs to see.
-const yMax = computed(() => {
+const extent = computed(() => {
   let max = Math.max(0, props.yMax ?? 0, props.rule?.value ?? 0)
-  for (const s of shown.value) for (const v of s.values) if (v !== null && v > max) max = v
-  return niceCeil(max)
+  let min = Math.min(0, props.rule?.value ?? 0)
+  for (const s of shown.value)
+    for (const v of s.values) {
+      if (v === null) continue
+      if (v > max) max = v
+      if (v < min) min = v
+    }
+  return { min, max }
 })
 
-// Zero unless a value is negative (a loss), so the axis still starts at zero.
-const yMin = computed(() => {
-  let min = Math.min(0, props.rule?.value ?? 0)
-  for (const s of shown.value) for (const v of s.values) if (v !== null && v < min) min = v
-  return min < 0 ? -niceCeil(-min) : 0
+// A range that crosses zero (a loss, a fall on a year before) steps in one round
+// interval from below zero, so zero is a tick and none reads −$1.25B or −2.5%.
+const step = computed(() => {
+  const { min, max } = extent.value
+  return min < 0 ? niceCeil((max - min) / 4) : null
 })
+
+const yMax = computed(() =>
+  step.value === null
+    ? niceCeil(extent.value.max)
+    : Math.max(step.value, Math.ceil(extent.value.max / step.value) * step.value),
+)
+
+// Zero unless a value is negative, so the axis still starts at zero.
+const yMin = computed(() =>
+  step.value === null ? 0 : Math.floor(extent.value.min / step.value) * step.value,
+)
 
 /** Round up to 1, 2, 2.5 or 5 × a power of ten, so ticks are clean. */
 function niceCeil(v: number): number {
@@ -132,9 +149,12 @@ const markX = computed(() => {
   return i < 0 ? null : xAt(i)
 })
 
-const yTicks = computed(() =>
-  [0, 0.25, 0.5, 0.75, 1].map((f) => yMin.value + f * (yMax.value - yMin.value)),
-)
+const yTicks = computed(() => {
+  const st = step.value
+  if (st === null) return [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax.value)
+  const n = Math.round((yMax.value - yMin.value) / st)
+  return Array.from({ length: n + 1 }, (_, i) => yMin.value + i * st)
+})
 
 const xTicks = computed(() =>
   spreadXTicks({

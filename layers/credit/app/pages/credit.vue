@@ -28,6 +28,7 @@ useSeo({
     title="Credit"
     lede="What the market charged the companies behind the AI build to borrow, deal by deal, from their own SEC filings."
     :as-of="data?.as_of"
+    method="credit"
     :error="Boolean(error)"
     error-title="Credit didn’t load"
     error-body="Try reloading in a minute."
@@ -55,5 +56,15 @@ useSeo({
       title="The off-balance-sheet figures didn’t load"
       description="Try reloading in a minute."
     />
+
+    <p class="text-sm">
+      <NuxtLink to="/exposure" class="text-primary underline underline-offset-2"
+        >What the same companies spend and have booked</NuxtLink
+      >
+      ·
+      <NuxtLink to="/power#campus-debt" class="text-primary underline underline-offset-2"
+        >The sites the campus notes fund</NuxtLink
+      >
+    </p>
   </TerminalPage>
 </template>

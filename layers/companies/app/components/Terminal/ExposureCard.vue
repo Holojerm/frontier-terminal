@@ -25,11 +25,34 @@ const fmt = (v: number) =>
 
 const charted = (p: ExposurePoint) => p.months === null || p.months === 3
 
+/**
+ * A line with one point is a figure, not a trend, and one that runs within 2% of a line
+ * already drawn (Microsoft's commercial backlog on its total) adds nothing: both stay in
+ * the figures above the chart and in the table.
+ */
+const NEAR = 0.02
+const drawn = computed(() => {
+  const out: ExposureSeries[] = []
+  for (const s of props.series) {
+    const at = new Map(s.points.filter(charted).map((p) => [p.end, p.value]))
+    if (at.size < 2) continue
+    const tracks = out.some((d) => {
+      const shared = d.points.filter((p) => charted(p) && at.has(p.end))
+      return (
+        shared.length >= 2 &&
+        shared.every((p) => Math.abs(at.get(p.end)! - p.value) <= NEAR * Math.abs(p.value))
+      )
+    })
+    if (!tracks) out.push(s)
+  }
+  return out
+})
+
 const x = computed(() =>
-  [...new Set(props.series.flatMap((s) => s.points.filter(charted).map((p) => p.end)))].sort(),
+  [...new Set(drawn.value.flatMap((s) => s.points.filter(charted).map((p) => p.end)))].sort(),
 )
 const chartSeries = computed(() =>
-  props.series.map((s) => {
+  drawn.value.map((s) => {
     const at = new Map(s.points.filter(charted).map((p) => [p.end, p.value]))
     return { id: s.id, label: s.label, values: x.value.map((e) => at.get(e) ?? null) }
   }),
@@ -125,7 +148,7 @@ const stamps = useStamps()
       :series="chartSeries"
       :format="fmt"
       :y-max="yMax"
-      :x-label="monthTick"
+      :x-label="monthYear"
       :point-label="stamps.day"
       :title="`${title}: ${chartSeries.map((s) => s.label).join(', ')}, ${series[0]?.kind === 'flow' ? 'per quarter' : 'at each period end'}, ${stamps.day(x[0]!)} to ${stamps.day(x.at(-1)!)}`"
     />

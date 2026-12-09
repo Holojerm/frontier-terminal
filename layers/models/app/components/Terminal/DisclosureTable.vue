@@ -16,7 +16,7 @@ const watchlist = useWatchlist()
 // page can drop the array before it is serialised into the hydration payload.
 const props = defineProps<{ disclosures: Omit<DisclosuresData, 'entries'> }>()
 
-const days = (n: number) => `${grouped(n, Number.isInteger(n) ? 0 : 1)}d`
+const days = (n: number) => `${grouped(n, Number.isInteger(n) ? 0 : 1)} days`
 
 const columns: TableColumn[] = [
   { key: 'display', label: 'Lab', class: 'whitespace-nowrap' },
@@ -42,13 +42,18 @@ const gapOf = (p: Provider): GapRef => feedGap('disclosures', p) ?? { title: '' 
     :fold-gaps="(p) => gapOf(p).title"
     stack
   >
+    <template #cell-display="{ row: p }">
+      <NuxtLink :to="`/labs/${p.provider}`" class="underline underline-offset-2">{{
+        p.display
+      }}</NuxtLink>
+    </template>
     <template #cell-reports="{ row: p }">
       <span class="text-highlighted">{{ p.reports }}</span>
     </template>
     <template #cell-median="{ row: p }">
       <template v-if="p.median_days_to_disclosure !== null">
         {{ days(p.median_days_to_disclosure) }}
-        <span class="text-xs text-muted">over {{ p.timed_reports }}</span>
+        <span class="text-xs text-muted">({{ p.timed_reports }} reports)</span>
       </template>
       <span v-else class="text-muted">—</span>
     </template>

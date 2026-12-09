@@ -130,24 +130,6 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
 export const POWER_SITES_CAVEAT =
   'The sites, their power and their users are Epoch AI’s estimates (CC BY 4.0). The companies are ours. Each is read from the page cited beside it, which is a filing, a regulator’s page or the company’s own. We read the first ones by hand. When a new SEC filing names a site, a model reads it, and we keep a row only where the quote, the company, the site and any megawatt figure are in the filing word for word. We matched each company to its listed parent and ticker ourselves. A row ties a company to a site. It doesn’t say how much of the site’s power that company supplies.'
 
-/** What the table never reads, whatever Epoch adds. */
-const POWER_STANDING_GAPS: PowerSiteGap[] = [
-  {
-    id: 'pages-off-edgar',
-    site: null,
-    title: 'New utility, regulator and company pages are read by hand',
-    reason:
-      'We search new SEC filings for each site every day. A utility’s release, a regulator’s order or a company’s own page we find and read by hand. We re-read each one we cite every week. If its quote is gone, we flag it, and the row keeps the date we last saw it.',
-  },
-  {
-    id: 'outside-sec',
-    site: null,
-    title: 'Sites whose power companies don’t file with the SEC wait for a hand read',
-    reason:
-      'A site in Europe, the Gulf or Asia is powered by companies that file nothing with the SEC. It waits until we read a regulator’s or a company’s page by hand.',
-  },
-]
-
 /** Epoch's rows to the companies stored for each site: the grid where one is named, then each link. */
 function storedSites(rows: StoredTie[]) {
   const bySite = new Map<string, { grid: PowerGrid | null; links: PowerLink[] }>()
@@ -271,7 +253,7 @@ export async function queryPowerSites(db: PipelineDb): Promise<PowerSitesData> {
       (a, b) => b.sites.length - a.sites.length || a.ticker.localeCompare(b.ticker),
     ),
     uncovered,
-    gaps: [...uncovered.map(uncoveredGap), ...POWER_STANDING_GAPS],
+    gaps: uncovered.map(uncoveredGap),
     source: newest ? recipeCite(EPOCH_DATA_CENTERS.id, 'Epoch AI, AI data centers', newest) : null,
     caveat: POWER_SITES_CAVEAT,
   }
