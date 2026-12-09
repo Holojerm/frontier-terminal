@@ -32,6 +32,7 @@ export const spvReports = sqliteTable(
   (t) => [
     index('spv_reports_vehicle_idx').on(t.vehicle_id, t.period),
     index('spv_reports_status_idx').on(t.status, t.filed),
+    index('spv_reports_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -62,7 +63,10 @@ export const spvHoldings = sqliteTable(
     fair_value_level: integer('fair_value_level'),
     ...provenance,
   },
-  (t) => [index('spv_holdings_vehicle_idx').on(t.vehicle_id, t.cusip, t.period)],
+  (t) => [
+    index('spv_holdings_vehicle_idx').on(t.vehicle_id, t.cusip, t.period),
+    index('spv_holdings_fetched_idx').on(t.fetched_at),
+  ],
 )
 
 // ─────────────────────────────────────────────

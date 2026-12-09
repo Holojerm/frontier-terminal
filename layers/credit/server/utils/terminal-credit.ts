@@ -2,10 +2,11 @@
 // spread at 5 and 10 years and the ratings it printed, and the market median by rating
 // bucket a month, from every issuer's term sheets (layers/credit/server/spreads.ts).
 
-import { and, count, eq, inArray, max, min, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, min, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { countedStamp } from '#layers/core/server/utils/row-counts'
 import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { campusOf } from '../campuses'
 import { CREDIT_ISSUERS } from '../issuers'
@@ -25,13 +26,11 @@ export const CREDIT_CAVEAT =
 
 /** The cache key: the deals and documents read. */
 export async function creditStamp(db: PipelineDb): Promise<string> {
-  const [[o], [d]] = await Promise.all([
-    db.select({ n: count(), at: max(tables.debtOfferings.fetched_at) }).from(tables.debtOfferings),
-    db
-      .select({ n: count(), at: max(tables.creditDocuments.fetched_at) })
-      .from(tables.creditDocuments),
+  const stamps = await Promise.all([
+    countedStamp(db, tables.debtOfferings.fetched_at),
+    countedStamp(db, tables.creditDocuments.fetched_at),
   ])
-  return `${o?.n ?? 0}:${o?.at ?? ''}:${d?.n ?? 0}:${d?.at ?? ''}`
+  return stamps.join(':')
 }
 
 const STANDING_GAPS: readonly CreditGap[] = [
