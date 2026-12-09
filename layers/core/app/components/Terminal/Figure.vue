@@ -27,7 +27,8 @@ const props = defineProps<{
     newest: string
     to: string
   } | null
-  gap?: { title: string; reason?: string } | null
+  /** Which of the four gaps applies when there is no value (empty-states.ts). */
+  gap?: Gap | null
   /**
    * Below `sm`, drop the sub-line and the sparkline: a front-page card sits two to a
    * row on a phone. The citation stays.
@@ -36,6 +37,14 @@ const props = defineProps<{
 }>()
 
 const stamps = useStamps()
+// A gap wins over a value; a figure with neither prints its label alone.
+const measured = computed<Measured | null>(() =>
+  props.gap
+    ? { value: null, gap: props.gap }
+    : props.value
+      ? { value: props.value, gap: null }
+      : null,
+)
 const sourcesText = computed(() => {
   const s = props.sources
   return s ? `${count(s.count)} ${s.count === 1 ? s.noun[0] : s.noun[1]}` : ''
@@ -48,24 +57,25 @@ const sourcesText = computed(() => {
   <div class="min-w-0 space-y-1" :data-reading="value && !gap ? '' : undefined">
     <dt class="text-xs text-muted">{{ label }}</dt>
     <dd class="space-y-1">
-      <p v-if="value && !gap" class="flex flex-wrap items-baseline gap-x-2">
-        <NuxtLink
-          v-if="to"
-          :to="to"
-          class="min-w-6 font-mono text-lg text-highlighted sm:text-xl hover:underline hover:underline-offset-2"
-        >
-          {{ value }}
-        </NuxtLink>
-        <span v-else class="font-mono text-lg text-highlighted sm:text-xl">{{ value }}</span>
-        <span v-if="delta" class="font-mono text-xs text-muted">{{ delta }}</span>
-        <TerminalSparkline
-          v-if="spark && spark.filter((v) => v !== null).length > 1"
-          :values="spark"
-          class="self-center"
-          :class="brief ? 'max-sm:hidden' : undefined"
-        />
-      </p>
-      <TerminalGap v-else-if="gap" inline :title="gap.title" :reason="gap.reason" />
+      <TerminalMeasured v-if="measured" v-slot="{ value: shown }" :of="measured">
+        <p class="flex flex-wrap items-baseline gap-x-2">
+          <NuxtLink
+            v-if="to"
+            :to="to"
+            class="min-w-6 font-mono text-lg text-highlighted sm:text-xl hover:underline hover:underline-offset-2"
+          >
+            {{ shown }}
+          </NuxtLink>
+          <span v-else class="font-mono text-lg text-highlighted sm:text-xl">{{ shown }}</span>
+          <span v-if="delta" class="font-mono text-xs text-muted">{{ delta }}</span>
+          <TerminalSparkline
+            v-if="spark && spark.filter((v) => v !== null).length > 1"
+            :values="spark"
+            class="self-center"
+            :class="brief ? 'max-sm:hidden' : undefined"
+          />
+        </p>
+      </TerminalMeasured>
       <p v-if="sub" class="text-xs text-muted" :class="brief ? 'max-sm:hidden' : undefined">
         {{ sub }}
       </p>

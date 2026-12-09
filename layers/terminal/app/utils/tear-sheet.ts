@@ -4,7 +4,7 @@
 // A printed page has no tooltips or popovers, so every gap carries its reason as text and
 // every citation is a numbered footnote with the URL spelled out.
 
-import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { EMPTY, type Gap, type Measured } from '#layers/core/shared/utils/empty-states'
 import { overtaken } from '#layers/companies/shared/utils/terminal-exposure'
 import { SITE_STYLE } from '#layers/core/shared/utils/terminal-format'
 
@@ -15,6 +15,10 @@ export const SHEET_PERIODS = 4
 /** Catalog rows the sheet prints for a lab whose page names no price class. */
 export const SHEET_CATALOG = 4
 
+/**
+ * A block with nothing to print, titled freely ("No new SKU since Sep 22, 2026"). A figure's
+ * absence is a `Gap`, one of the four labels.
+ */
 export interface SheetGap {
   title: string
   reason: string | null
@@ -35,7 +39,7 @@ export interface SheetPrice {
   output: string
   /** The newest change on the row, as a reader says it. */
   change: string
-  gap: SheetGap | null
+  gap: Gap | null
   ref: number | null
 }
 
@@ -56,17 +60,28 @@ export interface SheetLine {
   ref: number
 }
 
-export interface SheetFigure {
+interface SheetFigureBase {
   label: string
-  value: string | null
   /** The change beside the value, its sign always visible. */
   delta: string | null
   lines: string[]
-  gap: SheetGap | null
   ref: number | null
   /** Further footnotes, for a figure that rests on more than one read (implied spend). */
   refs?: number[]
 }
+
+/** One figure on the sheet: its value, or which gap applies (never neither). */
+export type SheetFigure = SheetFigureBase & Measured
+
+/** A figure with no value: the label, and the gap its dataset's resolver returned. */
+export const gapFigure = (label: string, gap: Gap): SheetFigure => ({
+  label,
+  value: null,
+  delta: null,
+  lines: [],
+  gap,
+  ref: null,
+})
 
 export interface SheetListed {
   ticker: string
@@ -105,12 +120,12 @@ export interface TearSheet {
   catalog: SheetCatalogRow[]
   /** The vendor's tier the matrix reads, stated once. */
   tierNote: string | null
-  revenue: { scope: string | null; lines: SheetLine[]; gap: SheetGap | null }
+  revenue: { scope: string | null; lines: SheetLine[]; gap: Gap | null }
   exposure: { lines: SheetLine[]; gaps: SheetGap[]; filers: number }
   /** Press reports against the filings: the tallies as sentences, then one line per filed figure. */
   truth: { summary: string[]; lines: SheetTruthLine[]; gap: SheetGap | null }
   /** The ties are the site's own reading of filings and cited pages, so one ref points at that table. */
-  listed: { rows: SheetListed[]; ref: number | null; gap: SheetGap | null }
+  listed: { rows: SheetListed[]; ref: number | null; gap: Gap | null }
   /** Open roles at the listed companies tied to the lab (tear-sheet-listed.ts). */
   boards: SheetListedPanels['boards']
   /** Their earnings-call guidance against later filings. */
@@ -205,6 +220,7 @@ export function shortUrl(url: string, max = 56): string {
   const host = u.host.replace(/^www\./, '')
   const path = u.pathname.replace(/\/+$/, '')
   if (host.length + path.length <= max) return `${host}${path}`
+  // gap-check-ignore: a URL's last path segment, not a figure.
   const last = path.split('/').filter(Boolean).at(-1) ?? ''
   return clip(`${host}/…/${last}`)
 }
@@ -305,7 +321,8 @@ export function buildTearSheet(
   const prices: SheetPrice[] = (matrix?.classes ?? []).map((c) => {
     const cell = matrix!.cells.find((x) => x.provider === lab && x.class === c.id) ?? null
     const row = cell?.row ?? null
-    if (!cell?.priced || !row) {
+    const gap = priceCellGap(cell)
+    if (gap) {
       return {
         class: c.id,
         label: c.label,
@@ -313,22 +330,20 @@ export function buildTearSheet(
         input: '',
         output: '',
         change: '',
-        gap: {
-          title: cell ? priceGapTitle(cell) : EMPTY.notReadable,
-          reason: cell?.gap ?? null,
-        },
+        gap,
         ref: row ? cite(priceCitation(row), `${s.display} pricing`) : null,
       }
     }
+    // priceCellGap returns null exactly when the cell has a priced row.
     return {
       class: c.id,
       label: c.label,
-      model: row.model_slug,
-      input: money(row.input_per_mtok),
-      output: money(row.output_per_mtok),
-      change: priceChangeLabel(row.delta),
+      model: row!.model_slug,
+      input: money(row!.input_per_mtok),
+      output: money(row!.output_per_mtok),
+      change: priceChangeLabel(row!.delta),
       gap: null,
-      ref: cite(priceCitation(row), `${s.display} pricing`),
+      ref: cite(priceCitation(row!), `${s.display} pricing`),
     }
   })
 
@@ -356,20 +371,8 @@ export function buildTearSheet(
     value: compactUsd(p.val),
     ref: cite(p, `${p.form} filed ${day(p.filed)}`),
   }))
-  const revenueGap: SheetGap | null = revenueLines.length
-    ? null
-    : rv?.disclosure === 'no_rows'
-      ? {
-          title: EMPTY.notReadable,
-          reason:
-            rv.filer?.relation === 'issuer'
-              ? 'S-1 filed. We haven’t read revenue from it yet.'
-              : 'We know the filer. We haven’t read revenue from its tagged data yet.',
-        }
-      : {
-          title: EMPTY.noneFiled,
-          reason: `${s.display} is private and files no revenue with the SEC. We don’t use run-rates from press reports.`,
-        }
+  // The resolver the readout, compare and /revenue call, so all four state one gap.
+  const revenueMissing = revenueGap(rv)
 
   const exposure = input.exposure ?? null
   const exposureSeries = exposure?.series ?? []
@@ -425,18 +428,14 @@ export function buildTearSheet(
       companies.length && input.listed
         ? cite(
             {
+              // gap-check-ignore: the site's origin; without one the link is relative.
               source_url: `${input.siteUrl ?? ''}/dependencies#listed`,
               fetched_at: input.listed.computed_at,
             },
             'Listed companies table, which links each filing and page',
           )
         : null,
-    gap: companies.length
-      ? null
-      : {
-          title: EMPTY.noneFiled,
-          reason: `No filing or cited page we read ties a listed company to ${s.display}.`,
-        },
+    gap: listedGap(input.listed ? companies.length : null, s.display),
   }
 
   const citations: string[] = []
@@ -444,40 +443,30 @@ export function buildTearSheet(
   const rankings = input.rankings ?? null
   const window = rankings?.meta.coverage.window ?? null
   const prior = rankings?.meta.coverage.prior_window ?? null
-  const demand: SheetFigure =
-    d && d.share !== null && rankings?.provenance
-      ? {
-          label: 'OpenRouter share of all tokens',
-          value: sharePct(d.share),
-          // The prior window can be shorter than seven days while the feed is
-          // young, so the delta names the span it was taken against.
-          delta:
-            d.delta_pp === null || !prior
-              ? null
-              : `${ppLabel(d.delta_pp)} vs ${day(prior.from)} to ${day(prior.to)}`,
-          lines: [
-            `Every provider’s tokens counted, ${window ? `${day(window.from)} to ${day(window.to)}` : 'last 7 days'}.`,
-          ],
-          gap: null,
-          ref: cite(rankings.provenance, 'OpenRouter rankings'),
-        }
-      : {
-          label: 'OpenRouter share of all tokens',
-          value: null,
-          delta: null,
-          lines: [],
-          gap:
-            d && !d.listed
-              ? { title: EMPTY.notDisclosed, reason: BELOW_CUT_REASON }
-              : { title: EMPTY.notReadable, reason: null },
-          ref: null,
-        }
+  const DEMAND_LABEL = 'OpenRouter share of all tokens'
+  const demandMissing = demandGap(d)
+  const demand: SheetFigure = demandMissing
+    ? gapFigure(DEMAND_LABEL, demandMissing)
+    : {
+        label: DEMAND_LABEL,
+        value: sharePct(d!.share!),
+        // The prior window can be shorter than seven days while the feed is
+        // young, so the delta names the span it was taken against.
+        delta:
+          d!.delta_pp === null || !prior
+            ? null
+            : `${ppLabel(d!.delta_pp)} vs ${day(prior.from)} to ${day(prior.to)}`,
+        lines: [
+          `Every provider’s tokens counted, ${window ? `${day(window.from)} to ${day(window.to)}` : 'last 7 days'}.`,
+        ],
+        gap: null,
+        ref: rankings?.provenance ? cite(rankings.provenance, 'OpenRouter rankings') : null,
+      }
   if (demand.ref !== null && rankings?.meta.citation) citations.push(rankings.meta.citation)
 
   const h = s.hiring
   const hiringSource = h.view?.sources[0] ?? null
   const cluster = h.cluster
-  const hiringGap = h.view ? feedGap('hiring', h.view) : null
   // The department whose count moved most since the comparison instant, if any moved.
   let mover: { department: string; d: number } | null = null
   for (const r of h.view?.compare?.departments ?? []) {
@@ -513,21 +502,11 @@ export function buildTearSheet(
           gap: null,
           ref: hiringSource ? cite(hiringSource, hiringSource.label) : null,
         }
-      : {
-          label: 'Open roles',
-          value: null,
-          delta: null,
-          lines: [],
-          gap: hiringGap
-            ? { title: hiringGap.title, reason: hiringGap.reason ?? null }
-            : { title: EMPTY.notReadable, reason: null },
-          ref: null,
-        }
+      : gapFigure('Open roles', feedFigureGap('hiring', h.view))
 
   const i = s.incidents
   const incidentSource = i?.sources[0] ?? null
   const days = input.incidents?.window_days ?? 30
-  const incidentGap = i ? feedGap('incidents', i) : null
   const incidents: SheetFigure =
     i?.feed === 'ok'
       ? {
@@ -543,16 +522,7 @@ export function buildTearSheet(
           gap: null,
           ref: incidentSource ? cite(incidentSource, incidentSource.label) : null,
         }
-      : {
-          label: `Incidents, ${days} days`,
-          value: null,
-          delta: null,
-          lines: [],
-          gap: incidentGap
-            ? { title: incidentGap.title, reason: incidentGap.reason ?? null }
-            : { title: EMPTY.notReadable, reason: null },
-          ref: null,
-        }
+      : gapFigure(`Incidents, ${days} days`, feedFigureGap('incidents', i))
 
   const recipes = buildRecipeSections(lab, s.display, input, cite)
   citations.push(...recipes.citations)
@@ -589,7 +559,7 @@ export function buildTearSheet(
     prices,
     catalog,
     tierNote: matrix?.tier_note ?? null,
-    revenue: { scope: revenueScopeLine(rv), lines: revenueLines, gap: revenueGap },
+    revenue: { scope: revenueScopeLine(rv), lines: revenueLines, gap: revenueMissing },
     exposure: { lines: exposureLines, gaps: exposureGaps, filers: exposure?.filers.length ?? 0 },
     truth,
     listed,

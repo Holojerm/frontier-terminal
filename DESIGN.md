@@ -378,6 +378,19 @@ does. The data below it is the content.
   table, drawn by scripts; a feed with no row parsed yet). The last three are stated where the
   number would have been, never as a zero or a bare dash, with one line saying why and at
   most one action. `TerminalGap` renders both forms. No illustrations.
+- **A gap is a typed fact, decided once.** A figure is a `Measured` (same file): a value, or
+  a `Gap` holding one of the four labels and its reason. Never neither, and never a
+  stand-in. Why a figure is absent for an entity comes from one resolver in the layer that
+  owns the dataset (`revenueGap`, `demandGap`, `rampGap`, `powerGap`, `priceCellGap`,
+  `listedGap`, `feedFigureGap`), and every page that prints the figure calls it: the lab
+  page, the tear sheet, compare and the dataset page state the same label and the same
+  reason. A payload that didn't load is *Not readable*, never a finding about the source.
+  `TerminalMeasured` draws a `Measured`, and `TerminalFigure` takes a `Gap`, so a caller has
+  no missing value to format. `bun run gaps:check` fails on a label written outside that
+  file and on a missing value coerced for display (`?? 0`, `|| ''`, a lone dash) in `app/`
+  or `shared/utils`. `gaps.baseline.json` holds the violations that predate it and may only
+  shrink. A test builds every lab's shared measures on all three surfaces from the
+  fixture-filled store and holds them to one gap (`layers/terminal/test/fixture-fill.test.ts`).
 - **Alerts:** the description renders at full opacity. NuxtUI dims it to 90%, which takes
   info-700 on its own tint from 5.06:1 to 3.9:1 (below AA) on the line that carries the
   alert's content.

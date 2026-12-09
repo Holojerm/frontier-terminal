@@ -48,6 +48,7 @@ const cheap = [
   'surfaces:check',
   'domains:check',
   'copy:check',
+  'gaps:check',
 ].map((s) => run(s))
 
 const background = fast ? run('test', '--changed', 'origin/main', '--passWithNoTests') : run('test')

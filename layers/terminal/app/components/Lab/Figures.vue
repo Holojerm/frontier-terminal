@@ -33,7 +33,7 @@ const sourceOf = (f: SheetFigure) => {
       :delta="f.delta"
       :sub="f.lines.join(' ') || null"
       :source="sourceOf(f)"
-      :gap="f.gap ? { title: f.gap.title, reason: f.gap.reason ?? undefined } : null"
+      :gap="f.gap"
     />
   </dl>
 </template>

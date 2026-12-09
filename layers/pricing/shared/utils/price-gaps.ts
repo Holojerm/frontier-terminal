@@ -2,7 +2,7 @@
 // page lists the mapped model without a price, doesn't disclose one; Moonshot publishes prices
 // in a table its page draws with scripts, which we don't run, so its price is unreadable.
 
-import { EMPTY, type GapLabel } from '../../../core/shared/utils/empty-states'
+import { EMPTY, NOT_LOADED, type Gap, type GapLabel } from '../../../core/shared/utils/empty-states'
 import type { MatrixCell } from '../types/prices'
 
 /** Labs whose price page publishes prices we can't read (layers/pricing/server/utils/terminal-classes.ts › PRICE_GAPS). */
@@ -23,4 +23,19 @@ export function priceGapTitle(cell: Pick<MatrixCell, 'provider' | 'row'>): GapLa
   return cell.row && UNREADABLE_PRICE_PAGES.includes(cell.provider)
     ? EMPTY.notReadable
     : EMPTY.notDisclosed
+}
+
+/**
+ * Why a class of a lab's has no price, for every page that prints the cell: the matrix's own
+ * reason (the vendor names no model for the class, or lists the model with no price) under
+ * the label priceGapTitle gives. Not readable when the matrix didn't load. Null when priced.
+ */
+export function priceCellGap(
+  cell: Pick<MatrixCell, 'provider' | 'row' | 'priced' | 'gap'> | null | undefined,
+  display?: string,
+): Gap | null {
+  if (!cell) return { title: EMPTY.notReadable, reason: NOT_LOADED }
+  if (cell.priced && cell.row) return null
+  const gap: Gap = { title: priceGapTitle(cell), reason: cell.gap }
+  return display ? { ...gap, name: `Why ${display} has no price here` } : gap
 }

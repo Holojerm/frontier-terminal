@@ -3,7 +3,7 @@
 // The front page draws these as a table row per lab and the lab page as a row
 // of figures; deriving both from here is what keeps the two from disagreeing.
 
-import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { EMPTY, type Measured } from '#layers/core/shared/utils/empty-states'
 
 /** Whose revenue a figure is when it is not the lab's own: a parent's segment, or the whole parent. */
 export function revenueScope(view: RevenueProviderView | null): string {
@@ -22,16 +22,20 @@ export function newestAlert<A extends { severity: AlertSeverity }>(alerts: reado
 export const READOUT_AXES = ['prices', 'revenue', 'demand', 'hiring', 'incidents'] as const
 export type ReadoutAxis = (typeof READOUT_AXES)[number]
 
-export interface ReadoutCell {
+interface ReadoutCellBase {
   label: string
-  value: string | null
   delta: string | null
   sub: string | null
   /** The lab page section that carries this figure in full. */
   to: string
   source: Prov | null
-  gap: GapRef | null
 }
+
+/** One figure of the readout: its value, or which gap applies (never neither). */
+export type ReadoutCell = ReadoutCellBase & Measured
+
+/** What a cell adds to its value or gap; the rest defaults to nothing. */
+type CellParts = Measured & Partial<Pick<ReadoutCellBase, 'delta' | 'sub' | 'source'>>
 
 export const READOUT_LABEL: Record<ReadoutAxis, string> = {
   prices: 'Flagship $/Mtok',
@@ -49,77 +53,63 @@ export function readoutCells(
   day: (date: string) => string = (date) => date,
 ): Record<ReadoutAxis, ReadoutCell> {
   const at = (id: string) => `${labPath(s.lab)}#${id}`
-  const cell = (axis: ReadoutAxis, id: string, c: Partial<ReadoutCell>): ReadoutCell => ({
+  const cell = (axis: ReadoutAxis, id: string, c: CellParts): ReadoutCell => ({
     label: READOUT_LABEL[axis],
-    value: null,
     delta: null,
     sub: null,
     to: at(id),
     source: null,
-    gap: null,
     ...c,
   })
+  // Each gap comes from the resolver of the layer that owns the figure, so the tear sheet
+  // and compare, which call the same ones, state the same label and reason.
+  const missing = (axis: ReadoutAxis, id: string, gap: Gap) => cell(axis, id, { value: null, gap })
 
   const f = s.flagship
-  const prices = f?.priced
-    ? cell('prices', 'prices', {
-        value: `${money(f.row!.input_per_mtok)} / ${money(f.row!.output_per_mtok)}`,
-        sub: `in / out · ${f.row!.model_slug}`,
-        source: priceCitation(f.row!),
-      })
+  const priceGap = priceCellGap(f, s.display)
+  // A resolver returns null exactly when the figure exists, which is what the `!`s rest on.
+  const row = f?.row
+  const prices = priceGap
+    ? missing('prices', 'prices', priceGap)
     : cell('prices', 'prices', {
-        // No row: the lab names no flagship among the SKUs it lists, which isn't "not covered".
-        gap: {
-          title: f ? priceGapTitle(f) : EMPTY.notDisclosed,
-          reason: f?.row ? (f.gap ?? undefined) : `${s.display} names no flagship model.`,
-          name: `Why ${s.display} has no flagship price`,
-        },
+        value: `${money(row!.input_per_mtok)} / ${money(row!.output_per_mtok)}`,
+        gap: null,
+        sub: `in / out · ${row!.model_slug}`,
+        source: priceCitation(row!),
       })
 
   const r = s.revenue
-  const revenue = r.newest
-    ? cell('revenue', 'revenue', {
+  const revenueMissing = revenueGap(r.view)
+  const newest = r.newest
+  const revenue = revenueMissing
+    ? missing('revenue', 'revenue', revenueMissing)
+    : cell('revenue', 'revenue', {
         // A parent's figure carries its owner in the figure itself, so a skim can't read it
         // as the lab's ("SpaceX $27.1B").
-        value: [r.view && revenueOwner(r.view).short, usd(r.newest.val)].filter(Boolean).join(' '),
-        sub: `${periodLabel(r.newest.days)} to ${day(r.newest.end)}${revenueScope(r.view)}`,
-        source: r.newest,
-      })
-    : cell('revenue', 'revenue', {
-        gap:
-          r.view?.disclosure === 'no_rows'
-            ? {
-                title: EMPTY.notReadable,
-                reason:
-                  r.view.filer?.relation === 'issuer'
-                    ? 'S-1 filed. No revenue read yet.'
-                    : 'Filer known. No XBRL revenue read yet.',
-              }
-            : {
-                title: EMPTY.noneFiled,
-                reason: `${s.display} is private and files no revenue with the SEC. We don’t use run-rates from press reports.`,
-                name: `Why ${s.display} has no SEC revenue`,
-              },
+        value: [r.view && revenueOwner(r.view).short, usd(newest!.val)].filter(Boolean).join(' '),
+        gap: null,
+        sub: `${periodLabel(newest!.days)} to ${day(newest!.end)}${revenueScope(r.view)}`,
+        source: newest,
       })
 
   const d = s.demand
-  const demand =
-    d && d.share !== null
-      ? cell('demand', 'demand', {
-          value: sharePct(d.share),
-          delta: d.delta_pp === null ? null : ppLabel(d.delta_pp),
-          sub: 'of all OpenRouter tokens, 7 days',
-          source: rankingsSource ?? null,
-        })
-      : d && !d.listed
-        ? cell('demand', 'demand', { gap: { title: EMPTY.notDisclosed, reason: BELOW_CUT_REASON } })
-        : cell('demand', 'demand', { gap: { title: EMPTY.notReadable } })
+  const demandMissing = demandGap(d)
+  const demand = demandMissing
+    ? missing('demand', 'demand', demandMissing)
+    : cell('demand', 'demand', {
+        value: sharePct(d!.share!),
+        gap: null,
+        delta: d!.delta_pp === null ? null : ppLabel(d!.delta_pp),
+        sub: 'of all OpenRouter tokens, 7 days',
+        source: rankingsSource ?? null,
+      })
 
   const h = s.hiring
   const hiring =
     h.now !== null
       ? cell('hiring', 'hiring', {
           value: count(h.now),
+          gap: null,
           delta:
             h.delta === null
               ? null
@@ -131,24 +121,21 @@ export function readoutCells(
             : null,
           source: h.view?.sources[0] ?? null,
         })
-      : cell('hiring', 'hiring', {
-          gap: (h.view && feedGap('hiring', h.view)) ?? { title: EMPTY.notReadable },
-        })
+      : missing('hiring', 'hiring', feedFigureGap('hiring', h.view))
 
   const i = s.incidents
   const incidents =
     i?.feed === 'ok'
       ? cell('incidents', 'incidents', {
           value: String(i.last_window),
+          gap: null,
           delta: `vs ${i.prior_window}`,
           sub: [INCIDENT_SCOPE[s.lab], i.open.length ? `${i.open.length} open now` : 'none open']
             .filter(Boolean)
             .join(' · '),
           source: i.sources[0] ?? null,
         })
-      : cell('incidents', 'incidents', {
-          gap: (i && feedGap('incidents', i)) ?? { title: EMPTY.notReadable },
-        })
+      : missing('incidents', 'incidents', feedFigureGap('incidents', i))
 
   return { prices, revenue, demand, hiring, incidents }
 }
@@ -171,37 +158,49 @@ export function powerCell(
   display: string,
   data: Pick<DataCentersData, 'labs' | 'speculative_only' | 'source'> | null | undefined,
 ): ReadoutCell {
-  const cell = (c: Partial<ReadoutCell>): ReadoutCell => ({
+  const base = {
     label: 'Data-center power',
-    value: null,
     delta: null,
     sub: null,
     to: `${labPath(lab)}#companies`,
     source: null,
-    gap: null,
-    ...c,
-  })
-  if (!data) return cell({ gap: { title: EMPTY.notReadable } })
-  const row = data.labs.find((l) => l.lab === lab)
-  if (!row) {
-    return cell({
-      gap: data.speculative_only.includes(lab)
-        ? {
-            title: EMPTY.notDisclosed,
-            reason: 'Epoch names this lab as a user only at #speculative, which we don’t count.',
-            name: `Why ${display} has no power figure`,
-          }
-        : {
-            title: EMPTY.notDisclosed,
-            reason: `Epoch AI’s data names no data center with ${display} as a user.`,
-            name: `Why ${display} has no power figure`,
-          },
-    })
   }
+  const gap = powerGap(data, lab, display)
+  if (gap) return { ...base, value: null, gap }
+  const row = data!.labs.find((l) => l.lab === lab)!
   // A real zero is a figure: Epoch counts power already online, and none of these sites is yet.
-  return cell({
+  return {
+    ...base,
     value: `${count(Math.round(row.mw))} MW`,
+    gap: null,
     sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'}${row.mw === 0 ? ', none online yet' : ''}${row.by_owner ? `, ${count(row.by_owner)} by owner` : ''} · Epoch AI estimate`,
-    source: data.source,
-  })
+    source: data!.source,
+  }
+}
+
+/**
+ * The listed companies tied to the lab as a readout cell: which tickers move with it. It
+ * takes the SEC revenue slot's place for a lab that files none.
+ */
+export function tiedCell(
+  lab: LabId,
+  display: string,
+  listed: { companies: readonly { ticker: string }[] } | null | undefined,
+): ReadoutCell {
+  const base = {
+    label: 'Tied tickers',
+    delta: null,
+    sub: null,
+    to: `${labPath(lab)}#companies`,
+    source: null,
+  }
+  const gap = listedGap(listed?.companies.length, display)
+  if (gap) return { ...base, value: null, gap }
+  const tickers = listed!.companies.map((c) => c.ticker)
+  return {
+    ...base,
+    value: String(tickers.length),
+    gap: null,
+    sub: `${tickers.slice(0, 5).join(' ')}${tickers.length > 5 ? ' …' : ''}`,
+  }
 }

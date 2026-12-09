@@ -5,7 +5,7 @@
 // and gaps, so every surface prints `BELOW_CUT_GAP` instead of 0 or 0%.
 
 import type { ProviderId } from '../../../core/shared/types/common'
-import { EMPTY } from '../../../core/shared/utils/empty-states'
+import { EMPTY, NOT_LOADED, absent, type Gap } from '../../../core/shared/utils/empty-states'
 
 export const belowCut = (provider: ProviderId, tokens: number) =>
   provider !== 'other' && tokens === 0
@@ -15,3 +15,19 @@ export const BELOW_CUT_REASON =
 
 /** The stated gap where a below-cut lab's tokens or share would be. */
 export const BELOW_CUT_GAP = { title: EMPTY.notDisclosed, reason: BELOW_CUT_REASON } as const
+
+/**
+ * Why a lab has no OpenRouter demand share, for every page that prints one: below the top-50
+ * cut when the rankings loaded and name no model of its, Not readable when they didn't load
+ * or hold no share yet. Null when the lab has a share. `share` is the lab's row in
+ * /api/rankings `shares`, which carries one for every lab.
+ */
+export function demandGap(
+  share: { share: number | null; listed: boolean } | null | undefined,
+): Gap | null {
+  if (!share) return absent('notReadable', NOT_LOADED)
+  if (share.share !== null) return null
+  return share.listed
+    ? absent('notReadable', 'We hold no OpenRouter rankings for this window yet.')
+    : absent('notDisclosed', BELOW_CUT_REASON)
+}
