@@ -113,6 +113,94 @@ const unread = computed(() =>
     source_url: u.source_url,
   })),
 )
+
+const MONTHS_LABEL = (m: number | null) => (m === 12 ? 'Year' : m ? `${m} months` : 'Period')
+
+const checkColumns: TableColumn[] = [
+  { key: 'period', label: 'Period', class: 'whitespace-nowrap' },
+  { key: 'debt', label: 'Borrowed', numeric: true },
+  { key: 'equity', label: 'Shares sold', numeric: true },
+  { key: 'read', label: 'Raises read', numeric: true },
+  { key: 'unexplained', label: 'Not explained', numeric: true },
+]
+/** Each cash-flow statement beside the raises read for the same months. */
+const checks = computed(() =>
+  props.data.issuers.flatMap((i) =>
+    i.financing.map((f) => {
+      const aside: string[] = []
+      if (f.read.loans_signed)
+        aside.push(`${usd(f.read.loans_signed)} of loans signed, not counted`)
+      if (f.filed.short_term) aside.push(`${usd(f.filed.short_term)} short-term borrowing, net`)
+      if (f.filed.partners) aside.push(`${usd(f.filed.partners)} from partners in its projects`)
+      if (f.read.non_usd)
+        aside.push(`${f.read.non_usd} raise${f.read.non_usd === 1 ? '' : 's'} in another currency`)
+      return {
+        key: `${i.ticker}|${f.accession_no}|${f.period_end}|${f.months}`,
+        company: i.name,
+        period: `${MONTHS_LABEL(f.months)} to ${stamps.day(f.period_end)}`,
+        form: f.form,
+        debt: f.filed.debt,
+        equity: f.filed.equity,
+        atm: f.filed.atm,
+        read: f.read.debt + f.read.equity + f.read.atm_sales,
+        unexplained: f.unexplained,
+        aside,
+        f,
+      }
+    }),
+  ),
+)
+
+const flagged = computed(() => checks.value.filter((c) => c.f.flagged))
+/** The largest gaps, named in the line above the table; the rest are in it. */
+const largest = computed(() =>
+  [...flagged.value].sort((a, b) => b.unexplained - a.unexplained).slice(0, 4),
+)
+
+const atmColumns: TableColumn[] = [
+  { key: 'period', label: 'Period', class: 'whitespace-nowrap' },
+  { key: 'shares', label: 'Shares', numeric: true },
+  { key: 'amount', label: 'Proceeds', numeric: true },
+  { key: 'quote', label: 'In the filing’s words' },
+]
+const atm = computed(() =>
+  props.data.issuers.flatMap((i) =>
+    i.atm_sales.map((a) => ({
+      key: `${i.ticker}|${a.accession_no}|${a.period_start}|${a.period_end}|${a.amount}`,
+      company: i.name,
+      period: `${stamps.day(a.period_start)} to ${stamps.day(a.period_end)}`,
+      shares: a.shares,
+      amount: raiseAmountText(a),
+      basis: a.amount_basis === 'net-proceeds' ? 'after fees' : 'before fees',
+      quote: a.quote,
+      a,
+    })),
+  ),
+)
+
+const privateColumns: TableColumn[] = [
+  { key: 'first_sale', label: 'First sale', class: 'whitespace-nowrap' },
+  { key: 'securities', label: 'What was sold' },
+  { key: 'offered', label: 'Offered', numeric: true },
+  { key: 'sold', label: 'Sold', numeric: true },
+  { key: 'investors', label: 'Investors', numeric: true },
+]
+const rounds = computed(() =>
+  props.data.private.flatMap((p) =>
+    p.offerings.map((o) => ({
+      key: `${p.entity_id}|${o.offering_key}`,
+      company: p.name,
+      first_sale: o.first_sale ? stamps.day(o.first_sale) : 'Not yet',
+      securities: o.securities.join(', '),
+      clarification: o.clarification,
+      offered: o.total_offering,
+      sold: o.amount_sold,
+      investors: o.investors,
+      notices: o.notices,
+      o,
+    })),
+  ),
+)
 </script>
 
 <template>
@@ -224,9 +312,166 @@ const unread = computed(() =>
       </TerminalTable>
     </TerminalExpand>
 
+    <div v-if="checks.length" class="space-y-2">
+      <p class="text-sm text-muted">
+        <template v-if="flagged.length"
+          >{{ flagged.length }} of {{ checks.length }} periods show more borrowing or share sales
+          than the raises read explain. The largest:
+          <span v-for="(c, n) in largest" :key="c.key"
+            >{{ n ? ', ' : '' }}<span class="text-highlighted">{{ c.company }}</span>
+            {{ usd(c.unexplained) }}</span
+          >.</template
+        >
+        <template v-else
+          >The raises read explain what each cash-flow statement says was borrowed and
+          sold.</template
+        >
+      </p>
+      <TerminalExpand
+        :show="`The cash-flow check, ${grouped(checks.length)} periods`"
+        hide="Hide the cash-flow check"
+      >
+        <TerminalTable
+          caption="The cash-flow check: what each statement says was borrowed and sold, beside the raises read"
+          :columns="checkColumns"
+          :rows="checks"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-period="{ row }">
+            {{ row.period }}
+            <span class="block text-xs text-muted">{{ row.form }}</span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.f.source_url"
+                :fetched-at="row.f.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-debt="{ row }">
+            <span v-if="row.debt">{{ usd(row.debt) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-equity="{ row }">
+            <span v-if="row.equity">{{ usd(row.equity) }}</span>
+            <span v-else class="text-muted">—</span>
+            <span v-if="row.atm" class="block text-xs text-muted"
+              >{{ usd(row.atm) }} at market</span
+            >
+          </template>
+          <template #cell-read="{ row }">
+            <span v-if="row.read">{{ usd(row.read) }}</span>
+            <span v-else class="text-muted">—</span>
+            <span v-for="t in row.aside" :key="t" class="block text-xs text-muted">{{ t }}</span>
+          </template>
+          <template #cell-unexplained="{ row }">
+            <span :class="row.f.flagged ? 'font-semibold text-highlighted' : undefined">{{
+              usd(row.unexplained)
+            }}</span>
+            <span v-if="row.f.flagged" class="block text-xs text-muted"
+              >over $250M and a fifth of the filed total</span
+            >
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
+    <div v-if="atm.length" class="space-y-2">
+      <TerminalExpand
+        :show="`Shares sold at the market, ${grouped(atm.length)} periods`"
+        hide="Hide the at-the-market sales"
+      >
+        <TerminalTable
+          caption="Shares sold at the market, as the quarterly and annual reports state them"
+          :columns="atmColumns"
+          :rows="atm"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-period="{ row }">
+            {{ row.period }}
+            <span class="block text-xs text-muted">{{ row.a.form }}</span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.a.source_url"
+                :fetched-at="row.a.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-shares="{ row }">
+            <span v-if="row.shares !== null">{{ compactCount(row.shares) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+          <template #cell-amount="{ row }">
+            {{ row.amount }}
+            <span class="block text-xs text-muted">{{ row.basis }}</span>
+          </template>
+          <template #cell-quote="{ row }">
+            <span class="text-muted">{{ row.quote }}</span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
+    <div v-if="rounds.length" class="space-y-2">
+      <TerminalExpand
+        :show="`Private rounds on Form D, ${grouped(rounds.length)} offerings`"
+        hide="Hide the private rounds"
+      >
+        <TerminalTable
+          caption="Private rounds the companies reported to the SEC on Form D"
+          :columns="privateColumns"
+          :rows="rounds"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+        >
+          <template #cell-first_sale="{ row }">
+            {{ row.first_sale }}
+            <span class="block text-xs text-muted">
+              <TerminalSourceLink
+                :url="row.o.source_url"
+                class="text-primary underline underline-offset-2"
+                >{{ row.o.form }}, {{ stamps.day(row.o.filed) }}</TerminalSourceLink
+              >
+            </span>
+            <span class="block">
+              <TerminalProvenanceTag
+                :source-url="row.o.source_url"
+                :fetched-at="row.o.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-securities="{ row }">
+            {{ row.securities }}
+            <span v-if="row.clarification" class="block text-xs text-muted">{{
+              row.clarification
+            }}</span>
+          </template>
+          <template #cell-offered="{ row }">
+            <span v-if="row.offered !== null">{{ usd(row.offered) }}</span>
+            <span v-else class="text-muted">no cap stated</span>
+          </template>
+          <template #cell-sold="{ row }">{{ usd(row.sold) }}</template>
+          <template #cell-investors="{ row }">
+            <span v-if="row.investors !== null">{{ grouped(row.investors) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </TerminalTable>
+      </TerminalExpand>
+    </div>
+
     <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">
-      <span>Source: each company’s 8-Ks and prospectus supplements on SEC EDGAR.</span>
+      <span
+        >Source: each company’s 8-Ks, 6-Ks, prospectus supplements, 10-Qs, 10-Ks and 20-Fs, and the
+        private companies’ Form D notices, on SEC EDGAR.</span
+      >
     </TerminalSources>
   </div>
 </template>
