@@ -40,6 +40,7 @@ export const ROUTES = [
   '/hiring',
   '/releases',
   '/rankings',
+  '/rankings?tab=developers',
   '/compute',
   '/compute?tab=utilization',
   '/hardware',

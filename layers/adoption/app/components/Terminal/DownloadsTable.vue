@@ -15,17 +15,27 @@ const props = defineProps<{
   caveat: string
   /** 'sdk' or 'agent' to show one kind. */
   kind?: 'sdk' | 'agent'
+  /** Link each lab's name to its page: on Demand, not on the lab's own page. */
+  labLinks?: boolean
 }>()
 
+// On a phone a row is three lines: the package, with its registry and lab beside it as on
+// the weekly charts (the two columns hide), then the figures, each behind its label.
 const columns: TableColumn[] = [
   { key: 'package', label: 'Package' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'registry', label: 'Registry' },
-  { key: 'last', label: 'Last 28 days', numeric: true },
-  { key: 'change', label: 'vs prior 28', numeric: true },
-  { key: 'adjusted', label: 'Adjusted', hint: 'vs prior 28, against npm', numeric: true },
-  { key: 'share', label: 'Share', hint: 'of tracked SDKs', numeric: true },
-  { key: 'through', label: 'Through', keep: true },
+  { key: 'lab', label: 'Lab', stack: 'hide' },
+  { key: 'registry', label: 'Registry', stack: 'hide' },
+  { key: 'last', label: 'Last 28 days', numeric: true, stack: 'labelled' },
+  { key: 'change', label: 'vs prior 28', numeric: true, stack: 'labelled' },
+  {
+    key: 'adjusted',
+    label: 'Adjusted',
+    hint: 'vs prior 28, against npm',
+    numeric: true,
+    stack: 'labelled',
+  },
+  { key: 'share', label: 'Share', hint: 'of tracked SDKs', numeric: true, stack: 'labelled' },
+  { key: 'through', label: 'Through', keep: true, stack: 'labelled' },
 ]
 
 // Labs in the site's order; each lab's packages by downloads.
@@ -41,6 +51,7 @@ const rows = computed(() =>
     return {
       ...d,
       lab: LAB_DISPLAY[d.lab],
+      lab_to: `/labs/${d.lab}#downloads`,
       last: d.last_28d === null ? '' : figures.tokens(d.last_28d),
       change: change === null ? '—' : pctLabel(change),
       adjusted: adjusted === null ? '—' : pctLabel(adjusted),
@@ -69,12 +80,26 @@ const sources = computed(() =>
       :row-key="(r) => r.recipe_id"
       :gap="(r) => r.last_28d === null"
       nested
+      stack
     >
       <template #cell-package="{ row }">
         <TerminalSourceLink v-if="row.source" :url="row.source.source_url" class="font-mono">{{
           row.package
         }}</TerminalSourceLink>
         <span v-else class="font-mono">{{ row.package }}</span>
+        <span class="text-toned sm:hidden">
+          · {{ row.registry }} ·
+          <NuxtLink v-if="labLinks" :to="row.lab_to" class="underline underline-offset-2">{{
+            row.lab
+          }}</NuxtLink>
+          <template v-else>{{ row.lab }}</template>
+        </span>
+      </template>
+      <template #cell-lab="{ row }">
+        <NuxtLink v-if="labLinks" :to="row.lab_to" class="underline underline-offset-2">{{
+          row.lab
+        }}</NuxtLink>
+        <template v-else>{{ row.lab }}</template>
       </template>
       <template #gap>
         <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />

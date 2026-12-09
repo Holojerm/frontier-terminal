@@ -153,13 +153,13 @@ const caption = computed(() => {
       reason="A week shows once its Sunday is in the registry’s data."
     />
     <template v-else>
-      <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-        <section
-          v-for="c in charts"
-          :id="`${measure === 'raw' ? 'weekly' : measure}-${c.recipe_id}`"
-          :key="c.recipe_id"
-          class="min-w-0 space-y-1"
-        >
+      <TerminalChartGrid
+        v-slot="{ item: c }"
+        :items="charts"
+        :item-key="(c) => c.recipe_id"
+        noun="package"
+      >
+        <section :id="`${measure === 'raw' ? 'weekly' : measure}-${c.recipe_id}`" class="space-y-1">
           <h3 class="flex items-baseline justify-between gap-2 text-sm">
             <span class="min-w-0 truncate">
               <TerminalSourceLink
@@ -199,7 +199,7 @@ const caption = computed(() => {
             class="text-xs"
           />
         </section>
-      </div>
+      </TerminalChartGrid>
       <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <TerminalGapNote :series="charts.flatMap((c) => c.series)" />
         <TerminalChartTools

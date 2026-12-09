@@ -164,6 +164,7 @@ const tabs = computed(() => [
               <TerminalDownloadsTable
                 :downloads="adoption.downloads"
                 kind="sdk"
+                lab-links
                 :caveat="adoption.caveats.downloads"
               />
             </TerminalPanel>
@@ -177,6 +178,7 @@ const tabs = computed(() => [
                 <TerminalDownloadsTable
                   :downloads="adoption.downloads"
                   kind="agent"
+                  lab-links
                   :caveat="adoption.caveats.downloads"
                 />
                 <TerminalAgentPrs

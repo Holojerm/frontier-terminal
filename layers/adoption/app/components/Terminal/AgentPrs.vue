@@ -10,12 +10,20 @@ const stamps = useStamps()
 const props = defineProps<{ agents: AdoptionData['agent_prs']; caveat: string }>()
 
 const columns: TableColumn[] = [
+  // On a phone the lab sits beside the agent's name and its own column hides.
   { key: 'agent', label: 'Agent' },
-  { key: 'lab', label: 'Lab' },
-  { key: 'newest', label: 'Newest day', numeric: true },
-  { key: 'week', label: '7 days', numeric: true },
-  { key: 'days', label: 'Days on record', numeric: true },
-  { key: 'query', label: 'Counted by', keep: true },
+  { key: 'lab', label: 'Lab', stack: 'hide' },
+  { key: 'newest', label: 'Newest day', numeric: true, stack: 'labelled' },
+  { key: 'week', label: '7 days', numeric: true, stack: 'labelled' },
+  { key: 'days', label: 'Days on record', numeric: true, stack: 'labelled' },
+  // The search is one long string: on a phone it takes its own line and wraps.
+  {
+    key: 'query',
+    label: 'Counted by',
+    keep: true,
+    stack: 'labelled',
+    class: 'max-sm:basis-full! max-sm:wrap-anywhere',
+  },
 ]
 
 const rows = computed(() => {
@@ -47,7 +55,11 @@ const rows = computed(() => {
       :row-key="(r) => r.recipe_id"
       :gap="(r) => r.days === '0'"
       nested
+      stack
     >
+      <template #cell-agent="{ row }">
+        {{ row.agent }}<span class="text-toned sm:hidden"> · {{ row.lab }}</span>
+      </template>
       <template #cell-query="{ row }">
         <code class="text-xs">{{ row.query }}</code>
       </template>

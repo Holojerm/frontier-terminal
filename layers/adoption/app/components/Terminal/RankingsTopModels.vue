@@ -23,8 +23,10 @@ const skuOf = computed(
     ),
 )
 
+// From `sm` a long slug truncates, with the whole of it in its title. A phone has no
+// hover, so there it wraps and the table still fits the card.
 const COLUMNS: TableColumn[] = [
-  { key: 'model_permaslug', label: 'Model', class: 'max-w-64 truncate' },
+  { key: 'model_permaslug', label: 'Model', class: 'max-sm:wrap-anywhere sm:max-w-64 sm:truncate' },
   { key: 'tokens', label: 'Tokens', numeric: true },
   { key: 'share', label: 'Of lab', numeric: true, class: 'text-muted' },
 ]
