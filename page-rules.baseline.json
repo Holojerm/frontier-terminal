@@ -23,6 +23,6 @@
   "/theses/cloudflare": { "dataStart": "none" },
   "/theses/compute": { "dataStart": 5.3 },
   "/incidents": { "pastRightEdge": 1 },
-  "/data": { "machineLinks": 233, "pastRightEdge": 1 },
+  "/data": { "machineLinks": 13, "pastRightEdge": 1 },
   "/about": { "machineLinks": 1 }
 }

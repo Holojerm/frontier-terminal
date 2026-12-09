@@ -147,6 +147,7 @@ watch(() => route.hash, followHash)
             <span class="flex shrink-0 flex-wrap items-center gap-x-1">
               <UButton
                 :to="`/export/${t.name}.csv`"
+                data-format="CSV"
                 external
                 size="xs"
                 variant="link"
@@ -157,6 +158,7 @@ watch(() => route.hash, followHash)
               />
               <UButton
                 :to="`/export/${t.name}.json`"
+                data-format="JSON"
                 external
                 size="xs"
                 variant="link"
@@ -168,6 +170,7 @@ watch(() => route.hash, followHash)
               <UButton
                 v-if="t.history === 'windowed'"
                 :to="`/export/${t.name}.csv?${HISTORY_PARAM}=full`"
+                data-format="CSV"
                 external
                 size="xs"
                 variant="link"
@@ -177,6 +180,7 @@ watch(() => route.hash, followHash)
               />
               <UButton
                 :to="`/export/sample/${t.name}.csv`"
+                data-format="CSV"
                 external
                 size="xs"
                 variant="link"
