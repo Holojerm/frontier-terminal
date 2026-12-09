@@ -1,7 +1,11 @@
 <script setup lang="ts">
 // The hardware layer's monthly prints (/api/prints): per company its newest month,
-// change on a year, a two-year sparkline and first sighting; Korea's chip exports
-// by window; UN Comtrade's HS 8542; and the quoted ties.
+// change on a year, a two-year sparkline and release; Korea's chip exports by
+// window; UN Comtrade's HS 8542; and the quoted ties. Each table is titled with its
+// scope on screen, since Korea Customs' semiconductors and Comtrade's HS 8542 are
+// both "Korea chip exports" at very different sizes. A phone carries the unit into
+// the value, where the column hint is hidden. Comtrade publishes months late, so
+// its row is greyed and says how old it is.
 
 import type { PrintsData } from '../../../shared/utils/prints'
 
@@ -16,9 +20,17 @@ interface PrintRow {
   newest: Point | null
   yoy: number | null
   spark: number[]
+  /** Muted, with how many months it trails the Korea Customs rows: a month well behind them. */
+  stale?: number
 }
 interface PrintTable {
+  /** What the table counts, on screen above it. */
+  title: string
   caption: string
+  /** The value's unit, printed after it on a phone. */
+  unit: string
+  /** The sparkline's full span; a shorter one says how many months it holds. */
+  span?: number
   columns: TableColumn[]
   rows: PrintRow[]
   gapColumns: string[]
@@ -68,6 +80,10 @@ const hs8542 = computed<PrintRow[]>(() => {
         (p) => p.period === `${Number(newest.period.slice(0, 4)) - 1}${newest.period.slice(4)}`,
       )
     : undefined
+  // Stale when its month is more than six behind the newest Korea Customs month.
+  const kcs = pointsOf('kr_chip_exports')[0]?.period
+  const monthIndex = (p: string) => Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7))
+  const behind = newest && kcs ? monthIndex(kcs) - monthIndex(newest.period) : 0
   return [
     {
       key: 'kr_hs8542_exports',
@@ -75,6 +91,7 @@ const hs8542 = computed<PrintRow[]>(() => {
       newest,
       yoy: newest && yearAgo ? (newest.value / yearAgo.value - 1) * 100 : null,
       spark: points.toReversed().map((p) => p.value),
+      stale: behind > 6 ? behind : undefined,
     },
   ]
 })
@@ -94,26 +111,31 @@ const sourcesOf = (rows: PrintRow[], label: (r: PrintRow, p: Point) => string) =
 
 const tables = computed<PrintTable[]>(() => [
   {
+    title: 'Taiwan: monthly revenue, foundry and server makers',
     caption:
       'Monthly revenue of the Taiwan foundry, server, networking and power companies, newest month',
+    unit: 'NT$ bn',
+    span: 24,
     columns: [
       { key: 'name', label: 'Company' },
-      { key: 'month', label: 'Month' },
-      { key: 'value', label: 'Revenue', numeric: true, hint: 'NT$ billion' },
-      { key: 'yoy', label: 'YoY', numeric: true },
-      { key: 'trend', label: '24 months' },
-      { key: 'seen', label: 'First seen' },
+      { key: 'month', label: 'Month', stack: 'inline' },
+      { key: 'value', label: 'Revenue', numeric: true, hint: 'NT$ billion', stack: 'inline' },
+      { key: 'yoy', label: 'YoY', numeric: true, stack: 'inline' },
+      { key: 'trend', label: 'Last 24 months' },
+      { key: 'seen', label: 'Released' },
     ],
     rows: twRows.value,
     gapColumns: ['month', 'value', 'yoy', 'trend', 'seen'],
   },
   {
+    title: 'Korea: all semiconductor exports, Korea Customs Service',
     caption: 'Korea’s semiconductor exports, newest release per period',
+    unit: 'US$ bn',
     columns: [
       { key: 'name', label: 'Period' },
-      { key: 'month', label: 'Month' },
-      { key: 'value', label: 'Exports', numeric: true, hint: 'US$ billion' },
-      { key: 'yoy', label: 'YoY', numeric: true },
+      { key: 'month', label: 'Month', stack: 'inline' },
+      { key: 'value', label: 'Exports', numeric: true, hint: 'US$ billion', stack: 'inline' },
+      { key: 'yoy', label: 'YoY', numeric: true, stack: 'inline' },
       { key: 'seen', label: 'Released' },
     ],
     rows: korea.value,
@@ -123,13 +145,15 @@ const tables = computed<PrintTable[]>(() => [
     credit: 'Korea Customs Service, under KOGL Type 1 (Korea Open Government License)',
   },
   {
+    title: 'Korea: integrated circuits only (HS 8542), UN Comtrade, published months later',
     caption:
       'Korea’s exports of HS 8542 (electronic integrated circuits) to the world, newest month',
+    unit: 'US$ bn',
     columns: [
       { key: 'name', label: 'Series' },
-      { key: 'month', label: 'Month' },
-      { key: 'value', label: 'Exports', numeric: true, hint: 'US$ billion' },
-      { key: 'yoy', label: 'YoY', numeric: true, hint: 'ours, from the values' },
+      { key: 'month', label: 'Month', stack: 'inline' },
+      { key: 'value', label: 'Exports', numeric: true, hint: 'US$ billion', stack: 'inline' },
+      { key: 'yoy', label: 'YoY', numeric: true, hint: 'ours, from the values', stack: 'inline' },
       { key: 'trend', label: 'Since 2013' },
       { key: 'seen', label: 'Released' },
     ],
@@ -167,7 +191,8 @@ const billions = (v: number) => grouped(v / 1e9, 1)
 
 <template>
   <div class="space-y-4">
-    <template v-for="t in tables" :key="t.caption">
+    <section v-for="t in tables" :key="t.caption" class="space-y-1">
+      <h3 class="text-xs text-muted">{{ t.title }}</h3>
       <TerminalTable
         :caption="t.caption"
         :columns="t.columns"
@@ -177,28 +202,49 @@ const billions = (v: number) => grouped(v / 1e9, 1)
         :gap-columns="t.gapColumns"
         :fold-gaps="t.fold ? () => 'no-release' : undefined"
         :row-name="t.fold ? (r) => r.name : undefined"
+        :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
         nested
         stack
       >
         <template #cell-name="{ row: r }">
-          <span class="text-highlighted">{{ r.name }}</span>
+          <span :class="r.stale ? undefined : 'text-highlighted'">{{ r.name }}</span>
           <span v-if="r.ticker" class="ml-2 font-mono text-xs text-muted">{{ r.ticker }}</span>
         </template>
-        <template #cell-month="{ row: r }">{{
-          r.newest ? monthYear(r.newest.period) : ''
-        }}</template>
+        <template #cell-month="{ row: r }"
+          >{{ r.newest ? monthYear(r.newest.period) : '' }}
+          <span v-if="r.stale" class="block text-xs"
+            >{{ r.stale }} months behind Korea Customs</span
+          >
+        </template>
         <template #cell-value="{ row: r }">
-          <span v-if="r.newest">{{ billions(r.newest.value) }}</span>
+          <span v-if="r.newest"
+            >{{ billions(r.newest.value)
+            }}<span class="ml-1 text-xs text-muted sm:hidden">{{ t.unit }}</span></span
+          >
         </template>
         <template #cell-yoy="{ row: r }">
           {{ r.yoy == null ? '—' : signedPercent(r.yoy) }}
+          <span v-if="r.yoy != null" class="text-xs text-muted sm:hidden">YoY</span>
         </template>
         <template #cell-trend="{ row: r }">
-          <TerminalSparkline v-if="r.spark.length > 1" :values="r.spark" />
+          <span v-if="r.spark.length > 1" class="inline-flex items-center gap-2">
+            <TerminalSparkline :values="r.spark" />
+            <span v-if="t.span && r.spark.length < t.span" class="text-xs text-muted"
+              >{{ r.spark.length }} months held</span
+            >
+          </span>
           <span v-else class="text-muted">—</span>
         </template>
         <template #cell-seen="{ row: r }">
-          <span v-if="r.newest" class="text-xs text-muted">
+          <span
+            v-if="r.newest"
+            class="text-xs text-muted"
+            :title="
+              r.newest.published_at
+                ? 'When the source published it'
+                : 'When our daily read first found it'
+            "
+          >
             {{ stamps.absolute(r.newest.published_at ?? r.newest.first_seen_at) }}
           </span>
         </template>
@@ -210,7 +256,7 @@ const billions = (v: number) => grouped(v / 1e9, 1)
       <TerminalSources v-if="t.sources" :sources="t.sources">
         <span>{{ t.credit }}</span>
       </TerminalSources>
-    </template>
+    </section>
 
     <TerminalExpand
       v-if="ties.length"

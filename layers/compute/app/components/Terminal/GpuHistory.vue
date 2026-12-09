@@ -5,7 +5,8 @@
 // at its lower end and printed in full in the table.
 // The price chart runs the Internet Archive's weekly median up to the day the live
 // record starts, then the live median, as two series on one axis: one history,
-// with the change of method visible as a change of ink.
+// with the change of method visible as a change of ink and a marked seam, since
+// the live median counts a different set of providers.
 
 import type { GpuArchiveView, GpuHistoryView } from '../../../shared/types/gpu-prices'
 import type { Citation } from '#layers/core/app/types/terminal-ui'
@@ -141,6 +142,7 @@ const rows = computed(() =>
             :format="gpuHour"
             :x-label="c.price.length > 1 ? monthYear : dayLabel"
             :point-label="stamps.day"
+            :mark="c.price.length > 1 ? { at: first, label: 'Live reads' } : undefined"
             step
             :title="
               c.price.length > 1

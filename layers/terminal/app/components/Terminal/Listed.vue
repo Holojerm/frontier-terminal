@@ -16,15 +16,17 @@ const { data: hiring } = await useFetch<ListedHiringData>('/api/hiring/listed', 
   query: hiringLab ? { lab: hiringLab } : {},
 })
 
-// On a phone each company stacks under its ticker: every cell reads without a label.
+// On a phone a company is two short lines, so the graph under 54 of them stays near: the
+// ticker, name and kind, then the labs it's tied to (opening to what ties it) and its
+// evidence links. Every cell reads without a label.
 const columns: TableColumn[] = [
-  { key: 'ticker', label: 'Ticker' },
+  { key: 'ticker', label: 'Ticker', stack: 'inline' },
   { key: 'company', label: 'Company', stack: 'inline' },
   { key: 'group', label: 'What it is', stack: 'inline', class: 'max-sm:text-muted' },
   {
     key: 'says',
     label: 'What ties it to a lab',
-    class: 'w-1/2 min-w-72 max-sm:min-w-0',
+    class: 'w-1/2 min-w-72 max-sm:w-auto max-sm:min-w-0',
     stack: 'inline',
   },
   { key: 'evidence', label: 'Where the figures are', stack: 'inline' },
@@ -61,6 +63,7 @@ const rows = computed(() =>
     company: c.company,
     group: listedGroup(c),
     says: c.ties.map((t) => listedTieText(t, c)),
+    labs: listedLabs(c).map(labName).join(', '),
     evidence: [
       ...c.ties.map((t) => listedEvidence(t)),
       ...listedHiringEvidence(hiring.value, c.ticker),
@@ -141,16 +144,30 @@ const csv = computed(() => {
           <span class="font-mono text-highlighted">{{ row.ticker }}</span>
         </template>
         <template #cell-says="{ row }">
-          <p v-for="s in row.says" :key="s" class="text-default">{{ s }}</p>
+          <!-- Twice: closed behind the labs on a phone, open from sm. Only one is displayed. -->
+          <component
+            :is="phone ? 'details' : 'div'"
+            v-for="phone in [true, false]"
+            :key="String(phone)"
+            :class="phone ? 'sm:hidden' : 'max-sm:hidden'"
+          >
+            <summary v-if="phone" class="cursor-pointer py-1 text-xs text-muted">
+              {{ row.labs ? `Tied to ${row.labs}` : 'What ties it' }}
+            </summary>
+            <p v-for="s in row.says" :key="s" class="text-default">{{ s }}</p>
+          </component>
         </template>
         <template #cell-evidence="{ row }">
-          <NuxtLink
-            v-for="e in row.evidence"
-            :key="e.to + e.text"
-            :to="e.to"
-            class="block underline underline-offset-2 hover:text-default"
-            >{{ e.text }}</NuxtLink
-          >
+          <!-- One line on a phone, one link a line from sm. -->
+          <span class="flex flex-col items-start max-sm:flex-row max-sm:flex-wrap max-sm:gap-x-3">
+            <NuxtLink
+              v-for="e in row.evidence"
+              :key="e.to + e.text"
+              :to="e.to"
+              class="underline underline-offset-2 hover:text-default"
+              >{{ e.text }}</NuxtLink
+            >
+          </span>
         </template>
       </TerminalTable>
     </div>
