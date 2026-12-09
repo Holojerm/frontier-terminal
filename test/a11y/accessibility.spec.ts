@@ -11,77 +11,17 @@
 // scales are a build error.
 
 import type { Result } from 'axe-core'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { TEAR_SHEET_PAGES } from '../../layers/terminal/shared/utils/terminal-lab-summary'
 import { scanPage } from '../lib/axe'
-
-// /design-system is deliberately excluded: it is a token gallery, so it renders
-// `text-dimmed` swatches on their own. Dimmed is the placeholder/disabled token
-// and is legitimately below 4.5:1 — scanning that page would report the design
-// system documenting itself as a violation.
-//
-// This list is hardcoded because Playwright generates its tests synchronously
-// at module load, before any server is reachable. That makes it exactly the
-// kind of second list `definePageMeta({ publicPage })` exists to abolish — so
-// the `sitemap coverage` test at the bottom of this file fails the build if the
-// two ever disagree. Add a public page, forget this list, and CI tells you.
-const ROUTES = [
-  '/',
-  '/labs/openai',
-  '/labs/anthropic',
-  '/labs/google',
-  '/labs/xai',
-  '/labs/meta',
-  '/labs/mistral',
-  '/labs/deepseek',
-  '/labs/alibaba',
-  '/labs/moonshot',
-  // Every lab's printable sheet, read from the same list the sitemap uses, so a
-  // newly tracked lab's sheet is scanned with no edit here.
-  ...TEAR_SHEET_PAGES.map((page) => page.path),
-  // Three of the thirty-six pairs: one with every axis populated, two mostly gaps.
-  '/compare/openai-vs-anthropic',
-  '/compare/meta-vs-mistral',
-  '/compare/alibaba-vs-moonshot',
-  '/prices',
-  '/revenue',
-  '/exposure',
-  '/ground-truth',
-  '/signals',
-  '/hiring',
-  '/releases',
-  '/rankings',
-  '/compute',
-  '/hardware',
-  '/power',
-  '/credit',
-  '/dependencies',
-  '/alerts',
-  // Filtered: the selects show a value and the "Clear filters" link and filtered gap render.
-  '/alerts?lab=anthropic&topic=pricing&tier=critical',
-  '/alerts?tab=track-record',
-  '/theses',
-  '/theses/anthropic',
-  '/theses/cloudflare',
-  '/theses/compute',
-  '/incidents',
-  '/disclosures',
-  '/data',
-  '/about',
-  '/license',
-  '/contact',
-]
-
-// One template, N URLs — pages the sweep cannot enumerate ahead of a server:
-// the filing pages the sitemap reads from the store (server/routes/
-// sitemap.xml.get.ts). They are scanned through the static routes' shared
-// components; the patterns are what the coverage test recognises. The compare
-// pages are one template over thirty-six pairs; the three in ROUTES stand for
-// the rest.
-const DYNAMIC = [/^\/filings\/\d{10}-\d{2}-\d{6}$/, /^\/compare\/[a-z]+-vs-[a-z]+$/]
+import { judge, measurePage, strayRoutes } from '../lib/page-rules'
+import { readBaseline, saveRun } from '../lib/page-rules-files'
+import { DYNAMIC, ROUTES } from '../lib/routes'
+import { settle } from '../lib/settle'
 
 const COLOR_MODES = ['light', 'dark'] as const
+
+const BASELINE = readBaseline()
 
 /** axe's raw output is deeply nested; a failed assertion has to be readable in
  *  CI logs without opening the HTML report. Contrast failures additionally carry
@@ -110,29 +50,13 @@ function format(violations: Result[]): string[] {
   )
 }
 
-/** A color-mode switch or a resize can start CSS transitions, and axe reads
- *  computed colors: mid-transition it would measure a blend of the two themes.
- *  Only transitions are awaited — an infinite animation (a pulse, a spinner)
- *  never finishes and is not what changed. */
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    await Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a instanceof CSSTransition)
-        .map((a) => a.finished.catch(() => {})),
-    )
-  })
-}
-
-// One page load per route covers both color modes and phone width. A fresh
+// One page load per route covers both color modes, phone width and the page rules. A fresh
 // load per check was 3 loads per route, each in a new context with a cold
 // cache, and those loads were most of the suite's runtime. Soft assertions keep
 // every check reporting: a light-mode failure does not hide a dark-mode one.
 for (const route of ROUTES) {
   test(`${route} passes axe in light and dark mode and fits a phone`, async ({ page }) => {
-    // Three checks in one test; /prices alone spends ~10 s per axe pass.
+    // Four checks in one test; /prices alone spends ~10 s per axe pass.
     test.setTimeout(60_000)
 
     await page.emulateMedia({ colorScheme: COLOR_MODES[0] })
@@ -173,6 +97,18 @@ for (const route of ROUTES) {
     })
     expect.soft(duplicates, `${route} has duplicate ids`).toEqual([])
 
+    // DESIGN.md › Link targets, Link text, Links out, Length and the 390px half of
+    // Width (test/lib/page-rules.ts lists the six rules). Measured on this same load by
+    // resizing it, and held to page-rules.baseline.json: today's violations, which may
+    // only shrink. The measurement is saved so `bun run rules:baseline` can rewrite that
+    // file from this run.
+    await test.step('link and length rules', async () => {
+      const started = Date.now()
+      const measured = await measurePage(page)
+      saveRun(ROUTES.indexOf(route), { route, measured, ms: Date.now() - started })
+      expect.soft(judge(route, measured, BASELINE[route]), `${route} page rules`).toEqual([])
+    })
+
     // DESIGN.md › Viewport and touch: a page never scrolls sideways. Wide tables
     // scroll in their own box, so the page itself must be exactly the viewport's
     // width. The usual way this breaks is invisible: an absolutely positioned
@@ -191,6 +127,15 @@ for (const route of ROUTES) {
     })
   })
 }
+
+// A new route starts with no allowance, and a route that left the sweep takes its
+// allowance with it.
+test('page rules baseline names only swept routes', () => {
+  expect(
+    strayRoutes(BASELINE, ROUTES),
+    'page-rules.baseline.json has entries for routes the sweep does not visit. Delete them.',
+  ).toEqual([])
+})
 
 // The keyboard path can only be checked in a real browser — `:focus` needs a
 // focused document, which jsdom and a background tab both lack. These two are
@@ -267,6 +212,6 @@ test('sitemap coverage: every public page is in ROUTES', async ({ request }) => 
   expect(
     missing,
     `Public pages missing from the a11y sweep: ${missing.join(', ')}. ` +
-      'Add them to ROUTES in this file.',
+      'Add them to ROUTES in test/lib/routes.ts.',
   ).toEqual([])
 })
