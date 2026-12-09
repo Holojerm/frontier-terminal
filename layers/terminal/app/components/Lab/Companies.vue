@@ -68,10 +68,10 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
     <TerminalTable
       :caption="`Listed companies a filing or a cited page ties to ${display}`"
       :columns="[
-        { key: 'ticker', label: 'Ticker', class: 'font-mono' },
-        { key: 'company', label: 'Company' },
-        { key: 'group', label: 'What it is' },
-        { key: 'ties', label: 'What ties it to a lab' },
+        { key: 'ticker', label: 'Ticker', class: 'font-mono', stack: 'inline' },
+        { key: 'company', label: 'Company', stack: 'inline' },
+        { key: 'group', label: 'What it is', class: 'max-sm:text-muted', stack: 'inline' },
+        { key: 'ties', label: 'What ties it to a lab', stack: 'inline' },
       ]"
       :rows="sheet.listed.rows"
       :row-key="(r) => r.ticker"
@@ -104,8 +104,8 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       :caption="`What public hyperscalers report about ${display}, newest value per line`"
       :columns="[
         { key: 'label', label: 'Line' },
-        { key: 'period', label: 'Period', class: 'whitespace-nowrap text-muted' },
-        { key: 'value', label: 'As filed', numeric: true, class: 'font-mono' },
+        { key: 'period', label: 'Period', class: 'whitespace-nowrap text-muted', stack: 'inline' },
+        { key: 'value', label: 'As filed', numeric: true, class: 'font-mono', stack: 'inline' },
       ]"
       :rows="sheet.exposure.lines"
       :row-key="(r) => r.key"
@@ -144,12 +144,18 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       v-if="sheet.boards.rows.length"
       :caption="`Open roles at the listed companies tied to ${display}, from each company’s job board`"
       :columns="[
-        { key: 'ticker', label: 'Ticker', class: 'font-mono' },
-        { key: 'company', label: 'Company' },
-        { key: 'open', label: 'Open roles', numeric: true, class: 'font-mono' },
-        { key: 'datacenter', label: 'Data-center', numeric: true, class: 'font-mono' },
-        { key: 'change', label: 'On the week before' },
-        { key: 'read', label: 'Read', class: 'font-mono' },
+        { key: 'ticker', label: 'Ticker', class: 'font-mono', stack: 'inline' },
+        { key: 'company', label: 'Company', stack: 'inline' },
+        { key: 'open', label: 'Open roles', numeric: true, class: 'font-mono', stack: 'labelled' },
+        {
+          key: 'datacenter',
+          label: 'Data-center',
+          numeric: true,
+          class: 'font-mono',
+          stack: 'labelled',
+        },
+        { key: 'change', label: 'On the week before', stack: 'labelled' },
+        { key: 'read', label: 'Read', class: 'font-mono', stack: 'labelled' },
       ]"
       :rows="sheet.boards.rows"
       :row-key="(r) => r.key"
@@ -197,11 +203,17 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
         v-if="sheet.calls.rows.length"
         :caption="`Earnings-call guidance from the listed companies tied to ${display}, scored against later filings, newest filing first`"
         :columns="[
-          { key: 'ticker', label: 'Ticker', class: 'font-mono' },
-          { key: 'company', label: 'Company' },
-          { key: 'scored', label: 'Scored', numeric: true, class: 'whitespace-nowrap font-mono' },
-          { key: 'results', label: 'Results' },
-          { key: 'newest', label: 'Newest scored figure' },
+          { key: 'ticker', label: 'Ticker', class: 'font-mono', stack: 'inline' },
+          { key: 'company', label: 'Company', stack: 'inline' },
+          {
+            key: 'scored',
+            label: 'Scored',
+            numeric: true,
+            class: 'whitespace-nowrap font-mono',
+            stack: 'labelled',
+          },
+          { key: 'results', label: 'Results', stack: 'labelled' },
+          { key: 'newest', label: 'Newest scored figure', stack: 'labelled' },
         ]"
         :rows="sheet.calls.rows"
         :row-key="(r) => r.ticker"

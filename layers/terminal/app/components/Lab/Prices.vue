@@ -17,10 +17,10 @@ const labReleases = computed(() => sheet.value.releases.all)
 const earlierReleases = computed(() => labReleases.value.length - RELEASES_SHOWN)
 const releaseColumns: TableColumn[] = [
   { key: 'date', label: 'First seen', class: 'whitespace-nowrap' },
-  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
-  { key: 'tier', label: 'Tiers' },
-  { key: 'input', label: 'In $/Mtok', numeric: true },
-  { key: 'output', label: 'Out $/Mtok', numeric: true },
+  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+  { key: 'tier', label: 'Tiers', stack: 'labelled' },
+  { key: 'input', label: 'In $/Mtok', numeric: true, stack: 'labelled' },
+  { key: 'output', label: 'Out $/Mtok', numeric: true, stack: 'labelled' },
 ]
 const releaseSources = computed(() =>
   [...new Map(labReleases.value.map((r) => [r.source.source_url, r.source])).values()].slice(0, 3),
@@ -77,10 +77,10 @@ const flagship = computed(
         :caption="`${display} list prices by class, with the newest change`"
         :columns="[
           { key: 'label', label: 'Class' },
-          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
-          { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
-          { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
-          { key: 'change', label: 'Last change' },
+          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+          { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
+          { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
+          { key: 'change', label: 'Last change', stack: 'labelled' },
         ]"
         :rows="fold.prices"
         :row-key="(r) => r.class"
@@ -98,8 +98,8 @@ const flagship = computed(
         :caption="`${display}’s dearest chat SKUs, from its price page`"
         :columns="[
           { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
-          { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
-          { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
+          { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
+          { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
         ]"
         :rows="sheet.catalog"
         :row-key="(r) => r.key"
@@ -126,10 +126,10 @@ const flagship = computed(
           :caption="`${display} SKUs first listed on a tracked price page, newest first`"
           :columns="[
             { key: 'date', label: 'First seen', class: 'whitespace-nowrap font-mono' },
-            { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
-            { key: 'tier', label: 'Tier' },
-            { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
-            { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
+            { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+            { key: 'tier', label: 'Tier', stack: 'labelled' },
+            { key: 'input', label: 'In', numeric: true, class: 'font-mono', stack: 'labelled' },
+            { key: 'output', label: 'Out', numeric: true, class: 'font-mono', stack: 'labelled' },
           ]"
           :rows="sheet.releases.rows"
           :row-key="(r) => r.key"

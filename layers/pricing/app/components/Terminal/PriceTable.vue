@@ -65,14 +65,28 @@ const COLUMNS: TableColumn[] = [
   { key: 'provider', label: 'Lab', class: 'whitespace-nowrap text-muted', stack: 'inline' },
   { key: 'model_slug', label: 'Model' },
   { key: 'tier', label: 'Tier', class: 'text-muted', stack: 'inline' },
-  { key: 'context_window', label: 'Context', class: 'text-muted' },
-  { key: 'input_per_mtok', label: 'In $/Mtok', numeric: true },
-  { key: 'cached_input_per_mtok', label: 'Cached in', numeric: true, class: 'text-muted' },
-  { key: 'output_per_mtok', label: 'Out $/Mtok', numeric: true },
-  { key: 'delta', label: 'Δ vs previous', class: 'text-xs' },
-  { key: 'history', label: 'History' },
-  { key: 'window', label: 'Window', class: 'whitespace-nowrap text-xs text-muted' },
-  { key: 'source', label: 'Source' },
+  // On a phone a SKU's figures share lines, each behind its label, and the source closes
+  // the row: about five lines a SKU, not ten.
+  { key: 'context_window', label: 'Context', class: 'text-muted', stack: 'labelled' },
+  { key: 'input_per_mtok', label: 'In $/Mtok', numeric: true, stack: 'labelled' },
+  {
+    key: 'cached_input_per_mtok',
+    label: 'Cached in',
+    numeric: true,
+    class: 'text-muted',
+    stack: 'labelled',
+  },
+  { key: 'output_per_mtok', label: 'Out $/Mtok', numeric: true, stack: 'labelled' },
+  { key: 'delta', label: 'Δ vs previous', class: 'text-xs', stack: 'labelled' },
+  // The sparkline links to the SKU page, as the model's name does.
+  { key: 'history', label: 'History', stack: 'hide' },
+  {
+    key: 'window',
+    label: 'Window',
+    class: 'whitespace-nowrap text-xs text-muted',
+    stack: 'labelled',
+  },
+  { key: 'source', label: 'Source', stack: 'inline' },
 ]
 
 /** Columns that only ever read off something a row may lack, and what each needs. */
@@ -170,7 +184,7 @@ function deltaText(row: PriceRowView): string | null {
       <template #cell-context_window="{ row: r }">
         <!-- The tag's link carries the table's tap padding (36px tall), so the figure centres
              on it with that padding cancelled, and stays on the line of the row's other cells. -->
-        <span class="flex items-center gap-x-2 whitespace-nowrap">
+        <span class="flex items-center gap-x-2 whitespace-nowrap max-sm:inline-flex">
           {{ r.context_window ?? '—' }}
           <TerminalProvenanceTag
             v-if="r.context_window_source"

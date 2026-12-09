@@ -27,8 +27,8 @@ const appUrl = props.data.siteUrl
       v-if="sheet.alerts.length"
       :caption="`The newest notable or critical alerts that cite ${display}`"
       :columns="[
-        { key: 'date', label: 'Date', class: 'whitespace-nowrap font-mono' },
-        { key: 'severity', label: 'Severity', class: 'capitalize' },
+        { key: 'date', label: 'Date', class: 'whitespace-nowrap font-mono', stack: 'inline' },
+        { key: 'severity', label: 'Severity', class: 'capitalize', stack: 'inline' },
         { key: 'headline', label: 'Alert' },
       ]"
       :rows="sheet.alerts"

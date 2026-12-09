@@ -37,10 +37,22 @@ const notCovered = computed(() =>
         :caption="`${display}’s posted US salary bands, median midpoint per role family`"
         :columns="[
           { key: 'label', label: 'Roles' },
-          { key: 'median', label: 'Median midpoint', numeric: true, class: 'font-mono' },
-          { key: 'range', label: 'Middle half', numeric: true, class: 'font-mono' },
-          { key: 'bands', label: 'Bands', numeric: true, class: 'font-mono' },
-          { key: 'change', label: 'Change' },
+          {
+            key: 'median',
+            label: 'Median midpoint',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          {
+            key: 'range',
+            label: 'Middle half',
+            numeric: true,
+            class: 'font-mono',
+            stack: 'labelled',
+          },
+          { key: 'bands', label: 'Bands', numeric: true, class: 'font-mono', stack: 'labelled' },
+          { key: 'change', label: 'Change', stack: 'labelled' },
         ]"
         :rows="sheet.pay.rows"
         :row-key="(r) => r.key"

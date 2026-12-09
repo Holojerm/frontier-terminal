@@ -65,27 +65,32 @@ const columns = computed(() => [
             :source="latest"
           />
         </dl>
-        <TerminalFacts
-          v-if="context.length"
-          layout="list"
-          :items="
-            context.map((row) => ({
-              key: row.label,
-              label: row.label,
-              value: row.value,
-              mono: true,
-            }))
-          "
-        >
-          <template v-for="row in context.filter((r) => r.reason)" #[row.label]>
-            {{ row.value
-            }}<TerminalCaveatMark
-              :name="`Why: ${row.label}`"
-              :text="row.reason!"
-              class="ml-1 align-middle"
-            />
-          </template>
-        </TerminalFacts>
+        <!-- On a phone the definition and the inputs wait behind one control: the reading and
+             its chart are what a claim is read by. -->
+        <TerminalExpand phone show="Show how it’s measured" hide="Hide how it’s measured">
+          <p class="text-sm text-highlighted sm:hidden">{{ claim.signal_label }}</p>
+          <TerminalFacts
+            v-if="context.length"
+            layout="list"
+            :items="
+              context.map((row) => ({
+                key: row.label,
+                label: row.label,
+                value: row.value,
+                mono: true,
+              }))
+            "
+          >
+            <template v-for="row in context.filter((r) => r.reason)" #[row.label]>
+              {{ row.value
+              }}<TerminalCaveatMark
+                :name="`Why: ${row.label}`"
+                :text="row.reason!"
+                class="ml-1 align-middle"
+              />
+            </template>
+          </TerminalFacts>
+        </TerminalExpand>
       </div>
 
       <div class="space-y-3 lg:col-span-2">
@@ -99,6 +104,7 @@ const columns = computed(() => [
           :point-label="stamps.day"
           :rule="killRule"
           :mark="basisMark"
+          :height="180"
           :title="`${claim.signal_label}, ${series.length} readings from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}${killRule ? `, against a kill line of ${format(killRule.value)}` : ''}`"
         />
         <p v-else class="text-sm text-muted">One reading so far. A trend needs at least two.</p>

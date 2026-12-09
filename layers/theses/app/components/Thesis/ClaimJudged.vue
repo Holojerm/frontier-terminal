@@ -34,6 +34,9 @@ const counts = (v: VerdictView) => THREATENS.has(v.verdict) || ruling(v) !== nul
 const weighed = computed(() => props.claim.verdicts.filter(counts))
 const rest = computed(() => props.claim.verdicts.filter((v) => !counts(v)))
 
+/** A verdict card stacks to about 400px on a phone: two a page, and the rest are linked. */
+const WEIGHED_PAGE = 2
+
 const REST_COLUMNS: TableColumn[] = [
   { key: 'company', label: 'Company', class: 'whitespace-nowrap' },
   { key: 'verdict', label: 'Verdict', class: 'whitespace-nowrap text-muted', stack: 'inline' },
@@ -59,70 +62,88 @@ const REST_COLUMNS: TableColumn[] = [
         None of the {{ rest.length }} rated events counts against the claim.
       </p>
 
-      <div v-else class="grid items-start gap-3 lg:grid-cols-2">
-        <TerminalCard
-          v-for="v in weighed"
-          :id="anchor(v)"
-          :key="anchor(v)"
-          :level="4"
-          :title="companyName(v.provider)"
-          :sources="[v]"
-        >
-          <template #meta>
-            <UBadge
-              :color="THREATENS.has(v.verdict) ? 'warning' : 'neutral'"
-              variant="subtle"
-              size="sm"
-              icon="i-lucide-scale"
-            >
-              {{ v.verdict }}
-            </UBadge>
-            <UBadge
-              v-if="ruling(v)"
-              :color="ruling(v)!.color"
-              variant="subtle"
-              size="sm"
-              :icon="ruling(v)!.icon"
-            >
-              {{ ruling(v)!.label }}
-            </UBadge>
-          </template>
-
-          <p class="text-sm text-default">{{ v.rationale }}</p>
-
-          <TerminalFacts
-            v-if="factRows(v.facts, stamps.absolute).length"
-            layout="list"
-            :items="
-              factRows(v.facts, stamps.absolute).map((row) => ({
-                key: row.label,
-                label: row.label,
-                value: row.value,
-                mono: true,
-              }))
-            "
+      <TerminalPager
+        v-else
+        v-slot="{ rows }"
+        :rows="weighed"
+        :size="WEIGHED_PAGE"
+        :param="`verdicts-${claim.n}`"
+        :hash="`#claim-${claim.n}`"
+        :row-id="anchor"
+        :label="`Claim ${claim.n} verdict pages`"
+      >
+        <div class="grid items-start gap-3 lg:grid-cols-2">
+          <TerminalCard
+            v-for="v in rows"
+            :id="anchor(v)"
+            :key="anchor(v)"
+            :level="4"
+            :title="companyName(v.provider)"
+            :sources="[v]"
           >
-            <template
-              v-for="row in factRows(v.facts, stamps.absolute).filter((r) => r.reason)"
-              #[row.label]
-            >
-              {{ row.value
-              }}<TerminalCaveatMark
-                :name="`Why: ${row.label}`"
-                :text="row.reason!"
-                class="ml-1 align-middle"
-              />
+            <template #meta>
+              <UBadge
+                :color="THREATENS.has(v.verdict) ? 'warning' : 'neutral'"
+                variant="subtle"
+                size="sm"
+                icon="i-lucide-scale"
+              >
+                {{ v.verdict }}
+              </UBadge>
+              <UBadge
+                v-if="ruling(v)"
+                :color="ruling(v)!.color"
+                variant="subtle"
+                size="sm"
+                :icon="ruling(v)!.icon"
+              >
+                {{ ruling(v)!.label }}
+              </UBadge>
             </template>
-          </TerminalFacts>
 
-          <template #foot>
-            <span>
-              Detected <time :datetime="v.detected_at">{{ stamps.absolute(v.detected_at) }}</time>,
-              rated <time :datetime="v.judged_at">{{ stamps.absolute(v.judged_at) }}</time>
-            </span>
-          </template>
-        </TerminalCard>
-      </div>
+            <p class="text-sm text-default">{{ v.rationale }}</p>
+
+            <TerminalExpand
+              v-if="factRows(v.facts, stamps.absolute).length"
+              phone
+              show="Show the event’s facts"
+              hide="Hide the event’s facts"
+            >
+              <TerminalFacts
+                layout="list"
+                :items="
+                  factRows(v.facts, stamps.absolute).map((row) => ({
+                    key: row.label,
+                    label: row.label,
+                    value: row.value,
+                    mono: true,
+                  }))
+                "
+              >
+                <template
+                  v-for="row in factRows(v.facts, stamps.absolute).filter((r) => r.reason)"
+                  #[row.label]
+                >
+                  {{ row.value
+                  }}<TerminalCaveatMark
+                    :name="`Why: ${row.label}`"
+                    :text="row.reason!"
+                    class="ml-1 align-middle"
+                  />
+                </template>
+              </TerminalFacts>
+            </TerminalExpand>
+
+            <template #foot>
+              <span>
+                Detected
+                <time :datetime="v.detected_at">{{ stamps.absolute(v.detected_at) }}</time>, rated
+                <time :datetime="v.judged_at">{{ stamps.absolute(v.judged_at) }}</time>
+              </span>
+            </template>
+          </TerminalCard>
+        </div>
+      </TerminalPager>
 
       <TerminalExpand
         v-if="rest.length"

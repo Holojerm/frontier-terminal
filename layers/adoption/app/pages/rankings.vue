@@ -48,9 +48,11 @@ useSeo({
 
 // Three windows on demand, one tab each: what OpenRouter routes, which
 // businesses pay, and what developers install. A window with no payload gets
-// no tab.
+// no tab. OpenRouter's whole history by week is a tab of its own: with it the
+// first tab ran past the length budget on a phone.
 const tabs = computed(() => [
   ...(rankings.value ? [{ value: 'openrouter', label: 'OpenRouter' }] : []),
+  ...(rankings.value?.status === 'ok' ? [{ value: 'weekly', label: 'OpenRouter by week' }] : []),
   ...(adoption.value?.ramp ? [{ value: 'enterprise', label: 'Enterprise' }] : []),
   ...(adoption.value ? [{ value: 'developers', label: 'Developers' }] : []),
   ...(claims.value?.rows.length ? [{ value: 'stated', label: 'Stated volumes' }] : []),
@@ -110,6 +112,18 @@ const tabs = computed(() => [
 
           <TerminalPanel
             v-if="rankings.status === 'ok'"
+            id="models"
+            title="Top models per lab"
+            note="Most-routed models per lab. Each percentage is of the lab’s own total."
+          >
+            <TerminalRankingsTopModels :providers="rankings.top_models" :spend="spend" />
+          </TerminalPanel>
+        </template>
+      </template>
+
+      <template #weekly>
+        <template v-if="rankings?.status === 'ok'">
+          <TerminalPanel
             id="weekly"
             title="Weekly share"
             note="Share of every OpenRouter token per week, as in the 7-day share."
@@ -118,21 +132,11 @@ const tabs = computed(() => [
           </TerminalPanel>
 
           <TerminalPanel
-            v-if="rankings.status === 'ok'"
             id="regions"
             title="Share by region"
             note="The same tokens by where each lab is based: the US, China or the EU."
           >
             <TerminalRankingsRegions :rankings="rankings" />
-          </TerminalPanel>
-
-          <TerminalPanel
-            v-if="rankings.status === 'ok'"
-            id="models"
-            title="Top models per lab"
-            note="Most-routed models per lab. Each percentage is of the lab’s own total."
-          >
-            <TerminalRankingsTopModels :providers="rankings.top_models" :spend="spend" />
           </TerminalPanel>
         </template>
       </template>

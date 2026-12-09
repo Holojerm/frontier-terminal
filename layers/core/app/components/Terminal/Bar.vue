@@ -18,7 +18,13 @@ const width = computed(() =>
 </script>
 
 <template>
-  <span class="block h-2 w-full overflow-hidden rounded bg-muted" aria-hidden="true">
+  <!-- `data-reading`: a bar with a value is data to the page rules (test/lib/page-rules.ts ›
+       DATA_MARKS). -->
+  <span
+    class="block h-2 w-full overflow-hidden rounded bg-muted"
+    aria-hidden="true"
+    :data-reading="value !== null ? '' : undefined"
+  >
     <span
       class="block h-full"
       :class="tone === 'neutral' ? 'bg-accented' : 'bg-primary'"

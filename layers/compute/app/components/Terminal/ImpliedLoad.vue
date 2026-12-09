@@ -19,10 +19,16 @@ const range = (b: Bounds, f: (n: number) => string) =>
 
 const columns: TableColumn[] = [
   { key: 'model', label: 'If every token ran like', class: 'font-mono' },
-  { key: 'share', label: 'Share of fleet', numeric: true },
-  { key: 'busy', label: 'H100e kept busy', numeric: true },
-  { key: 'speed', label: 'Tokens/s per H100e', numeric: true, hint: 'slowest–fastest result' },
-  { key: 'results', label: 'Results', numeric: true },
+  { key: 'share', label: 'Share of fleet', numeric: true, stack: 'labelled' },
+  { key: 'busy', label: 'H100e kept busy', numeric: true, stack: 'labelled' },
+  {
+    key: 'speed',
+    label: 'Tokens/s per H100e',
+    numeric: true,
+    hint: 'slowest–fastest result',
+    stack: 'labelled',
+  },
+  { key: 'results', label: 'Results', numeric: true, stack: 'labelled' },
 ]
 
 const rows = computed(() =>

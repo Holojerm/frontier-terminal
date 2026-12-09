@@ -18,11 +18,32 @@ const props = withDefaults(
     param?: string
     /** Where a new page starts reading: the list's own anchor, so it opens at its first row. */
     hash?: string
+    /** A row's anchor. With `param`, a link to a row on another page opens that page. */
+    rowId?: (row: T) => string | undefined
   }>(),
   { size: 20 },
 )
 
 const route = useRoute()
+
+/** Open the page that holds the row the hash names. The hash is the browser's, so it runs there. */
+async function followHash() {
+  const id = decodeURIComponent(route.hash.slice(1))
+  if (!id || !props.param || !props.rowId || showAll.value) return
+  const at = props.rows.findIndex((row) => props.rowId!(row) === id)
+  if (at < 0) return
+  const to = Math.floor(at / props.size) + 1
+  if (to === page.value) return
+  await navigateTo(
+    { query: { ...route.query, [props.param]: to > 1 ? String(to) : undefined }, hash: route.hash },
+    { replace: true },
+  )
+  // The router scrolled before the row existed.
+  await nextTick()
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView())
+}
+onMounted(followHash)
+watch(() => route.hash, followHash)
 
 const local = ref(1)
 watch(

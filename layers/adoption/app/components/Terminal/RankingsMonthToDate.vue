@@ -42,17 +42,25 @@ const range = (a: number | null, b: number | null) =>
       ? figures.usd(a)
       : `${figures.usd(a)}–${figures.usd(b)}`
 
+// On a phone a lab's six figures share lines, each behind its label: three lines, not six.
+const LABELLED = 'labelled' as const
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab' },
-  { key: 'tokens', label: 'Tokens so far', numeric: true },
-  ...(running.value ? [{ key: 'pace', label: 'At this pace', numeric: true }] : []),
-  ...(prior.value ? [{ key: 'prior', label: monthYear(prior.value.month), numeric: true }] : []),
-  ...(running.value && priorWhole.value
-    ? [{ key: 'change', label: 'Change', numeric: true, class: 'text-muted' }]
+  { key: 'tokens', label: 'Tokens so far', numeric: true, stack: LABELLED },
+  ...(running.value
+    ? [{ key: 'pace', label: 'At this pace', numeric: true, stack: LABELLED }]
     : []),
-  ...(mtd.value ? [{ key: 'spend', label: 'Implied $ so far', numeric: true }] : []),
+  ...(prior.value
+    ? [{ key: 'prior', label: monthYear(prior.value.month), numeric: true, stack: LABELLED }]
+    : []),
+  ...(running.value && priorWhole.value
+    ? [{ key: 'change', label: 'Change', numeric: true, class: 'text-muted', stack: LABELLED }]
+    : []),
+  ...(mtd.value
+    ? [{ key: 'spend', label: 'Implied $ so far', numeric: true, stack: LABELLED }]
+    : []),
   ...(mtd.value && running.value
-    ? [{ key: 'spend_pace', label: '$ at this pace', numeric: true }]
+    ? [{ key: 'spend_pace', label: '$ at this pace', numeric: true, stack: LABELLED }]
     : []),
 ])
 
