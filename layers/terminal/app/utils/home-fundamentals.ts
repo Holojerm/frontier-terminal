@@ -13,10 +13,24 @@ export interface FundamentalFigure {
   sub: string | null
   /** The page section that shows this figure in full. */
   to: string
+  /** One source the figure was read from. */
   source: (Prov & { label?: string }) | null
+  /** A figure summed over many sources credits them all: how many, and the newest read. */
+  sources: SourceCount | null
   gap: GapRef | null
   /** A short trend beside the value, oldest first; empty for none. */
   spark: (number | null)[]
+}
+
+/** '9 price pages', with the newest read among them and where they are listed. */
+export interface SourceCount {
+  count: number
+  /** Singular and plural: ['price page', 'price pages']. */
+  noun: readonly [string, string]
+  /** The newest fetch among them. */
+  newest: string
+  /** Where the page lists them. */
+  to: string
 }
 
 const figure = (f: Pick<FundamentalFigure, 'label' | 'to'> & Partial<FundamentalFigure>) => ({
@@ -24,6 +38,7 @@ const figure = (f: Pick<FundamentalFigure, 'label' | 'to'> & Partial<Fundamental
   delta: null,
   sub: null,
   source: null,
+  sources: null,
   gap: null,
   spark: [],
   ...f,
@@ -45,6 +60,18 @@ const newest = <T extends Prov>(rows: readonly T[]): T | null =>
 
 const prov = (p: Prov | null, label?: string): FundamentalFigure['source'] =>
   p ? { source_url: p.source_url, fetched_at: p.fetched_at, ...(label ? { label } : {}) } : null
+
+/** The distinct sources among `rows` (by URL, or by `key`), with the newest read; null for none. */
+function sourceCount<T extends Prov>(
+  rows: readonly T[],
+  noun: SourceCount['noun'],
+  to: string,
+  key: (r: T) => string = (r) => r.source_url,
+): SourceCount | null {
+  const last = newest(rows)
+  if (!last) return null
+  return { count: new Set(rows.map(key)).size, noun, newest: last.fetched_at, to }
+}
 
 /** The median press report against the filed revenue figure, cited to the newest filing scored. */
 export function truthFigure(d: GroundTruthData): FundamentalFigure {
@@ -77,8 +104,14 @@ export function listedFigure(d: ListedData): FundamentalFigure {
   }
   return figure({
     ...base,
-    value: count(n.lab_tied),
-    sub: `Tied to a lab by a filing or a site, of ${count(n.companies)} we list`,
+    value: `${count(n.lab_tied)} of ${count(n.companies)}`,
+    sub: 'Listed companies a filing or a cited page ties to a lab',
+    sources: {
+      count: n.companies,
+      noun: ['company read', 'companies read'],
+      newest: d.computed_at,
+      to: '/dependencies#listed',
+    },
   })
 }
 
@@ -91,9 +124,9 @@ export function gpuFigure(d: GpuPricesData): FundamentalFigure {
   }
   return figure({
     ...base,
-    value: money(h100.median),
-    sub: `Median on-demand $ per GPU-hour, ${plural(h100.providers.length, 'provider')}`,
-    source: prov(newest(h100.providers)),
+    value: gpuHour(h100.median),
+    sub: 'Median on-demand $ per GPU-hour',
+    sources: sourceCount(h100.providers, ['provider page', 'provider pages'], '/compute#gpu'),
     spark: d.history.gpus.find((g) => g.gpu === 'H100')?.median.slice(-SPARK) ?? [],
   })
 }
@@ -185,8 +218,14 @@ export function pricesFigure(d: PricesData): FundamentalFigure {
   return figure({
     ...base,
     value: count(d.counts.priced),
-    sub: `On the labs’ own price pages, ${count(d.counts.removed)} more since delisted`,
-    source: prov(newest(d.rows)),
+    sub: `${count(d.counts.removed)} more since delisted`,
+    // A lab's prices can span several pages (one per Google model), so count labs.
+    sources: sourceCount(
+      d.rows.filter((r) => !r.removed),
+      ['lab’s price pages', 'labs’ price pages'],
+      '/prices#catalog',
+      (r) => r.provider,
+    ),
   })
 }
 
@@ -213,18 +252,30 @@ export function demandFigure(d: RankingsData): FundamentalFigure {
   })
 }
 
-/** SKUs first listed in the last 30 days, the newest named, with a weekly count as the trend. */
+/**
+ * The models /releases lists (a model's tiers fold into one), since tracking began, the newest
+ * named, with a weekly count of first listings as the trend.
+ */
 export function releasesFigure(d: ReleasesData): FundamentalFigure {
-  const base = { label: 'New SKUs, last 30 days', to: '/releases' }
+  const base = { label: 'New models', to: '/releases' }
+  const models = releaseModels(d.rows, [], dayStamp)
   const latest = d.rows[0]
-  if (!latest || !d.as_of)
-    return figure({ ...base, gap: { title: 'No new SKU since tracking began' } })
-  const since = Date.parse(d.as_of) - 30 * DAY_MS
+  if (!latest || !d.as_of || models.length === 0) {
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No new model since tracking began.' },
+    })
+  }
   return figure({
     ...base,
-    value: count(d.rows.filter((r) => Date.parse(r.first_seen_at) >= since).length),
-    sub: `Newest: ${labName(latest.provider)} ${latest.model_slug}, ${dayStamp(latest.first_seen_at.slice(0, 10))}`,
-    source: prov(latest),
+    value: count(models.length),
+    sub: `${d.log_from ? `First listed since ${dayStamp(d.log_from)}. ` : ''}Newest: ${labName(latest.provider)} ${latest.model_slug}, ${dayStamp(latest.first_seen_at.slice(0, 10))}`,
+    sources: sourceCount(
+      d.rows,
+      ['lab’s price pages', 'labs’ price pages'],
+      '/releases#listings',
+      (r) => r.provider,
+    ),
     spark: weekly(
       d.rows.map((r) => r.first_seen_at),
       d.as_of,
@@ -280,12 +331,21 @@ export function hiringFigure(d: HiringHistoryData): FundamentalFigure {
   const compared = boards.flatMap((p) => (p.compare ? [p.compare] : []))
   const change = compared.reduce((n, c) => n + c.total_now - c.total_then, 0)
   const days = Math.max(0, ...compared.map((c) => c.days))
+  // A board read for less than the window (xAI's, since its move) says so beside the total.
+  const short = compared.filter((c) => c.days < days).length
   return figure({
     ...base,
     value: count(now),
-    delta: compared.length ? `${signed(change)} in ${days}d` : null,
-    sub: `On ${plural(boards.length, 'lab’s board', 'labs’ boards')}`,
-    source: prov(newest(boards.flatMap((p) => p.sources))),
+    delta: compared.length
+      ? `${signed(change)} in ${days}d${short ? `, ${plural(short, 'board')} over a shorter span` : ''}`
+      : null,
+    sub: null,
+    sources: sourceCount(
+      boards.flatMap((p) => p.sources.map((s) => ({ ...s, lab: p.provider }))),
+      ['lab’s job boards', 'labs’ job boards'],
+      '/hiring',
+      (s) => s.lab,
+    ),
     spark: covered.slice(-SPARK).map(([, v]) => v.sum),
   })
 }
@@ -302,8 +362,12 @@ export function incidentsFigure(d: IncidentsData): FundamentalFigure {
     ...base,
     value: count(last),
     delta: `${count(prior)} the ${d.window_days} days before`,
-    sub: `${count(open)} open now, across ${plural(feeds.length, 'status page')}`,
-    source: prov(newest(d.incidents)),
+    sub: `${count(open)} open now`,
+    sources: sourceCount(
+      feeds.flatMap((p) => p.sources),
+      ['status page', 'status pages'],
+      '/incidents',
+    ),
     spark: weekly(
       d.incidents.map((i) => i.started_at),
       d.window_to,
@@ -324,8 +388,12 @@ export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
   return figure({
     ...base,
     value: count(reports),
-    sub: `On ${plural(feeds.length, 'lab’s index', 'labs’ indexes')}${latest ? `. Newest: ${labName(latest.provider)}, ${dayStamp(latest.listed_on)}` : ''}`,
-    source: prov(latest),
+    sub: latest ? `Newest: ${labName(latest.provider)}, ${dayStamp(latest.listed_on)}` : null,
+    sources: sourceCount(
+      feeds.flatMap((p) => p.sources),
+      ['lab index', 'lab indexes'],
+      '/disclosures',
+    ),
   })
 }
 
@@ -336,7 +404,7 @@ export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
  * such quarter. A filer on another fiscal calendar (Oracle) never lines up, so it drops out.
  */
 export function exposureFigure(d: ExposureData): FundamentalFigure {
-  const base = { label: 'Hyperscaler capex, newest quarter', to: '/exposure' }
+  const base = { label: 'Hyperscaler capex, newest quarter', to: '/exposure#capex' }
   const capex = d.series.filter(
     (s) => s.group === 'capex' && s.id === `${s.ticker.toLowerCase()}-capex`,
   )
@@ -367,7 +435,7 @@ export function exposureFigure(d: ExposureData): FundamentalFigure {
     value: compactUsd(q.sum),
     delta: yearAgo ? `${signedPercent(pctChange(yearAgo[1].sum, q.sum)!)} on a year before` : null,
     sub: `${andList(q.filers)}, the quarter to ${dayStamp(end)}`,
-    source: prov(newest(q.points)),
+    sources: sourceCount(q.points, ['filing', 'filings'], '/exposure#capex'),
     spark: quarters.slice(-SPARK).map(([, x]) => x.sum),
   })
 }
@@ -453,10 +521,10 @@ export function depthFigures(d: OverviewData): FundamentalFigure[] {
       sub: 'Every difference between two snapshots',
     }),
     figure({
-      label: 'Alerts judged',
+      label: 'Alerts',
       to: '/alerts',
-      value: count(t.alerts),
-      sub: 'Changes rated for what they mean',
+      value: count(d.alert_count),
+      sub: `Changes rated notable or critical, and ${count(d.info_count)} minor`,
     }),
   ]
 }

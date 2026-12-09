@@ -3,7 +3,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.8',
-    title: 'Exposure',
+    title: 'Hyperscalers',
     summary:
       'Quarterly capex and remaining performance obligations for Microsoft, Alphabet, Amazon, Meta, and Oracle since 2020, and every figure Microsoft tags on OpenAI and Amazon on Anthropic, read from each filing’s XBRL with the filing linked. The filer’s numbers, never the lab’s.',
   },
@@ -14,7 +14,7 @@ const { data, error } = await useFetch<ExposureData>('/api/exposure')
 const site = useSiteContext()
 
 useSeo({
-  title: 'Hyperscaler capex, backlog, and AI lab stakes',
+  title: 'Hyperscalers: capex, backlog, and AI lab stakes',
   description:
     'Quarterly capex and backlog for five hyperscalers since 2020, and what Microsoft and Amazon report about OpenAI and Anthropic, from SEC filings.',
   dateModified: data.value?.as_of,
@@ -77,7 +77,7 @@ const titleOf = (series: ExposureSeries[]) => {
 <template>
   <TerminalPage
     range
-    title="Exposure"
+    title="Hyperscalers"
     lede="What the hyperscalers spend and have sold forward, and what Microsoft and Amazon report about OpenAI and Anthropic."
     :as-of="data?.as_of"
     method="exposure"

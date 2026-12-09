@@ -212,7 +212,7 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       >
         <template #cell-newest="{ row }">
           <template v-if="row.newest">{{ row.newest }}<TearSheetRef :n="row.refs" /></template>
-          <span v-else class="text-muted">{{ EMPTY.notFiled }}</span>
+          <span v-else class="text-muted">{{ EMPTY.noneFiled }}</span>
         </template>
       </TerminalTable>
       <p v-if="sheet.calls.folded" class="text-xs text-muted">{{ sheet.calls.folded }}</p>

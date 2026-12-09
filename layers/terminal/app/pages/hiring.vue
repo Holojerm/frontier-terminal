@@ -27,7 +27,7 @@ const [{ data: hiring, error }, { data: pay }, { data: power }, { data: listed }
   ])
 
 useSeo({
-  title: 'AI lab hiring: open roles over time',
+  title: 'Hiring: AI lab open roles over time',
   description:
     'Open roles over time at the frontier AI labs, per day and per department, reconstructed from each job board’s change log with the source URL behind every count.',
   dateModified: hiring.value?.as_of,

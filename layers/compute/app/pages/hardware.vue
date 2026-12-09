@@ -7,7 +7,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.7',
-    title: 'Hardware',
+    title: 'Chips & servers',
     summary:
       'The monthly revenue of TSMC and the Taiwan server, networking and power makers as first printed, with each revision, Korea’s chip exports for the first 10 and 20 days and the whole month, Korea’s HS 8542 integrated-circuit exports since 2013 from UN Comtrade, the quoted ties naming who each company builds for, and MLPerf Inference tokens per second per accelerator in each round we hold, each with its source page.',
   },
@@ -28,7 +28,7 @@ const [{ data: prints, error }, { data: rounds }] = await Promise.all([
 ])
 
 useSeo({
-  title: 'TSMC and Taiwan AI server monthly revenue, Korea chip exports, and MLPerf speeds',
+  title: 'Chips & servers: TSMC and Taiwan AI server revenue, Korea chip exports, MLPerf speeds',
   description:
     'Monthly revenue of TSMC and the Taiwan server and component makers as first printed, Korea’s chip exports, and MLPerf Inference speeds round over round.',
   dateModified: prints.value?.as_of,
@@ -37,7 +37,7 @@ useSeo({
 
 <template>
   <TerminalPage
-    title="Hardware"
+    title="Chips & servers"
     lede="What the foundry and the server builders bill each month, and how fast each chip runs the MLPerf benchmarks."
     :as-of="prints?.as_of"
     :error="Boolean(error)"
@@ -65,7 +65,7 @@ useSeo({
     <p class="text-sm">
       The chip and hardware makers whose filings name a lab are in
       <NuxtLink to="/dependencies#suppliers" class="text-primary underline underline-offset-2"
-        >Dependencies</NuxtLink
+        >Who’s tied to whom</NuxtLink
       >, with every other listed company.
     </p>
   </TerminalPage>

@@ -52,7 +52,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'around',
         figure: 'Around the labs',
-        how: 'The median error of press reports against later filings (Ground truth), how many listed companies a filing or a site ties to a lab (Dependencies), the median on-demand H100 price (Compute), and a utilization reading. That reading is spot as a share of on-demand once 4 providers print a spot price, else CoreWeave’s revenue against what its power bills at list price, else OpenRouter’s average day against its busiest.',
+        how: 'The median error of press reports against later filings (Claims vs filings), how many listed companies a filing or a site ties to a lab (Who’s tied to whom), the median on-demand H100 price (GPU prices), and a utilization reading. That reading is spot as a share of on-demand once 4 providers print a spot price, else CoreWeave’s revenue against what its power bills at list price, else OpenRouter’s average day against its busiest.',
       },
       {
         id: 'changes',
@@ -92,7 +92,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'calls',
         figure: 'Listed companies’ hiring and call guidance',
-        how: 'The job boards and earnings-call guidance of the listed companies tied to the lab, read as on Hiring and Ground truth.',
+        how: 'The job boards and earnings-call guidance of the listed companies tied to the lab, read as on Hiring and Claims vs filings.',
       },
     ],
   },
@@ -106,7 +106,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'sections',
         figure: 'Every row',
-        how: 'One row per measure, each read as on its own page: listed companies tied to each lab and to both (Dependencies), SEC revenue and press reports scored against it (Revenue, Ground truth), OpenRouter demand share and the Ramp AI Index (Demand), the flagship price and the best Epoch capability score (Prices, Releases), open roles (Hiring), status-page incidents, data-center power and the probes’ working-hours speed against night (Incidents, Power). A row neither lab has a source for is left out and named under the table.',
+        how: 'One row per measure, each read as on its own page: listed companies tied to each lab and to both (Who’s tied to whom), SEC revenue, the revenue reports scored against it and the deal sizes a later filing checked (Revenue, Claims vs filings), OpenRouter demand share and the Ramp AI Index (Demand), the flagship price and the newest model’s Epoch capability score, the best of a same-day release (API prices, Releases), open roles (Hiring), status-page incidents, data-center power and the probes rate limited or failed, with working-hours speed against night (Incidents, Power). Capability, probes and press reports are the lab page’s own figures. A row neither lab has a source for is left out and named under the table.',
       },
       {
         id: 'lead',
@@ -124,7 +124,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   },
   {
     route: 'prices',
-    title: 'Prices',
+    title: 'API prices',
     subject: 'labs',
     paths: ['/prices', '/prices/<sku>'],
     to: '/prices',
@@ -180,7 +180,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'press',
         figure: 'Reported in the press',
-        how: 'Revenue, valuations and funding as GDELT (a public index of news sites) headlines state them. A model labels the amount, and we keep it only when the amount and the lab’s name are in the headline as written. We never fetch the article. Press figures are never mixed with filed ones. Ground truth scores them against later filings.',
+        how: 'Revenue, valuations and funding as GDELT (a public index of news sites) headlines state them. A model labels the amount, and we keep it only when the amount and the lab’s name are in the headline as written. We never fetch the article. Press figures are never mixed with filed ones. Claims vs filings scores them against later filings.',
         gaps: 'GDELT doesn’t read Bloomberg, Reuters, the Wall Street Journal or the Financial Times, so a figure they break shows up when another outlet repeats it.',
       },
     ],
@@ -362,7 +362,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   },
   {
     route: 'disclosures',
-    title: 'Disclosures',
+    title: 'Safety disclosures',
     subject: 'labs',
     paths: ['/disclosures'],
     to: '/disclosures',
@@ -384,7 +384,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   // ── Companies ─────────────────────────────────────────────────────────────
   {
     route: 'exposure',
-    title: 'Exposure',
+    title: 'Hyperscalers',
     subject: 'companies',
     paths: ['/exposure'],
     to: '/exposure',
@@ -407,7 +407,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   },
   {
     route: 'dependencies',
-    title: 'Dependencies',
+    title: 'Who’s tied to whom',
     subject: 'companies',
     paths: ['/dependencies'],
     to: '/dependencies',
@@ -486,7 +486,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   // ── Infrastructure ────────────────────────────────────────────────────────
   {
     route: 'compute',
-    title: 'Compute',
+    title: 'GPU prices',
     subject: 'infrastructure',
     paths: ['/compute'],
     to: '/compute',
@@ -543,7 +543,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   },
   {
     route: 'hardware',
-    title: 'Hardware',
+    title: 'Chips & servers',
     subject: 'infrastructure',
     paths: ['/hardware'],
     to: '/hardware',
@@ -603,7 +603,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   // ── Track record ──────────────────────────────────────────────────────────
   {
     route: 'ground-truth',
-    title: 'Ground truth',
+    title: 'Claims vs filings',
     subject: 'track-record',
     paths: ['/ground-truth'],
     to: '/ground-truth',
@@ -645,7 +645,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
   },
   {
     route: 'signals',
-    title: 'Signals',
+    title: 'Signal tests',
     subject: 'track-record',
     paths: ['/signals'],
     to: '/signals',
@@ -687,7 +687,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       },
       {
         id: 'track-record',
-        figure: 'Track record',
+        figure: 'Against the press',
         how: '“We saw it” is when we fetched the page that showed the change, the earliest one when an alert cites several. Once 7 days have passed, we search GDELT and the lab’s newsroom feed 7 days either side, with terms from the changes themselves. A model reads each headline and says whether it reports the same event. The earliest match counts. A positive lead means we saw it first. Leads are rounded to a tenth of an hour.',
         window: 'Notable and critical alerts since 2026-09-08.',
         gaps: 'The press time is when GDELT read the article, not when it was published. GDELT gives headlines only, and wires and newsletters are thin in it. Anthropic and xAI publish no newsroom feed. We don’t read DeepSeek’s, Alibaba’s or Moonshot AI’s. Meta’s feed holds its newest 10 posts. Mistral stamps its posts near noon UTC, so read those as dates. A lead isn’t a trading signal.',

@@ -24,7 +24,7 @@ export const SITE_GROUPS: SiteGroup[] = [
       {
         label: 'Revenue',
         to: '/revenue',
-        description: 'SEC filings, and what investors disclose.',
+        description: 'SEC filings, and what the press reports.',
       },
       { label: 'Hiring', to: '/hiring', description: 'Open roles, buildout and posted pay.' },
       {
@@ -68,7 +68,7 @@ export const SITE_GROUPS: SiteGroup[] = [
       {
         label: 'Chips & servers',
         to: '/hardware',
-        description: 'Taiwan monthly revenue, Korea chip exports.',
+        description: 'Taiwan monthly revenue, Korea chip exports, MLPerf speeds.',
       },
       { label: 'Power', to: '/power', description: 'Data-center power, site ties, grid load.' },
     ],
@@ -78,9 +78,9 @@ export const SITE_GROUPS: SiteGroup[] = [
     label: 'Track record',
     links: [
       {
-        label: 'Press vs filings',
+        label: 'Claims vs filings',
         to: '/ground-truth',
-        description: 'Press reports scored against later filings.',
+        description: 'Press reports and earnings-call guidance, scored against later filings.',
       },
       {
         label: 'Signal tests',

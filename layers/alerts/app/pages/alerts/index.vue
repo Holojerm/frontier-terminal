@@ -150,11 +150,11 @@ const minorShown = minorPages.rows
 // each material alert against the first press report and the lab's own post.
 const tabs = [
   { value: 'alerts', label: 'Alerts' },
-  { value: 'track-record', label: 'Track record' },
+  { value: 'track-record', label: 'Against the press' },
 ]
 
 useSeo({
-  title: 'AI lab pricing, hiring, and filing alerts',
+  title: 'Alerts: AI lab pricing, hiring, and filing changes',
   description:
     'Every alert on pricing, hiring, and SEC changes at the frontier AI labs, split into alerts and minor changes, each citing the changes and sources behind it.',
   dateModified: alerts.value?.as_of,

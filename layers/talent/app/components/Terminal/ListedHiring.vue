@@ -82,7 +82,7 @@ const cell = (n: number | null | undefined) => (n === null || n === undefined ? 
           :fetched-at="r.latest.fetched_at"
           label="Board"
         />
-        <span v-else class="text-muted">Not read yet</span>
+        <span v-else class="text-muted">{{ EMPTY.notReadable }}</span>
       </template>
     </TerminalTable>
     <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted">

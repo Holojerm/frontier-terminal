@@ -297,7 +297,7 @@ export function buildTearSheet(
         output: '',
         change: '',
         gap: {
-          title: row ? EMPTY.notPublished : EMPTY.notCovered,
+          title: cell ? priceGapTitle(cell) : EMPTY.notReadable,
           reason: cell?.gap ?? null,
         },
         ref: row ? cite(priceCitation(row), `${s.display} pricing`) : null,
@@ -327,16 +327,15 @@ export function buildTearSheet(
     ? null
     : rv?.disclosure === 'no_rows'
       ? {
-          title: 'Not read yet',
+          title: EMPTY.notReadable,
           reason:
             rv.filer?.relation === 'issuer'
               ? 'S-1 filed. We haven’t read revenue from it yet.'
               : 'We know the filer. We haven’t read revenue from its tagged data yet.',
         }
       : {
-          title: EMPTY.notCovered,
-          reason:
-            'No SEC filing reports this lab’s revenue. We don’t use run-rates from press reports.',
+          title: EMPTY.noneFiled,
+          reason: `${s.display} is private and files no revenue with the SEC. We don’t use run-rates from press reports.`,
         }
 
   const exposure = input.exposure ?? null
@@ -436,7 +435,7 @@ export function buildTearSheet(
           gap:
             d && !d.listed
               ? { title: BELOW_CUT, reason: BELOW_CUT_REASON }
-              : { title: 'No rankings data yet', reason: null },
+              : { title: EMPTY.notReadable, reason: null },
           ref: null,
         }
   if (demand.ref !== null && rankings?.meta.citation) citations.push(rankings.meta.citation)
@@ -487,7 +486,7 @@ export function buildTearSheet(
           lines: [],
           gap: hiringGap
             ? { title: hiringGap.title, reason: hiringGap.reason ?? null }
-            : { title: 'No parsed roles yet', reason: null },
+            : { title: EMPTY.notReadable, reason: null },
           ref: null,
         }
 
@@ -517,7 +516,7 @@ export function buildTearSheet(
           lines: [],
           gap: incidentGap
             ? { title: incidentGap.title, reason: incidentGap.reason ?? null }
-            : { title: 'No parsed incidents yet', reason: null },
+            : { title: EMPTY.notReadable, reason: null },
           ref: null,
         }
 

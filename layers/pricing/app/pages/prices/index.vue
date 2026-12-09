@@ -3,7 +3,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.9',
-    title: 'Prices',
+    title: 'API prices',
     summary:
       'Every API price and catalog entry per SKU for OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba, and Moonshot AI, with the change since the previous price and the URL we read it from.',
   },
@@ -19,7 +19,7 @@ const provider = typeof route.query.provider === 'string' ? route.query.provider
 const site = useSiteContext()
 
 useSeo({
-  title: 'LLM API pricing by lab',
+  title: 'API prices: every frontier lab’s LLM list prices',
   description:
     'API prices per million tokens for GPT, Claude, Gemini, Grok, Llama, Mistral, DeepSeek, and Qwen: a like-for-like matrix and every SKU, with source and time.',
   dateModified: prices.value?.as_of,
@@ -39,7 +39,7 @@ useSeo({
 
 <template>
   <TerminalPage
-    title="Prices"
+    title="API prices"
     method="prices"
     lede="$ per million tokens, read from each vendor’s own published page."
     :as-of="prices?.as_of"

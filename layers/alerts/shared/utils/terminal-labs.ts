@@ -29,7 +29,7 @@ export const AXIS_DISPLAY: Record<AlertAxis, string> = {
   disclosures: 'Safety disclosures',
   demand: 'Demand',
   exposure: 'Hyperscalers',
-  compute: 'Compute',
+  compute: 'Infrastructure',
   credit: 'Credit',
 }
 

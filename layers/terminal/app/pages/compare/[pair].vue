@@ -14,7 +14,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Compare',
     summary:
-      'Two frontier labs in one table: listed companies tied to each, disclosed SEC revenue and press reports scored against it, OpenRouter demand share, Ramp adoption, flagship API price, Epoch capability score, open and infrastructure roles, status-page incidents, data-center power and measured latency.',
+      'Two frontier labs in one table: listed companies tied to each, disclosed SEC revenue, revenue and deal-size press reports scored against filings, OpenRouter demand share, Ramp adoption, flagship API price, the newest model’s Epoch capability score, open and infrastructure roles, status-page incidents, data-center power and our probes.',
   },
 })
 
@@ -34,6 +34,8 @@ const key = `${a}-${b}`
 
 const truthOf = (d: GroundTruthData): CompareTruth => ({
   tally: d.tally,
+  deals: d.deals.tally,
+  tolerance_pct: d.tolerance_pct,
   filed: d.resolutions[0]?.filed ?? null,
 })
 
@@ -58,7 +60,7 @@ const perLab = Promise.all([
   useFetch('/api/probes', {
     key: `compare-probes:${key}`,
     transform: (d: ProbesData) => ({
-      window_days: d.window_days,
+      placement: d.placement,
       labs: d.labs.filter((l) => inPair(l.lab)),
     }),
   }),
@@ -215,11 +217,11 @@ const columns: TableColumn[] = [
 const leadOf = (r: CompareRow, i: 0 | 1) => (r.lead?.index === i ? r.lead.word : null)
 
 const DATASETS = [
-  { label: 'Companies', to: '/dependencies' },
+  { label: 'Who’s tied to whom', to: '/dependencies' },
   { label: 'Revenue', to: '/revenue' },
-  { label: 'Ground truth', to: '/ground-truth' },
+  { label: 'Claims vs filings', to: '/ground-truth' },
   { label: 'Demand', to: '/rankings' },
-  { label: 'Prices', to: '/prices' },
+  { label: 'API prices', to: '/prices' },
   { label: 'Releases', to: '/releases' },
   { label: 'Hiring', to: '/hiring' },
   { label: 'Incidents', to: '/incidents' },
@@ -259,7 +261,7 @@ const link = 'text-default underline underline-offset-2 hover:text-highlighted'
         <template #gap="{ row }">
           <span v-if="!isCompare(row)" class="block text-sm">
             <template v-if="row.tickers === null">
-              <TerminalGap inline :title="EMPTY.notRead" />
+              <TerminalGap inline :title="EMPTY.notReadable" />
             </template>
             <template v-else>
               <span class="font-mono text-highlighted">{{ count(row.tickers.length) }}</span>

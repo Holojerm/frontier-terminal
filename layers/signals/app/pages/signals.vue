@@ -8,7 +8,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.7',
-    title: 'Signals',
+    title: 'Signal tests',
     summary:
       'Every series we track (package downloads, the Ramp AI Index, OpenRouter share, GPU prices, probe strain, open roles at the labs and the listed companies, launches, price cuts, filed revenue, call guidance against filings, Taiwan monthly revenue, Korea chip exports, grid load) tested against the stocks it should lead: correlation with forward returns less SPY at 1, 5, 20 and 60 trading days, and event studies, with the newest third held out. Also dated forward calls, scored when the filing prints. Research, not investment advice.',
   },
@@ -17,7 +17,7 @@ definePageMeta({
 const { data, error } = await useFetch<SignalsData>('/api/signals')
 
 useSeo({
-  title: 'Signals: AI lab data tested against the stocks it should lead',
+  title: 'Signal tests: AI lab data tested against the stocks it should lead',
   description:
     'Each Frontier Terminal series tested against forward returns of the listed companies tied to it, with a held-out sample and forward calls.',
   dateModified: data.value?.as_of,
@@ -42,7 +42,7 @@ const seriesNote = computed(() => {
 
 <template>
   <TerminalPage
-    title="Signals"
+    title="Signal tests"
     lede="Does any of this data lead the stocks tied to the labs? Every series tested against forward returns, with the newest third held out."
     :as-of="data?.as_of"
     :error="Boolean(error)"

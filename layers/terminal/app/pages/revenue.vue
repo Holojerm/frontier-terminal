@@ -34,7 +34,7 @@ const tabs = computed(() => [
 const site = useSiteContext()
 
 useSeo({
-  title: 'AI lab revenue from SEC filings',
+  title: 'Revenue: AI lab revenue from SEC filings and the press',
   description:
     'AI lab revenue disclosed to the SEC, per period with the filing linked, and the rest of a lab’s own S-1: costs, losses, commitments and risk factors.',
   dateModified: revenue.value?.as_of,

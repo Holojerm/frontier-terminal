@@ -22,7 +22,7 @@ const [{ data: incidents, error }, { data: limits }, { data: probes }] = await P
 const site = useSiteContext()
 
 useSeo({
-  title: 'AI API outages and status incidents',
+  title: 'Incidents: AI API outages and status-page incidents',
   description:
     'Status-page incidents at the frontier AI labs over the last 90 days, as each vendor posted them, with source feed and fetch time on every row.',
   dateModified: incidents.value?.as_of,

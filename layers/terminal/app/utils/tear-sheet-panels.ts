@@ -138,10 +138,12 @@ function spendFigure(
   spend: PanelInputs['spend'],
   cite: Cite,
 ): SheetFigure {
-  if (!spend) return gapFigure(SPEND_LABEL, 'No spend data yet')
-  if (spend.status !== 'ok') return gapFigure(SPEND_LABEL, 'No rankings data yet')
+  if (!spend || spend.status !== 'ok') return gapFigure(SPEND_LABEL, EMPTY.notReadable)
   const excluded = spend.excluded.find((e) => e.provider === lab)
-  if (excluded) return gapFigure(SPEND_LABEL, EMPTY.notCovered, excluded.reason)
+  if (excluded) {
+    const title = UNREADABLE_PRICE_PAGES.includes(lab) ? EMPTY.notReadable : EMPTY.notDisclosed
+    return gapFigure(SPEND_LABEL, title, `${display}: ${excluded.reason.replace(/\.$/, '')}.`)
+  }
   const p = spend.providers.find((x) => x.provider === lab)
   const window = spend.window
     ? `${day(spend.window.from)} to ${day(spend.window.to)}`
@@ -156,8 +158,8 @@ function spendFigure(
   if (p.share_low === null || p.share_high === null || p.priced_tokens === 0) {
     return gapFigure(
       SPEND_LABEL,
-      EMPTY.notCovered,
-      `No ${display} model on OpenRouter matched a priced SKU.`,
+      EMPTY.notDisclosed,
+      `No ${display} model on OpenRouter matched a SKU with a published price.`,
     )
   }
   // Each bound is the rankings' tokens times a list price, so both reads are footnoted.
@@ -194,19 +196,28 @@ function spendFigure(
 
 const plural = (n: number, one: string) => `${count(n)} ${n === 1 ? one : `${one}s`}`
 
-function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId, cite: Cite) {
+/**
+ * Our hourly probes of the lab: how many were rate limited or failed over the trailing window,
+ * then the speed line. The lab page, the sheet and compare all print this figure.
+ */
+export function probesFigure(
+  display: string,
+  probes: Pick<ProbesData, 'labs' | 'placement'> | null | undefined,
+  lab: LabId,
+  cite: Cite,
+): SheetFigure {
   const label = 'Probes rate limited or failed'
-  if (!probes) return gapFigure(label, 'No probe data yet')
+  if (!probes) return gapFigure(label, EMPTY.notReadable)
   const row = probes.labs.find((l) => l.lab === lab)
   if (!row || row.status === 'not_probed')
     return gapFigure(label, EMPTY.notCovered, row?.gap ?? null)
-  if (row.status === 'waiting') return gapFigure(label, 'No probe yet', row.gap)
+  if (row.status === 'waiting') return gapFigure(label, EMPTY.notReadable, row.gap)
   // The current UTC day is still coming in, so the figure is the newest whole day.
   const d = row.days.find((x) => x.complete)
   if (!d) {
     return gapFigure(
       label,
-      'First full day pending',
+      EMPTY.notReadable,
       row.other_series.length
         ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there; earlier probes are kept apart.`
         : 'A reading needs one complete UTC day of probes. The first probes are in.',
@@ -217,25 +228,18 @@ function probesFigure(display: string, probes: PanelInputs['probes'], lab: LabId
   const w = row.window
   const span = w ? `last ${plural(w.days, 'day')}` : day(d.day)
   if (!w || w.strained_share === null)
-    return gapFigure(`${label}, ${span}`, 'No probe counted', null)
+    return gapFigure(`${label}, ${span}`, EMPTY.notReadable, 'No probe in the window was counted.')
   const model = d.model.slice(d.model.indexOf('/') + 1)
-  const speeds =
-    w.peak_tps !== null && w.offpeak_tps !== null
-      ? [
-          `${grouped(w.peak_tps, 1)} tokens/s in working hours, ${grouped(w.offpeak_tps, 1)} at night${row.hours ? ` (${row.hours})` : ''}.`,
-        ]
-      : []
-  // The count leads: a share of 0.0% reads as no reading at all.
+  const speed = probeSpeedLine(w)
+  // The count leads: a share of 0.0% reads as no reading at all. The speed is its own line, so
+  // its change never reads as a change in the count.
   return {
     label: `${label}, ${span}`,
     value: `${count(w.rate_limited + w.failed)} of ${count(w.probes)}`,
-    delta:
-      w.peak_to_offpeak === null
-        ? null
-        : `${pctLabel((w.peak_to_offpeak - 1) * 100)} peak speed vs off-peak`,
+    delta: null,
     lines: [
-      `${sharePct(w.strained_share)} of hourly probes of ${model}: ${count(w.rate_limited)} rate limited, ${count(w.failed)} failed.`,
-      ...speeds,
+      ...(speed ? [speed] : []),
+      `${count(w.rate_limited)} rate limited, ${count(w.failed)} failed, of hourly probes of ${model}.`,
     ],
     gap: null,
     ref: cite(d, `Our hourly probes of ${display}`),
@@ -250,7 +254,7 @@ function disclosuresFigure(
 ): SheetFigure {
   const label = 'Misalignment reports on its own index'
   const p = data?.providers.find((x) => x.provider === lab)
-  if (!p) return gapFigure(label, 'No disclosure data yet')
+  if (!p) return gapFigure(label, EMPTY.notReadable)
   const gap = feedGap('disclosures', p)
   if (gap) return gapFigure(label, gap.title, gap.reason ?? null)
   const source = p.sources[0] ?? null
@@ -277,11 +281,25 @@ const CAPABILITY_PLACE: Record<FrontierPosition, string> = {
   first: 'No closed model came before it',
 }
 
-function capabilityFigure(data: PanelInputs['capability'], cite: Cite): SheetFigure {
+/**
+ * The lab's newest model on Epoch's Capabilities Index (the best of them when several shipped
+ * that day), against the closed frontier. The lab page, the sheet and compare all print this.
+ */
+export function capabilityFigure(
+  data: Pick<CapabilityData, 'labs' | 'source'> | null | undefined,
+  lab: LabId,
+  cite: Cite,
+): SheetFigure {
   const label = 'Newest model, Epoch Capabilities Index'
-  if (!data?.source) return gapFigure(label, 'No Epoch file read yet')
-  const own = data.labs[0]
-  if (!own) return gapFigure(label, 'Epoch’s index scores no model of this lab yet')
+  if (!data?.source) return gapFigure(label, EMPTY.notReadable)
+  const own = data.labs.find((l) => l.lab === lab)
+  if (!own) {
+    return gapFigure(
+      label,
+      EMPTY.notDisclosed,
+      'Epoch’s Capabilities Index scores no model of this lab yet.',
+    )
+  }
   const n = own.newest
   const lines = [
     `${n.model}, released ${day(n.released)}.`,
@@ -340,7 +358,7 @@ export function buildLabPanels(
   if (disclosures.value !== null && own?.caveat) {
     caveats.push({ label: 'Disclosures', text: own.caveat })
   }
-  const capability = capabilityFigure(input.capability, cite)
+  const capability = capabilityFigure(input.capability, lab, cite)
   if (input.capability && capability.value !== null) {
     caveats.push({ label: 'Capability', text: input.capability.caveat })
   }

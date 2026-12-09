@@ -271,6 +271,21 @@ const smallestP = (cells: SignalCell[]): SignalCell | null =>
     null,
   )
 
+/**
+ * The page's lead count: the cells of the current waves that hold at their wave's bar, of
+ * every cell those waves registered. The front page quotes the same count.
+ */
+export function registeredHolds(data: Pick<SignalsData, 'families'>): {
+  holds: number
+  cells: number
+} {
+  const current = data.families.filter((f) => !f.superseded_by)
+  return {
+    holds: current.reduce((n, f) => n + f.holds, 0),
+    cells: current.reduce((n, f) => n + f.cells.length, 0),
+  }
+}
+
 /** The scorecard's reading order. Every series lands in exactly one group. */
 export function signalScorecard(
   data: Pick<SignalsData, 'series' | 'bonferroni_p'> & Partial<Pick<SignalsData, 'families'>>,
