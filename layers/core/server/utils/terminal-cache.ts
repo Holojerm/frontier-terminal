@@ -230,6 +230,81 @@ export interface CacheOptions {
    * for freshOrLastGood. Point-in-time entries pass none.
    */
   lastGood?: string
+  /** The clock, for the stand-in window and the pointer's age. Tests pass their own. */
+  now?: () => number
+}
+
+/**
+ * Lets the route's previous payload answer a miss while this one is computed
+ * behind the response. Needs `lastGood` and `defer`; without either the miss is
+ * computed in the request, as before.
+ */
+export interface StandIn<T> {
+  /**
+   * The compute to run after the response. It may throw an error carrying
+   * `skipped: true` to decline (no slot free): nothing is stored, and the next
+   * request tries again.
+   */
+  compute: () => Promise<T>
+  /** Called when the answer is the previous payload, not this stamp's. */
+  onServed: () => void
+}
+
+/**
+ * How long after an isolate first sees a stamp the previous payload may stand
+ * in for a missing one.
+ *
+ * A poll moves the stamp and orphans every entry at once, and for the next
+ * seconds every reader's request was a recompute: on 2026-12-09 at 20:09:43Z
+ * poll:fast moved it while one client walked the lab pages and a crawler read
+ * alert permalinks, and nine seconds later D1 refused every query in flight.
+ * Inside the window those readers get the payload the route served a moment
+ * ago, with its own `as_of`, and each missing entry is computed once per
+ * isolate behind the response. The cache warm fills the pages readers open in
+ * the same seconds. After it a miss is computed in the request again, so a
+ * route nobody read during the window never keeps serving its last payload.
+ */
+export const STAND_IN_WINDOW_MS = 90_000
+
+/**
+ * The oldest payload that may stand in, by when it was stored. Twenty minutes
+ * spans one fast tick (every 15), so the entry a reader was served before the
+ * tick is still usable after it, and anything older is recomputed instead.
+ * A D1 fault's fallback (freshOrLastGood) is not held to it.
+ */
+export const STAND_IN_MAX_AGE_MS = 20 * 60_000
+
+/** When this isolate first saw each recent stamp. A few, because a request that read the stamp before a poll can finish after one that read it later. */
+const stampFirstSeen = new Map<string, number>()
+const STAMPS_REMEMBERED = 8
+
+/** How long ago this isolate first saw `stamp`: 0 on its first sight. */
+export function stampAgeMs(stamp: string | null, now: number): number {
+  const key = stamp ?? 'never-polled'
+  const seen = stampFirstSeen.get(key)
+  if (seen !== undefined) return now - seen
+  if (stampFirstSeen.size >= STAMPS_REMEMBERED) {
+    stampFirstSeen.delete(stampFirstSeen.keys().next().value!)
+  }
+  stampFirstSeen.set(key, now)
+  return 0
+}
+
+/** A compute behind a response that never finished (its request was cancelled) frees its entry after this. */
+export const REVALIDATE_LEASE_MS = 30_000
+const REVALIDATING_MAX = 500
+
+/** The entries being computed behind a response in this isolate, by key, with when each began. */
+const revalidating = new Map<string, number>()
+
+/** Whether this caller is the one to compute `key` behind its response: one per isolate at a time. */
+function claimRevalidation(key: string, now: number): boolean {
+  const began = revalidating.get(key)
+  if (began !== undefined && now - began < REVALIDATE_LEASE_MS) return false
+  // Bounded: alert and SKU variants are open-ended, and an isolate can live for hours.
+  if (revalidating.size >= REVALIDATING_MAX) revalidating.clear()
+  revalidating.set(key, now)
+  return true
 }
 
 type Read<T> = { found: true; value: T } | { found: false }
@@ -239,16 +314,30 @@ type Read<T> = { found: true; value: T } | { found: false }
  * a miss. `compute` runs at most once per (name, stamp) per TTL normally, and
  * every time under a failing store (slower, still correct). A slow read is
  * hedged (KV_HEDGE_MS).
+ *
+ * With `standIn`, a miss inside STAND_IN_WINDOW_MS is answered with the route's
+ * previous payload when one recent enough is stored, and this stamp's is
+ * computed after the response, once per isolate. A slow read is then raced
+ * against that payload, not against a recompute: in the window after a poll a
+ * recompute per cold data center is the load D1 refused.
  */
 export async function cachedTerminal<T>(
   store: CacheStore,
   name: string,
   stamp: string | null,
   compute: () => Promise<T>,
-  { timings, defer, hedgeMs = KV_HEDGE_MS, lastGood }: CacheOptions = {},
+  {
+    timings,
+    defer,
+    hedgeMs = KV_HEDGE_MS,
+    lastGood,
+    now = Date.now,
+    standIn,
+  }: CacheOptions & { standIn?: StandIn<T> } = {},
 ): Promise<T> {
   const key = terminalCacheKey(name, stamp)
   const startedAt = Date.now()
+  const stampAge = stampAgeMs(stamp, now())
   const read: Promise<Read<T>> = store.get(key).then(
     (hit) =>
       hit !== null && hit !== undefined ? { found: true, value: hit as T } : { found: false },
@@ -265,7 +354,9 @@ export async function cachedTerminal<T>(
     try {
       await store.set(key, value, { ttl: TERMINAL_CACHE_TTL_SECONDS })
       // After the entry, so the pointer never names one that was not stored.
-      if (lastGood) await store.set(lastGood, { key }, { ttl: TERMINAL_CACHE_TTL_SECONDS })
+      if (lastGood) {
+        await store.set(lastGood, { key, at: now() }, { ttl: TERMINAL_CACHE_TTL_SECONDS })
+      }
     } catch (error) {
       console.warn(
         JSON.stringify({ kind: 'terminal_cache_write_failed', name, error: String(error) }),
@@ -284,9 +375,63 @@ export async function cachedTerminal<T>(
   const first = await Promise.race([read, slow])
   clearTimeout(timer)
 
+  if (first !== 'slow' && first.found) {
+    mark('hit')
+    return first.value
+  }
+
+  if (standIn && lastGood && defer && stampAge < STAND_IN_WINDOW_MS) {
+    const previous = readLastGood<T>(store, lastGood, {
+      not: key,
+      storedSince: now() - STAND_IN_MAX_AGE_MS,
+    })
+    // The first of the two to be found, or null once both have missed. Neither
+    // read rejects (a store error is a miss), so nothing here can either.
+    type Answer = { from: 'fresh' | 'previous'; value: T }
+    const answer = await new Promise<Answer | null>((resolve) => {
+      let misses = 0
+      const settle = (from: Answer['from']) => (r: Read<T>) => {
+        if (r.found) resolve({ from, value: r.value })
+        else if (++misses === 2) resolve(null)
+      }
+      void read.then(settle('fresh'))
+      void previous.then(settle('previous'))
+    })
+    if (answer?.from === 'fresh') {
+      mark('slow-hit')
+      return answer.value
+    }
+    if (answer) {
+      mark('stand-in')
+      defer(
+        (async () => {
+          // A read still in flight when the previous payload answered may yet be a hit.
+          if ((await read).found || !claimRevalidation(key, now())) return
+          try {
+            await write(await standIn.compute())
+          } catch (error) {
+            if ((error as { skipped?: unknown } | null)?.skipped !== true) {
+              console.warn(
+                JSON.stringify({ kind: 'terminal_revalidate_failed', name, error: String(error) }),
+              )
+            }
+          } finally {
+            revalidating.delete(key)
+          }
+        })(),
+      )
+      standIn.onServed()
+      return answer.value
+    }
+    // Neither is stored: the read has settled as a miss, so compute in the request.
+    mark('miss')
+    const value = await timed(timings, 'compute', compute)
+    await persist(value)
+    return value
+  }
+
   if (first !== 'slow') {
-    mark(first.found ? 'hit' : 'miss')
-    if (first.found) return first.value
+    mark('miss')
     const value = await timed(timings, 'compute', compute)
     await persist(value)
     return value
@@ -372,11 +517,28 @@ export function lastGoodKey(name: string): string {
   return `terminal-last-good:${name}:@`
 }
 
-/** The entry `lastGood` names, if the pointer and the entry are both still stored. */
-async function readLastGood<T>(store: CacheStore, lastGood: string): Promise<Read<T>> {
+/**
+ * The entry `lastGood` names, if the pointer and the entry are both still
+ * stored. `standIn` narrows it to an entry that may answer a miss: another key
+ * than the one that missed, stored since the given instant (a pointer written
+ * before stand-ins carries no time and never qualifies).
+ */
+async function readLastGood<T>(
+  store: CacheStore,
+  lastGood: string,
+  standIn?: { not: string; storedSince: number },
+): Promise<Read<T>> {
   try {
-    const pointer = (await store.get(lastGood)) as { key?: unknown } | null | undefined
+    const pointer = (await store.get(lastGood)) as
+      | { key?: unknown; at?: unknown }
+      | null
+      | undefined
     if (typeof pointer?.key !== 'string') return { found: false }
+    if (standIn) {
+      if (pointer.key === standIn.not) return { found: false }
+      if (typeof pointer.at !== 'number' || pointer.at < standIn.storedSince)
+        return { found: false }
+    }
     const value = await store.get(pointer.key)
     return value !== null && value !== undefined
       ? { found: true, value: value as T }

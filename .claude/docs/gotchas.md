@@ -158,6 +158,21 @@ the route) in Workers logs. Its usual cause is a query that scans a table on eve
 a cache stamp over a whole table reads `row_counts` through `countedStamp`, never `count(*)`. A route with no entry left still
 answers `503 Database unavailable`. A point-in-time (`as_of`) request never falls back.
 
+The same payload also answers a plain cache miss in the 90 seconds after an isolate first sees a
+new stamp (`STAND_IN_WINDOW_MS`), when one stored in the last 20 minutes exists: a poll orphans
+every entry at once, and until 2026-12-09 every reader in those seconds was a recompute. The
+response is marked the same way (`no-store`, `x-payload-stale`, the page's notice, a render the
+HTML cache does not keep) and this stamp's payload is computed behind the response, once per
+isolate, two at a time (`withBackgroundSlot`). It logs `previous_payload_served` and spools
+nothing. The cache warm's renders send `x-cache-warm` and always compute. So a page that shows
+the notice right after a poll is not a fault; `stale_payload_served` in the spool is.
+
+The pointer to a route's last payload is keyed on the payload epoch, a hash of every tracked
+file outside `app/`, the tests, the docs and `public/` (`nuxt.config.ts` › `payloadEpoch`), so it
+survives a deploy that changed none of them. A server file must never import from an `app/`
+directory, or two builds with one epoch could compute different payloads
+(`layers/core/test/payload-epoch.test.ts`).
+
 ## The dev server caches its DB connection — external writes need a restart
 
 A `bun:sqlite` write to `.data/db/sqlite.db` lands in the file, but a running dev server keeps

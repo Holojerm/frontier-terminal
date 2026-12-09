@@ -96,6 +96,9 @@ export const byColumn =
 // source_stats; a count(*) over either reads every row ever written.
 export const loggedTotal = (column: SQLiteColumn) => sql<number>`coalesce(sum(${column}), 0)`
 
+/** A table's total from somewhere cheaper than count(*): a sum over source_stats, or a read of its row_counts. */
+export type ExportTotal = SQL<number> | ((db: PipelineDb) => Promise<number>)
+
 /** A unique sort key: the columns a keyset page orders by and resumes after. */
 type Key = readonly [SQLiteColumn, ...SQLiteColumn[]]
 
@@ -477,7 +480,7 @@ export function plainTable(
   docs: ColumnDocs,
   key: Key,
   writtenBy: WrittenBy | string,
-  total?: SQL<number>,
+  total?: ExportTotal,
   filters?: Readonly<Record<string, SQLiteColumn>>,
   /** Rows this export never serves, whatever the request asks for. */
   scope?: SQL,
@@ -521,6 +524,7 @@ export function plainTable(
     asOfRefusal: typeof writtenBy === 'string' ? writtenBy : null,
     pointInTime: typeof writtenBy === 'string' ? 'refused' : 'cut',
     async count(db) {
+      if (typeof total === 'function') return total(db)
       if (total) {
         const [row] = await db.select({ total }).from(tables.sourceStats)
         return Number(row?.total ?? 0)

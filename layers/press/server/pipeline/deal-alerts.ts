@@ -15,7 +15,7 @@
 // Ids hash the measure, the figure's period and its accession, so a re-run writes nothing
 // twice.
 
-import { and, inArray, ne } from 'drizzle-orm'
+import { and, inArray, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
@@ -154,12 +154,7 @@ function dealFacts(db: PipelineDb): Promise<StoredFact[]> {
       fetched_at: tables.filedFacts.fetched_at,
     })
     .from(tables.filedFacts)
-    .where(
-      and(
-        inArray(tables.filedFacts.concept, concepts),
-        ne(tables.filedFacts.basis, 'companyconcept'),
-      ),
-    )
+    .where(and(inArray(tables.filedFacts.concept, concepts), sql.raw(tables.NOT_COMPANY_CONCEPT)))
 }
 
 export async function writeDealAlerts(

@@ -828,7 +828,7 @@ describe('tools/call', () => {
 
     const pointers = [...map.keys()].filter((key) => key.startsWith('terminal-last-good:'))
     expect(pointers).toEqual([lastGoodKey(cacheName('reported', ''))])
-    expect(map.get(pointers[0]!)).toEqual({
+    expect(map.get(pointers[0]!)).toMatchObject({
       key: terminalCacheKey(cacheName('reported', await reportedStamp(db)), 't1'),
     })
 

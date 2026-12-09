@@ -18,7 +18,11 @@ export const gridLoadDays = sqliteTable(
     first_seen_at: text('first_seen_at').notNull(),
     ...provenance,
   },
-  (t) => [primaryKey({ columns: [t.ba, t.date] })],
+  (t) => [
+    primaryKey({ columns: [t.ba, t.date] }),
+    // gridLoadStamp reads max(fetched_at) on every /api/grid-load request: 26k rows without it.
+    index('grid_load_days_fetched_idx').on(t.fetched_at),
+  ],
 )
 
 // One row per six-month file read: the walk back to 2018 and the unchanged

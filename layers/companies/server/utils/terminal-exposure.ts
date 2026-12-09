@@ -4,7 +4,7 @@
 // filed fact was public from its filing date. The day after the filing date keeps a
 // filing accepted late on T's own day out of T.
 
-import { and, lt, ne } from 'drizzle-orm'
+import { and, lt, sql } from 'drizzle-orm'
 
 import type { ExposureData, ExposureTicker } from '../../shared/utils/terminal-exposure'
 
@@ -56,7 +56,8 @@ export function filedFactsAt(db: PipelineDb, at: string | null): Promise<StoredF
     .from(tables.filedFacts)
     .where(
       and(
-        ne(tables.filedFacts.basis, 'companyconcept'),
+        // Spelled as filed_facts_stated_idx spells it, or SQLite reads the whole table.
+        sql.raw(tables.NOT_COMPANY_CONCEPT),
         at ? lt(tables.filedFacts.filed, filedBefore(at)) : undefined,
       ),
     )

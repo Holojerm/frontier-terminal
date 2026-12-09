@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { runRefresh, type RefreshDeps } from '../../core/server/pipeline/refresh'
@@ -242,6 +243,96 @@ const skippedFetcher: SourceFetcher = async () => ({
 
 beforeEach(async () => {
   await wipeStore()
+})
+
+describe('groupRankingDays', () => {
+  it('groups days into ISO weeks and months, with a bit per day present', () => {
+    const days = [
+      // Sunday 5 January belongs to the week of Monday 30 December.
+      { day: '2025-01-05', prefix: 'openai', tokens: 5 },
+      { day: '2025-01-06', prefix: 'openai', tokens: 10 },
+      { day: '2025-01-08', prefix: 'openai', tokens: 20 },
+      { day: '2025-01-08', prefix: 'qwen', tokens: 7 },
+      { day: '2025-01-31', prefix: 'openai', tokens: 1 },
+    ]
+    expect(groupRankingDays(days, 'week')).toEqual([
+      { week: '2024-12-30', prefix: 'openai', tokens: 5, mask: 0b1000000 },
+      { week: '2025-01-06', prefix: 'openai', tokens: 30, mask: 0b0000101 },
+      { week: '2025-01-06', prefix: 'qwen', tokens: 7, mask: 0b0000100 },
+      { week: '2025-01-27', prefix: 'openai', tokens: 1, mask: 0b0010000 },
+    ])
+    expect(groupRankingDays(days, 'month')).toEqual([
+      {
+        week: '2025-01-01',
+        prefix: 'openai',
+        tokens: 36,
+        mask: (1 << 4) | (1 << 5) | (1 << 7) | (1 << 30),
+      },
+      { week: '2025-01-01', prefix: 'qwen', tokens: 7, mask: 1 << 7 },
+    ])
+  })
+})
+
+// ranking_days is kept by triggers on entities (migration 0089). These drive the
+// table the way the pipeline does: an insert, an upsert that restates a day, a delete.
+describe('the ranking day rollup', () => {
+  const put = (key: string, payload: unknown) =>
+    env.DB.prepare(
+      `insert into entities (source_id, entity_key, entity_type, provider, content_hash, payload, snapshot_id, first_seen_at, source_url, fetched_at)
+       values ('${SOURCE_ID}', ?1, 'ranking', 'openai', 'h', ?2, 's', 't', 'u', 't')
+       on conflict (source_id, entity_key) do update set payload = excluded.payload`,
+    )
+      .bind(key, JSON.stringify(payload))
+      .run()
+  const sums = () =>
+    rankingDays(db).then((rows) =>
+      rows.sort((a, b) => (a.day + a.prefix).localeCompare(b.day + b.prefix)),
+    )
+
+  it('sums inserts per day and prefix, and leaves out a row the sums never counted', async () => {
+    await put('a', { date: '2026-09-01', model_permaslug: 'openai/a', total_tokens: 100 })
+    await put('b', { date: '2026-09-01', model_permaslug: 'openai/b', total_tokens: 50 })
+    await put('c', { date: '2026-09-01', model_permaslug: 'other', total_tokens: 9 })
+    await put('d', { date: '2026-09-02', model_permaslug: 'openai/a', total_tokens: 1 })
+    await put('bad-tokens', {
+      date: '2026-09-02',
+      model_permaslug: 'openai/a',
+      total_tokens: 'n/a',
+    })
+    await put('bad-date', { date: 'soon', model_permaslug: 'openai/a', total_tokens: 5 })
+    expect(await sums()).toEqual([
+      { day: '2026-09-01', prefix: 'openai', tokens: 150 },
+      { day: '2026-09-01', prefix: 'other', tokens: 9 },
+      { day: '2026-09-02', prefix: 'openai', tokens: 1 },
+    ])
+  })
+
+  it('a restated row replaces its old count, and a deleted one takes its group with it', async () => {
+    await put('a', { date: '2026-09-01', model_permaslug: 'openai/a', total_tokens: 100 })
+    await put('b', { date: '2026-09-01', model_permaslug: 'openai/b', total_tokens: 50 })
+    await put('d', { date: '2026-09-02', model_permaslug: 'openai/a', total_tokens: 1 })
+    await put('a', { date: '2026-09-01', model_permaslug: 'openai/a', total_tokens: 120 })
+    // A restatement that moves the row to another lab's prefix.
+    await put('b', { date: '2026-09-01', model_permaslug: 'anthropic/b', total_tokens: 50 })
+    await env.DB.prepare(`delete from entities where entity_key = 'd'`).run()
+    expect(await sums()).toEqual([
+      { day: '2026-09-01', prefix: 'anthropic', tokens: 50 },
+      { day: '2026-09-01', prefix: 'openai', tokens: 120 },
+    ])
+  })
+
+  it('agrees with a sum over the ranking rows themselves, on the fixture', async () => {
+    await runRefresh(deps(fixtureFetcher), 'survey', [SOURCE_ID])
+    const { results } = await env.DB.prepare(
+      `select date(json_extract(payload, '$.date')) as day,
+          case when instr(s, '/') > 0 then substr(s, 1, instr(s, '/') - 1) else s end as prefix,
+          sum(json_extract(payload, '$.total_tokens')) as tokens
+        from (select payload, json_extract(payload, '$.model_permaslug') as s from entities where entity_type = 'ranking')
+        group by day, prefix order by day, prefix`,
+    ).all()
+    expect(results.length).toBeGreaterThan(100)
+    expect(await sums()).toEqual(results)
+  })
 })
 
 describe('queryRankings', () => {

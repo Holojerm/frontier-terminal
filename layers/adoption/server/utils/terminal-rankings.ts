@@ -299,60 +299,60 @@ export function foldRankingWeeks(groups: readonly WeekPrefixTokens[]): RankingWe
     })
 }
 
+/** One group of ranking_days: a UTC day's tokens under one permaslug prefix. */
+export interface RankingDayTokens {
+  day: string
+  prefix: string
+  tokens: number
+}
+
+const PERIOD_START = {
+  // The day's Monday.
+  week: (day: string) => daysBefore(day, (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7),
+  month: (day: string) => `${day.slice(0, 7)}-01`,
+}
+
+/** Pure: the day sums grouped by period (its first day) and prefix. Bit i of a group's
+ * mask is set when the period's day i has a row in it. Day 31 is bit 30, so a month's
+ * mask still fits the 32 bits JS bitwise operators read. */
+export function groupRankingDays(
+  days: readonly RankingDayTokens[],
+  period: keyof typeof PERIOD_START,
+): WeekPrefixTokens[] {
+  const groups = new Map<string, WeekPrefixTokens>()
+  for (const d of days) {
+    const week = PERIOD_START[period](d.day)
+    const offset = Math.round((Date.parse(d.day) - Date.parse(week)) / 86_400_000)
+    const key = `${week}|${d.prefix}`
+    const group = groups.get(key)
+    if (group) {
+      group.tokens += d.tokens
+      group.mask |= 1 << offset
+    } else groups.set(key, { week, prefix: d.prefix, tokens: d.tokens, mask: 1 << offset })
+  }
+  return [...groups.values()]
+}
+
 /**
- * The whole stored history, summed in D1 by ISO week and permaslug prefix:
- * a few rows per week instead of ~50 a day. The lab is mapped from the prefix
- * in foldRankingWeeks, for the reason rankingObservations gives. Which days a
- * group covers comes back as a bitmask (SUM(DISTINCT 1 << day) is an OR over
- * seven bits), so the days present in a week are the union across its groups
- * from the same single scan.
+ * The whole stored history per UTC day and permaslug prefix, from the sums
+ * triggers keep in ranking_days (migration 0089): about 15 rows a day, where
+ * summing the ranking rows themselves read every one of them, twice per
+ * recompute. The lab is mapped from the prefix in foldRankingWeeks, for the
+ * reason rankingObservations gives.
  */
+export async function rankingDays(db: PipelineDb): Promise<RankingDayTokens[]> {
+  const d = tables.rankingDays
+  return db.select({ day: d.day, prefix: d.prefix, tokens: d.tokens }).from(d)
+}
+
+/** The whole stored history by ISO week (Monday first). */
 export async function rankingWeeks(db: PipelineDb): Promise<RankingWeek[]> {
-  return foldRankingWeeks(await rankingPeriods(db, 'week'))
+  return foldRankingWeeks(groupRankingDays(await rankingDays(db), 'week'))
 }
 
 /** The whole stored history by UTC calendar month, the newest one projected while it runs. */
 export async function rankingMonths(db: PipelineDb): Promise<RankingMonth[]> {
-  return foldRankingMonths(await rankingPeriods(db, 'month'))
-}
-
-const PERIODS = {
-  week: {
-    start: sql.raw(`date(d, '-6 days', 'weekday 1')`),
-    day: sql.raw(`(cast(strftime('%w', d) as integer) + 6) % 7`),
-  },
-  // Day 31 is bit 30: the mask still fits the 32 bits JS bitwise operators read.
-  month: {
-    start: sql.raw(`date(d, 'start of month')`),
-    day: sql.raw(`cast(strftime('%d', d) as integer) - 1`),
-  },
-}
-
-async function rankingPeriods(
-  db: PipelineDb,
-  period: keyof typeof PERIODS,
-): Promise<WeekPrefixTokens[]> {
-  return db.all<WeekPrefixTokens>(
-    sql`select week, prefix, sum(tokens) as tokens, sum(distinct 1 << day) as mask
-      from (
-        select
-          ${PERIODS[period].start} as week,
-          ${PERIODS[period].day} as day,
-          case when instr(s, '/') > 0 then substr(s, 1, instr(s, '/') - 1) else s end as prefix,
-          t as tokens
-        from (
-          select
-            json_extract(${tables.entities.payload}, '$.date') as d,
-            json_extract(${tables.entities.payload}, '$.model_permaslug') as s,
-            json_extract(${tables.entities.payload}, '$.total_tokens') as t
-          from ${tables.entities}
-          where ${isRanking}
-        )
-        where typeof(s) = 'text' and typeof(t) in ('integer', 'real')
-      )
-      where week is not null
-      group by week, prefix`,
-  )
+  return foldRankingMonths(groupRankingDays(await rankingDays(db), 'month'))
 }
 
 /** Pure: the monthly fold, with the straight-line projection on the newest month while it runs. */
@@ -392,13 +392,14 @@ export async function rankingsAsOf(db: PipelineDb): Promise<string | null> {
 }
 
 export async function queryRankings(db: PipelineDb, ctx: QueryContext): Promise<RankingsData> {
-  const [rows, weekly, monthly, reads, as_of] = await Promise.all([
+  const [rows, days, reads, as_of] = await Promise.all([
     rankingObservations(db),
-    rankingWeeks(db),
-    rankingMonths(db),
+    rankingDays(db),
     sourceReads(db),
     rankingsAsOf(db),
   ])
+  const weekly = foldRankingWeeks(groupRankingDays(days, 'week'))
+  const monthly = foldRankingMonths(groupRankingDays(days, 'month'))
   const summary = summarizeRankings(rows)
   return {
     as_of: ctx.as_of,

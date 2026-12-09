@@ -47,7 +47,8 @@ const task = defineTask({
           // handler hands Nitro, so bindings and waitUntil (the deferred KV
           // writes) reach the render and every API call inside it.
           const request: PlatformRequest = new Request(new URL(path, config.public.appUrl), {
-            headers: { accept: 'text/html' },
+            // Every payload computed for this stamp, never the previous one standing in.
+            headers: { accept: 'text/html', [WARM_RENDER_HEADER]: '1' },
           })
           request.runtime = { name: 'cloudflare', cloudflare }
           request.waitUntil = (promise) => cloudflare?.context.waitUntil(promise)
