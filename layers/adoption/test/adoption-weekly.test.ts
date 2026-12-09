@@ -62,4 +62,16 @@ describe('adoption week columns', () => {
     expect(newestFullWeek(weekly)?.week).toBe('2026-11-09')
     expect(newestFullWeek(weekly.slice(1, 2))).toBeNull()
   })
+
+  // OpenRouter's newest week can be a day old: its share is that day's mix.
+  it('leads a weekly share with the newest full week, never one a day old', () => {
+    const shares = [
+      { week: '2026-11-23', days: 7 },
+      { week: '2026-11-30', days: 7 },
+      { week: '2026-12-07', days: 1 },
+    ]
+    expect(headlineWeek(shares)?.week).toBe('2026-11-30')
+    expect(headlineWeek(shares.slice(2))?.week).toBe('2026-12-07')
+    expect(headlineWeek([])).toBeNull()
+  })
 })

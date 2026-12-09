@@ -19,9 +19,15 @@ export interface ReleaseModel {
   provider: ReleaseView['provider']
   model: string
   first_seen_at: string
-  /** The entry the row's price and link come from: the standard tier when listed. */
+  /** The entry the row's link comes from: the standard tier when listed. */
   lead: ReleaseView
-  /** The lead's tier, when it isn't the standard one. */
+  /**
+   * The lead is a standard-tier entry, so its price is the launch price. When
+   * the vendor listed no standard tier the row shows no price: a Batch or Flex
+   * price quoted as the launch price reads as half the real one.
+   */
+  standard: boolean
+  /** The lead's terms, when they aren't the plain standard tier. */
   lead_label: string | null
   /** Every other entry, oldest tier first as listed. */
   tiers: ReleaseTier[]
@@ -57,8 +63,10 @@ function tierText(r: ReleaseView, band: string | null, date: (iso: string) => st
   return parts.filter(Boolean).join(', ')
 }
 
-const isStandard = (r: ReleaseView) =>
-  (r.tier === null || r.tier === 'standard') && effectiveFrom(r) === null
+const isStandardTier = (r: ReleaseView) => r.tier === null || r.tier === 'standard'
+/** The standard tier at the terms in force when it was read, not a scheduled price. */
+const isStandard = (r: ReleaseView) => isStandardTier(r) && effectiveFrom(r) === null
+const byDate = (a: string | null, b: string | null) => (a ?? '').localeCompare(b ?? '')
 type Entry = { row: ReleaseView; band: string | null }
 const sameEntry = (a: Entry, b: Entry) =>
   a.row.tier === b.row.tier &&
@@ -105,10 +113,18 @@ export function releaseModels(
 
   const out: ReleaseModel[] = []
   for (const [key, g] of groups) {
+    // The standard tier at today's terms, then a standard price the page
+    // schedules (Google listed Gemini 4 Carbon's from Dec 1 only), then an
+    // unpriced standard listing. Never another tier.
+    const std = g.entries.filter((e) => isStandardTier(e.row) && !e.band)
     const lead =
-      g.entries.find((e) => isStandard(e.row) && !e.band && priced(e.row)) ??
-      g.entries.find((e) => priced(e.row)) ??
+      std.find((e) => isStandard(e.row) && priced(e.row)) ??
+      std
+        .filter((e) => priced(e.row))
+        .sort((a, b) => byDate(effectiveFrom(a.row), effectiveFrom(b.row)))[0] ??
+      std[0] ??
       g.entries[0]!
+    const standard = isStandardTier(lead.row) && !lead.band
     const first = g.entries.reduce(
       (a, e) => (e.row.first_seen_at < a ? e.row.first_seen_at : a),
       lead.row.first_seen_at,
@@ -119,11 +135,15 @@ export function releaseModels(
       model: g.model,
       first_seen_at: first,
       lead: lead.row,
-      lead_label: isStandard(lead.row) && !lead.band ? null : tierText(lead.row, lead.band, date),
-      // A second copy of the lead (same tier from another page) adds nothing.
-      // The same tier at the same price from a second page adds nothing.
+      standard,
+      lead_label: !standard || isStandard(lead.row) ? null : tierText(lead.row, lead.band, date),
+      // The same tier at the same price from a second page adds nothing. With
+      // no standard tier the lead carries no price, so its own tier stays listed.
       tiers: g.entries
-        .filter((e, i, all) => all.findIndex((o) => sameEntry(o, e)) === i && !sameEntry(e, lead))
+        .filter(
+          (e, i, all) =>
+            all.findIndex((o) => sameEntry(o, e)) === i && !(standard && sameEntry(e, lead)),
+        )
         .map((e) => ({ row: e.row, label: tierText(e.row, e.band, date) })),
       capability: scoreOf(lead.row.provider, g.model) ?? null,
     })

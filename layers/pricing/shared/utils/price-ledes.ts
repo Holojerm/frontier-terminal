@@ -22,6 +22,24 @@ export function delisting(h: PriceHistoryData): PricePoint | null {
   )
 }
 
+/**
+ * What a point's event reads as. A removal is "delisted" only when it delisted
+ * the SKU: OpenAI dropping gpt-4.1 from its models list while its pricing page
+ * still priced it is one page dropping the row, and the SKU stays on sale.
+ */
+export function pricePointEvent(h: PriceHistoryData, p: PricePoint): string {
+  if (p.kind !== 'removed') return EVENT[p.kind]
+  return p === delisting(h) ? 'delisted' : 'dropped from page'
+}
+
+const EVENT: Record<Exclude<PricePoint['kind'], 'removed'>, string> = {
+  archived: 'Internet Archive',
+  baseline: 'first seen',
+  added: 'listed',
+  modified: 'revised',
+  current: 'current',
+}
+
 export function skuLede(h: PriceHistoryData): string | null {
   const priced = h.points.filter(isPriced)
   const last = priced[priced.length - 1]

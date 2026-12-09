@@ -35,9 +35,9 @@ const partly = (p: SpendProviderView) =>
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab' },
-  { key: 'share', label: 'Share of lab spend' },
+  { key: 'share', label: 'Spend share' },
   { key: 'dollars', label: 'Implied $', numeric: true },
-  { key: 'tokens', label: 'Share of lab tokens', numeric: true, class: 'text-muted' },
+  { key: 'tokens', label: 'Token share', numeric: true, class: 'text-muted' },
   ...(props.compact
     ? []
     : [{ key: 'coverage', label: 'Priced', numeric: true, class: 'text-muted' }]),
@@ -120,7 +120,8 @@ const stamps = useStamps()
 
       <!-- The two shares have different universes; say which, or a reader divides one by the other. -->
       <p class="text-xs text-muted">
-        Spend share is of the labs we could price. Token share is of every tracked lab.
+        Spend share is of the labs we could price. Token share is of the nine labs’ tokens, so it
+        runs higher than the 7-day share, which counts every OpenRouter token.
       </p>
 
       <p

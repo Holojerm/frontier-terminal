@@ -118,8 +118,8 @@ describe('evaluateTheses', () => {
     const runs = await evaluateTheses(db, deps)
     const by = Object.fromEntries(runs.map((r) => [r.claim_id, r]))
 
-    // Spend premium: only the newest window, today's prices.
-    expect(by['anthropic-spend-premium']!.readings_written).toBe(1)
+    // Spend premium: every day with a full 7-day window, each at that day's prices.
+    expect(by['anthropic-spend-premium']!.readings_written).toBe(34)
     // Lab token share: every day with a full 7-day window behind it.
     expect(by['anthropic-demand-growth']!.readings_written).toBe(34)
     // Open roles: one per day since the board's first snapshot.
