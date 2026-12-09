@@ -58,6 +58,8 @@ export interface SignalSeriesView {
   pooled: boolean
   /** The table and recipe the series is read from, as a reader can look it up on /data. */
   source: string
+  /** The page of the site that shows the data the series reads; null when none does. */
+  page: { path: string; title: string } | null
   transform: SignalTransform
   frequency: SignalFrequency
   test: SignalTest

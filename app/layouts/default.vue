@@ -260,7 +260,7 @@ watch(
             <li v-for="link in REFERENCE.filter((l) => l.to !== '/data')" :key="link.to">
               <NuxtLink :to="link.to">{{ link.label }}</NuxtLink>
             </li>
-            <li><NuxtLink to="/alerts.xml" external>Atom feed</NuxtLink></li>
+            <li><TerminalFileLink to="/alerts.xml" label="Atom feed" /></li>
             <li><a :href="repo" target="_blank" rel="noopener noreferrer">Source on GitHub</a></li>
           </ul>
         </div>

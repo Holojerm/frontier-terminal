@@ -612,6 +612,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       form_d_filings: { note: 'New table.' },
     },
   },
+  {
+    version: '1.49.0',
+    date: '2026-12-09',
+    summary:
+      'No export column changed. /api/signals and get_signals give each series a page: the path and title of the page of the site that shows the data the series reads, or null when no page shows it.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

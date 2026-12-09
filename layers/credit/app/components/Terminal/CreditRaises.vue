@@ -29,10 +29,10 @@ const found = (f: RaiseIssuer['filings']) => f.read + f.not_a_raise + f.unread +
 
 const summaryColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
-  { key: 'raised', label: 'Sold', numeric: true },
-  { key: 'committed', label: 'Loans signed', numeric: true },
-  { key: 'programs', label: 'Programs filed', numeric: true },
-  { key: 'filings', label: 'Raise filings' },
+  { key: 'raised', label: 'Sold', numeric: true, stack: 'labelled' },
+  { key: 'committed', label: 'Loans signed', numeric: true, stack: 'labelled' },
+  { key: 'programs', label: 'Programs filed', numeric: true, stack: 'labelled' },
+  { key: 'filings', label: 'Raise filings', stack: 'hide' },
 ]
 const summary = computed(() =>
   issuers.value
@@ -72,11 +72,13 @@ function terms(r: RaiseView): string[] {
 
 const detailColumns: TableColumn[] = [
   { key: 'date', label: 'Date', class: 'whitespace-nowrap' },
-  { key: 'kind', label: 'Kind' },
-  { key: 'amount', label: 'Size', numeric: true },
-  { key: 'label', label: 'What was sold' },
-  { key: 'quote', label: 'In the filing’s words' },
+  { key: 'kind', label: 'Kind', stack: 'inline' },
+  { key: 'amount', label: 'Size', numeric: true, stack: 'inline' },
+  { key: 'label', label: 'What was sold', stack: 'inline' },
+  { key: 'quote', label: 'In the filing’s words', stack: 'inline' },
 ]
+/** A phone stacks each raise to about 100px, and /credit holds three panels of this size. */
+const RAISE_PAGE_SIZE = 5
 const details = computed(() =>
   issuers.value.flatMap((i) =>
     [...i.raises]
@@ -220,6 +222,7 @@ const rounds = computed(() =>
       :rows="summary"
       :row-key="(r) => r.key"
       nested
+      stack
     >
       <template #cell-company="{ row }">
         {{ row.company }}
@@ -227,15 +230,15 @@ const rounds = computed(() =>
       </template>
       <template #cell-raised="{ row }">
         <span v-if="row.raised">{{ usd(row.raised) }}</span>
-        <span v-else class="text-muted">—</span>
+        <span v-else data-empty class="text-muted">—</span>
       </template>
       <template #cell-committed="{ row }">
         <span v-if="row.committed">{{ usd(row.committed) }}</span>
-        <span v-else class="text-muted">—</span>
+        <span v-else data-empty class="text-muted">—</span>
       </template>
       <template #cell-programs="{ row }">
         <span v-if="row.programs">{{ usd(row.programs) }}</span>
-        <span v-else class="text-muted">—</span>
+        <span v-else data-empty class="text-muted">—</span>
       </template>
       <template #cell-filings="{ row }">
         <span
@@ -257,35 +260,52 @@ const rounds = computed(() =>
       </template>
     </TerminalTable>
 
-    <TerminalTable
-      caption="Every raise, newest first, with the filing’s words"
-      :columns="detailColumns"
-      :rows="details"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      align="top"
-      nested
-    >
-      <template #cell-date="{ row }">
-        {{ row.date }}
-        <span class="block text-xs text-muted">{{ row.event }}</span>
-        <span class="block">
-          <TerminalProvenanceTag :source-url="row.r.source_url" :fetched-at="row.r.fetched_at" />
-        </span>
-      </template>
-      <template #cell-amount="{ row }">
-        <span v-if="row.amount">{{ row.amount }}</span>
-        <span v-else class="text-muted">—</span>
-        <span v-if="row.basis" class="block text-xs text-muted">{{ row.basis }}</span>
-      </template>
-      <template #cell-label="{ row }">
-        {{ row.label }}
-        <span v-for="t in row.terms" :key="t" class="block text-xs text-muted">{{ t }}</span>
-      </template>
-      <template #cell-quote="{ row }">
-        <span class="text-muted">{{ row.quote }}</span>
-      </template>
-    </TerminalTable>
+    <div id="raise-list" class="scroll-mt-24">
+      <TerminalPager
+        v-slot="{ rows: page }"
+        :rows="details"
+        :size="RAISE_PAGE_SIZE"
+        param="raises"
+        hash="#raise-list"
+        label="Raise pages"
+      >
+        <TerminalTable
+          caption="Every raise, newest first, with the filing’s words"
+          :columns="detailColumns"
+          :rows="page"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-date="{ row }">
+            {{ row.date }}
+            <span class="block text-xs text-muted max-sm:ml-1.5 max-sm:inline">{{
+              row.event
+            }}</span>
+            <span class="block max-sm:ml-1.5 max-sm:inline">
+              <TerminalProvenanceTag
+                :source-url="row.r.source_url"
+                :fetched-at="row.r.fetched_at"
+              />
+            </span>
+          </template>
+          <template #cell-amount="{ row }">
+            <span v-if="row.amount">{{ row.amount }}</span>
+            <span v-else class="text-muted">—</span>
+            <span v-if="row.basis" class="block text-xs text-muted">{{ row.basis }}</span>
+          </template>
+          <template #cell-label="{ row }">
+            {{ row.label }}
+            <span v-for="t in row.terms" :key="t" class="block text-xs text-muted">{{ t }}</span>
+          </template>
+          <template #cell-quote="{ row }">
+            <span class="text-muted">{{ row.quote }}</span>
+          </template>
+        </TerminalTable>
+      </TerminalPager>
+    </div>
 
     <TerminalExpand
       v-if="unread.length"

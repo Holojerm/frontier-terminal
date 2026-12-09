@@ -16,14 +16,38 @@ const filingLabel = (f: Pick<ProspectusFilingRef, 'form' | 'filed'>) =>
 
 const statement = computed(() => props.issuer.statement)
 
+const DAY = 86_400_000
+
+/**
+ * The periods a phone prints on each stacked line before the reader asks for the rest:
+ * the newest, the same span a year earlier, and the newest full fiscal year. Seven
+ * periods a line would run the page past the phone budget.
+ */
+const phonePeriods = computed(() => {
+  const periods = statement.value.periods
+  const newest = periods[0]
+  if (!newest) return new Set<number>()
+  const yearBefore = periods.findIndex(
+    (p) =>
+      Math.abs(p.days - newest.days) <= 3 &&
+      Math.abs(Date.parse(newest.end) - Date.parse(p.end) - 365 * DAY) <= 3 * DAY,
+  )
+  const fullYear = periods.findIndex((p) => p.days >= 360)
+  return new Set([0, yearBefore, fullYear].filter((i) => i >= 0))
+})
+const allPeriods = ref(false)
+const hiddenOnPhones = computed(() => statement.value.periods.length - phonePeriods.value.size)
+
 const statementColumns = computed<TableColumn[]>(() => [
-  { key: 'label', label: 'Line', class: 'min-w-48 text-default' },
+  { key: 'label', label: 'Line', class: 'min-w-48 text-default max-sm:min-w-0' },
   ...statement.value.periods.map((p, i) => ({
     key: `p${i}`,
     label: periodName(p),
     hint: [p.form, p.unaudited ? 'unaudited' : null].filter(Boolean).join(' · '),
     numeric: true,
     class: 'text-default',
+    stack:
+      allPeriods.value || phonePeriods.value.has(i) ? ('labelled' as const) : ('hide' as const),
   })),
 ])
 
@@ -57,12 +81,13 @@ const single = computed(() => props.issuer.commitments.filter((c) => !c.lines[0]
 
 const scheduleColumns = (c: CommitmentView): TableColumn[] => [
   { key: 'label', label: 'Obligation', class: 'text-default' },
-  { key: 'total', label: 'Total', numeric: true, class: 'text-highlighted' },
+  { key: 'total', label: 'Total', numeric: true, class: 'text-highlighted', stack: 'labelled' },
   ...c.lines[0]!.buckets.map((b, i) => ({
     key: `b${i}`,
     label: b.label,
     numeric: true,
     class: 'text-default',
+    stack: 'labelled' as const,
   })),
 ]
 
@@ -103,6 +128,7 @@ const concentrationColumns = (c: ConcentrationView): TableColumn[] => [
     hint: col.unaudited ? 'unaudited' : undefined,
     numeric: true,
     class: 'text-default',
+    stack: 'labelled' as const,
   })),
 ]
 
@@ -179,6 +205,21 @@ const diffCounts = (changes: { kind: string }[]) => {
         :rows="statementRows"
         :row-key="(r) => r.key"
         nested
+        stack
+      />
+      <UButton
+        v-if="hiddenOnPhones > 0"
+        class="flex sm:hidden"
+        size="xs"
+        variant="link"
+        color="neutral"
+        :aria-expanded="allPeriods"
+        :label="
+          allPeriods
+            ? `Show ${phonePeriods.size} periods`
+            : `Show all ${statement.periods.length} periods`
+        "
+        @click="allPeriods = !allPeriods"
       />
       <TerminalGap
         v-if="statement.not_printed.length"
@@ -208,6 +249,7 @@ const diffCounts = (changes: { kind: string }[]) => {
           :rows="scheduleRows(c)"
           :row-key="(r) => r.label"
           nested
+          stack
         />
       </div>
       <TerminalFacts v-if="singleFacts.length" :items="singleFacts" layout="list" />
@@ -248,6 +290,7 @@ const diffCounts = (changes: { kind: string }[]) => {
           :rows="concentrationRows(c)"
           :row-key="(r) => r.label"
           nested
+          stack
         />
       </div>
     </section>

@@ -115,10 +115,16 @@ const stacked = computed(() =>
         'max-sm:[&>tbody>tr]:flex max-sm:[&>tbody>tr]:flex-wrap max-sm:[&>tbody>tr]:gap-x-3 max-sm:[&>tbody>tr]:gap-y-1 max-sm:[&>tbody>tr]:py-2 in-data-[density=compact]:max-sm:[&>tbody>tr]:py-1',
         props.nested || props.edge === false ? undefined : 'max-sm:[&>tbody>tr]:px-3',
         'max-sm:[&>tbody>tr>*]:block max-sm:[&>tbody>tr>*]:basis-full max-sm:[&>tbody>tr>*]:p-0 max-sm:[&>tbody>tr>*]:text-left',
+        // A flex item is as wide as its longest unbreakable run by default (a URL in a
+        // licence note), which pushes the cell past the screen: let it shrink and break.
+        'max-sm:[&>tbody>tr>*]:min-w-0 max-sm:[&>tbody>tr>*]:wrap-anywhere',
         'max-sm:[&>tbody>tr>th]:order-first',
         'max-sm:[&>tbody>tr>[data-stack=inline]]:basis-auto max-sm:[&>tbody>tr>[data-stack=hide]]:hidden',
         // A labelled inline cell: its label runs in front of it on the shared line.
         'max-sm:[&>tbody>tr>[data-tag]]:basis-auto max-sm:[&>tbody>tr>[data-tag]]:before:mr-1.5 max-sm:[&>tbody>tr>[data-tag]]:before:font-sans max-sm:[&>tbody>tr>[data-tag]]:before:text-xs max-sm:[&>tbody>tr>[data-tag]]:before:text-muted max-sm:[&>tbody>tr>[data-tag]]:before:content-[attr(data-tag)]',
+        // A labelled cell with nothing to state (its one child is marked `data-empty`) drops
+        // out of the shared line: a phone prints the figures a row has, not a run of dashes.
+        'max-sm:[&>tbody>tr>[data-tag]:has(>[data-empty]:only-child)]:hidden',
         'max-sm:[&>tbody>tr>[data-label]]:relative max-sm:[&>tbody>tr>[data-label]]:pl-28',
         'max-sm:[&>tbody>tr>[data-label]]:before:absolute max-sm:[&>tbody>tr>[data-label]]:before:left-0 max-sm:[&>tbody>tr>[data-label]]:before:w-24 max-sm:[&>tbody>tr>[data-label]]:before:truncate max-sm:[&>tbody>tr>[data-label]]:before:font-sans max-sm:[&>tbody>tr>[data-label]]:before:text-xs max-sm:[&>tbody>tr>[data-label]]:before:leading-5 max-sm:[&>tbody>tr>[data-label]]:before:text-muted max-sm:[&>tbody>tr>[data-label]]:before:content-[attr(data-label)]',
       ]

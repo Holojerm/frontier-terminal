@@ -176,9 +176,7 @@ const archiveSince = computed(() => incidents.value?.archived?.months[0]?.slice(
         <span v-if="probes.since">
           Since <time :datetime="probes.since">{{ stamps.day(probes.since) }}</time>. Every day’s
           reading is at
-          <NuxtLink to="/api/probes" external class="font-mono underline underline-offset-2"
-            >/api/probes</NuxtLink
-          >.
+          <TerminalFileLink to="/api/probes" class="font-mono underline underline-offset-2" />.
         </span>
       </template>
     </TerminalPanel>

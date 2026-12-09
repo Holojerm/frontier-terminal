@@ -11,18 +11,24 @@ const props = defineProps<{ probes: ProbesData }>()
 const watchlist = useWatchlist()
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab', class: 'whitespace-nowrap' },
-  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono text-xs' },
-  { key: 'peak', label: 'Peak', hint: 'tokens/s', numeric: true },
-  { key: 'offpeak', label: 'Off-peak', hint: 'tokens/s', numeric: true },
-  { key: 'ratio', label: 'Peak vs off-peak', numeric: true },
+  { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono text-xs', stack: 'inline' },
+  { key: 'peak', label: 'Peak', hint: 'tokens/s', numeric: true, stack: 'labelled' },
+  { key: 'offpeak', label: 'Off-peak', hint: 'tokens/s', numeric: true, stack: 'labelled' },
+  { key: 'ratio', label: 'Peak vs off-peak', numeric: true, stack: 'labelled' },
   {
     key: 'strained',
     label: 'Limited or failed',
     hint: `last ${props.probes.window_days}d`,
     numeric: true,
+    stack: 'labelled',
   },
-  { key: 'last', label: 'Last probe', class: 'whitespace-nowrap text-xs' },
-  { key: 'source', label: 'Read from', keep: true },
+  {
+    key: 'last',
+    label: 'Last probe',
+    class: 'whitespace-nowrap text-xs max-sm:whitespace-normal',
+    stack: 'labelled',
+  },
+  { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ])
 
 /** The model id without the router's vendor prefix. */
@@ -61,6 +67,7 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
     :rows="watchlist.first(probes.labs, (l) => l.lab)"
     :row-key="(l) => l.lab"
     :gap="(l) => l.window === null"
+    stack
   >
     <template #cell-model="{ row: l }">
       {{ modelName(l.model) }}

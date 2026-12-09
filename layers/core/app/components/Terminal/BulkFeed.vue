@@ -48,9 +48,7 @@ const block =
   >
     <div class="flex max-w-3xl flex-col gap-4 text-sm text-default">
       <p>
-        <NuxtLink to="/export/bulk/manifest.json" external :class="`${link} font-mono`"
-          >/export/bulk/manifest.json</NuxtLink
-        >
+        <TerminalFileLink to="/export/bulk/manifest.json" :class="`${link} font-mono`" />
         lists each table as a gzipped CSV and as a Parquet file, rebuilt once a day. Each entry has
         the file’s URL, rows, bytes, SHA-256, build time, schema version, and license, with the
         Parquet file’s under <code :class="code">parquet</code>.
@@ -66,9 +64,11 @@ const block =
       </p>
       <p>
         A Parquet file has the same rows and columns as the CSV, typed by the
-        <NuxtLink to="/export/dictionary.json" external :class="`${link} font-mono`"
-          >data dictionary</NuxtLink
-        >
+        <TerminalFileLink
+          to="/export/dictionary.json"
+          label="data dictionary"
+          :class="`${link} font-mono`"
+        />
         and compressed with gzip. Timestamps are UTC instants. The file’s metadata states its
         license too. DuckDB and pandas read one straight from its URL:
       </p>
@@ -156,9 +156,7 @@ const block =
         >CHANGELOG-data.md</a
       >
       and under <span class="font-mono">changelog</span> in
-      <NuxtLink to="/export/dictionary.json" external :class="`${link} font-mono`"
-        >/export/dictionary.json</NuxtLink
-      >.
+      <TerminalFileLink to="/export/dictionary.json" :class="`${link} font-mono`" />.
     </template>
   </TerminalPanel>
 </template>

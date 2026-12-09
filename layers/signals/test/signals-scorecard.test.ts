@@ -35,6 +35,7 @@ const series = (
   tickers: ['NVDA'],
   pooled: false,
   source: 'download_series',
+  page: null,
   transform: 'change',
   frequency: 'weekly',
   test: 'lead_lag',

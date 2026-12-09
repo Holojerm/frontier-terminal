@@ -21,7 +21,12 @@ const kinds = computed(() =>
 
 const summaryColumns = computed<TableColumn[]>(() => [
   { key: 'company', label: 'Company' },
-  ...kinds.value.map((k) => ({ key: k, label: OBLIGATION_KIND_LABELS[k], numeric: true })),
+  ...kinds.value.map((k) => ({
+    key: k,
+    label: OBLIGATION_KIND_LABELS[k],
+    numeric: true,
+    stack: 'labelled' as const,
+  })),
 ])
 const summary = computed(() =>
   stated.value.map((i) => ({
@@ -74,12 +79,14 @@ const largestLeases = computed(() =>
 )
 
 const detailColumns: TableColumn[] = [
-  { key: 'company', label: 'Company' },
-  { key: 'kind', label: 'Obligation' },
-  { key: 'value', label: 'Figure', numeric: true },
-  { key: 'as_of', label: 'As of', class: 'whitespace-nowrap' },
-  { key: 'quote', label: 'In the filing’s words' },
+  { key: 'company', label: 'Company', stack: 'inline' },
+  { key: 'kind', label: 'Obligation', stack: 'inline' },
+  { key: 'value', label: 'Figure', numeric: true, stack: 'inline' },
+  { key: 'as_of', label: 'As of', class: 'whitespace-nowrap', stack: 'labelled' },
+  { key: 'quote', label: 'In the filing’s words', stack: 'inline' },
 ]
+/** A phone stacks each figure to about 170px, and /credit holds three panels of this size. */
+const FIGURE_PAGE_SIZE = 5
 const details = computed(() =>
   stated.value.flatMap((i) =>
     i.series.flatMap((s) =>
@@ -114,6 +121,7 @@ const details = computed(() =>
       :rows="summary"
       :row-key="(r) => r.key"
       nested
+      stack
     >
       <template #cell-company="{ row }">
         {{ row.company }}
@@ -126,13 +134,17 @@ const details = computed(() =>
           :title="`Last stated at ${stamps.day(row.cells[k].as_of)}. No filing since states it.`"
         >
           <span>{{ usd(row.cells[k].value) }}</span>
-          <span class="block text-xs">last stated {{ stamps.day(row.cells[k].as_of) }}</span>
+          <span class="block text-xs max-sm:ml-1.5 max-sm:inline"
+            >last stated {{ stamps.day(row.cells[k].as_of) }}</span
+          >
         </span>
         <template v-else-if="row.cells[k]">
           <span>{{ usd(row.cells[k].value) }}</span>
-          <span class="block text-xs text-muted">{{ stamps.day(row.cells[k].as_of) }}</span>
+          <span class="block text-xs text-muted max-sm:ml-1.5 max-sm:inline">{{
+            stamps.day(row.cells[k].as_of)
+          }}</span>
         </template>
-        <span v-else class="text-muted">—</span>
+        <span v-else data-empty class="text-muted">—</span>
       </template>
     </TerminalTable>
 
@@ -147,30 +159,44 @@ const details = computed(() =>
       />
     </div>
 
-    <TerminalTable
-      caption="Every newest figure, with the filing’s words"
-      :columns="detailColumns"
-      :rows="details"
-      :row-key="(r) => r.key"
-      :group="(r) => r.company"
-      :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
-      align="top"
-      nested
-    >
-      <template #cell-quote="{ row }">
-        <span class="text-muted">{{ row.quote }}</span>
-        <span v-if="row.words" class="mt-1 block text-xs text-muted">Stated in words only.</span>
-      </template>
-      <template #cell-as_of="{ row }">
-        {{ row.as_of }}
-        <span class="block">
-          <TerminalProvenanceTag
-            :source-url="row.point.source_url"
-            :fetched-at="row.point.fetched_at"
-          />
-        </span>
-      </template>
-    </TerminalTable>
+    <div id="obligation-list" class="scroll-mt-24">
+      <TerminalPager
+        v-slot="{ rows: page }"
+        :rows="details"
+        :size="FIGURE_PAGE_SIZE"
+        param="obligations"
+        hash="#obligation-list"
+        label="Obligation pages"
+      >
+        <TerminalTable
+          caption="Every newest figure, with the filing’s words"
+          :columns="detailColumns"
+          :rows="page"
+          :row-key="(r) => r.key"
+          :group="(r) => r.company"
+          :row-class="(r) => (r.stale ? 'text-muted' : undefined)"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-quote="{ row }">
+            <span class="text-muted">{{ row.quote }}</span>
+            <span v-if="row.words" class="mt-1 block text-xs text-muted"
+              >Stated in words only.</span
+            >
+          </template>
+          <template #cell-as_of="{ row }">
+            {{ row.as_of }}
+            <span class="block max-sm:ml-1.5 max-sm:inline">
+              <TerminalProvenanceTag
+                :source-url="row.point.source_url"
+                :fetched-at="row.point.fetched_at"
+              />
+            </span>
+          </template>
+        </TerminalTable>
+      </TerminalPager>
+    </div>
 
     <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">
