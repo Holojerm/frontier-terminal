@@ -20,20 +20,8 @@ const columns: TableColumn[] = [
   { key: 'source', label: 'Source', keep: true },
 ]
 
-const gapText = (p: RevenueProviderView) =>
-  p.disclosure === 'none'
-    ? 'No SEC filing reports this lab’s revenue'
-    : p.filer?.relation === 'issuer'
-      ? 'S-1 filed. No revenue read yet'
-      : 'Filer known. No XBRL revenue read yet'
-
-/** The same gap said of several labs at once, on a folded line. */
-const foldedText = (p: RevenueProviderView) =>
-  p.disclosure === 'none'
-    ? 'No SEC filing reports their revenue'
-    : p.filer?.relation === 'issuer'
-      ? 'S-1 filed, no revenue read yet'
-      : 'Filer known, no XBRL revenue read yet'
+// Called only on rows with no period, where revenueGap always states one.
+const gapOf = (p: RevenueProviderView): GapRef => revenueGap(p) ?? { title: EMPTY.notReadable }
 const stamps = useStamps()
 </script>
 
@@ -44,7 +32,7 @@ const stamps = useStamps()
     :rows="watchlist.first(revenue.providers, (p) => p.provider)"
     :row-key="(p) => p.provider"
     :gap="(p) => !p.periods[0]"
-    :fold-gaps="gapText"
+    :fold-gaps="(p) => gapOf(p).title"
     stack
   >
     <template #cell-display="{ row: p }">
@@ -81,7 +69,17 @@ const stamps = useStamps()
       <TerminalSources :sources="p.sources.slice(0, 1)" />
     </template>
     <template #gap="{ row: p, rows }">
-      <TerminalGap inline :title="rows ? foldedText(p) : gapText(p)" />
+      <TerminalGap v-if="rows" inline :title="gapOf(p).title" />
+      <TerminalGap v-else inline v-bind="gapOf(p)" />
+    </template>
+    <template #fold-name="{ row: p }">
+      {{ p.display
+      }}<TerminalCaveatMark
+        v-if="gapOf(p).reason"
+        :name="`Why: ${p.display}`"
+        :text="gapOf(p).reason!"
+        class="-mr-1.5 align-middle"
+      />
     </template>
   </TerminalTable>
 </template>

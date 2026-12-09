@@ -39,8 +39,8 @@ describe('hiringChange', () => {
 })
 
 describe('clusterCount', () => {
-  it('says "not labeled" when no department on the board matches the cluster', () => {
-    expect(clusterCount({ now: 0, departments: [] })).toBe('not labeled')
+  it('says "Not disclosed" when no department on the board matches the cluster', () => {
+    expect(clusterCount({ now: 0, departments: [] })).toBe('Not disclosed')
     expect(
       clusterCount({ now: 0, departments: [{ department: 'Data Center', then: 2, now: 0 }] }),
     ).toBe('0')

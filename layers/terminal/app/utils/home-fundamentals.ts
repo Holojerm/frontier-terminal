@@ -81,8 +81,9 @@ export function truthFigure(d: GroundTruthData): FundamentalFigure {
     return figure({
       ...base,
       gap: {
-        title: 'No report scored yet',
-        reason: 'No filing has printed a revenue figure the press reported first.',
+        title: EMPTY.noneFiled,
+        reason:
+          'No report scored yet: no filing has printed a revenue figure the press reported first.',
       },
     })
   }
@@ -100,7 +101,10 @@ export function listedFigure(d: ListedData): FundamentalFigure {
   const n = d.counts
   const base = { label: 'Listed companies', to: '/dependencies#listed' }
   if (n.companies === 0) {
-    return figure({ ...base, gap: { title: 'No listed company named yet' } })
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No listed company named yet.' },
+    })
   }
   return figure({
     ...base,
@@ -120,7 +124,10 @@ export function gpuFigure(d: GpuPricesData): FundamentalFigure {
   const h100 = d.medians.find((m) => m.gpu === 'H100')
   const base = { label: 'H100 rental', to: '/compute#gpu' }
   if (!h100 || h100.median === null) {
-    return figure({ ...base, gap: { title: 'No H100 price at the last check' } })
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No H100 price at the last check.' },
+    })
   }
   return figure({
     ...base,
@@ -173,8 +180,8 @@ export function utilizationFigure(d: UtilizationData): FundamentalFigure {
     label,
     to: '/compute#spot',
     gap: {
-      title: 'No utilization reading yet',
-      reason: `${most} of the ${d.spot.providers_needed} providers we need print a spot price.`,
+      title: EMPTY.notReadable,
+      reason: `Only ${most} of the ${d.spot.providers_needed} providers we need print a spot price.`,
     },
   })
 }
@@ -187,7 +194,11 @@ export function thesisFigure(d: ThesesData): FundamentalFigure {
     null,
   )
   const base = { label: 'Newest thesis change', to: '/theses' }
-  if (!last) return figure({ ...base, gap: { title: 'No claim has a status yet' } })
+  if (!last)
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No claim has a status yet.' },
+    })
   const { t, c } = last
   return figure({
     ...base,
@@ -214,7 +225,8 @@ function weekly(instants: readonly string[], to: string): number[] {
 /** How many SKUs carry a list price, cited to the newest price page read. */
 export function pricesFigure(d: PricesData): FundamentalFigure {
   const base = { label: 'Priced SKUs', to: '/prices' }
-  if (d.counts.priced === 0) return figure({ ...base, gap: { title: 'No price read yet' } })
+  if (d.counts.priced === 0)
+    return figure({ ...base, gap: { title: EMPTY.notReadable, reason: 'No price read yet.' } })
   return figure({
     ...base,
     value: count(d.counts.priced),
@@ -238,7 +250,7 @@ export function demandFigure(d: RankingsData): FundamentalFigure {
     null,
   )
   if (!top || top.share === null) {
-    return figure({ ...base, gap: { title: 'No token share yet' } })
+    return figure({ ...base, gap: { title: EMPTY.notReadable, reason: 'No token share yet.' } })
   }
   return figure({
     ...base,
@@ -298,8 +310,8 @@ export function revenueFigure(d: RevenueData): FundamentalFigure {
     return figure({
       ...base,
       gap: {
-        title: 'No lab files for itself yet',
-        reason: `${plural(parents, 'lab')} report inside a public parent.`,
+        title: EMPTY.noneFiled,
+        reason: `No lab files revenue for itself yet; ${plural(parents, 'lab')} report inside a public parent.`,
       },
     })
   }
@@ -316,7 +328,8 @@ export function revenueFigure(d: RevenueData): FundamentalFigure {
 export function hiringFigure(d: HiringHistoryData): FundamentalFigure {
   const base = { label: 'Open roles at the labs', to: '/hiring' }
   const boards = d.providers.filter((p) => p.feed === 'ok' && p.total.length > 0)
-  if (boards.length === 0) return figure({ ...base, gap: { title: 'No job board read yet' } })
+  if (boards.length === 0)
+    return figure({ ...base, gap: { title: EMPTY.notReadable, reason: 'No job board read yet.' } })
   const byDay = new Map<string, { sum: number; n: number }>()
   for (const p of boards) {
     p.dates.forEach((date, i) => {
@@ -354,7 +367,11 @@ export function hiringFigure(d: HiringHistoryData): FundamentalFigure {
 export function incidentsFigure(d: IncidentsData): FundamentalFigure {
   const base = { label: `Status-page incidents, last ${d.window_days} days`, to: '/incidents' }
   const feeds = d.providers.filter((p) => p.feed === 'ok')
-  if (feeds.length === 0) return figure({ ...base, gap: { title: 'No status page read yet' } })
+  if (feeds.length === 0)
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No status page read yet.' },
+    })
   const last = feeds.reduce((n, p) => n + p.last_window, 0)
   const prior = feeds.reduce((n, p) => n + p.prior_window, 0)
   const open = feeds.reduce((n, p) => n + p.open.length, 0)
@@ -380,7 +397,8 @@ export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
   const base = { label: 'Misalignment reports', to: '/disclosures' }
   const feeds = d.providers.filter((p) => p.feed === 'ok')
   const reports = feeds.reduce((n, p) => n + p.reports, 0)
-  if (reports === 0) return figure({ ...base, gap: { title: 'No report listed yet' } })
+  if (reports === 0)
+    return figure({ ...base, gap: { title: EMPTY.notReadable, reason: 'No report listed yet.' } })
   const latest = d.entries.reduce<DisclosureView | null>(
     (a, e) => (!a || e.listed_on > a.listed_on ? e : a),
     null,
@@ -425,7 +443,8 @@ export function exposureFigure(d: ExposureData): FundamentalFigure {
     .filter(([, q]) => most > 1 && q.filers.length === most)
     .sort(([a], [b]) => a.localeCompare(b))
   const latest = quarters.at(-1)
-  if (!latest) return figure({ ...base, gap: { title: 'No capex filed yet' } })
+  if (!latest)
+    return figure({ ...base, gap: { title: EMPTY.noneFiled, reason: 'No capex filed yet.' } })
   const [end, q] = latest
   const yearAgo = quarters.find(
     ([e]) => e.slice(5) === end.slice(5) && Number(e.slice(0, 4)) === Number(end.slice(0, 4)) - 1,
@@ -449,7 +468,11 @@ export function creditFigure(d: CreditData): FundamentalFigure {
       return deal ? [{ i, deal }] : []
     })
     .sort((a, b) => b.deal.trade_date.localeCompare(a.deal.trade_date))[0]
-  if (!priced) return figure({ ...base, gap: { title: 'No deal priced against Treasuries yet' } })
+  if (!priced)
+    return figure({
+      ...base,
+      gap: { title: EMPTY.notReadable, reason: 'No deal priced against Treasuries yet.' },
+    })
   const { i, deal } = priced
   const tenor = deal.spread_5y !== null ? 5 : 10
   const spread = deal.spread_5y ?? deal.spread_10y!
@@ -470,7 +493,8 @@ export function printsFigure(d: PrintsData): FundamentalFigure {
   const base = { label: 'TSMC monthly revenue', to: '/hardware' }
   const tsmc = d.series.find((s) => s.entity.id === 'tsmc' && s.series === s.entity.series)
   const latest = tsmc?.points[0]
-  if (!tsmc || !latest) return figure({ ...base, gap: { title: 'No month printed yet' } })
+  if (!tsmc || !latest)
+    return figure({ ...base, gap: { title: EMPTY.notDisclosed, reason: 'No month printed yet.' } })
   return figure({
     ...base,
     value: `NT$${trimmed(latest.value / 1e9)}B`,
@@ -487,7 +511,8 @@ export function printsFigure(d: PrintsData): FundamentalFigure {
 /** The data-center power Epoch AI estimates for the sites it tracks. */
 export function powerFigure(d: DataCentersData): FundamentalFigure {
   const base = { label: 'Data-center power tracked', to: '/power' }
-  if (d.sites === 0) return figure({ ...base, gap: { title: 'No site read yet' } })
+  if (d.sites === 0)
+    return figure({ ...base, gap: { title: EMPTY.notReadable, reason: 'No site read yet.' } })
   return figure({
     ...base,
     value: `${trimmed(d.total_mw / 1000)} GW`,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { BELOW_CUT_REASON } from '../../adoption/shared/utils/below-cut'
 import { THESES } from '../server/theses/registry'
 
 describe('measured values', () => {
@@ -77,7 +78,7 @@ describe('measured values', () => {
     })
     expect(rows).toEqual([
       { label: 'Each lab', value: 'Anthropic 12% · OpenAI 7%' },
-      { label: 'Not in OpenRouter’s top 50', value: 'xAI, Mistral' },
+      { label: 'Not disclosed', value: 'xAI, Mistral', reason: BELOW_CUT_REASON },
     ])
   })
 })
@@ -114,7 +115,7 @@ describe('judged facts', () => {
     expect(rows.find((r) => r.label === 'Title')?.value).toBe('Elevated errors on the API')
   })
 
-  it('says an incident impact is not published when its feed states none', () => {
+  it('says an incident impact is not disclosed when its feed states none', () => {
     const rows = factRows({
       title: 'Elevated errors on the API',
       impact: null,
@@ -122,7 +123,10 @@ describe('judged facts', () => {
       resolved_at: '2026-10-08T04:30:00Z',
       hours: 3.5,
     })
-    expect(rows.find((r) => r.label === 'Impact')?.value).toBe('not published')
+    expect(rows.find((r) => r.label === 'Impact')).toMatchObject({
+      value: 'Not disclosed',
+      reason: expect.stringContaining('states no impact'),
+    })
   })
 
   it('keeps a fact it has no label for, and drops a null one', () => {

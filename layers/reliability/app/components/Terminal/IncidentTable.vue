@@ -73,7 +73,12 @@ const columns = computed<TableColumn[]>(() =>
       </span>
     </template>
     <template #cell-impact="{ row: i }">
-      <span v-if="i.impact === null" class="text-muted">not published</span>
+      <TerminalGap
+        v-if="i.impact === null"
+        inline
+        :title="EMPTY.notDisclosed"
+        reason="The lab’s status feed states no impact for this incident."
+      />
       <UBadge
         v-else-if="impactLevel(i.impact)"
         :color="LEVEL_COLOR[impactLevel(i.impact)!]"

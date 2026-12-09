@@ -48,8 +48,9 @@ const COLUMNS: TableColumn[] = [
         <TerminalGap
           v-if="p.models.length === 0"
           inline
-          :title="`${BELOW_CUT} this week.`"
-          :reason="BELOW_CUT_REASON"
+          :title="BELOW_CUT_GAP.title"
+          :reason="BELOW_CUT_GAP.reason"
+          :name="`Why ${p.display} has no models this week`"
         />
         <TerminalTable
           v-else

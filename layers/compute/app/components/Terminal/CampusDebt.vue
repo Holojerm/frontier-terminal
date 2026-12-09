@@ -81,7 +81,12 @@ const rows = computed(() => {
         <span class="text-muted">{{ row.notes }}</span>
       </template>
       <template #cell-parties="{ row }">
-        <span v-if="row.deal.parties.length === 0" class="text-muted">None filed</span>
+        <TerminalGap
+          v-if="row.deal.parties.length === 0"
+          inline
+          :title="EMPTY.noneFiled"
+          reason="No filing we read names a tenant or backstop for this deal."
+        />
         <div v-for="p in row.deal.parties" :key="`${p.role}|${p.name}`" class="mb-2 last:mb-0">
           <p class="text-default">
             <span class="text-muted">{{ p.role === 'tenant' ? 'Tenant' : 'Backstop' }}:</span>

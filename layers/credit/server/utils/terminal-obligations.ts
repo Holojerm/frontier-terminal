@@ -6,6 +6,7 @@ import { count, max } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
+import { EMPTY } from '#layers/core/shared/utils/empty-states'
 import { CREDIT_ISSUERS } from '../issuers'
 import { latestPoint, obligationSeries, type SeriesPoint } from '../obligation-series'
 
@@ -104,7 +105,7 @@ export async function queryObligations(db: PipelineDb): Promise<ObligationsData>
       ? [
           {
             id: 'none-stated',
-            title: `${silent.map((i) => i.name).join(', ')}: none stated`,
+            title: `${silent.map((i) => i.name).join(', ')}: ${EMPTY.noneFiled}`,
             reason:
               'Their 10-Qs and 10-Ks since 2024 tag none of these obligations, and none says in words that it has leases not yet started.',
           },

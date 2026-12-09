@@ -30,6 +30,24 @@ const capability = computed(() => props.data.capability.data.value)
 const labCapability = computed(() => capability.value?.rows ?? [])
 const newestCapability = computed(() => capability.value?.labs[0]?.newest ?? null)
 
+// A lab whose page names no class has a matrix row of gaps; the readout already says
+// "Not disclosed", so the tab states it once and leads with the catalog instead.
+const matrixGaps = computed(() => {
+  const cells = prices.value?.matrix.cells ?? []
+  return cells.length > 0 && cells.every((c) => !c.priced)
+})
+const matrixGap = computed(() => {
+  const cells = prices.value?.matrix.cells ?? []
+  const cell = cells[0]
+  if (!matrixGaps.value || !cell) return null
+  const classes = andList(prices.value!.matrix.classes.map((c) => c.label.toLowerCase()))
+  return {
+    lead: `${classes.charAt(0).toUpperCase()}${classes.slice(1)} prices:`,
+    title: priceGapTitle(cell),
+    reason: cell.gap ?? undefined,
+  }
+})
+
 const fmt = useFigures()
 const stamps = useStamps()
 // The readout's cell, so the section's headline is the header's figure.
@@ -74,6 +92,22 @@ const flagship = computed(
           <template v-if="row.model">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
           <span v-else class="text-muted">none</span>
         </template>
+      </TerminalTable>
+      <TerminalTable
+        v-else-if="sheet.catalog.length"
+        :caption="`${display}’s dearest chat SKUs, from its price page`"
+        :columns="[
+          { key: 'model', label: 'Model', class: 'whitespace-nowrap font-mono' },
+          { key: 'input', label: 'In', numeric: true, class: 'font-mono' },
+          { key: 'output', label: 'Out', numeric: true, class: 'font-mono' },
+        ]"
+        :rows="sheet.catalog"
+        :row-key="(r) => r.key"
+        nested
+        flow
+        stack
+      >
+        <template #cell-model="{ row }">{{ row.model }}<TearSheetRef :n="row.ref" /></template>
       </TerminalTable>
       <p v-else class="text-xs text-muted">The price matrix didn’t load.</p>
     </LabBlock>
@@ -120,6 +154,7 @@ const flagship = computed(
   <div v-else id="prices" class="grid gap-6">
     <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
       <TerminalFigure
+        v-if="!flagship.gap"
         :label="flagship.label"
         :value="flagship.value"
         :sub="flagship.sub"
@@ -130,7 +165,11 @@ const flagship = computed(
         label="SKUs listed"
         :value="labSkus ? String(labSkus) : null"
         :to="`/prices?provider=${lab}#catalog`"
-        :gap="labSkus ? null : { title: 'No SKUs for this lab yet' }"
+        :gap="
+          labSkus
+            ? null
+            : { title: EMPTY.notReadable, reason: 'No SKU read from this lab’s pages yet.' }
+        "
       />
     </dl>
 
@@ -146,7 +185,16 @@ const flagship = computed(
       flush
     >
       <template v-if="prices">
-        <TerminalPriceMatrix :matrix="prices.matrix" :providers="[lab]" />
+        <p v-if="matrixGap" class="p-3 text-xs text-muted">
+          {{ matrixGap.lead }}
+          <TerminalGap
+            inline
+            :title="matrixGap.title"
+            :reason="matrixGap.reason"
+            :name="`Why ${display} has no price by class`"
+          />
+        </p>
+        <TerminalPriceMatrix v-else :matrix="prices.matrix" :providers="[lab]" />
         <div v-if="labSkus" class="border-t border-default p-3">
           <TerminalPriceTable :prices="prices" bare />
         </div>
@@ -233,7 +281,8 @@ const flagship = computed(
         </template>
         <TerminalGap
           v-else-if="capability"
-          title="Epoch’s index scores no model of this lab yet."
+          :title="EMPTY.notDisclosed"
+          reason="Epoch’s index scores no model of this lab yet."
         />
         <TerminalGap v-else title="Didn’t load." />
         <template v-if="capability?.source" #foot>

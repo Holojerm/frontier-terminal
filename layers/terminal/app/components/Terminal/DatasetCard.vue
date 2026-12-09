@@ -38,6 +38,6 @@ const id = computed(() => `dataset-${props.link.to.slice(1)}`)
         brief
       />
     </dl>
-    <TerminalGap v-else inline title="Didn’t load." />
+    <TerminalGap v-else inline :title="EMPTY.notReadable" reason="The figure didn’t load." />
   </TerminalCard>
 </template>

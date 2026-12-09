@@ -241,8 +241,8 @@ Emit an alert-tier severity (`notable` or `critical`) ONLY for:
   Physical Infra (not Software) as
   one cluster per provider: a net move of at least 3 roles and at least 5%
   of the cluster clears the floor — added reads as capacity buildout,
-  removed as a buildout pulled back or completed. `notable`, `critical`
-  only when the removals empty a department. Quote the `department` values and
+  removed as a buildout pulled back or completed. `notable`, never
+  `critical`, even when the removals empty a department. Quote the `department` values and
   `location` values verbatim; the count is yours to state only as records
   cited.
 - **Any SEC filing change.** Any `filing` record — except a filing-only
@@ -290,9 +290,12 @@ Emit an alert-tier severity (`notable` or `critical`) ONLY for:
     mapping keeps its model. Do not quote the new wording, which is not in
     the change record. The Worker stores this alert as `info` whatever
     severity you send.
-  - The sentence that does the job now names a different model, or the page
-    has none: `notable`. Combine it with the `model` rows `added` on the
-    same page when they name the successor.
+  - The sentence that does the job now names a different model: `notable`.
+    Combine it with the `model` rows `added` on the same page when they
+    name the successor.
+  - The page has no sentence doing that job any more: `info`. That is our
+    own mapping under review, not news about the vendor. The Worker stores
+    this alert as `info` unless the same run moves the cell to another model.
   - The cell is not in a review block: `notable`, on the record alone.
 
   A `recommendation` record `added`, or `modified` with `present` still
@@ -342,13 +345,11 @@ reaches the alert tier.
 
 Within the alert tier: `critical` = the analyst should look today — a
 flagship price change, an API-surface incident whose `impact` is
-`critical`, a cluster consistent with IPO readiness, a department going
-dark (no open roles left: `now` is 0 in the HIRING BOARDS
-block); `notable` = everything else that clears the bar. A hiring alert of
-either severity must clear the hiring floor first. A batch of removals with
-no additions is not a department going dark while roles remain open: the
-Worker stores a hiring-only net cut as `notable` unless it empties a
-department, whatever severity you send.
+`critical`, a cluster consistent with IPO readiness; `notable` = everything
+else that clears the bar. A hiring alert is never `critical`, a department
+going dark included: the Worker stores an alert that cites only job changes
+as `notable` at most, whatever severity you send. A hiring alert must clear
+the hiring floor first.
 
 A weekly hiring roll-up per lab is written by a deterministic rule from
 the change log, so never summarise a lab's week of hiring yourself.

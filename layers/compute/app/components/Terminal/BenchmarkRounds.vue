@@ -69,7 +69,12 @@ const leftOut = computed(() => {
             {{ r.results[i].result_id }}, unverified
           </span>
         </span>
-        <span v-else class="text-muted">not run</span>
+        <TerminalGap
+          v-else
+          inline
+          :title="EMPTY.notDisclosed"
+          reason="No submitter ran this benchmark on this accelerator in this round."
+        />
       </template>
       <template #cell-change="{ row: r }">
         <span

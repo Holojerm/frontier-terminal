@@ -59,8 +59,8 @@ const rows = computed(() =>
       <template #gap="{ row: r }">
         <TerminalGap
           inline
-          title="No power yet"
-          :reason="`Epoch puts current power at 0 MW for ${r.lab}’s ${r.site_count === 1 ? 'site' : 'sites'}. Its data counts power already online, so a site still being built reads as zero.`"
+          :title="EMPTY.notDisclosed"
+          :reason="`No power online yet. Epoch puts current power at 0 MW for ${r.lab}’s ${r.site_count === 1 ? 'site' : 'sites'}. Its data counts power already online, so a site still being built reads as zero.`"
           :name="`Why ${r.lab} has no power figure`"
         />
       </template>

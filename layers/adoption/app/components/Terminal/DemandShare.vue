@@ -50,12 +50,14 @@ const widest = computed(() => Math.max(...props.rankings.shares.map((s) => s.sha
             :max="widest"
             :tone="s.provider === 'other' ? 'neutral' : 'primary'"
           />
-          <span
+          <TerminalGap
             v-if="!s.listed"
-            class="whitespace-nowrap text-right text-xs text-muted"
-            :title="BELOW_CUT_REASON"
-            >{{ BELOW_CUT }}</span
-          >
+            inline
+            class="whitespace-nowrap text-right"
+            :title="BELOW_CUT_GAP.title"
+            :reason="BELOW_CUT_GAP.reason"
+            :name="`Why ${s.display} has no share`"
+          />
           <span v-else class="whitespace-nowrap text-right font-mono">
             <span class="text-highlighted">{{ sharePct(s.share) }}</span>
             <span

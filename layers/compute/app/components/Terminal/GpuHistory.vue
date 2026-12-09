@@ -170,6 +170,7 @@ const rows = computed(() =>
             step
             :title="`${c.gpu} spot price as a share of the on-demand price for ${c.spotOf}, ${stamps.day(first)} to ${stamps.day(last)}`"
           />
+          <!-- design-check-ignore: a chart waiting on its second day, not a missing figure. -->
           <TerminalGap
             v-else-if="c.spotRead"
             inline
@@ -179,8 +180,8 @@ const rows = computed(() =>
           <TerminalGap
             v-else
             inline
-            title="No spot price yet"
-            :reason="`None of the provider pages we read has printed a spot price for the ${c.gpu}.`"
+            :title="EMPTY.notDisclosed"
+            :reason="`No spot price yet: none of the provider pages we read has printed a spot price for the ${c.gpu}.`"
           />
         </div>
       </TerminalCard>

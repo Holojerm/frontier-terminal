@@ -29,12 +29,17 @@ const widest = computed(() => Math.max(...props.spend.providers.map((p) => p.sha
 const priced = (p: SpendProviderView) => p.priced_tokens > 0
 
 /** Why a lab has no dollar share: out of OpenRouter's list, an unreadable price page, or no price. */
-const gapTitle = (p: SpendProviderView) =>
+const gap = (p: SpendProviderView) =>
   p.tokens === 0
-    ? BELOW_CUT
-    : UNREADABLE_PRICE_PAGES.includes(p.provider)
-      ? EMPTY.notReadable
-      : EMPTY.notDisclosed
+    ? BELOW_CUT_GAP
+    : {
+        title: UNREADABLE_PRICE_PAGES.includes(p.provider) ? EMPTY.notReadable : EMPTY.notDisclosed,
+        reason: excludedWhy(p),
+      }
+const excludedWhy = (p: SpendProviderView) => {
+  const why = props.spend.excluded.find((e) => e.provider === p.provider)?.reason
+  return why ? `${why}.` : undefined
+}
 
 // Below this much of a lab's tokens priced, its dollar share undercounts it: say so beside it.
 const FULLY_PRICED = 0.9
@@ -117,7 +122,13 @@ const stamps = useStamps()
               >{{ sharePct(p.coverage) }} priced</span
             >
           </span>
-          <TerminalGap v-else inline :title="gapTitle(p)" />
+          <TerminalGap
+            v-else
+            inline
+            :title="gap(p).title"
+            :reason="gap(p).reason"
+            :name="`Why ${p.display} has no spend share`"
+          />
         </template>
         <template #cell-dollars="{ row: p }">
           {{ priced(p) ? range(p.spend_low, p.spend_high, figures.usd) : '—' }}

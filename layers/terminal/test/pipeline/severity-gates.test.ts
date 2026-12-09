@@ -1,6 +1,7 @@
+import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { requotedKey } from '../../../pricing/server/pipeline/judge/class-map'
+import { remappedKey } from '../../../pricing/server/pipeline/judge/class-map'
 import { incidentCounts } from '#layers/core/server/pipeline/judge/pending'
 import { clampRoutineAlerts } from '../../server/pipeline/judge/severity-gates'
 import { submitJudgeRun } from '../../../core/server/pipeline/judge/submit'
@@ -171,41 +172,47 @@ describe('a class-map sentence gone from the page', () => {
       AT,
       'google',
     )
-  const requoted = new Set([
-    requotedKey({ provider: 'google', class: 'balanced', model_slug: 'gemini-4-hydrogen' }),
-  ])
-  const severity = (cited: ChangeRow[], cells: ReadonlySet<string> = requoted) =>
-    clampRoutineAlerts([alertOn(...cited)], cited, TRACKED, new Set(), cells).alerts[0]!.severity
+  const severity = (cited: ChangeRow[], remapped: ReadonlySet<string> = new Set()) =>
+    clampRoutineAlerts([alertOn(...cited)], cited, TRACKED, new Set(), remapped).alerts[0]!.severity
 
-  it('is a ticker line when the run re-quoted the cell for the same model', () => {
+  // Alibaba's models page lost all three quoted sentences on 2026-12-08, and the judge
+  // rated it notable: the cells went under review, and Alibaba did nothing a reader acts on.
+  it('is a ticker line while the cell is re-quoted or left under review', () => {
     const cited = [gone()]
-    const { alerts, clamped } = clampRoutineAlerts(
-      [alertOn(...cited)],
-      cited,
-      TRACKED,
-      new Set(),
-      requoted,
-    )
+    const { alerts, clamped } = clampRoutineAlerts([alertOn(...cited)], cited, TRACKED)
     expect(alerts[0]!.severity).toBe('info')
     expect(clamped).toEqual([
       {
         headline: 'A headline',
         from: 'notable',
         to: 'info',
-        detail: 'a class-map sentence the vendor reworded, re-quoted for the same model',
+        detail: 'a class-map sentence gone from the page, the cell not moved to another model',
       },
     ])
+    expect(severity([gone(), gone('gemini-4-argon')])).toBe('info')
   })
 
-  it('stays an alert when the cell was not re-quoted, or took another model', () => {
-    expect(severity([gone()], new Set())).toBe('notable')
-    // The run re-mapped the cell to a different model: requoted holds no key for the old one.
-    expect(severity([gone('gemini-3.8-flash')])).toBe('notable')
+  it('stays an alert when the run moved the cell to another model', () => {
+    const moved = new Set([remappedKey({ provider: 'google', class: 'balanced' })])
+    expect(severity([gone()], moved)).toBe('notable')
+    expect(severity([gone()], new Set(['google:flagship']))).toBe('info')
   })
 
   it('stays an alert beside a change the rule does not cover', () => {
     const launch = change('model', 'added', null, price('gemini-new', null, 1, 2), AT, 'google')
     expect(severity([gone(), launch])).toBe('notable')
+  })
+
+  it('leaves a sentence still on the page to the judge', () => {
+    const back = change(
+      'recommendation',
+      'modified',
+      sentence('gemini-4-hydrogen', false),
+      sentence('gemini-4-hydrogen', true),
+      AT,
+      'google',
+    )
+    expect(severity([back])).toBe('notable')
   })
 })
 
@@ -278,5 +285,96 @@ describe('with the database', () => {
     expect(await modelFloorAlerts(db, 'src', [listed('gpt-5-(for-prompts-over-100,000)')])).toEqual(
       [],
     )
+  })
+})
+
+describe('migration 0080: the caps on alerts stored before them', () => {
+  beforeEach(async () => {
+    await db.delete(schema.alerts)
+    await db.delete(schema.changes)
+    await db.delete(schema.classMapDecisions)
+  })
+
+  const stored = (id: string, severity: string, cited: readonly ChangeRow[]) => ({
+    id,
+    severity,
+    headline: id,
+    explanation: 'fixture',
+    change_ids: JSON.stringify(cited.map((c) => c.id)),
+    rule: 'agent-judge',
+    created_at: AT,
+    source_url: URL,
+    fetched_at: AT,
+  })
+  const sentence = (provider: string, cls: string, model_slug: string, present: boolean) => ({
+    provider,
+    class: cls,
+    model_slug,
+    basis: 'A quoted sentence.',
+    present,
+  })
+  const gone = (provider: string, cls: string, model_slug: string) =>
+    change(
+      'recommendation',
+      'modified',
+      sentence(provider, cls, model_slug, true),
+      sentence(provider, cls, model_slug, false),
+      AT,
+      provider,
+    )
+
+  async function migrate() {
+    const migration = env.TEST_MIGRATIONS.find((m) =>
+      m.name.startsWith('0080_correct_alert_severity_caps'),
+    )!
+    await env.DB.batch(migration.queries.map((q) => env.DB.prepare(q)))
+    const rows = await db.select().from(schema.alerts)
+    return Object.fromEntries(rows.map((r) => [r.id, r.severity]))
+  }
+
+  it('lowers critical hiring-only alerts and drifted quotes, and nothing else', async () => {
+    const dark = [1, 2, 3].map(() =>
+      change('job', 'removed', { department: 'Data Science & Analytics' }, null, AT, 'anthropic'),
+    )
+    const filing = change('filing', 'added', null, eightK(eightKItems('2.02')))
+    const alibaba = [
+      gone('alibaba', 'flagship', 'qwen4-max'),
+      gone('alibaba', 'balanced', 'qwen3.7-plus'),
+    ]
+    const argon = gone('google', 'flagship', 'gemini-4-argon')
+    await insertRows(db, 'changes', [...dark, filing, ...alibaba, argon])
+    // Google's flagship cell was later moved to another model: the vendor re-pointed.
+    await db.insert(schema.classMapDecisions).values([
+      {
+        id: 'decision-1',
+        provider: 'google',
+        class: 'flagship',
+        model_slug: 'gemini-5-argon',
+        basis: 'Our most capable model.',
+        basis_source_id: 'google-models-md',
+        decided_at: '2026-11-10T00:00:00.000Z',
+        decided_by: 'judge',
+        source_url: URL,
+        fetched_at: AT,
+      },
+    ])
+    await insertRows(db, 'alerts', [
+      stored('dark', 'critical', dark),
+      stored('hiring-notable', 'notable', dark.slice(0, 2)),
+      stored('cross-axis', 'critical', [dark[0]!, filing]),
+      stored('alibaba', 'notable', alibaba),
+      stored('argon', 'notable', [argon]),
+      stored('missing', 'critical', [change('job', 'removed', {}, null)]),
+    ])
+
+    expect(await migrate()).toEqual({
+      dark: 'notable',
+      'hiring-notable': 'notable',
+      'cross-axis': 'critical',
+      alibaba: 'info',
+      argon: 'notable',
+      // A cited change no longer stored proves nothing: left as it is.
+      missing: 'critical',
+    })
   })
 })

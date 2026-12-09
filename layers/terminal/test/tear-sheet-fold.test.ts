@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildTearSheet } from '../app/utils/tear-sheet'
-import { foldSheet, midSentence } from '../app/utils/tear-sheet-fold'
+import { foldSheet, foldedGroups, midSentence } from '../app/utils/tear-sheet-fold'
 
 describe('foldSheet', () => {
   const empty = buildTearSheet('mistral', {})
@@ -62,10 +62,69 @@ describe('foldSheet', () => {
 
   it('keeps the footnote a gap rested on', () => {
     const power = { ...empty.power, value: null, ref: 3 }
-    expect(foldSheet({ ...empty, power }).folded).toContainEqual({
-      label: 'data-center power',
-      refs: [3],
+    expect(foldSheet({ ...empty, power }).folded).toContainEqual(
+      expect.objectContaining({ label: 'data-center power', refs: [3] }),
+    )
+  })
+
+  it('files each gap under its own label, never all under Not covered', () => {
+    const fold = foldSheet(empty)
+    const title = (label: string) => fold.folded.find((f) => f.label === label)?.title
+    expect(title('listed companies')).toBe('None filed')
+    expect(title('hyperscaler filings')).toBe('None filed')
+    expect(title('press reports against filings')).toBe('Not disclosed')
+    expect(title('OpenRouter share')).toBe('Not readable')
+    expect(title('posted pay')).toBe('Not covered')
+    expect(foldedGroups(fold.folded).map((g) => g.title)).toEqual([
+      'Not covered',
+      'None filed',
+      'Not disclosed',
+      'Not readable',
+    ])
+  })
+
+  it('splits unpriced classes by label', () => {
+    const price = (label: string, title: string | null) => ({
+      class: label.toLowerCase() as ModelClassId,
+      label,
+      model: null,
+      input: '',
+      output: '',
+      change: '',
+      gap: title ? { title, reason: null } : null,
+      ref: null,
     })
+    const fold = foldSheet({
+      ...empty,
+      prices: [price('Flagship', 'Not readable'), price('Balanced', 'Not disclosed')],
+    })
+    expect(fold.folded).toContainEqual(
+      expect.objectContaining({ label: 'flagship price', title: 'Not readable' }),
+    )
+    expect(fold.folded).toContainEqual(
+      expect.objectContaining({ label: 'balanced price', title: 'Not disclosed' }),
+    )
+  })
+
+  it('shows the price block with catalog rows when no class has a price', () => {
+    const row = { key: 'k', model: 'mistral-large-4', input: '$0.70', output: '$2.10', ref: 1 }
+    const sheet = {
+      ...empty,
+      prices: [
+        {
+          class: 'flagship' as ModelClassId,
+          label: 'Flagship',
+          model: null,
+          input: '',
+          output: '',
+          change: '',
+          gap: { title: 'Not disclosed', reason: null },
+          ref: null,
+        },
+      ],
+    }
+    expect(foldSheet(sheet).show.prices).toBe(false)
+    expect(foldSheet({ ...sheet, catalog: [row] }).show.prices).toBe(true)
   })
 })
 

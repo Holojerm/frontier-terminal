@@ -183,8 +183,8 @@ const diffCounts = (changes: { kind: string }[]) => {
       <TerminalGap
         v-if="statement.not_printed.length"
         inline
-        :title="`Not printed: ${statement.not_printed.join(', ').toLowerCase()}.`"
-        reason="The statement groups operating expenses under its own lines, so no gross margin is shown."
+        :title="EMPTY.notDisclosed"
+        :reason="`Not printed: ${statement.not_printed.join(', ').toLowerCase()}. The statement groups operating expenses under its own lines, so no gross margin is shown.`"
       />
       <p v-if="superseded" class="text-xs text-muted">{{ superseded }}</p>
     </section>
@@ -194,8 +194,8 @@ const diffCounts = (changes: { kind: string }[]) => {
       <TerminalGap
         v-if="!issuer.commitments.length"
         inline
-        title="No commitment schedule printed."
-        reason="The filings we read print no contractual-obligations table or commitments note with figures."
+        :title="EMPTY.notDisclosed"
+        reason="No commitment schedule printed: the filings we read print no contractual-obligations table or commitments note with figures."
       />
       <div v-for="c in bucketed" :key="`${c.schedule}-${c.as_of}`" class="space-y-1">
         <p class="text-xs text-default">
@@ -233,8 +233,8 @@ const diffCounts = (changes: { kind: string }[]) => {
       <TerminalGap
         v-if="!issuer.concentration.length"
         inline
-        title="No 10%-customer table printed."
-        reason="The filings we read disclose no customer concentration."
+        :title="EMPTY.notDisclosed"
+        reason="No 10%-customer table printed: the filings we read disclose no customer concentration."
       />
       <div v-for="c in issuer.concentration" :key="c.basis" class="space-y-1">
         <p class="text-xs text-default">
@@ -259,15 +259,15 @@ const diffCounts = (changes: { kind: string }[]) => {
       <TerminalGap
         v-if="!shares"
         inline
-        title="No “The Offering” summary read."
-        reason="Share counts appear in the prospectus summary of a registration filing."
+        :title="EMPTY.notReadable"
+        reason="No “The Offering” summary read yet. Share counts appear in the prospectus summary of a registration filing."
       />
       <template v-else>
         <TerminalGap
           v-if="blankShares"
           inline
-          :title="`${blankShares} of ${shares.lines.length + shares.before.length} share counts blank in the ${filingLabel(shares)}.`"
-          reason="A preliminary prospectus prints them once the price range is set."
+          :title="EMPTY.notDisclosed"
+          :reason="`${blankShares} of ${shares.lines.length + shares.before.length} share counts blank in the ${filingLabel(shares)}. A preliminary prospectus prints them once the price range is set.`"
         />
         <TerminalFacts v-if="shareFacts.length" :items="shareFacts" layout="list" />
       </template>

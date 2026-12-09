@@ -1,4 +1,5 @@
 import type { ArchiveReach, LabId, SourceRef, Stamp } from '../../../core/shared/types/common'
+import type { GapLabel } from '../../../core/shared/utils/empty-states'
 
 export interface DeptCount {
   department: string
@@ -12,6 +13,8 @@ export interface HiringProviderView {
   display: string
   /** no_public_feed: an audited cut; no_rows: feed registered, nothing parsed yet. */
   feed: 'ok' | 'no_public_feed' | 'no_rows'
+  /** Set for no_public_feed: which of the four gap labels the cut states. */
+  gap?: GapLabel
   /** Set for no_public_feed: the audit verdict, never a number. */
   reason: string | null
   total: number
@@ -80,6 +83,7 @@ export interface HiringHistoryProvider {
   provider: LabId
   display: string
   feed: 'ok' | 'no_public_feed' | 'no_rows'
+  gap?: GapLabel
   reason: string | null
   caveat: string | null
   /** UTC dates (YYYY-MM-DD), oldest first; a point is the state at the end of that day. */

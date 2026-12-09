@@ -18,19 +18,24 @@ const columns: TableColumn[] = [
   { key: 'query', label: 'Counted by', keep: true },
 ]
 
-const rows = computed(() =>
-  props.agents.map((a) => {
+const rows = computed(() => {
+  const through = agentPrsThrough(props.agents)
+  return props.agents.map((a) => {
     const last = a.days.at(-1)
-    const week = a.days.length >= 7 ? a.days.slice(-7).reduce((n, d) => n + d.value, 0) : null
+    // A stopped count states a gap in both figures instead of its last day's 0.
+    const stopped = agentPrGap(a, through)
+    const week =
+      !stopped && a.days.length >= 7 ? a.days.slice(-7).reduce((n, d) => n + d.value, 0) : null
     return {
       ...a,
       lab: LAB_DISPLAY[a.lab],
+      stopped,
       newest: last ? `${count(last.value)} (${stamps.day(last.date)})` : '',
       week: week === null ? '—' : count(week),
       days: count(a.days.length),
     }
-  }),
-)
+  })
+})
 </script>
 
 <template>
@@ -46,11 +51,31 @@ const rows = computed(() =>
       <template #cell-query="{ row }">
         <code class="text-xs">{{ row.query }}</code>
       </template>
+      <template #cell-newest="{ row }">
+        <TerminalGap
+          v-if="row.stopped"
+          inline
+          :title="row.stopped.title"
+          :reason="row.stopped.reason"
+          :name="`Why ${row.agent} has no newest day`"
+        />
+        <template v-else>{{ row.newest }}</template>
+      </template>
+      <template #cell-week="{ row }">
+        <TerminalGap
+          v-if="row.stopped"
+          inline
+          :title="row.stopped.title"
+          :reason="row.stopped.reason"
+          :name="`Why ${row.agent} has no 7-day count`"
+        />
+        <template v-else>{{ row.week }}</template>
+      </template>
       <template #gap>
         <TerminalGap
           inline
-          title="No day counted yet"
-          reason="We count them once a day with GitHub’s search API."
+          :title="EMPTY.notReadable"
+          reason="No day counted yet. We count them once a day with GitHub’s search API."
         />
       </template>
     </TerminalTable>

@@ -37,16 +37,16 @@ export const screenJudgeAlerts: JudgeAlertScreen<ScreenOptions> = async ({
   const listed = rejectFalseDelistings(alerts, cited, stillListed)
 
   // The floor runs after grounding and only lowers severity: whatever the
-  // judge sent, a hiring move below it is stored as a ticker line, and a
-  // critical net cut that empties no department is stored as notable.
+  // judge sent, a hiring move below it is stored as a ticker line, and one
+  // above it is never stored as critical.
   const clusters = options.clusters ?? (sourcesYaml ? parseDepartmentClusters(sourcesYaml) : [])
   const floored = await clampHiringAlerts(db, listed.accepted, cited, clusters)
   // The matrix as it stood before this run's re-mappings: a model the run
   // maps away from was still tracked when its changes were detected.
   const matrix = await effectiveClassMap(db)
   // Re-mappings are gated against the stored page, never against the body.
-  // Applied before the alerts are stored, so an alert on a sentence the run
-  // only re-quoted is stored as the rewording it is.
+  // Applied before the alerts are stored, so the gate knows which cells this
+  // run moved to another model: only those keep a gone sentence in the alert tier.
   const classMap = await applyClassMappings(
     db,
     readRaw,
@@ -58,7 +58,7 @@ export const screenJudgeAlerts: JudgeAlertScreen<ScreenOptions> = async ({
     cited,
     new Set(matrix.map((e) => `${e.provider}:${e.model_slug}`)),
     new Set(stillListed.map((r) => r.change_id)),
-    new Set(classMap.requoted),
+    new Set(classMap.remapped),
   )
   return {
     accepted: listed.accepted,

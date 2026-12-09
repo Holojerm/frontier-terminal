@@ -101,7 +101,7 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
           :source-url="s.newest_snapshot.source_url"
           :fetched-at="s.newest_snapshot.fetched_at"
         />
-        <TerminalGap v-else inline title="Never fetched" />
+        <TerminalGap v-else inline :title="EMPTY.notReadable" reason="Never fetched." />
       </template>
       <template #cell-run="{ row: s }">
         <template v-if="s.last_run">
@@ -172,7 +172,7 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
             :source-url="r.newest.source_url"
             :fetched-at="r.newest.fetched_at"
           />
-          <TerminalGap v-else inline title="Nothing stored" />
+          <TerminalGap v-else inline :title="EMPTY.notReadable" reason="Nothing stored yet." />
         </template>
         <template #cell-run="{ row: r }">
           <template v-if="r.last_run">

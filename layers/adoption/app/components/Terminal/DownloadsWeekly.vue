@@ -191,6 +191,7 @@ const caption = computed(() => {
             :point-label="weekLabel"
             :title="`${c.package} ${what} on ${c.registry} per week, week of ${stamps.day(c.x[0]!)} to week of ${stamps.day(c.x.at(-1)!)}`"
           />
+          <!-- design-check-ignore: a chart waiting on its second week, not a missing figure. -->
           <TerminalGap v-else inline title="One week on record so far." />
           <TerminalProvenanceTag
             v-if="c.source"

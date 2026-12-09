@@ -52,7 +52,13 @@ const tickersCell = computed<ReadoutCell>(() => {
       : null,
     to: `${labPath(lab)}#companies`,
     source: null,
-    gap: companies.length ? null : { title: 'None tied by name' },
+    gap: companies.length
+      ? null
+      : {
+          title: EMPTY.noneFiled,
+          reason: `No filing or cited page we read ties a listed company to ${display} by name.`,
+          name: `Why ${display} has no tied tickers`,
+        },
   }
 })
 // The readout as two groups. A lab with no SEC revenue gives that slot to its tickers, so

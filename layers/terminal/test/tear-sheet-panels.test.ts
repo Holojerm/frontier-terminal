@@ -412,6 +412,14 @@ describe('tear sheet panels', () => {
 })
 
 describe('tear sheet panel gaps', () => {
+  it('dates "no new SKU" from the lab’s own first read, not the store’s', () => {
+    const late = { ...releases, lab_from: { mistral: '2026-11-29T16:00:00.000Z' } }
+    expect(releasesInput(late, 'mistral').log_from).toBe('2026-11-29T16:00:00.000Z')
+    const sheet = buildTearSheet('mistral', { releases: releasesInput(late, 'mistral') })
+    expect(sheet.releases.gap?.title).toBe('No new SKU since Nov 29, 2026')
+    expect(releasesInput(late, 'anthropic').log_from).toBe('2026-05-01T00:00:00.000Z')
+  })
+
   it('states a gap for every panel when no payload loaded', () => {
     const sheet = buildTearSheet('anthropic', {})
     expect(sheet.releases.gap?.title).toBe('No new SKU since tracking began')
@@ -428,7 +436,7 @@ describe('tear sheet panel gaps', () => {
       title: 'Not disclosed',
       reason: 'DeepSeek: No priced SKU matched.',
     })
-    expect(buildTearSheet('mistral', inputs).spend.gap?.title).toBe('No tokens in the window')
+    expect(buildTearSheet('mistral', inputs).spend.gap?.title).toBe('Not disclosed')
   })
 
   it('waits for a complete probe day, and names a lab we can’t probe', () => {

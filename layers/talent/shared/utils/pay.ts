@@ -11,8 +11,27 @@ export interface PayCell {
   p75: number
   n: number
   departments: readonly string[] | null
-  /** The cell's median at the previous stored reading, when there is one. */
+  /**
+   * The cell's median at the newest reading PAY_COMPARE_DAYS or more before this one, when
+   * there is one (payComparisonDate). Null until then: the change is a gap, never a 0%.
+   */
   previous: { date: string; median: number } | null
+}
+
+/** How far back the reading a pay change is measured against must be. */
+export const PAY_COMPARE_DAYS = 7
+
+/**
+ * The newest stored reading date at least PAY_COMPARE_DAYS before `newest`, or null.
+ * Bands move rarely, so the reading the day before mostly read as 0% on every row.
+ */
+export function payComparisonDate(dates: readonly string[], newest: string): string | null {
+  const cutoff = new Date(Date.parse(`${newest}T00:00:00Z`) - PAY_COMPARE_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  let best: string | null = null
+  for (const d of dates) if (d <= cutoff && (best === null || d > best)) best = d
+  return best
 }
 
 export interface PayData {

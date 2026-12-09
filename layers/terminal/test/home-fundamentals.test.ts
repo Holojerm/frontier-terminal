@@ -35,7 +35,7 @@ describe('home fundamentals', () => {
       resolutions: [],
     } as unknown as GroundTruthData)
     expect(none.value).toBeNull()
-    expect(none.gap?.title).toBe('No report scored yet')
+    expect(none.gap?.title).toBe('None filed')
   })
 
   it('counts the listed companies tied to a lab', () => {
@@ -84,7 +84,7 @@ describe('home fundamentals', () => {
     } as unknown as UtilizationData
     // The demand shape is drawn inside the implied-load panel, so it needs that panel.
     expect(utilizationFigure(base).gap?.reason).toBe(
-      '1 of the 4 providers we need print a spot price.',
+      'Only 1 of the 4 providers we need print a spot price.',
     )
     const implied = { ...base, implied: {} } as unknown as UtilizationData
     expect(utilizationFigure(implied).value).toBe('56%')
@@ -175,7 +175,9 @@ describe('home fundamentals', () => {
         },
       ],
     } as unknown as RevenueData
-    expect(revenueFigure(parentOnly).gap?.reason).toBe('1 lab report inside a public parent.')
+    expect(revenueFigure(parentOnly).gap?.reason).toBe(
+      'No lab files revenue for itself yet; 1 lab report inside a public parent.',
+    )
     const issuer = {
       providers: [
         ...parentOnly.providers,

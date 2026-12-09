@@ -99,16 +99,7 @@ const stamps = useStamps()
 
         <TerminalGap
           v-if="p.disclosure === 'no_rows'"
-          :title="
-            p.filer?.relation === 'issuer'
-              ? 'S-1 filed. No revenue read yet.'
-              : 'Filer known. No XBRL revenue read yet.'
-          "
-          :reason="
-            p.filer?.relation === 'issuer'
-              ? 'We read it from the S-1’s statement of operations on our next check. XBRL (the SEC’s tagged financial data) follows with the first 10-Q.'
-              : 'It shows up after our next EDGAR check.'
-          "
+          v-bind="revenueGap({ ...p, periods: [] })!"
         />
 
         <template v-else>
@@ -191,7 +182,7 @@ const stamps = useStamps()
     >
       <p class="text-sm">
         <span class="text-highlighted">
-          {{ EMPTY.notCovered }}:
+          {{ EMPTY.noneFiled }}:
           <template v-for="(p, i) in unreported" :key="p.provider"
             ><span v-if="i > 0">, </span
             ><span :id="`revenue-${p.provider}`">{{ p.display }}</span></template

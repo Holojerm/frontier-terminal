@@ -1,9 +1,10 @@
 // The read side of the posted-pay recipes (recipes/pay-bands.ts): the newest
 // reading of each lab's posted US salary bands per department cell, against
-// the reading before. Every figure keeps the URL it was read from and when; a
-// recipe with no stored rows yet yields no board, never a guess.
+// the reading a week or more before (payComparisonDate). Every figure keeps the URL it
+// was read from and when; a recipe with no stored rows yet yields no board, never a guess.
 
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
+import { payComparisonDate } from '../../shared/utils/pay'
 import { PAY_RECIPES } from '../recipes/pay-bands'
 
 /** Every recipe the pay view reads, for the cache key. */
@@ -31,7 +32,7 @@ export async function queryPay(db: PipelineDb): Promise<PayData> {
     const dates = [...new Set(rs.map((r) => r.date))].sort()
     const date = dates.at(-1)
     if (!date) return []
-    const previous = dates.at(-2) ?? null
+    const previous = payComparisonDate(dates, date)
     const now = rs.filter((r) => r.date === date)
     const cells: PayCell[] = now.map((r) => {
       const p = recipePayload(r) as {

@@ -195,6 +195,7 @@ export function summarizeDisclosures(
         provider,
         display,
         feed: 'no_public_feed',
+        gap: cutGap(backing),
         reason:
           registry.reasonOf(backing.cut_id) ??
           `${display} publishes no misalignment disclosure index.`,

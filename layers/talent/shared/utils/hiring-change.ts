@@ -2,6 +2,7 @@
 // every surface. A series younger than the window (xAI's restarted on SpaceX's board)
 // has no window change: it says the change since the series began instead.
 
+import { EMPTY } from '../../../core/shared/utils/empty-states'
 import { count, dayLabel, signed } from '../../../core/shared/utils/terminal-format'
 import type { HiringCompare } from '../types/hiring'
 
@@ -43,12 +44,18 @@ export function hiringChangeLabel(
 }
 
 /**
- * A cluster's count, or "not labeled" when no department on the board matches it
- * (OpenAI's and Mistral's boards have no physical-infrastructure label). A zero there
- * counts labels, not roles.
+ * Where a cluster's count would be when no department on the board matches it (OpenAI's
+ * and Mistral's boards have no physical-infrastructure label): the board doesn't state it.
+ * A zero there would count labels, not roles.
  */
+export const CLUSTER_UNLABELED_GAP = {
+  title: EMPTY.notDisclosed,
+  reason: 'No department on this board matches the departments we count as infrastructure.',
+} as const
+
+/** A cluster's count, or the unlabeled gap's title (Not disclosed) when no department matches it. */
 export function clusterCount(c: { now: number; departments: readonly unknown[] }): string {
-  return clusterLabeled(c) ? count(c.now) : 'not labeled'
+  return clusterLabeled(c) ? count(c.now) : CLUSTER_UNLABELED_GAP.title
 }
 
 /** Some department on the board matches the cluster, so its count is a count of roles. */

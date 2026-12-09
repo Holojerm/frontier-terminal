@@ -71,7 +71,16 @@ const columns = computed(() => [
               mono: true,
             }))
           "
-        />
+        >
+          <template v-for="row in context.filter((r) => r.reason)" #[row.label]>
+            {{ row.value
+            }}<TerminalCaveatMark
+              :name="`Why: ${row.label}`"
+              :text="row.reason!"
+              class="ml-1 align-middle"
+            />
+          </template>
+        </TerminalFacts>
       </div>
 
       <div class="space-y-3 lg:col-span-2">

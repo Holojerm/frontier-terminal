@@ -91,10 +91,14 @@ const discoveryLine = (lines: { label: string; value: string }[]) =>
       DATE_COLUMN_LABELS.has(l.label.trim().toLowerCase()) && !/posted|disclosure/i.test(l.label),
   )?.value ?? ''
 
-const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, string> = {
-  not_applicable: '—',
-  not_fetched: 'report page not checked yet',
-  title_mismatch: 'report page title doesn’t match, so no dates shown',
+// A notice's page is off-site, so it has no dates to state: a dash, not a gap.
+const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, GapRef | null> = {
+  not_applicable: null,
+  not_fetched: { title: EMPTY.notReadable, reason: 'We haven’t checked the report page yet.' },
+  title_mismatch: {
+    title: EMPTY.notReadable,
+    reason: 'The report page’s title doesn’t match the index, so we show no dates from it.',
+  },
 }
 </script>
 
@@ -217,7 +221,13 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
                   :text="`The page prints “${discoveryLine(r.timeline!.lines)}”. This is the first date on that line.`"
                 />
               </template>
-              <template v-else>not stated</template>
+              <TerminalGap
+                v-else
+                inline
+                :title="EMPTY.notDisclosed"
+                reason="The report gives only the date of the incident, not when it was discovered."
+                :name="`Why ${r.title} has no discovery date`"
+              />
             </template>
             <template #cell-disclosed="{ row: r }">
               {{ r.timeline!.disclosed_on ? stamps.day(r.timeline!.disclosed_on) : '—' }}
@@ -255,7 +265,12 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
               </span>
             </template>
             <template #gap="{ row: r }">
-              {{ TIMELINE_GAP[r.timeline_status as keyof typeof TIMELINE_GAP] }}
+              <TerminalGap
+                v-if="TIMELINE_GAP[r.timeline_status as keyof typeof TIMELINE_GAP]"
+                inline
+                v-bind="TIMELINE_GAP[r.timeline_status as keyof typeof TIMELINE_GAP]!"
+              />
+              <template v-else>—</template>
             </template>
           </TerminalTable>
           <template #foot> Dates as printed on each report page. </template>

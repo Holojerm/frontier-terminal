@@ -50,13 +50,15 @@ const columns: TableColumn[] = [
         </TerminalTable>
       </TerminalCard>
     </div>
-    <TerminalGap
-      v-for="f in gpu.failed"
-      :key="f.provider"
-      inline
-      :title="`${f.provider_name} left out today`"
-      :reason="f.detail"
-    />
+    <p v-for="f in gpu.failed" :key="f.provider" class="text-xs">
+      <span class="mr-1 text-default">{{ f.provider_name }}</span>
+      <TerminalGap
+        inline
+        :title="EMPTY.notReadable"
+        :reason="`Left out of today’s medians. ${f.detail}`"
+        :name="`Why ${f.provider_name} is left out`"
+      />
+    </p>
     <TerminalSources :caveats="[{ text: gpu.caveat, label: 'list prices' }]" />
   </div>
 </template>

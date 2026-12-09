@@ -42,9 +42,9 @@ export async function useLabData(lab: LabId) {
       return {
         ...d,
         // Priced rows only, a page of them.
-        rows: rows
-          .filter((r) => r.input_per_mtok !== null || r.output_per_mtok !== null)
-          .slice(0, CATALOG_ROWS),
+        rows: labCatalogOrder(
+          rows.filter((r) => r.input_per_mtok !== null || r.output_per_mtok !== null),
+        ).slice(0, CATALOG_ROWS),
         matrix: { ...d.matrix, cells: d.matrix.cells.filter((c) => c.provider === lab) },
         lab_skus: rows.length,
       }
