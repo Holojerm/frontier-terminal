@@ -111,7 +111,7 @@ const facts = computed<Fact[]>(() => {
       label: 'Deploys that passed',
       value:
         d.deploys.fetched_at === null
-          ? 'Not read yet'
+          ? EMPTY.notReadable
           : decided
             ? `${d.deploys.tally.success} of ${decided}`
             : 'None yet',

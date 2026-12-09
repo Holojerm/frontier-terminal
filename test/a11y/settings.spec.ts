@@ -61,9 +61,9 @@ test('each setting applies on the page and is saved', async ({ page }) => {
     watchlist: ['xai'],
   })
 
-  // Starred labs lead the Labs menu.
+  // Starred labs lead the Lab pages menu.
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Labs', exact: true }).click()
+  await page.getByRole('button', { name: 'Lab pages', exact: true }).click()
   await expect(page.getByRole('menuitem').first()).toContainText('xAI')
   await page.keyboard.press('Escape')
 

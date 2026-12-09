@@ -21,7 +21,7 @@ const [{ data: releases, error }, { data: capability }] = await Promise.all([
 ])
 
 useSeo({
-  title: 'New AI model releases and launch prices',
+  title: 'Releases: new AI model SKUs and their launch prices',
   description:
     'New model SKUs from the frontier labs’ own pricing pages with launch prices, and each model’s capability against the closed frontier at release.',
   dateModified: releases.value?.as_of,

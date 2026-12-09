@@ -102,9 +102,11 @@ export function capabilityRead(
   for (const lab of LABS) {
     const own = rows.filter((r) => r.lab === lab)
     if (own.length === 0) continue
+    // Models released the same day are one release: the newest is the best of them.
+    const newestDay = own.filter((r) => r.released === own[0]!.released)
     labs.push({
       lab,
-      newest: own[0]!,
+      newest: newestDay.reduce((a, b) => (better(a, b) ? b : a)),
       best: own.reduce((a, b) => (better(a, b) ? b : a)),
     })
   }

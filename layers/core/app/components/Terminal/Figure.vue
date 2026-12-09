@@ -2,9 +2,10 @@
 // One labelled reading (DESIGN.md › Terminal primitives): the label, the
 // value in the data face, its delta as a visible sign, an optional trend, a
 // sub-line, and the citation. A figure with nothing to show states the gap in its place.
-// Renders a dt/dd pair, so it sits inside a parent `<dl>`.
+// Renders a dt/dd pair, so it sits inside a parent `<dl>`. A figure summed over many sources
+// credits them all ('9 labs’ price pages · newest read 46m ago'), never one of them.
 
-defineProps<{
+const props = defineProps<{
   label: string
   value?: string | null
   delta?: string | null
@@ -19,8 +20,21 @@ defineProps<{
     label?: string
     failing_since?: string
   } | null
+  /** Many sources: how many, the newest read among them, and where the page lists them. */
+  sources?: {
+    count: number
+    noun: readonly [string, string]
+    newest: string
+    to: string
+  } | null
   gap?: { title: string; reason?: string } | null
 }>()
+
+const stamps = useStamps()
+const sourcesText = computed(() => {
+  const s = props.sources
+  return s ? `${count(s.count)} ${s.count === 1 ? s.noun[0] : s.noun[1]}` : ''
+})
 </script>
 
 <template>
@@ -52,6 +66,15 @@ defineProps<{
         :fetched-at="source.fetched_at"
         :failing-since="source.failing_since"
       />
+      <p v-else-if="sources" class="text-xs leading-6 text-toned">
+        <NuxtLink :to="sources.to" class="underline underline-offset-2 hover:text-default">{{
+          sourcesText
+        }}</NuxtLink>
+        · newest read
+        <time :datetime="sources.newest" :title="`fetched ${exactStamp(sources.newest)}`">{{
+          stamps.relative(sources.newest)
+        }}</time>
+      </p>
     </dd>
   </div>
 </template>

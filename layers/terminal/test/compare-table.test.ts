@@ -88,9 +88,9 @@ describe('compareRows', () => {
     expect(byId('prices', mixed).lead).toBeNull()
   })
 
-  it('reads an unlabeled infrastructure board as not labeled, never zero, and ranks nothing', () => {
+  it('reads an unlabeled infrastructure board as not disclosed, never zero, and ranks nothing', () => {
     const row = byId('infrastructure')
-    expect(row.cells[0].gap?.title).toBe('Not labeled')
+    expect(row.cells[0].gap?.title).toBe('Not disclosed')
     expect(row.cells[1].value).toBe('3')
     expect(row.lead).toBeNull()
   })
@@ -98,6 +98,55 @@ describe('compareRows', () => {
   it('states a gap, not a zero, before a lab files', () => {
     const row = byId('truth')
     expect(row.cells.every((c) => c.gap !== null && c.value === null)).toBe(true)
+  })
+
+  it('says none filed for a lab that files no revenue, and counts deal sizes apart', () => {
+    const truth = (scored: number, missed: number) =>
+      ({
+        tally: { reports: 0, periods: 0, median_abs_error_pct: null },
+        deals: { reports: 77, scored, missed },
+        tolerance_pct: 5,
+        filed: null,
+      }) as never
+    const i = inputs({ truth: [truth(77, 51), truth(0, 0)] } as never)
+    expect(byId('truth', i).cells[0].gap?.title).toBe('None filed')
+    const deals = byId('deals', i)
+    expect(deals.label).toBe('Deal sizes within 5% of a filing')
+    expect(deals.cells[0].value).toBe('26 of 77')
+    expect(deals.cells[1].gap?.title).toBe('None filed')
+  })
+
+  it('leads capability with the newest model, as the lab page does', () => {
+    const row = (lab: string, model: string, eci: number) => ({
+      lab,
+      model,
+      eci,
+      released: '2026-11-17',
+      position: 'behind',
+      frontier: null,
+    })
+    const i = inputs({
+      capability: {
+        source: src('epoch.ai'),
+        labs: [
+          {
+            lab: 'openai',
+            newest: row('openai', 'GPT-6.2 Astra', 171.4),
+            best: row('openai', 'GPT-6.2 Astra', 171.4),
+          },
+          {
+            lab: 'anthropic',
+            newest: row('anthropic', 'Claude 6', 160),
+            best: row('anthropic', 'Claude 5', 165),
+          },
+        ],
+      },
+    } as never)
+    const cap = byId('capability', i)
+    expect(cap.label).toBe('Newest model, Epoch Capabilities Index')
+    expect(cap.cells.map((c) => c.value)).toEqual(['171.4', '160.0'])
+    expect(cap.cells[0].sub).toBe('GPT-6.2 Astra, released Nov 17, 2026.')
+    expect(cap.lead).toEqual({ index: 0, word: 'higher' })
   })
 
   it('carries each cell’s source and the day it was read', () => {
@@ -124,16 +173,35 @@ describe('splitUncovered', () => {
             lab: 'anthropic',
             status: 'probed',
             gap: null,
-            model: 'claude',
-            window: { peak_to_offpeak: 0.9 },
-            latest: src('openrouter.ai'),
+            other_series: [],
+            days: [
+              {
+                complete: true,
+                day: '2026-12-07',
+                model: 'anthropic/claude',
+                ...src('openrouter.ai'),
+              },
+            ],
+            window: {
+              days: 7,
+              probes: 167,
+              rate_limited: 0,
+              failed: 0,
+              strained_share: 0,
+              peak_tps: 45,
+              offpeak_tps: 50,
+              peak_to_offpeak: 0.9,
+            },
           },
         ],
+        placement: { label: 'Virginia' },
       },
     } as never)
     const { shown } = splitUncovered(rowsOf(one))
     const probes = shown.find((r) => r.id === 'probes')!
-    expect(probes.cells[1].value).toBe('0.90×')
+    expect(probes.cells[1].value).toBe('0 of 167')
+    expect(probes.cells[1].sub).toBe('Working hours −10% vs night: 45 vs 50 tok/s.')
+    expect(probes.cells[1].source?.source_url).toBe('https://openrouter.ai/')
     expect(probes.lead).toBeNull()
   })
 })

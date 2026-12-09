@@ -53,20 +53,22 @@ describe('powerCell', () => {
     expect(c.to).toBe('/labs/openai#companies')
     expect(c.gap).toBeNull()
   })
-  it('states a gap for sites that draw no power yet instead of a zero', () => {
+  it('prints a real zero for sites that draw no power yet, and says why', () => {
     const c = powerCell('xai', 'xAI', data([site('xai', 0, 1)]))
-    expect(c.value).toBeNull()
-    expect(c.gap?.title).toBe('No power yet')
-    expect(c.gap?.reason).toContain('xAI’s site.')
+    expect(c.value).toBe('0 MW')
+    expect(c.sub).toBe('1 site, none online yet · Epoch AI estimate')
+    expect(c.gap).toBeNull()
   })
   it('tells a lab named only as speculative from one not named at all', () => {
-    expect(powerCell('mistral', 'Mistral', data([], ['mistral'])).gap?.title).toBe(
-      'No site counted',
-    )
-    expect(powerCell('mistral', 'Mistral', data([])).gap?.title).toBe('No site named')
+    const speculative = powerCell('mistral', 'Mistral', data([], ['mistral'])).gap
+    expect(speculative?.title).toBe('Not disclosed')
+    expect(speculative?.reason).toContain('#speculative')
+    const unnamed = powerCell('mistral', 'Mistral', data([])).gap
+    expect(unnamed?.title).toBe('Not disclosed')
+    expect(unnamed?.reason).toContain('names no data center with Mistral')
   })
   it('says the data is missing when the request failed', () => {
-    expect(powerCell('openai', 'OpenAI', null).gap?.title).toBe('No power data yet')
+    expect(powerCell('openai', 'OpenAI', null).gap?.title).toBe('Not readable')
   })
 })
 

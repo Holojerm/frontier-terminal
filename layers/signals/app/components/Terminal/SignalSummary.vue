@@ -47,6 +47,8 @@ const allTestsHolds = computed(
     ).length,
 )
 
+const registered = computed(() => registeredHolds(props.data))
+
 const tiles = computed(() => [
   { label: 'Held-out tests', value: grouped(props.data.tests) },
   {
@@ -59,8 +61,8 @@ const tiles = computed(() => [
   },
   {
     label: 'Registered cells that hold',
-    value: grouped(current.value.reduce((n, f) => n + f.holds, 0)),
-    sub: `of ${grouped(current.value.reduce((n, f) => n + f.cells.length, 0))}, at their wave’s bar`,
+    value: grouped(registered.value.holds),
+    sub: `of ${grouped(registered.value.cells)}, at their wave’s bar`,
     to: '#waves',
   },
   {

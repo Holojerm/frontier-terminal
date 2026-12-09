@@ -70,8 +70,8 @@ export function readoutCells(
     : cell('prices', 'prices', {
         // No row: the lab names no flagship among the SKUs it lists, which isn't "not covered".
         gap: {
-          title: f?.row ? EMPTY.notPublished : `No flagship named by ${s.display}`,
-          reason: f?.gap ?? undefined,
+          title: f ? priceGapTitle(f) : EMPTY.notDisclosed,
+          reason: f?.row ? (f.gap ?? undefined) : `${s.display} names no flagship model.`,
           name: `Why ${s.display} has no flagship price`,
         },
       })
@@ -89,16 +89,15 @@ export function readoutCells(
         gap:
           r.view?.disclosure === 'no_rows'
             ? {
-                title: EMPTY.notRead,
+                title: EMPTY.notReadable,
                 reason:
                   r.view.filer?.relation === 'issuer'
                     ? 'S-1 filed. No revenue read yet.'
                     : 'Filer known. No XBRL revenue read yet.',
               }
             : {
-                title: EMPTY.notCovered,
-                reason:
-                  'No SEC filing reports this lab’s revenue. We don’t use run-rates from press reports.',
+                title: EMPTY.noneFiled,
+                reason: `${s.display} is private and files no revenue with the SEC. We don’t use run-rates from press reports.`,
                 name: `Why ${s.display} has no SEC revenue`,
               },
       })
@@ -114,7 +113,7 @@ export function readoutCells(
         })
       : d && !d.listed
         ? cell('demand', 'demand', { gap: { title: BELOW_CUT, reason: BELOW_CUT_REASON } })
-        : cell('demand', 'demand', { gap: { title: 'No rankings data yet' } })
+        : cell('demand', 'demand', { gap: { title: EMPTY.notReadable } })
 
   const h = s.hiring
   const hiring =
@@ -133,7 +132,7 @@ export function readoutCells(
           source: h.view?.sources[0] ?? null,
         })
       : cell('hiring', 'hiring', {
-          gap: (h.view && feedGap('hiring', h.view)) ?? { title: 'No parsed roles yet' },
+          gap: (h.view && feedGap('hiring', h.view)) ?? { title: EMPTY.notReadable },
         })
 
   const i = s.incidents
@@ -146,7 +145,7 @@ export function readoutCells(
           source: i.sources[0] ?? null,
         })
       : cell('incidents', 'incidents', {
-          gap: (i && feedGap('incidents', i)) ?? { title: 'No parsed incidents yet' },
+          gap: (i && feedGap('incidents', i)) ?? { title: EMPTY.notReadable },
         })
 
   return { prices, revenue, demand, hiring, incidents }
@@ -180,34 +179,27 @@ export function powerCell(
     gap: null,
     ...c,
   })
-  if (!data) return cell({ gap: { title: 'No power data yet' } })
+  if (!data) return cell({ gap: { title: EMPTY.notReadable } })
   const row = data.labs.find((l) => l.lab === lab)
   if (!row) {
     return cell({
       gap: data.speculative_only.includes(lab)
         ? {
-            title: 'No site counted',
+            title: EMPTY.notDisclosed,
             reason: 'Epoch names this lab as a user only at #speculative, which we don’t count.',
+            name: `Why ${display} has no power figure`,
           }
         : {
-            title: 'No site named',
+            title: EMPTY.notDisclosed,
             reason: `Epoch AI’s data names no data center with ${display} as a user.`,
             name: `Why ${display} has no power figure`,
           },
     })
   }
-  if (row.mw === 0) {
-    return cell({
-      gap: {
-        title: 'No power yet',
-        reason: `Epoch puts current power at 0 MW for ${display}’s ${row.sites === 1 ? 'site' : 'sites'}. Its data counts power already online, so a site still being built reads as zero.`,
-        name: `Why ${display} has no power figure`,
-      },
-    })
-  }
+  // A real zero is a figure: Epoch counts power already online, and none of these sites is yet.
   return cell({
     value: `${count(Math.round(row.mw))} MW`,
-    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'}${row.by_owner ? `, ${count(row.by_owner)} by owner` : ''} · Epoch AI estimate`,
+    sub: `${count(row.sites)} ${row.sites === 1 ? 'site' : 'sites'}${row.mw === 0 ? ', none online yet' : ''}${row.by_owner ? `, ${count(row.by_owner)} by owner` : ''} · Epoch AI estimate`,
     source: data.source,
   })
 }

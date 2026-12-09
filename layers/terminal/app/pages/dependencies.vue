@@ -8,7 +8,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.7',
-    title: 'Dependencies',
+    title: 'Who’s tied to whom',
     summary:
       'A graph of the AI labs and the public companies they buy from and are funded by. Each company is a circle sized by its own filed backlog, obligations, or capex. Each line is a figure one company’s SEC filing puts on another: OpenAI’s backlog at Amazon, Microsoft’s funding commitment to OpenAI, Anthropic’s commitment to Amazon. Every figure links to its filing. Under the graph, one table of every listed company the site ties to a lab, and a table of chip, hardware and compute-rental companies with the passage in each one’s filing that names a lab or a cloud.',
   },
@@ -21,7 +21,7 @@ const [{ data, error }, { data: suppliers }, { data: listed }] = await Promise.a
 ])
 
 useSeo({
-  title: 'Dependencies: who the AI labs buy from and who funds them, from SEC filings',
+  title: 'Who’s tied to whom: who the AI labs buy from and who funds them, from SEC filings',
   description:
     'A graph of the AI labs and the cloud companies around them. Each line is a figure one company’s SEC filing puts on another, linked to the filing.',
   dateModified: data.value?.as_of,
@@ -30,7 +30,7 @@ useSeo({
 
 <template>
   <TerminalPage
-    title="Dependencies"
+    title="Who’s tied to whom"
     lede="Who the labs buy compute from and who funds them, from each company’s SEC filings."
     :as-of="data?.as_of"
     :error="Boolean(error)"

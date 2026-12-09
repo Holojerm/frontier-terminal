@@ -30,9 +30,6 @@ const modelName = (id: string) => id.slice(id.indexOf('/') + 1)
 
 const speed = (tps: number | null) => (tps === null ? null : grouped(tps, 1))
 
-/** A ratio of 0.8 reads as −20%: slower in working hours. */
-const ratioLabel = (ratio: number | null) => (ratio === null ? null : pctLabel((ratio - 1) * 100))
-
 const OUTCOME: Record<string, string> = {
   rate_limited: 'rate limited',
   failed: 'failed',
@@ -84,8 +81,8 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
       <span v-else class="font-sans text-xs text-muted">too few</span>
     </template>
     <template #cell-ratio="{ row: l }">
-      <span v-if="ratioLabel(l.window!.peak_to_offpeak)" class="text-highlighted">{{
-        ratioLabel(l.window!.peak_to_offpeak)
+      <span v-if="peakSpeedChange(l.window!.peak_to_offpeak)" class="text-highlighted">{{
+        peakSpeedChange(l.window!.peak_to_offpeak)
       }}</span>
       <span v-else class="font-sans text-xs text-muted">too few</span>
       <TerminalCaveatMark

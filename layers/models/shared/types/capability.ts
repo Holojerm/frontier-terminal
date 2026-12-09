@@ -47,6 +47,7 @@ export interface CapabilityRow extends CapabilityPoint {
 export interface CapabilityLab {
   lab: LabId
   best: CapabilityRow
+  /** The newest release; of several released the same day, the best-scoring. */
   newest: CapabilityRow
 }
 

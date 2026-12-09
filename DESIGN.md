@@ -335,20 +335,26 @@ does. The data below it is the content.
 - **Focus:** every interactive element has a visible focus-visible ring. Never `outline: none`
   without a replacement.
 - **Navigation:** two rows, like a terminal's command line over its function keys. The top
-  row is the mark, a **Labs** menu (one lab across every axis), and the settings menu.
+  row is the mark, a **Lab pages** menu (one lab across every axis; on a lab page it reads
+  that lab's name), and the settings menu.
   Below it, from `lg` up, the **axis bar**: one `UNavigationMenu` with the datasets grouped
   under four menus, **The labs** (API prices, Demand, Releases, Revenue, Hiring, Incidents,
   Safety disclosures), **Companies** (Who's tied to whom, Hyperscalers, Credit),
-  **Infrastructure** (GPU prices, Chips & servers, Power) and **Track record** (Press vs
+  **Infrastructure** (GPU prices, Chips & servers, Power) and **Track record** (Claims vs
   filings, Signal tests), each item with a one-line description, then **Alerts**, **Theses**
   and **Data** as links. The logo is the way home. A group is marked active when any page in
   it is. The groups live in `layers/terminal/app/utils/site-nav.ts`; the drawer, the footer's
-  site map and the front page's sections read the same list, so a dataset has one name. The
-  other reference pages (About, License, Contact, Privacy) live in the footer.
+  site map and the front page's sections read the same list, so a dataset has one name: its
+  menu label is also its page's H1 and the first words of its `<title>`
+  (`layers/terminal/test/site-nav.test.ts` fails otherwise). The footer's site map adds a
+  fifth column, More (Alerts, Theses, Data). The other reference pages (About, License,
+  Contact, Privacy) live in the footer.
 
   Below `lg` the axis bar collapses into a right-side `USlideover` behind an `i-lucide-menu`
-  trigger. The drawer carries the whole site map (the entry points, the four groups, the labs
-  and the footer's reference pages), because below `lg` it is the only navigation there is.
+  trigger. The drawer carries the whole site map, because below `lg` it is the only navigation
+  there is. It opens on two tabs, **By lab** (the nine lab pages, first) and **By dataset**
+  (the four groups), so the lab list and The labs' datasets never sit side by side; a dataset
+  page opens it on By dataset. Below the tabs come the entry points and the reference pages.
   Drawer rows are `size="lg"` and `block`, left-aligned, since full-width rows are the easiest
   thing on a screen to hit. Each group is introduced by a real heading, not a styled `div`.
   The drawer closes on route change instead of on click, so redirects close it too. Never let
@@ -360,15 +366,18 @@ does. The data below it is the content.
   `app.config.ts` under `ui.prose`: `h1`–`h3` drop `font-bold` for the display face's own 500,
   and inline links get a real `underline` instead of a hover-only bottom border. Measure is
   `max-w-2xl`.
-- **Empty states and gaps:** three states, worded once in
-  `layers/core/shared/utils/empty-states.ts`. A real zero is a figure and prints as 0. *Not
-  covered* (no source for this entity on this axis: Mistral files nothing with the SEC) hides
-  the panel or row, and the tab or page names every such axis in one "Not covered for
-  Mistral: …" line (`TerminalNotCovered`), each reason behind an info control. *Not yet* (a
-  source we read that has nothing for this period so far) says which: "Not filed yet", "Not
-  published yet", "Not read yet". Either gap is stated where the number would have been,
-  never as a zero or a bare dash, with one line saying why and at most one action.
-  `TerminalGap` renders both forms. No illustrations.
+- **Empty states and gaps:** four labels, worded once in
+  `layers/core/shared/utils/empty-states.ts`, each saying whose side the absence is on. A real
+  zero is a figure and prints as 0. *Not covered*: we don't track this axis for this entity (we
+  don't probe Mistral; Meta posts no public job feed). It hides the panel or row, and the tab
+  or page names every such axis in one "Not covered for Mistral: …" line
+  (`TerminalNotCovered`), each reason behind an info control. *None filed*: a filer we read
+  has filed no such figure (OpenAI files no revenue). *Not disclosed*: a source we read
+  doesn't state it (a price page that names no flagship, a board with no infrastructure
+  department). *Not readable*: the source states it and we can't read it (Moonshot's price
+  table, drawn by scripts; a feed with no row parsed yet). The last three are stated where the
+  number would have been, never as a zero or a bare dash, with one line saying why and at
+  most one action. `TerminalGap` renders both forms. No illustrations.
 - **Alerts:** the description renders at full opacity. NuxtUI dims it to 90%, which takes
   info-700 on its own tint from 5.06:1 to 3.9:1 (below AA) on the line that carries the
   alert's content.

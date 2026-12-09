@@ -73,7 +73,7 @@ function boardRow(b: ListedHiringBoard, cite: Cite): SheetBoard {
       read: '',
       ref: null,
       gap: {
-        title: 'Not read yet',
+        title: EMPTY.notReadable,
         reason: b.failing ? `Our newest read failed on ${day(b.failing.read_at)}.` : null,
       },
     }
@@ -118,7 +118,7 @@ function boardsSection(display: string, data: ListedPanelInputs['listedHiring'],
       rows.length || notes.length
         ? null
         : {
-            title: 'No board read',
+            title: EMPTY.notCovered,
             reason: `We read no job board of a listed company tied to ${display}.`,
           },
   }
@@ -134,7 +134,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
       newest: null,
       refs: [],
       gap: {
-        title: 'No guidance read',
+        title: EMPTY.notDisclosed,
         // Not the coverage line (c.gap): that says how its calls are read, which /ground-truth prints.
         reason: `We haven’t stored a guided figure from ${c.company}’s calls yet.`,
       },
@@ -167,7 +167,7 @@ function callRow(c: CallCoverage, statements: readonly CallStatement[], cite: Ci
     scored: `${count(c.scored)} of ${count(c.statements)}`,
     results: c.scored
       ? `${n('met')} met, ${n('above')} above, ${n('below')} below`
-      : EMPTY.notFiled,
+      : EMPTY.noneFiled,
     newest: s?.actual
       ? `${callWhat(s)}, ${s.period}: guided ${callGuided(s).replace(/^At /, 'at ')}, filed ${callValue(s.actual.value, s.unit)}. ${callResult(s)}.`
       : null,
@@ -204,7 +204,7 @@ function callsSection(display: string, data: ListedPanelInputs['calls'], cite: C
     gap: all.length
       ? null
       : {
-          title: 'No call read',
+          title: EMPTY.notCovered,
           reason: `We read the earnings calls of no listed company tied to ${display}.`,
         },
   }

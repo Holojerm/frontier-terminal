@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // The app shell for every page (no signed-in state, so one layout). DESIGN.md › Component
 // behavior › Navigation. Below `lg` the axis bar becomes a right-side drawer carrying the
-// whole site map. The drawer closes on route change, not on click, so a redirect closes it.
+// whole site map, the labs first: "By lab" and "By dataset" are its two ways in, so the lab
+// list and the "The labs" datasets never sit side by side under near-identical headings. The
+// drawer closes on route change, not on click, so a redirect closes it.
 
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
@@ -21,6 +23,10 @@ interface NavLink {
 
 const HOME: NavLink = { label: 'Home', to: '/' }
 const siteGroups = SITE_GROUPS
+const footerGroups: { label: string; links: NavLink[] }[] = [
+  ...SITE_GROUPS,
+  { label: 'More', links: SITE_ENTRY_POINTS },
+]
 
 const LAB_LINKS: NavLink[] = LABS.map((lab) => ({ label: LAB_DISPLAY[lab], to: labPath(lab) }))
 
@@ -63,14 +69,22 @@ const labItems = computed<DropdownMenuItem[][]>(() => [
   })),
 ])
 
-const drawerSections = computed<{ label: string; links: NavLink[] }[]>(() => [
+const DRAWER_TABS = [
+  { label: 'By lab', value: 'labs', slot: 'labs' as const },
+  { label: 'By dataset', value: 'datasets', slot: 'datasets' as const },
+]
+// A dataset page opens the drawer on its own list; anywhere else, on the labs.
+const onDataset = computed(() => SITE_GROUPS.some((g) => g.links.some((l) => isActive(l.to))))
+const drawerTab = ref('labs')
+const drawerAfter = computed<{ label: string; links: NavLink[] }[]>(() => [
   { label: 'Terminal', links: [HOME, ...SITE_ENTRY_POINTS] },
-  ...SITE_GROUPS,
-  { label: 'Labs', links: labLinks.value },
   { label: 'Reference', links: REFERENCE.filter((l) => l.to !== '/data') },
 ])
 
 const drawer = ref(false)
+watch(drawer, (open) => {
+  if (open) drawerTab.value = onDataset.value ? 'datasets' : 'labs'
+})
 watch(
   () => route.path,
   () => {
@@ -108,7 +122,7 @@ watch(
                 size="sm"
                 trailing-icon="i-lucide-chevron-down"
                 class="min-touch hidden sm:inline-flex"
-                :label="currentLab ?? 'Labs'"
+                :label="currentLab ?? 'Lab pages'"
               />
             </UDropdownMenu>
           </div>
@@ -138,17 +152,16 @@ watch(
 
     <USlideover v-model:open="drawer" title="Navigation" description="Sections of the terminal">
       <template #body>
-        <nav aria-label="Primary, drawer">
-          <div class="space-y-6">
-            <div v-for="section in drawerSections" :key="section.label">
-              <!-- A real heading so a screen reader can jump between lists (DESIGN.md ›
-                   Accessibility › Structure and labels). `text-toned`, not `text-dimmed`:
-                   dimmed is the placeholder token and sits under AA. -->
-              <h3 class="mb-1 px-2.5 text-xs uppercase tracking-wide text-toned">
-                {{ section.label }}
-              </h3>
+        <nav aria-label="Primary, drawer" class="space-y-6">
+          <UTabs
+            v-model="drawerTab"
+            :items="DRAWER_TABS"
+            :unmount-on-hide="false"
+            :ui="{ root: 'gap-4' }"
+          >
+            <template #labs>
               <ul class="space-y-1">
-                <li v-for="link in section.links" :key="link.to">
+                <li v-for="link in labLinks" :key="link.to">
                   <UButton
                     :to="link.to"
                     variant="ghost"
@@ -156,12 +169,58 @@ watch(
                     size="lg"
                     block
                     class="justify-start"
+                    :trailing-icon="starred(link) ? 'i-lucide-star' : undefined"
                   >
                     {{ link.label }}
                   </UButton>
                 </li>
               </ul>
-            </div>
+            </template>
+            <template #datasets>
+              <div class="space-y-6">
+                <div v-for="group in siteGroups" :key="group.id">
+                  <!-- A real heading so a screen reader can jump between lists (DESIGN.md ›
+                       Accessibility › Structure and labels). `text-toned`, not `text-dimmed`:
+                       dimmed is the placeholder token and sits under AA. -->
+                  <h3 class="mb-1 px-2.5 text-xs uppercase tracking-wide text-toned">
+                    {{ group.label }}
+                  </h3>
+                  <ul class="space-y-1">
+                    <li v-for="link in group.links" :key="link.to">
+                      <UButton
+                        :to="link.to"
+                        variant="ghost"
+                        :color="isActive(link.to) ? 'primary' : 'neutral'"
+                        size="lg"
+                        block
+                        class="justify-start"
+                      >
+                        {{ link.label }}
+                      </UButton>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </template>
+          </UTabs>
+          <div v-for="section in drawerAfter" :key="section.label">
+            <h3 class="mb-1 px-2.5 text-xs uppercase tracking-wide text-toned">
+              {{ section.label }}
+            </h3>
+            <ul class="space-y-1">
+              <li v-for="link in section.links" :key="link.to">
+                <UButton
+                  :to="link.to"
+                  variant="ghost"
+                  :color="isActive(link.to) ? 'primary' : 'neutral'"
+                  size="lg"
+                  block
+                  class="justify-start"
+                >
+                  {{ link.label }}
+                </UButton>
+              </li>
+            </ul>
           </div>
         </nav>
       </template>
@@ -176,12 +235,13 @@ watch(
 
     <footer class="mt-12 border-t border-default print:hidden">
       <UContainer>
-        <!-- The header's groups again, open: below lg the drawer is the only other map. -->
+        <!-- The header's groups again, open, then its one-click entries: below lg the drawer
+             is the only other map. -->
         <nav
           aria-label="Site map"
-          class="grid grid-cols-2 gap-6 border-b border-default py-6 text-sm sm:grid-cols-4"
+          class="grid grid-cols-2 gap-6 border-b border-default py-6 text-sm sm:grid-cols-3 lg:grid-cols-5"
         >
-          <div v-for="group in siteGroups" :key="group.id">
+          <div v-for="group in footerGroups" :key="group.label">
             <p class="mb-1 text-xs uppercase tracking-wide text-toned">{{ group.label }}</p>
             <ul class="[&_a]:inline-block [&_a]:py-1">
               <li v-for="link in group.links" :key="link.to">
@@ -197,7 +257,7 @@ watch(
         >
           <p>© {{ year }} {{ appName }} · Not investment advice.</p>
           <ul class="flex flex-wrap gap-x-4 [&_a]:inline-block [&_a]:py-1">
-            <li v-for="link in REFERENCE" :key="link.to">
+            <li v-for="link in REFERENCE.filter((l) => l.to !== '/data')" :key="link.to">
               <NuxtLink :to="link.to">{{ link.label }}</NuxtLink>
             </li>
             <li><NuxtLink to="/alerts.xml" external>Atom feed</NuxtLink></li>

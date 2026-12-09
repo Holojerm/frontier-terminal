@@ -83,15 +83,15 @@ function rampFigure(
   ramp: AdoptionData['ramp'] | undefined,
   cite: Cite,
 ): SheetFigure {
-  if (!ramp) return gapFigure(RAMP_LABEL, 'No Ramp release stored yet')
+  if (!ramp) return gapFigure(RAMP_LABEL, EMPTY.notReadable)
   const series = ramp.series.find((s) => s.lab === lab)
   if (!series) {
-    return gapFigure(RAMP_LABEL, 'Not in Ramp’s vendor series', `Ramp reports no ${display} line.`)
+    return gapFigure(RAMP_LABEL, EMPTY.notDisclosed, `Ramp reports no ${display} line.`)
   }
   const n = ramp.months.length
   const now = series.values[n - 1] ?? null
   if (now === null) {
-    return gapFigure(RAMP_LABEL, 'No figure for the newest month', 'Ramp’s newest month is blank.')
+    return gapFigure(RAMP_LABEL, EMPTY.notDisclosed, 'Ramp’s newest month is blank.')
   }
   const year = n > 12 ? (series.values[n - 13] ?? null) : null
   const overall = ramp.series.find((s) => s.key === 'overall')?.values[n - 1] ?? null
@@ -119,7 +119,7 @@ function agentFigures(
     .map((a) => {
       const label = `Public PRs by ${a.agent}, a week`
       const week = a.weekly.at(-1)
-      if (!week) return gapFigure(label, 'No complete week on record')
+      if (!week) return gapFigure(label, EMPTY.notReadable, 'No complete week on record yet.')
       // Only two whole weeks compare: a week with days missing undercounts.
       const before = a.weekly.at(-2) ?? null
       const ch =
@@ -146,18 +146,18 @@ function powerFigure(
   cite: Cite,
 ): SheetFigure {
   const label = 'Data-center power'
-  if (!data) return gapFigure(label, 'No power data yet')
+  if (!data) return gapFigure(label, EMPTY.notReadable)
   const row = data.labs.find((l) => l.lab === lab)
   if (!row) {
     return data.speculative_only.includes(lab)
       ? gapFigure(
           label,
-          'No site counted',
+          EMPTY.notDisclosed,
           'Epoch names this lab as a user only at #speculative, which we don’t count.',
         )
       : gapFigure(
           label,
-          'No site named',
+          EMPTY.notDisclosed,
           `Epoch AI’s data names no data center with ${display} as a user.`,
         )
   }
@@ -174,14 +174,14 @@ function powerFigure(
   const largest = row.names.slice(0, 3).join(', ')
   const asOf = data.snapshot ? ` Epoch’s data of ${data.snapshot}.` : ''
   const ref = data.source ? cite(data.source, data.source.label) : null
+  // A real zero is a figure: Epoch counts power already online, and none of these sites is yet.
   if (row.mw === 0) {
     return {
-      ...gapFigure(
-        label,
-        'No power yet',
-        `Epoch puts current power at 0 MW for ${display}’s ${row.sites === 1 ? 'site' : 'sites'}. Its data counts power already online, so a site still being built reads as zero.`,
-      ),
-      lines: [`${sites(row.sites)}: ${largest}.${asOf}`],
+      label,
+      value: '0 MW',
+      delta: null,
+      lines: [`${sites(row.sites)}, none online yet: ${largest}.${asOf}`],
+      gap: null,
       ref,
     }
   }
@@ -287,7 +287,7 @@ export function buildRecipeSections(
       gap: downloads.length
         ? null
         : {
-            title: 'No package tracked',
+            title: EMPTY.notCovered,
             reason: `We count no npm or PyPI package of ${display}’s.`,
           },
     },
@@ -295,7 +295,7 @@ export function buildRecipeSections(
       rows: pay,
       gap: pay.length
         ? null
-        : { title: 'No posted pay read', reason: `We read no posted salary bands for ${display}.` },
+        : { title: EMPTY.notCovered, reason: `We read no posted salary bands for ${display}.` },
     },
     power,
     limits: {
@@ -303,7 +303,7 @@ export function buildRecipeSections(
       gap: limits.length
         ? null
         : {
-            title: 'No published limits read',
+            title: EMPTY.notCovered,
             reason: `We read no per-model rate-limit page for ${display}.`,
           },
     },

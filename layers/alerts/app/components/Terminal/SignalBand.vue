@@ -111,7 +111,7 @@ const quietReason = computed(() => {
         <NuxtLink
           to="/alerts?tab=track-record"
           class="underline underline-offset-2 hover:text-default"
-          >Track record</NuxtLink
+          >Against the press</NuxtLink
         >
       </p>
     </div>

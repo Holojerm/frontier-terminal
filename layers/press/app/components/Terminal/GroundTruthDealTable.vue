@@ -25,7 +25,7 @@ const resultText = (d: GroundTruthDeal) => {
     case 'restated':
       return 'Already filed, not scored'
     case 'open':
-      return 'Not filed yet'
+      return EMPTY.noneFiled
     default:
       return 'No filed figure settles it'
   }

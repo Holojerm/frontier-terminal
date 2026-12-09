@@ -6,7 +6,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.8',
-    title: 'Compute',
+    title: 'GPU prices',
     summary:
       'On-demand H100 and B200 rental list prices from ten first-party provider pages with the median across them, spot prices against on-demand per provider, both charted on each day a provider’s page changed, the weekly median back to 2023 from the Internet Archive’s copies of those pages, Alphabet’s stated token volume as a bounded share of Google’s estimated fleet, CoreWeave’s revenue per megawatt of active power, and disclosed multi-year compute contracts set against one GPU on demand per H100-equivalent hour, each with its source page.',
   },
@@ -39,7 +39,7 @@ const [{ data: gpu, error }, { data: utilization }, { data: ercot }] = await Pro
 ])
 
 useSeo({
-  title: 'GPU rental prices, spot share, and utilization bounds',
+  title: 'GPU prices: rental per GPU-hour, spot share, and utilization bounds',
   description:
     'H100 and B200 rental prices and spot prices from provider pages, bounds on the load Google’s token volume implies, and CoreWeave revenue per MW.',
   dateModified: gpu.value?.as_of,
@@ -64,7 +64,7 @@ const gpuSources = computed(() => {
 <template>
   <TerminalPage
     range
-    title="Compute"
+    title="GPU prices"
     lede="What a GPU-hour rents for, and how full the capacity looks from public data."
     :as-of="gpu?.as_of"
     :error="Boolean(error)"

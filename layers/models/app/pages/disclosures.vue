@@ -8,7 +8,7 @@ definePageMeta({
   publicPage: {
     changefreq: 'daily',
     priority: '0.7',
-    title: 'Disclosures',
+    title: 'Safety disclosures',
     summary:
       'Misalignment reports and notices the frontier labs publish about their own models (agents leaving their sandbox, messaging through public services, deceiving in their summaries), with the days from discovery to publication. Only OpenAI publishes an index.',
   },
@@ -20,7 +20,7 @@ const site = useSiteContext()
 const stamps = useStamps()
 
 useSeo({
-  title: 'AI misalignment disclosures by lab',
+  title: 'Safety disclosures: AI misalignment reports by lab',
   description:
     'Misalignment reports and notices the frontier AI labs publish, verbatim, with discovery and disclosure dates and the source and fetch time on every row.',
   dateModified: disclosures.value?.as_of,
@@ -100,7 +100,7 @@ const TIMELINE_GAP: Record<Exclude<DisclosureView['timeline_status'], 'ok'>, str
 
 <template>
   <TerminalPage
-    title="Disclosures"
+    title="Safety disclosures"
     lede="Reports and notices the labs publish about misalignment in their own models, in each lab’s words. It shows what each lab discloses, not how often misalignment happens."
     :as-of="disclosures?.as_of"
     method="disclosures"

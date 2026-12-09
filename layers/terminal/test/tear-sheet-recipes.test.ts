@@ -291,17 +291,19 @@ describe('monthYear', () => {
 })
 
 describe('tear sheet recipe gaps', () => {
-  it('states a zero-MW site as no power yet, still citing Epoch', () => {
+  it('prints a zero-MW site as a real zero, still citing Epoch', () => {
     const power = buildTearSheet('mistral', inputs).power
-    expect(power.value).toBeNull()
-    expect(power.gap?.title).toBe('No power yet')
-    expect(power.lines).toEqual(['1 site: EcoDataCenter 2. Epoch’s data of 2026-11-23.'])
+    expect(power.value).toBe('0 MW')
+    expect(power.gap).toBeNull()
+    expect(power.lines).toEqual([
+      '1 site, none online yet: EcoDataCenter 2. Epoch’s data of 2026-11-23.',
+    ])
     expect(power.ref).toBe(1)
   })
 
   it('names the speculative-only gap and the lab Epoch doesn’t name', () => {
-    expect(buildTearSheet('google', inputs).power.gap?.title).toBe('No site counted')
-    expect(buildTearSheet('xai', inputs).power.gap?.title).toBe('No site named')
+    expect(buildTearSheet('google', inputs).power.gap?.reason).toContain('#speculative')
+    expect(buildTearSheet('xai', inputs).power.gap?.title).toBe('Not disclosed')
   })
 
   it('states every recipe gap for a lab no recipe reads, and prints no caveat', () => {
@@ -309,12 +311,12 @@ describe('tear sheet recipe gaps', () => {
     expect(sheet.adoption).toEqual([
       expect.objectContaining({
         value: null,
-        gap: expect.objectContaining({ title: 'Not in Ramp’s vendor series' }),
+        gap: expect.objectContaining({ title: 'Not disclosed' }),
       }),
     ])
-    expect(sheet.downloads.gap?.title).toBe('No package tracked')
-    expect(sheet.pay.gap?.title).toBe('No posted pay read')
-    expect(sheet.limits.gap?.title).toBe('No published limits read')
+    expect(sheet.downloads.gap?.title).toBe('Not covered')
+    expect(sheet.pay.gap?.title).toBe('Not covered')
+    expect(sheet.limits.gap?.title).toBe('Not covered')
     expect(sheet.caveats).toEqual([])
     expect(sheet.citations).toEqual([])
     expect(sheet.sources).toEqual([])
@@ -322,8 +324,8 @@ describe('tear sheet recipe gaps', () => {
 
   it('builds with no recipe payload at all', () => {
     const sheet = buildTearSheet('mistral', {})
-    expect(sheet.adoption.map((f) => f.gap?.title)).toEqual(['No Ramp release stored yet'])
-    expect(sheet.power.gap?.title).toBe('No power data yet')
+    expect(sheet.adoption.map((f) => f.gap?.title)).toEqual(['Not readable'])
+    expect(sheet.power.gap?.title).toBe('Not readable')
     expect(sheet.pay.rows).toEqual([])
     expect(sheet.caveats).toEqual([])
   })
