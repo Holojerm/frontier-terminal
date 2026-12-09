@@ -142,13 +142,11 @@ const PRINT_INK = [
         <ol v-if="sheet.sources.length">
           <li v-for="s in sheet.sources" :id="`source-${s.n}`" :key="s.n">
             <span class="font-mono">{{ s.n }}.</span> {{ s.label }} ·
-            <a
-              :href="s.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              :title="s.url"
+            <TerminalSourceLink
+              v-slot="{ href }"
+              :url="s.url"
               class="break-all underline underline-offset-2"
-              >{{ shortUrl(s.url, 44) }}</a
+              >{{ shortUrl(href, 44) }}</TerminalSourceLink
             >
             ·
             <time :datetime="s.fetched_at" :title="s.fetched_at" class="font-mono">{{

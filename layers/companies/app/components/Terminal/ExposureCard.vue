@@ -172,12 +172,10 @@ const stamps = useStamps()
           >
         </template>
         <template #cell-filing="{ row: r }">
-          <a
-            :href="r.filing.filing_url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <TerminalSourceLink
+            :url="r.filing.filing_url"
             class="underline underline-offset-2 hover:text-default"
-            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</a
+            >{{ r.filing.form }} {{ stamps.day(r.filing.filed) }}</TerminalSourceLink
           >
         </template>
       </TerminalTable>
@@ -198,12 +196,10 @@ const stamps = useStamps()
                 ? `${stamps.day(r.start)} to ${stamps.day(r.end)}`
                 : `at ${stamps.day(r.end)}`
             }}: <span class="font-mono">{{ fmt(r.value) }}</span> in the
-            <a
-              :href="r.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
+            <TerminalSourceLink
+              :url="r.filing_url"
               class="underline underline-offset-2 hover:text-default"
-              >{{ r.form }} filed {{ stamps.day(r.filed) }}</a
+              >{{ r.form }} filed {{ stamps.day(r.filed) }}</TerminalSourceLink
             >
           </li>
         </ul>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // An always-visible inline citation: the host and a readable age, with the exact
-// URL as the link and the exact fetch time in the <time>'s datetime and tooltip.
+// fetch time in the <time>'s datetime and tooltip. The link opens the source's
+// readable page; a source fetched as JSON or a feed gets a second link labelled
+// with its format (TerminalSourceLink, DESIGN.md › Link targets).
 // In a table cell it is one line (host only, truncated) since the panel's footer
 // prints every source. Links are `leading-6`: at text-xs the 16px line box missed
 // the 24px target floor (DESIGN.md › Target size).
@@ -39,7 +41,8 @@ const inTable = inject(IN_TERMINAL_TABLE, false)
 const oneLine = computed(() => props.compact ?? inTable)
 
 const stamps = useStamps()
-const text = computed(() => props.label ?? hostOf(props.sourceUrl))
+const host = computed(() => hostOf(sourcePage(props.sourceUrl)))
+const text = computed(() => props.label ?? host.value)
 const age = computed(() => stamps.relative(props.fetchedAt))
 const exact = computed(() => exactStamp(props.fetchedAt))
 const since = computed(() => `unchanged since ${stamps.absolute(props.fetchedAt)}`)
@@ -69,13 +72,11 @@ const failingNote = computed(() =>
   >
     <!-- relative: the sr-only <time> below is absolutely positioned; without a
          positioned parent it escapes a table's scroll box and widens the page. -->
-    <a
-      :href="sourceUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="`${label ? `${label}\n` : ''}${sourceUrl}\n${exactReading}${failingNote ? `\n${failingNote}` : ''}`"
+    <TerminalSourceLink
+      :url="sourceUrl"
+      :title="`${label ? `${label}\n` : ''}${sourcePage(sourceUrl)}\n${exactReading}${failingNote ? `\n${failingNote}` : ''}`"
       class="inline-block max-w-40 truncate leading-6 underline underline-offset-2 hover:text-default"
-      >{{ named ? text : hostOf(sourceUrl) }}</a
+      >{{ named ? text : host }}</TerminalSourceLink
     >
     <UIcon
       v-if="failing"
@@ -91,14 +92,12 @@ const failingNote = computed(() =>
     class="inline-flex items-baseline gap-x-2 text-xs text-toned"
     :class="oneLine ? 'whitespace-nowrap' : 'flex-wrap'"
   >
-    <a
+    <TerminalSourceLink
       v-if="!stamp"
-      :href="sourceUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="sourceUrl"
+      :url="sourceUrl"
+      :title="sourcePage(sourceUrl)"
       class="inline-block leading-6 underline underline-offset-2 hover:text-default"
-      >{{ text }}</a
+      >{{ text }}</TerminalSourceLink
     >
     <time :datetime="datetime" :title="exactReading">{{ reading }}</time>
     <span v-if="failing" class="text-warning" :title="failingNote ?? undefined">{{ failing }}</span>

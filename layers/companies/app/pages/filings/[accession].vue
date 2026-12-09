@@ -127,12 +127,10 @@ const stamps = useStamps()
     <template #header>
       <TerminalFacts :items="facts">
         <template #accession>
-          <a
-            :href="filing.filing_url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <TerminalSourceLink
+            :url="filing.filing_url"
             class="font-mono text-default underline underline-offset-2 hover:text-highlighted"
-            >{{ filing.accession_no }}</a
+            >{{ filing.accession_no }}</TerminalSourceLink
           >
         </template>
       </TerminalFacts>
@@ -188,12 +186,10 @@ const stamps = useStamps()
               : []
           "
         >
-          <a
-            :href="filing.filing_url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <TerminalSourceLink
+            :url="filing.filing_url"
             class="underline underline-offset-2 hover:text-default"
-            >EDGAR filing index</a
+            >EDGAR filing index</TerminalSourceLink
           >
         </TerminalSources>
       </template>

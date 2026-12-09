@@ -321,25 +321,23 @@ const code = 'font-mono text-highlighted'
             </template>
             <template #cell-accepted="{ row: r }">
               <template v-if="r.accepted_at">
-                <a
-                  :href="r.source_url ?? r.filing_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="underline underline-offset-2 hover:text-primary"
-                  :title="r.fetched_at ? `Read from our copy fetched ${r.fetched_at}` : undefined"
-                  ><time :datetime="r.accepted_at">{{ at(r.accepted_at) }}</time></a
-                >
+                <time :datetime="r.accepted_at">{{ at(r.accepted_at) }}</time>
+                <span class="block font-sans">
+                  <TerminalSourceLink
+                    :url="r.source_url ?? r.filing_url"
+                    class="inline-block leading-6 underline underline-offset-2 hover:text-primary"
+                    :title="r.fetched_at ? `Read from our copy fetched ${r.fetched_at}` : undefined"
+                  />
+                </span>
                 <span v-if="releasedLater(r)" class="block font-sans text-muted"
                   >public <time :datetime="r.released_at!">{{ at(r.released_at!) }}</time></span
                 >
               </template>
               <span v-else class="font-sans text-muted"
-                >not in our copies (<a
-                  :href="r.filing_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                >not in our copies (<TerminalSourceLink
+                  :url="r.filing_url"
                   class="underline underline-offset-2 hover:text-primary"
-                  >EDGAR index</a
+                  >EDGAR index</TerminalSourceLink
                 >)</span
               >
             </template>

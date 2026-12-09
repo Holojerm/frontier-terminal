@@ -102,13 +102,11 @@ const columns = computed<TableColumn[]>(() => [
       <!-- The title on its own line, then its impact and age: on one shared line the nowrap
            age cut titles to six characters. The title still truncates (full text in the tooltip). -->
       <span v-if="p.open[0]" class="block max-w-72 min-w-0">
-        <a
-          :href="p.open[0].incident_url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <TerminalSourceLink
+          :url="p.open[0].incident_url"
           class="block truncate text-default underline decoration-1 underline-offset-2 hover:text-highlighted"
           :title="p.open[0].title"
-          >{{ p.open[0].title }}</a
+          >{{ p.open[0].title }}</TerminalSourceLink
         >
         <span class="block whitespace-nowrap text-muted">
           {{

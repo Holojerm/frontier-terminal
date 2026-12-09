@@ -61,12 +61,10 @@ const columns = computed<TableColumn[]>(() =>
     </template>
     <template #cell-provider="{ row: i }">{{ labName(i.provider) }}</template>
     <template #cell-title="{ row: i }">
-      <a
-        :href="i.incident_url"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TerminalSourceLink
+        :url="i.incident_url"
         class="text-highlighted underline underline-offset-2"
-        >{{ i.title }}</a
+        >{{ i.title }}</TerminalSourceLink
       >
       <span v-if="!lab && i.components.length" class="block text-xs text-muted">
         {{ i.components.join(' · ') }}

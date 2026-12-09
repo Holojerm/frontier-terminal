@@ -104,13 +104,11 @@ const columns = computed<TableColumn[]>(() => [
     class="flex flex-wrap gap-x-4 border-t border-default px-3 py-1 text-xs text-toned"
   >
     <span v-for="src in sources" :key="src.host" class="whitespace-nowrap">
-      <a
-        :href="src.url"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TerminalSourceLink
+        :url="src.url"
         :title="src.title"
         class="inline-block leading-6 underline underline-offset-2 hover:text-default"
-        >{{ src.host }}</a
+        >{{ src.host }}</TerminalSourceLink
       >
       <time :datetime="src.at" :title="exactStamp(src.at)" class="ml-1"
         >{{ src.checked ? 'checked ' : '' }}{{ stamps.relative(src.at) }}</time

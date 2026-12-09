@@ -168,12 +168,10 @@ useSeo({
       <p class="max-w-3xl text-default">{{ explanation }}</p>
       <p v-for="n in incidentNow" :key="n.key" class="text-sm text-default">
         <span class="text-muted">Now:</span>{{ ' '
-        }}<a
-          :href="n.url"
-          target="_blank"
-          rel="noopener noreferrer"
+        }}<TerminalSourceLink
+          :url="n.url"
           class="underline underline-offset-2 hover:text-highlighted"
-          >{{ n.sub ? `${n.text}, ${n.sub}` : n.text }}</a
+          >{{ n.sub ? `${n.text}, ${n.sub}` : n.text }}</TerminalSourceLink
         >
       </p>
       <TerminalSources :sources="[alert]" />

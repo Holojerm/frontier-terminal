@@ -42,14 +42,14 @@ const stamps = useStamps()
   >
     <template #cell-company="{ row }">{{ row.company }}</template>
     <template #cell-call="{ row }">
-      <a
-        :href="row.sources[0]?.page_url ?? row.sources[0]?.url"
-        target="_blank"
-        rel="noopener noreferrer"
+      <TerminalSourceLink
+        v-if="row.sources[0]"
+        :url="row.sources[0].page_url ?? row.sources[0].url"
         class="underline underline-offset-2 hover:text-primary"
       >
-        <time :datetime="row.call_date">{{ stamps.day(row.call_date) }}</time>
-      </a>
+        <time :datetime="row.call_date">{{ stamps.day(row.call_date) }}</time> call
+      </TerminalSourceLink>
+      <time v-else :datetime="row.call_date">{{ stamps.day(row.call_date) }}</time>
       <span class="block text-xs text-muted max-sm:hidden">{{ row.call_period }}</span>
     </template>
     <template #cell-what="{ row }">
@@ -70,16 +70,16 @@ const stamps = useStamps()
         <span class="text-muted">“{{ row.quote }}”</span>
         <span class="block text-xs text-muted">
           <template v-if="row.speaker">{{ row.speaker }}, </template>
-          <a
+          <TerminalSourceLink
             v-for="(src, i) in row.sources"
             :key="src.url"
-            :href="src.url"
-            target="_blank"
-            rel="noopener noreferrer"
+            :url="src.url"
             class="underline underline-offset-2 hover:text-primary"
             >{{ i ? ', ' : '' }}{{ CALL_SOURCE_LABEL[src.source]
             }}<template v-if="src.at_ms !== null"> at {{ clock(src.at_ms) }}</template
-            ><template v-else-if="src.page !== null"> p. {{ src.page }}</template></a
+            ><template v-else-if="src.page !== null">
+              p. {{ src.page }}</template
+            ></TerminalSourceLink
           >
         </span>
       </component>
@@ -87,12 +87,10 @@ const stamps = useStamps()
     <template #cell-actual="{ row }">
       <template v-if="row.actual">
         <span class="font-sans text-muted sm:hidden">Filed </span>
-        <a
-          :href="row.actual.filing_url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <TerminalSourceLink
+          :url="row.actual.filing_url"
           class="underline underline-offset-2 hover:text-primary"
-          >{{ callValue(row.actual.value, row.unit) }}</a
+          >{{ callValue(row.actual.value, row.unit) }}</TerminalSourceLink
         >
         <span class="block font-sans text-xs text-muted max-sm:hidden"
           >{{ row.actual.form }}, {{ stamps.day(row.actual.filed) }}</span

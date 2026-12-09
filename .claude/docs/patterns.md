@@ -158,6 +158,23 @@ hash is the template's.
   `node_modules` untyped, so a remote layer's tables lose their types.
 - **In the template itself**, layers are authored, not vendored: its lock stays empty.
 
+### Source links
+
+A row's `source_url` is the URL we fetched, and many are JSON, a feed, an API endpoint or a
+bare EDGAR folder. A page never links one directly (DESIGN.md › Link targets):
+
+- **Print a source link with `<TerminalSourceLink :url="row.source_url">text</TerminalSourceLink>`**
+  (or `TerminalProvenanceTag` / `TerminalSources`, which use it). The first link opens the readable
+  page; the fetched URL follows as a second link whose text is its format, with `data-format`.
+  With no slot it prints the page's host. A date or time is never the link's only text.
+- **The mapping is `sourceLink()`** in `layers/core/shared/utils/source-link.ts`: the registry's
+  `page:` first, then EDGAR's URL scheme (a filing folder or XBRL file to the filing's index, a
+  company's JSON to its filing list).
+- **A new source fetched as JSON, CSV, a feed or an API gets a `page:` in `sources.yaml`**, then
+  `bun run sources:pages` to rewrite the map the pages read. `layers/core/test/source-link.test.ts`
+  fails on a registered or fixture URL with no readable page, and on a stale map.
+- The API envelope, the exports and the MCP tools keep `source_url` as fetched.
+
 ---
 
 ## Error Handling
