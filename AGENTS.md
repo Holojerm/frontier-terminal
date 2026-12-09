@@ -207,12 +207,14 @@ bun run keys:issue -- --client "<name>" --tier research|systematic --months 12 [
 
 Everything else is in `package.json`; each `*:check` script's header says what it fails on.
 
-`bun run ci` is the merge gate on finished work: iterate with `bun run ci:fast`, run `bun run ci`
-once before pushing, and again after any change you think is trivial. It runs every gate even
-after one fails and prints only the failures. Fix a failure; never work around it. Locally both
-modes run the formatter in write mode, so commit what it rewrote; in CI (`CI` set) it runs
-`format:check`, so an unformatted commit fails the Workers Builds check. Edits made through
-Claude Code are formatted by a PostToolUse hook (`scripts/format-edited.ts`).
+`bun run ci` is the merge gate, and Workers Builds runs it on the pushed branch. Do not run it
+locally (owner's rule, 2026-12-09): many sessions share the mini, and a full gate from each
+overloads it. Push the draft PR and read the `Workers Builds` check, which runs every gate even
+after one fails. Fix a failure with another push; never work around it. While iterating, run only
+the check you are fixing (one `vitest` file, `typecheck`, a single `*:check`), or
+`bun run ci:fast`. `ci:fast` runs the formatter in write mode, so commit what it rewrote; in CI
+(`CI` set) the gate runs `format:check`, so an unformatted commit fails the Workers Builds check.
+Edits made through Claude Code are formatted by a PostToolUse hook (`scripts/format-edited.ts`).
 
 ---
 
