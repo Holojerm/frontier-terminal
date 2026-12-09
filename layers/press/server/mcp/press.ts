@@ -62,7 +62,8 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'waiting[] lists reported figures no filing can score: a lab that hasn’t filed (no-filing), or run-rates, valuations and funding (not-in-filings). ' +
         'deals.reports[] checks press reports of a deal’s size (metric commitment, investment, financing or commitment_total, with the counterparty as the headline names it) ' +
         'against the figure the other company filed. deals.measures[] lists each filed figure used and how: added (the amount added to a backlog in the quarter the report was published), ' +
-        'total (the first balance dated on or after the report), or null with why (a backlog balance isn’t a contract’s headline value). ' +
+        'total (the first balance dated on or after the report, within a quarter, or from stood_from.day when the filer dates the total’s last change, with its quote and source_url), or null with why (a backlog balance isn’t a contract’s headline value). ' +
+        'deals.tally.scored counts the scored reports and deals.tally.deals the filed figures they rest on (one per deal), so a score of many reports of one deal reads as one deal. ' +
         'A deal report is unsettled, with reason and why, when we read no filings from the counterparty (no-filer), its filings state no figure for it (not-filed), or they state a different measure (different-measure). Unsettled reports are never scored. ' +
         'guidance.rows[] has each capex figure an earnings release (8-K exhibit 99.1) printed for a fiscal year: low and high in USD, the release’s sentence, and actual, the capex the 10-K later filed for that year with the filed lines it sums. ' +
         'States: met (inside the range, or within tolerance_pct of a single figure), above, below, open (the year isn’t filed), unsettled (we don’t read the line the filer guides). error_pct is the distance outside the range. ' +

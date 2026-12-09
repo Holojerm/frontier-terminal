@@ -175,6 +175,11 @@ export interface GroundTruthDealMeasure {
   compares: 'added' | 'total' | null
   /** Why it isn't comparable. Null when it is. */
   why: string | null
+  /**
+   * A total the filer's own words say last changed before `day`: its first
+   * balance settles reports from `day` on, with the sentence and the filing.
+   */
+  stood_from: { day: string; quote: string; source_url: string } | null
 }
 
 export interface GroundTruthDealTally {
@@ -182,6 +187,8 @@ export interface GroundTruthDealTally {
   reports: number
   /** Matched plus missed. */
   scored: number
+  /** The filed figures the scored reports were checked against: one per deal. */
+  deals: number
   missed: number
   restated: number
   open: number

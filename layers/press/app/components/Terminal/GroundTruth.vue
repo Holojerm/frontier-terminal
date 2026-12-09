@@ -109,7 +109,7 @@ const tiles = computed((): Tile[] => {
       ? {
           label: `Deal sizes within ${props.truth.tolerance_pct}%`,
           value: of(d.scored - d.missed, d.scored),
-          sub: `${percent(((d.scored - d.missed) / d.scored) * 100)} of the reports a filing settles`,
+          sub: `${dealCoverageText(d, props.truth.tolerance_pct)}. ${dealUnsettledText(d)}`,
           to: '#deals',
         }
       : { label: `Deal sizes within ${props.truth.tolerance_pct}%`, gap: none, to: '#deals' },
@@ -148,11 +148,8 @@ const labSummary = computed(() => {
       ? 'No filing has printed a revenue figure the press reported first.'
       : `${plural(t.reports, 'press report')} stated a revenue figure before a filing printed it. The median report was ${percent(t.median_abs_error_pct!)} off, a median ${plural(t.median_lead_days!, 'day')} early.`,
   ]
-  if (d.scored) {
-    lines.push(
-      `${grouped(d.scored - d.missed)} of ${plural(d.scored, 'deal size')} a filing settles ${d.scored - d.missed === 1 ? 'was' : 'were'} within ${props.truth.tolerance_pct}%.`,
-    )
-  }
+  const coverage = dealCoverageText(d, props.truth.tolerance_pct)
+  if (coverage) lines.push(`Deal sizes checked against a later filing: ${coverage}.`)
   return lines.join(' ')
 })
 
