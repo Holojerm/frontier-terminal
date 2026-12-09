@@ -49,7 +49,11 @@ import { priceRow } from './price-row'
 
 const SECTION = 'Text generation - Qwen'
 const LINES = ['Qwen-Max', 'Qwen-Plus', 'Qwen-Flash'] as const
-const OPEN_SECTION = 'Text generation - Qwen open-source version'
+/** The open-weight section under each translation the page has printed. */
+const OPEN_SECTION = [
+  'Text generation - Qwen open-source version',
+  'Text Generation-Qwen-Open Source Edition',
+] as const
 /** An open-weight text line is headed by its generation; Qwen-VL and the like are not. */
 const GENERATION = /^qwen\s?\d/i
 const REGION = 'Singapore'
@@ -80,12 +84,14 @@ function headings(html: string, level: number): { text: string; at: number }[] {
   return [...html.matchAll(re)].map((m) => ({ text: textOf(m[1]!), at: m.index }))
 }
 
-/** The HTML from the one heading with these words to the next heading of the same level. */
-function section(html: string, level: number, text: string): string {
+/** The HTML from the one heading with these words (or any of these) to the next heading of the same level. */
+function section(html: string, level: number, text: string | readonly string[]): string {
   const all = headings(html, level)
-  const hits = all.flatMap((h, i) => (words(h.text) === words(text) ? [i] : []))
+  const wanted = (typeof text === 'string' ? [text] : text).map(words)
+  const hits = all.flatMap((h, i) => (wanted.includes(words(h.text)) ? [i] : []))
   if (hits.length !== 1) {
-    throw new Error(`alibaba-pricing: ${hits.length} <h${level}> headings read "${text}"`)
+    const named = typeof text === 'string' ? text : text.join('" or "')
+    throw new Error(`alibaba-pricing: ${hits.length} <h${level}> headings read "${named}"`)
   }
   const i = hits[0]!
   return html.slice(all[i]!.at, all[i + 1]?.at ?? html.length)
@@ -231,7 +237,7 @@ function tableRows(table: string, line: string, label: string, prov: Provenance)
     band: column(
       labels,
       'input token range',
-      (w) => w.startsWith('input token') && w.includes('per request'),
+      (w) => /^(number of )?input tokens?\b/.test(w) && w.includes('per request'),
     ),
     input: column(labels, 'input price', (w) => /^input (unit )?price\b/.test(w)),
     output,
@@ -261,7 +267,7 @@ function tableRows(table: string, line: string, label: string, prov: Provenance)
     const alias = annotation.match(
       /(?:currently|current capabilities are) equivalent to (\S+)/i,
     )?.[1]
-    const off = (input.promo ?? out.promo)?.match(/(\d+)% off/)?.[1]
+    const off = (input.promo ?? out.promo)?.match(/(\d+)% (?:off|discount)\b/)?.[1]
     const promo = off ? `Limited-time ${off}% off` : null
     const notes = [
       `${label}, ${REGION} (${SCOPE})`,
@@ -376,7 +382,8 @@ export function parseAlibabaPricingHtml(
   const generations = headings(open, 3)
     .map((h) => h.text)
     .filter((t) => GENERATION.test(t))
-  if (generations.length === 0) throw new Error(`alibaba-pricing: no line under "${OPEN_SECTION}"`)
+  if (generations.length === 0)
+    throw new Error('alibaba-pricing: no line under the open-weight section')
   for (const line of generations) rows.push(...lineRows(open, line, `${line} (open-weight)`, prov))
 
   const keys = new Set<string>()
