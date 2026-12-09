@@ -84,6 +84,12 @@ export const SURFACE_WAIVERS = {
       'internal: the cash-flow reader’s fetch log; each financing_lines and atm_sales row names its filing, and /api/credit/raises counts those still to read',
     spv_reports:
       'internal: the campus-vehicle reader’s fetch log; each spv_holdings row names its fund report, and /api/credit/raises counts those still to read',
+    spv_documents:
+      'internal: the campus-vehicle finder’s fetch log; each spv_found_ties row names its filing',
+    spv_found_vehicles:
+      'internal: the finder’s state per vehicle; a published one is served in /api/credit/raises vehicles like the hand-read ones, and its holdings export in spv_holdings',
+    spv_found_ties:
+      'internal: served as each published vehicle’s ties in /api/credit/raises, as spv.ts’s hand-read ties are, which no table exports either',
     raise_feed_pages:
       'internal: which older pages of the submissions feeds the raises reader has read',
     filed_fact_reads: 'internal: the fetch log behind filed_facts',
