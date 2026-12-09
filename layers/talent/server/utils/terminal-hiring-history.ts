@@ -120,6 +120,21 @@ export function dailyInstants(from: string, now: string): { date: string; at: st
   return out
 }
 
+/**
+ * The days of a board another one replaced at `until`: from its first read to its last,
+ * and never `until`'s own day, which is the first day of the board that took over.
+ */
+export function replacedBoardInstants(
+  from: string,
+  lastRead: string | null,
+  until: string,
+): { date: string; at: string }[] {
+  const justBefore = new Date(at(until) - 1).toISOString()
+  const end = lastRead !== null && lastRead < until ? lastRead : justBefore
+  if (end < from) return []
+  return dailyInstants(dayOf(from), end).filter((g) => g.date < dayOf(until))
+}
+
 /** Department rows for one provider across the daily points, largest today first. */
 export function departmentSeries(
   byInstant: ReadonlyMap<string, OpenCounts>,

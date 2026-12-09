@@ -29,21 +29,19 @@ const boards = computed(() =>
   props.history.providers.filter((p) => p.feed === 'ok' && p.dates.length > 0),
 )
 
+// A lab that changed boards (xAI) runs from the board it left (hiring-joined.ts).
 const chart = computed(() => {
-  const dates = [...new Set(boards.value.flatMap((p) => p.dates))].sort()
+  const live = boards.value
+    .map((p) => ({ p, s: liveHiringSeries(p, clusterOf(p)?.id) }))
+    // A board with no matching department has no count to draw, not a flat zero.
+    .filter(({ s }) => s.cluster.some((v) => v !== null))
+  const dates = [...new Set(live.flatMap(({ s }) => s.dates))].sort()
   return {
     x: dates,
-    series: boards.value
-      .map((p) => ({ p, c: clusterOf(p) }))
-      // A board with no matching department has no count to draw, not a flat zero.
-      .filter(
-        (x): x is { p: (typeof boards.value)[number]; c: ClusterSeries } =>
-          x.c !== null && clusterLabeled(x.c),
-      )
-      .map(({ p, c }) => {
-        const at = new Map(p.dates.map((d, i) => [d, c.series[i]!]))
-        return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
-      }),
+    series: live.map(({ p, s }) => {
+      const at = new Map(s.dates.map((d, i) => [d, s.cluster[i]!]))
+      return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
+    }),
   }
 })
 

@@ -107,18 +107,28 @@ export interface HiringHistoryProvider {
   archive_caveat: string | null
   /**
    * The board this lab's roles were read from before the current one took over at
-   * `until` (job ids did not carry over, so the series starts again there); null when
-   * the lab has had one board. Reads with as_of before `until` answer from it.
+   * `until` (job ids did not carry over, so `dates` starts again there, and this
+   * carries the days before); null when the lab has had one board. Reads with as_of
+   * before `until` answer from it.
    */
   earlier_board: EarlierHiringBoard | null
 }
 
-/** A job board a lab's roles moved off, and when the next one took over. */
+/** A job board a lab's roles moved off, when the next one took over, and its own series. */
 export interface EarlierHiringBoard {
   source_id: string
   label: string
   source_url: string | null
   until: string
+  /** Its own days, as HiringHistoryProvider.dates: its first read to its last, all before `until`'s day. */
+  dates: string[]
+  /** Open roles on it at the end of each of `dates`. */
+  total: number[]
+  /**
+   * The clusters some department on it matched, summed per day on `dates`; one it had
+   * no label for is absent. null on a day before its departments were first read.
+   */
+  clusters: { id: string; label: string; series: (number | null)[] }[]
 }
 
 /**
