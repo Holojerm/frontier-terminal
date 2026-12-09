@@ -120,8 +120,7 @@ watch(() => route.hash, followHash)
           <span class="flex flex-wrap items-baseline gap-x-3">
             <span class="text-sm text-highlighted">{{ g.label }}</span>
             <span class="text-xs text-muted"
-              >{{ countOf(g.tables.length, 'table') }} ·
-              {{ countOf(rowsIn(g), 'row') }}</span
+              >{{ countOf(g.tables.length, 'table') }} · {{ countOf(rowsIn(g), 'row') }}</span
             >
           </span>
         </UButton>
