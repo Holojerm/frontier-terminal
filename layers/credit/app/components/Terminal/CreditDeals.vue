@@ -3,10 +3,10 @@ const stamps = useStamps()
 
 const props = defineProps<{ data: CreditData }>()
 
-const bp = (v: number | null) => (v === null ? '—' : `${count(v)}bp`)
-const signedBp = (v: number | null) => (v === null ? '—' : `${v > 0 ? '+' : ''}${count(v)}bp`)
+const bp = (v: number) => `${count(v)}bp`
+const signedBp = (v: number) => `${v > 0 ? '+' : ''}${count(v)}bp`
 const ratings = (d: CreditDeal) =>
-  [d.moodys, d.sp, d.fitch].filter((r): r is string => r !== null).join(' / ') || '—'
+  [d.moodys, d.sp, d.fitch].filter((r): r is string => r !== null).join(' / ')
 
 /**
  * The deal a company's row reads: its newest with a spread over Treasuries, so a newer euro
@@ -17,16 +17,21 @@ const latest = (i: CreditIssuerView) =>
 const derived = (d: CreditDeal) => d.basis === 'pricing-release'
 
 const YEAR_MS = 365 * 86_400_000
+/** When the page's data was read: NaN with none, which no deal is older than. */
+const asOf = computed(() => (props.data.as_of ? Date.parse(props.data.as_of) : Number.NaN))
 /** A deal priced more than two years before the page's data says little about credit now. */
 const stale = (d: CreditDeal | null) =>
-  d !== null &&
-  Date.parse(`${d.trade_date}T00:00:00Z`) < Date.parse(props.data.as_of ?? '') - 2 * YEAR_MS
+  d !== null && Date.parse(`${d.trade_date}T00:00:00Z`) < asOf.value - 2 * YEAR_MS
 
-/** Why a deal shows no spread over Treasuries. */
-const noSpreadReason = (d: CreditDeal) =>
-  d.tranches.every((t) => /floating/i.test(t.label))
-    ? 'Floating-rate notes price over SOFR, not Treasuries.'
-    : 'The filing states no spread over Treasuries, and none could be worked out from the coupon.'
+/** A cell of the deal `d`, or null on a company's row with no deal (the row states that). */
+const cells = (d: CreditDeal) => ({
+  rating: creditMeasured(dealRatingGap(d), () => d.composite!),
+  s5: creditMeasured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
+  s10: creditMeasured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
+  market: creditMeasured(marketGap(d), () =>
+    signedBp(Math.round((d.spread_5y! - d.market_5y!) * 10) / 10),
+  ),
+})
 
 const issuerGap = (ticker: string) => props.data.gaps.find((g) => g.id === `issuer:${ticker}`)
 /** The gaps the folded "None filed" line doesn't already name. */
@@ -67,17 +72,11 @@ const summary = computed(() =>
       ticker: i.ticker,
       role: i.role,
       date: d ? stamps.day(d.trade_date) : '',
-      rating: d?.composite ?? '—',
+      cells: d ? cells(d) : null,
       grade: d?.grade ?? null,
-      s5: d ? bp(d.spread_5y) : '',
-      s10: d ? bp(d.spread_10y) : '',
-      change: signedBp(i.change_5y),
-      market:
-        d && d.spread_5y !== null && d.market_5y !== null
-          ? signedBp(Math.round((d.spread_5y - d.market_5y) * 10) / 10)
-          : '—',
+      change: creditMeasured(spreadChangeGap(i), () => signedBp(i.change_5y!)),
       median: d?.market_5y ?? null,
-      noSpread: d !== null && d.spread_5y === null && d.spread_10y === null,
+      noSpread: d !== null && dealHasNoSpread(d),
       stale: stale(d),
       derived: d ? derived(d) : false,
       deal: d,
@@ -87,7 +86,7 @@ const summary = computed(() =>
 
 // The answer the table holds: the newest deal priced furthest over its rating's market, in the last year.
 const widest = computed(() => {
-  const yearAgo = Date.parse(props.data.as_of ?? '') - YEAR_MS
+  const yearAgo = asOf.value - YEAR_MS
   return (
     summary.value
       .filter(
@@ -110,16 +109,18 @@ const dealColumns: TableColumn[] = [
   { key: 'size', label: 'Size', numeric: true, hint: 'USD tranches', stack: 'labelled' },
   { key: 'notes', label: 'Tranches', class: 'min-w-48 max-sm:min-w-0', stack: 'inline' },
 ]
+/** The deal table's cells that may be a gap. */
+const DEAL_FIGURES = ['ratings', 's5', 's10', 'size'] as const
 const deals = computed(() =>
   props.data.issuers.flatMap((i) =>
     [...i.deals].reverse().map((d) => ({
       key: d.offering_id,
       company: i.name,
       date: stamps.day(d.trade_date),
-      ratings: d.basis === 'term-sheet' ? ratings(d) : 'not printed',
-      s5: bp(d.spread_5y),
-      s10: bp(d.spread_10y),
-      size: d.principal_usd === null ? '—' : compactUsd(d.principal_usd),
+      ratings: creditMeasured(dealRatingGap(d), () => ratings(d)),
+      s5: creditMeasured(dealSpreadGap(d, 5), () => bp(d.spread_5y!)),
+      s10: creditMeasured(dealSpreadGap(d, 10), () => bp(d.spread_10y!)),
+      size: creditMeasured(dealSizeGap(d), () => compactUsd(d.principal_usd!)),
       notes: d.tranches
         .map((t) => {
           const s =
@@ -155,9 +156,9 @@ const market5 = computed(() => {
     <p v-if="widest" class="text-sm text-muted">
       Widest against its rating in the last year:
       <span class="text-highlighted">{{ widest.r.company }}</span>, 5-year at
-      <span class="font-mono text-highlighted">{{ bp(widest.r.deal!.spread_5y) }}</span> on
-      {{ widest.r.date }}, against a {{ widest.r.rating }} median of
-      {{ bp(widest.r.deal!.market_5y) }}.
+      <span class="font-mono text-highlighted">{{ bp(widest.r.deal!.spread_5y!) }}</span> on
+      {{ widest.r.date }}, against a {{ widest.r.deal!.composite }} median of
+      {{ bp(widest.r.deal!.market_5y!) }}.
     </p>
     <TerminalTable
       caption="Each tracked company’s newest debt deal: its composite rating and its spread over Treasuries at 5 and 10 years the day it priced"
@@ -182,10 +183,16 @@ const market5 = computed(() => {
         {{ row.company }}
         <span class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
       </template>
+      <!-- A figure the deal lacks states its gap. On a phone the cell drops out (data-empty):
+           the row prints the figures it has. -->
       <template #cell-rating="{ row }">
-        <span :class="row.grade === 'high yield' ? 'text-warning' : 'text-default'">{{
-          row.rating
-        }}</span>
+        <span v-if="row.cells" :data-empty="row.cells.rating.gap ? '' : undefined">
+          <TerminalMeasured v-slot="{ value }" :of="row.cells.rating">
+            <span :class="row.grade === 'high yield' ? 'text-warning' : 'text-default'">{{
+              value
+            }}</span>
+          </TerminalMeasured>
+        </span>
       </template>
       <template #cell-s5="{ row }">
         <!-- design-check-ignore: a floating-rate note has no spread to Treasuries; not a gap. -->
@@ -193,23 +200,39 @@ const market5 = computed(() => {
           v-if="row.noSpread"
           inline
           title="No Treasury spread"
-          :reason="noSpreadReason(row.deal!)"
+          :reason="dealSpreadGap(row.deal!, 5)?.reason"
           :name="`Why ${row.company} shows no spread`"
         />
-        <span
-          v-else
-          :title="row.derived ? 'No term sheet: the coupon less the Treasury yield' : undefined"
-          >{{ row.derived && row.deal?.spread_5y !== null ? '≈' : '' }}{{ row.s5 }}</span
-        >
+        <span v-else-if="row.cells" :data-empty="row.cells.s5.gap ? '' : undefined">
+          <TerminalMeasured v-slot="{ value }" :of="row.cells.s5">
+            <span
+              :title="row.derived ? 'No term sheet: the coupon less the Treasury yield' : undefined"
+              >{{ row.derived ? '≈' : '' }}{{ value }}</span
+            >
+          </TerminalMeasured>
+        </span>
+        <span v-else data-empty></span>
       </template>
       <template #cell-s10="{ row }">
-        <span v-if="!row.noSpread">{{ row.s10 }}</span>
+        <span v-if="row.cells && !row.noSpread" :data-empty="row.cells.s10.gap ? '' : undefined"
+          ><TerminalMeasured :of="row.cells.s10"
+        /></span>
+        <!-- The row's one gap, in the 5-year cell, covers both tenors. -->
+        <span v-else data-empty></span>
+      </template>
+      <template #cell-change="{ row }">
+        <span :data-empty="row.change.gap ? '' : undefined"
+          ><TerminalMeasured :of="row.change"
+        /></span>
       </template>
       <template #cell-market="{ row }">
-        <span>{{ row.market }}</span>
+        <span v-if="row.cells" :data-empty="row.cells.market.gap ? '' : undefined"
+          ><TerminalMeasured :of="row.cells.market"
+        /></span>
         <span v-if="row.median !== null" class="text-xs text-muted max-sm:ml-1.5 sm:block"
-          >{{ row.rating }} median {{ bp(row.median) }}</span
+          >{{ row.deal?.composite }} median {{ bp(row.median) }}</span
         >
+        <span v-else-if="!row.cells" data-empty></span>
       </template>
       <template #gap="{ row, rows }">
         <TerminalGap v-if="rows" inline :title="EMPTY.noneFiled" />
@@ -276,6 +299,9 @@ const market5 = computed(() => {
                 :fetched-at="row.deal.fetched_at"
               />
             </span>
+          </template>
+          <template v-for="k in DEAL_FIGURES" :key="k" #[`cell-${k}`]="{ row }">
+            <span :data-empty="row[k].gap ? '' : undefined"><TerminalMeasured :of="row[k]" /></span>
           </template>
           <template #cell-notes="{ row }">
             <span class="text-muted">{{ row.notes }}</span>

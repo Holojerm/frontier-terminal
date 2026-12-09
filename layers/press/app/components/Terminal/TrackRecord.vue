@@ -174,7 +174,8 @@ const columns: TableColumn[] = [
               :class="leadClass(row.press.lead_hours)"
               >{{ leadLabel(row.press.lead_hours) }}</span
             >
-            <span v-else class="text-muted">—</span>
+            <!-- No lead without a match: the cell stays empty, and the side beside it says why. -->
+            <span v-else data-empty></span>
           </template>
           <template #cell-newsroom="{ row }">
             <TerminalTrackRecordSide :side="row.newsroom" :row="row" quiet-window />
@@ -192,7 +193,7 @@ const columns: TableColumn[] = [
               :class="leadClass(row.newsroom.lead_hours)"
               >{{ leadLabel(row.newsroom.lead_hours) }}</span
             >
-            <span v-else class="text-muted">—</span>
+            <span v-else data-empty></span>
           </template>
         </TerminalTable>
       </TerminalPager>

@@ -63,7 +63,10 @@ const sites = computed(() =>
     ...s,
     planned: s.mw === 0,
     power: s.mw === 0 ? 'planned' : `${count(Math.round(s.mw))} MW`,
-    h100: s.h100e === null || s.h100e === 0 ? '—' : count(Math.round(s.h100e)),
+    // Epoch counts no chips at a site it counts no power at: both read "planned".
+    h100: computeMeasured(siteH100eGap(s), () =>
+      s.h100e === 0 ? 'planned' : count(Math.round(s.h100e!)),
+    ),
     ownerTags: tagged(s.owner),
     userTags: tagged(s.users),
   })),
@@ -125,10 +128,19 @@ const rest = computed(() => sites.value.slice(TOP_SITES))
             flow
             stack
           >
-            <template #cell-owner="{ row }"><TerminalEpochNames :names="row.ownerTags" /></template>
-            <template #cell-users="{ row }"><TerminalEpochNames :names="row.userTags" /></template>
+            <template #cell-owner="{ row }"
+              ><TerminalEpochNames :names="row.ownerTags" what="owner" :site="row.name"
+            /></template>
+            <template #cell-users="{ row }"
+              ><TerminalEpochNames :names="row.userTags" what="users" :site="row.name"
+            /></template>
             <template #cell-power="{ row }">
               <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+            </template>
+            <template #cell-h100="{ row }">
+              <TerminalMeasured v-slot="{ value }" :of="row.h100">
+                <span :class="row.planned ? 'text-muted' : undefined">{{ value }}</span>
+              </TerminalMeasured>
             </template>
           </TerminalTable>
           <TerminalExpand
@@ -146,13 +158,18 @@ const rest = computed(() => sites.value.slice(TOP_SITES))
               stack
             >
               <template #cell-owner="{ row }"
-                ><TerminalEpochNames :names="row.ownerTags"
+                ><TerminalEpochNames :names="row.ownerTags" what="owner" :site="row.name"
               /></template>
               <template #cell-users="{ row }"
-                ><TerminalEpochNames :names="row.userTags"
+                ><TerminalEpochNames :names="row.userTags" what="users" :site="row.name"
               /></template>
               <template #cell-power="{ row }">
                 <span :class="row.planned ? 'text-muted' : undefined">{{ row.power }}</span>
+              </template>
+              <template #cell-h100="{ row }">
+                <TerminalMeasured v-slot="{ value }" :of="row.h100">
+                  <span :class="row.planned ? 'text-muted' : undefined">{{ value }}</span>
+                </TerminalMeasured>
               </template>
             </TerminalTable>
           </TerminalExpand>

@@ -8,76 +8,6 @@
   "layers/alerts/app/pages/alerts/index.vue": {
     "zero-from-missing": 1
   },
-  "layers/companies/app/components/Terminal/CallGuidance.vue": {
-    "dash-for-missing": 1
-  },
-  "layers/companies/app/components/Terminal/CallGuidanceTable.vue": {
-    "dash-for-missing": 1
-  },
-  "layers/companies/app/components/Terminal/ExposureCard.vue": {
-    "blank-from-missing": 1
-  },
-  "layers/companies/app/components/Terminal/ExposureFacts.vue": {
-    "blank-from-missing": 1
-  },
-  "layers/companies/app/components/Terminal/ExposureSummary.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/companies/app/components/Terminal/RevenueTable.vue": {
-    "blank-from-missing": 1
-  },
-  "layers/companies/app/components/Terminal/Suppliers.vue": {
-    "blank-from-missing": 2,
-    "dash-for-missing": 1
-  },
-  "layers/companies/shared/utils/call-guidance.ts": {
-    "zero-from-missing": 1
-  },
-  "layers/companies/shared/utils/terminal-dependencies.ts": {
-    "zero-from-missing": 4
-  },
-  "layers/companies/shared/utils/terminal-exposure.ts": {
-    "blank-from-missing": 2
-  },
-  "layers/companies/shared/utils/terminal-prospectus.ts": {
-    "dash-for-missing": 1
-  },
-  "layers/compute/app/components/Terminal/CampusDebt.vue": {
-    "dash-for-missing": 1
-  },
-  "layers/compute/app/components/Terminal/EpochNames.vue": {
-    "dash-for-missing": 1
-  },
-  "layers/compute/app/components/Terminal/ErcotLargeLoads.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/compute/app/components/Terminal/FrontierScale.vue": {
-    "dash-for-missing": 5
-  },
-  "layers/compute/app/components/Terminal/GpuArchive.vue": {
-    "dash-for-missing": 4
-  },
-  "layers/compute/app/components/Terminal/GpuHistory.vue": {
-    "zero-from-missing": 2,
-    "blank-from-missing": 3
-  },
-  "layers/compute/app/components/Terminal/GridLoad.vue": {
-    "zero-from-missing": 1,
-    "dash-for-missing": 4
-  },
-  "layers/compute/app/components/Terminal/HardwarePrints.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/compute/app/components/Terminal/PowerSites.vue": {
-    "blank-from-missing": 1,
-    "dash-for-missing": 1
-  },
-  "layers/compute/app/components/Terminal/RevenuePerMw.vue": {
-    "dash-for-missing": 1
-  },
-  "layers/compute/app/pages/power.vue": {
-    "dash-for-missing": 1
-  },
   "layers/core/app/components/Terminal/ArchiveReach.vue": {
     "dash-for-missing": 3
   },
@@ -97,36 +27,6 @@
   },
   "layers/core/shared/utils/terminal-format.ts": {
     "dash-for-missing": 3
-  },
-  "layers/credit/app/components/Terminal/CreditDeals.vue": {
-    "blank-from-missing": 2,
-    "dash-for-missing": 6
-  },
-  "layers/credit/app/components/Terminal/CreditObligations.vue": {
-    "blank-from-missing": 1,
-    "dash-for-missing": 1
-  },
-  "layers/credit/app/components/Terminal/CreditRaises.vue": {
-    "dash-for-missing": 10
-  },
-  "layers/press/app/components/Terminal/GroundTruth.vue": {
-    "zero-from-missing": 1,
-    "dash-for-missing": 1
-  },
-  "layers/press/app/components/Terminal/GroundTruthDealTable.vue": {
-    "blank-from-missing": 1
-  },
-  "layers/press/app/components/Terminal/GroundTruthGuidance.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/press/app/components/Terminal/ReportedSeriesTable.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/press/app/components/Terminal/TrackRecord.vue": {
-    "dash-for-missing": 2
-  },
-  "layers/press/app/components/Terminal/TrackRecordSide.vue": {
-    "dash-for-missing": 1
   },
   "layers/signals/app/components/Terminal/SignalWaves.vue": {
     "blank-from-missing": 1

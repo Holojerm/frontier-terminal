@@ -47,9 +47,9 @@ const companies = computed(() =>
     layer: SUPPLIER_LAYER_LABEL[c.layer],
     named: c.named.map((n) => n.name).join(', '),
     namedShare: share(c.top_named_share),
-    namedWho: c.top_named_share?.counterparty ?? '',
+    namedWho: c.top_named_share?.counterparty,
     unnamedShare: share(c.top_unnamed_share),
-    unnamedWho: c.top_unnamed_share?.counterparty ?? '',
+    unnamedWho: c.top_unnamed_share?.counterparty,
   })),
 )
 
@@ -183,7 +183,8 @@ const rows = computed(() => {
               </TerminalExpand>
             </template>
             <template #cell-figures="{ row }">
-              <span v-if="!row.figures.length" class="text-muted">—</span>
+              <!-- A passage with no figure in it is a real none, not a missing one. -->
+              <span v-if="!row.figures.length" class="font-sans text-xs text-muted">none</span>
               <span v-for="f in row.figures" :key="f.text + f.meaning" class="block">
                 {{ f.text }}
                 <span class="block font-sans text-xs text-muted">{{ f.meaning }}</span>

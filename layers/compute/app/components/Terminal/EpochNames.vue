@@ -1,12 +1,19 @@
 <script setup lang="ts">
 // Epoch AI's owner or user names, each with its confidence tag as a small badge rather
-// than the raw "#confident" text.
+// than the raw "#confident" text. A site whose row leaves the column empty states that.
 
-defineProps<{ names: { name: string; tag: string | null }[] }>()
+const props = defineProps<{
+  names: { name: string; tag: string | null }[]
+  what: 'owner' | 'users'
+  site: string
+}>()
+
+const gap = computed(() => siteNamesGap(props.names, props.what, props.site))
 </script>
 
 <template>
-  <span v-if="names.length" class="flex flex-wrap gap-x-2 gap-y-0.5">
+  <TerminalGap v-if="gap" inline :title="gap.title" :reason="gap.reason" :name="gap.name" />
+  <span v-else class="flex flex-wrap gap-x-2 gap-y-0.5">
     <span v-for="n in names" :key="`${n.name}|${n.tag}`" class="whitespace-nowrap">
       {{ n.name }}
       <span
@@ -17,5 +24,4 @@ defineProps<{ names: { name: string; tag: string | null }[] }>()
       >
     </span>
   </span>
-  <span v-else class="text-muted">—</span>
 </template>

@@ -8,7 +8,7 @@ import { type GridLoadData } from '../../../shared/utils/grid-load'
 const props = defineProps<{ data: GridLoadData }>()
 
 const mw = (v: number) => `${count(Math.round(v))} MW`
-const change = (v: number | null) => (v === null ? '—' : signedPercent(v * 100))
+const change = (v: number) => signedPercent(v * 100)
 const labs = (ids: readonly string[]) =>
   ids.map((l) => (LAB_DISPLAY as Record<string, string>)[l] ?? l).join(', ')
 
@@ -27,10 +27,12 @@ const rows = computed(() =>
     key: a.ba,
     area: a.short,
     sites: a.sites.map((s) => s.site).join(', '),
-    tickers: a.tickers.map((t) => t.ticker).join(', ') || '—',
-    month: a.latest ? monthYear(a.latest.month) : '—',
-    load: a.latest ? mw(a.latest.avg_mw) : '—',
-    yoy: change(a.latest?.yoy ?? null),
+    tickers: computeMeasured(gridTickersGap(a), () => a.tickers.map((t) => t.ticker).join(', ')),
+    month: computeMeasured(gridLoadGap(a), () => monthYear(a.latest!.month)),
+    load: computeMeasured(gridLoadGap(a), () => mw(a.latest!.avg_mw)),
+    yoy: computeMeasured(gridYoyGap(a), () => change(a.latest!.yoy!)),
+    // A grid with no whole month states that once, in a cell spanning its three figures.
+    unread: gridLoadGap(a),
     source: a.source,
   })),
 )
@@ -38,19 +40,20 @@ const rows = computed(() =>
 // The change on a year before, month by month, on one scale across grids. The small
 // charts draw the last two years: seven years of monthly noise per grid said nothing.
 const DRAWN_MONTHS = 25
+/** The months a grid's chart draws: the newest that have a change on a year before. */
+const drawn = (a: GridLoadData['areas'][number]) =>
+  a.monthly.filter((m): m is typeof m & { yoy: number } => m.yoy !== null).slice(-DRAWN_MONTHS)
 const charted = computed(() =>
   props.data.areas.filter((a) => a.monthly.some((m) => m.yoy !== null)),
 )
 const span = computed(() => {
   let top = 0
-  for (const a of charted.value)
-    for (const m of a.monthly.filter((x) => x.yoy !== null).slice(-DRAWN_MONTHS))
-      top = Math.max(top, Math.abs(m.yoy ?? 0))
+  for (const a of charted.value) for (const m of drawn(a)) top = Math.max(top, Math.abs(m.yoy))
   return top
 })
 const charts = computed(() =>
   charted.value.map((a) => {
-    const months = a.monthly.filter((m) => m.yoy !== null).slice(-DRAWN_MONTHS)
+    const months = drawn(a)
     return {
       ba: a.ba,
       title: a.short,
@@ -100,9 +103,24 @@ const standing = computed(() => props.data.gaps.filter((g) => g.site === null))
         :columns="columns"
         :rows="rows"
         :row-key="(r) => r.key"
+        :gap="(r) => r.unread !== null"
+        :gap-columns="['month', 'load', 'yoy']"
         nested
         stack
       >
+        <template #cell-tickers="{ row }"><TerminalMeasured :of="row.tickers" /></template>
+        <template #cell-month="{ row }"><TerminalMeasured :of="row.month" /></template>
+        <template #cell-load="{ row }"><TerminalMeasured :of="row.load" /></template>
+        <template #cell-yoy="{ row }"><TerminalMeasured :of="row.yoy" /></template>
+        <template #gap="{ row }">
+          <TerminalGap
+            v-if="row.unread"
+            inline
+            :title="row.unread.title"
+            :reason="row.unread.reason"
+            :name="row.unread.name"
+          />
+        </template>
         <template #cell-source="{ row }">
           <TerminalProvenanceTag
             v-if="row.source"

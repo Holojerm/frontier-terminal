@@ -33,8 +33,9 @@ const setNote = (c: { joined: string[]; left: string[] }) =>
 /** A line needs two points; one read is a number in the table, not a chart. */
 const drawable = (values: (number | null)[]) => values.filter((v) => v !== null).length > 1
 
-const first = computed(() => props.history.dates[0] ?? '')
-const last = computed(() => props.history.dates.at(-1) ?? '')
+// Undefined only with no dates, when no chart is drawn and no title needs them.
+const first = computed(() => props.history.dates[0])
+const last = computed(() => props.history.dates.at(-1))
 
 // The archive ends the day before the live record by construction; the filter
 // keeps a stale backfill from overlapping it all the same.
@@ -42,7 +43,7 @@ const archiveDates = computed(() =>
   (props.archived?.dates ?? []).filter((d) => !first.value || d < first.value),
 )
 const priceX = computed(() => [...archiveDates.value, ...props.history.dates])
-const priceFirst = computed(() => priceX.value[0] ?? '')
+const priceFirst = computed(() => priceX.value[0])
 const nulls = (n: number) => Array.from({ length: n }, () => null)
 
 /** Per GPU: the live median, and the archived weekly median before it when there is one. */
@@ -109,9 +110,8 @@ const rows = computed(() =>
           date,
           gpu: g.gpu,
           median: gpuHour(g.median[i] ?? null),
-          providers: change
-            ? `${g.providers[i] ?? 0} (${setNote(change)})`
-            : `${g.providers[i] ?? 0}`,
+          // One count per date: `providers` runs parallel to `dates`.
+          providers: change ? `${g.providers[i]!} (${setNote(change)})` : `${g.providers[i]!}`,
           spot: combined
             ? `${range(combined)} across ${singles.length} providers`
             : singles.join(', ') || 'none printed',
@@ -142,12 +142,12 @@ const rows = computed(() =>
             :format="gpuHour"
             :x-label="c.price.length > 1 ? monthYear : dayLabel"
             :point-label="stamps.day"
-            :mark="c.price.length > 1 ? { at: first, label: 'Live reads' } : undefined"
+            :mark="c.price.length > 1 ? { at: first!, label: 'Live reads' } : undefined"
             step
             :title="
               c.price.length > 1
-                ? `Median on-demand ${c.gpu} list price per GPU-hour across providers: weekly from Internet Archive copies, ${stamps.day(priceFirst)} to ${stamps.day(archiveDates.at(-1)!)}, then live, ${stamps.day(first)} to ${stamps.day(last)}`
-                : `Median on-demand ${c.gpu} list price per GPU-hour across providers, ${stamps.day(first)} to ${stamps.day(last)}`
+                ? `Median on-demand ${c.gpu} list price per GPU-hour across providers: weekly from Internet Archive copies, ${stamps.day(priceFirst!)} to ${stamps.day(archiveDates.at(-1)!)}, then live, ${stamps.day(first!)} to ${stamps.day(last!)}`
+                : `Median on-demand ${c.gpu} list price per GPU-hour across providers, ${stamps.day(first!)} to ${stamps.day(last!)}`
             "
           />
           <p v-if="c.notes.length" class="text-xs text-muted">
@@ -168,7 +168,7 @@ const rows = computed(() =>
             :x-label="dayLabel"
             :point-label="stamps.day"
             step
-            :title="`${c.gpu} spot price as a share of the on-demand price for ${c.spotOf}, ${stamps.day(first)} to ${stamps.day(last)}`"
+            :title="`${c.gpu} spot price as a share of the on-demand price for ${c.spotOf}, ${stamps.day(first!)} to ${stamps.day(last!)}`"
           />
           <!-- design-check-ignore: a chart waiting on its second day, not a missing figure. -->
           <TerminalGap

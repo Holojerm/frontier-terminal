@@ -17,16 +17,19 @@ const reachColumns: TableColumn[] = [
   { key: 'h100', label: 'H100, first → last' },
   { key: 'gaps', label: 'Gaps', class: 'text-muted' },
 ]
-const ends = (points: ArchivedGpuPoint[], key: 'h100' | 'b200') => {
-  const values = points.map((p) => p[key]).filter((v): v is number => v !== null)
-  return values.length ? `${gpuHour(values[0]!)} → ${gpuHour(values.at(-1)!)}` : '—'
+const ends = (points: ArchivedGpuPoint[]) => {
+  const values = points.map((p) => p.h100).filter((v): v is number => v !== null)
+  return `${gpuHour(values[0]!)} → ${gpuHour(values.at(-1)!)}`
 }
 const reachRows = computed(() =>
   props.archived.providers.map((p) => ({
     ...p,
+    ends: computeMeasured(archivedReachGap(p.points, p.provider_name), () => ends(p.points)),
     gaps: props.archived.gaps.filter((g) => g.provider === p.provider),
   })),
 )
+const price = (a: ArchivedGpuPoint, gpu: 'h100' | 'b200') =>
+  computeMeasured(archivedPriceGap(a, gpu), () => gpuHour(a[gpu]!))
 
 const copyColumns: TableColumn[] = [
   { key: 'at', label: 'Copy of', class: 'font-mono whitespace-nowrap' },
@@ -61,14 +64,15 @@ const copies = computed(() =>
         <span v-else class="text-muted">none read</span>
       </template>
       <template #cell-read="{ row: r }">{{ count(r.points.length) }}</template>
-      <template #cell-h100="{ row: r }">{{ ends(r.points, 'h100') }}</template>
+      <template #cell-h100="{ row: r }"><TerminalMeasured :of="r.ends" /></template>
+      <!-- No gap in a provider's copies is a real none: the count, not a missing figure. -->
       <template #cell-gaps="{ row: r }">
         <ul v-if="r.gaps.length" class="space-y-1">
           <li v-for="g in r.gaps" :key="g.from" class="font-mono">
             {{ stamps.day(g.from) }} – {{ stamps.day(g.until) }}
           </li>
         </ul>
-        <span v-else>—</span>
+        <span v-else>none</span>
       </template>
     </TerminalTable>
 
@@ -82,8 +86,8 @@ const copies = computed(() =>
         stack
       >
         <template #cell-at="{ row: a }">{{ stamps.day(a.at) }}</template>
-        <template #cell-h100="{ row: a }">{{ a.h100 === null ? '—' : gpuHour(a.h100) }}</template>
-        <template #cell-b200="{ row: a }">{{ a.b200 === null ? '—' : gpuHour(a.b200) }}</template>
+        <template #cell-h100="{ row: a }"><TerminalMeasured :of="price(a, 'h100')" /></template>
+        <template #cell-b200="{ row: a }"><TerminalMeasured :of="price(a, 'b200')" /></template>
         <template #cell-source="{ row: a }">
           <TerminalProvenanceTag
             :source-url="a.source_url"

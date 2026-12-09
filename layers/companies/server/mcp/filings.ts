@@ -75,6 +75,7 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
         'statement.periods and statement.lines are the whole statement of operations — every line verbatim with a canonical key where known ' +
         '(revenue, total_operating_expenses, operating_income, net_income, eps_basic_diluted, weighted_shares_basic_diluted) — in dollars, shares or dollars per share, ' +
         'each period from the newest filing that reports it (statement.superseded keeps the earlier filing’s figures); interim periods are unaudited. ' +
+        'A line’s printed says, per period, whether that period’s filing prints the line: a null value with printed true is the statement’s own dash, with printed false the line is not in that filing. ' +
         'statement.not_printed names lines an analyst may look for that the statement does not print (Anthropic prints no cost of revenue or gross profit, ' +
         'so there is no gross margin — do not derive one). commitments are the contractual-obligation and purchase-commitment schedules with their as-of date ' +
         'and year buckets; approximate marks a figure the filing itself calls approximate, and statement quotes the sentence. concentration lists customers ' +
