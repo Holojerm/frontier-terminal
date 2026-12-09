@@ -8,9 +8,13 @@ import type {
   GroundTruthWaiting,
 } from '../types/ground-truth'
 
-/** One deal per filed figure: a balance filed at the same value each quarter is one. */
-export const filedDealKey = (f: Pick<GroundTruthDealFiled, 'filer' | 'label' | 'value'>): string =>
-  `${f.filer}|${f.label}|${f.value}`
+/**
+ * One deal per filed figure: a balance filed at the same value each quarter is one. A lab's
+ * aggregate obligations are one deal however each amendment of its prospectus restates them.
+ */
+export const filedDealKey = (
+  f: Pick<GroundTruthDealFiled, 'filer' | 'label' | 'value' | 'ticker'>,
+): string => (f.ticker === null ? `${f.filer}|${f.label}` : `${f.filer}|${f.label}|${f.value}`)
 
 const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`
 
@@ -43,6 +47,14 @@ export function dealCoverageText(
   return `${plural(t.scored, 'report')} of ${plural(t.deals, 'deal')}, ${share} ${tolerancePct}%`
 }
 
+/** The reports that repeat a figure already filed, and the deals they repeat. Null when none do. */
+export const dealRestatedText = (
+  t: Pick<GroundTruthDealTally, 'restated' | 'restated_deals'>,
+): string | null =>
+  t.restated
+    ? `${plural(t.restated, 'report')} of ${plural(t.restated_deals, 'deal')} ${t.restated === 1 ? 'repeats' : 'repeat'} a figure already filed`
+    : null
+
 /** The reports no filed figure settles, counted beside the score. */
 export const dealUnsettledText = (t: Pick<GroundTruthDealTally, 'unsettled'>): string =>
   `${count(t.unsettled)} unsettled: no comparable filed figure`
@@ -62,11 +74,8 @@ export function dealTallyText(t: GroundTruthDealTally, tolerancePct: number): st
       `${count(t.unsettled)} ${t.unsettled === 1 ? 'states' : 'state'} a figure no filing we read settles.`,
     )
   }
-  if (t.restated) {
-    parts.push(
-      `${count(t.restated)} ${t.restated === 1 ? 'repeats' : 'repeat'} a figure already filed.`,
-    )
-  }
+  const restated = dealRestatedText(t)
+  if (restated) parts.push(`${restated}.`)
   if (t.open) parts.push(`${count(t.open)} ${t.open === 1 ? 'waits' : 'wait'} for a filing.`)
   return parts.join(' ')
 }

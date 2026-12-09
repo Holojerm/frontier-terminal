@@ -23,7 +23,7 @@
 // headline read back from GDELT's archive: the press had it before the filing
 // and our store did not.
 
-import { isNull } from 'drizzle-orm'
+import { and, gt, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { dayStamp } from '#layers/core/shared/utils/terminal-format'
@@ -504,6 +504,38 @@ export async function queryPressEarlyRead(
   ])
 }
 
+/** The supplier passages that name a lab as a customer or investee, as stored at `at`. */
+export async function dealPassages(db: PipelineDb, at: string | null): Promise<DealPassage[]> {
+  const p = tables.supplierPassages
+  const rows = await db
+    .select({
+      ticker: p.ticker,
+      company: p.company_name,
+      relation: p.relation,
+      lab: p.counterparty_lab,
+      figures: p.figures,
+      form: p.form,
+      filed: p.filed,
+      accession_no: p.accession_no,
+      source_url: p.source_url,
+      fetched_at: p.fetched_at,
+    })
+    .from(p)
+    .where(
+      and(
+        isNotNull(p.counterparty_lab),
+        inArray(p.relation, ['customer', 'investment']),
+        at ? lte(p.first_seen_at, at) : undefined,
+        at ? or(isNull(p.ended_at), gt(p.ended_at, at)) : isNull(p.ended_at),
+      ),
+    )
+  return rows.map((r) => ({
+    ...r,
+    lab: r.lab as LabId,
+    figures: JSON.parse(r.figures) as DealPassage['figures'],
+  }))
+}
+
 /**
  * With `lab`, every list and tally is that lab's alone, filtered before the
  * lists are cut to their limits. Guidance (hyperscaler capex) and the alert
@@ -515,12 +547,13 @@ export async function queryGroundTruth(
   lab?: LabId,
 ): Promise<GroundTruthData> {
   if (ctx.at) ctx.notes.method.add(EXPOSURE_METHOD)
-  const [revenue, stored, record, facts, prospectus, owed] = await Promise.all([
+  const [revenue, stored, record, facts, prospectus, passages, owed] = await Promise.all([
     queryRevenue(db, ctx),
     storedHeadlines(db, ctx.at, lab),
     queryTrackRecord(db, ctx),
     filedFactsAt(db, ctx.at),
     queryProspectus(db, ctx),
+    dealPassages(db, ctx.at),
     // A point-in-time payload can't rewind a second reading; it reports today's.
     // One lab's view counts none (deals.unread below), so it skips the read.
     lab
@@ -533,7 +566,12 @@ export async function queryGroundTruth(
   const guidance = await queryGuidance(db, ctx.at, facts, TOLERANCE_PCT)
 
   const aggregates = aggregatesOf(prospectus.issuers)
-  const deals = scoreDeals(stored.deals, { facts, aggregates, tolerance_pct: TOLERANCE_PCT })
+  const deals = scoreDeals(stored.deals, {
+    facts,
+    aggregates,
+    passages,
+    tolerance_pct: TOLERANCE_PCT,
+  })
   const labeled = stored.deals.map((d) => d.judged_at).sort()
 
   // Only a lab that files for itself: a parent's consolidated revenue isn't the lab's.

@@ -15,6 +15,7 @@ const tally = {
   deals: 1,
   missed: 0,
   restated: 11,
+  restated_deals: 1,
   open: 0,
   unsettled: 898,
   held: 0,
@@ -24,7 +25,7 @@ const tally = {
 describe('truth lines', () => {
   it('counts OpenAI’s deal reports one way, with every reason a report goes unscored', () => {
     expect(dealTallyText(tally, 5)).toBe(
-      '933 press reports stated the size of a deal as fact. A later filing settles 24 reports of 1 deal, all within 5%. 898 state a figure no filing we read settles. 11 repeat a figure already filed.',
+      '933 press reports stated the size of a deal as fact. A later filing settles 24 reports of 1 deal, all within 5%. 898 state a figure no filing we read settles. 11 reports of 1 deal repeat a figure already filed.',
     )
     expect(dealTallyText({ ...tally, reports: 0 }, 5)).toBe(
       'No press report of a deal’s size has been labeled yet.',

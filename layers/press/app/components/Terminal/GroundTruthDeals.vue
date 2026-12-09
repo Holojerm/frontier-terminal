@@ -74,6 +74,7 @@ const reasons = computed(() => {
     [n((d) => d.state === 'restated'), 'repeat a figure already filed'],
     [n((d) => d.reason === 'different-measure'), 'state another measure or date'],
     [n((d) => d.reason === 'not-filed'), 'have no filed figure'],
+    [n((d) => d.reason === 'undated'), 'match a figure we read only in a later filing'],
     [n((d) => d.reason === 'no-filer'), 'name a company whose filings we don’t read'],
     [n((d) => d.state === 'open'), 'wait for a filing'],
   ]

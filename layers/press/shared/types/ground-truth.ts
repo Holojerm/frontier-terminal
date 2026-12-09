@@ -118,8 +118,9 @@ export type DealMetric = 'commitment' | 'investment' | 'financing' | 'commitment
  * no-filer: we read no filings from the other company.
  * not-filed: its filings state no figure for this.
  * different-measure: they state one that measures something else.
+ * undated: a filing we read after the report states the figure, and an earlier one may have.
  */
-export type DealUnsettledReason = 'no-filer' | 'not-filed' | 'different-measure'
+export type DealUnsettledReason = 'no-filer' | 'not-filed' | 'different-measure' | 'undated'
 
 /** A filed figure a deal report was compared with, at the filing that first printed it. */
 export interface GroundTruthDealFiled extends Prov {
@@ -191,6 +192,8 @@ export interface GroundTruthDealTally {
   deals: number
   missed: number
   restated: number
+  /** The filed figures the restated reports repeat: one per deal, as `deals`. */
+  restated_deals: number
   open: number
   unsettled: number
   held: number
