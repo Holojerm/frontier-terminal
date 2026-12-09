@@ -357,6 +357,40 @@ export const RiskFactorsRow = z.strictObject({
 })
 export type RiskFactorsRow = z.infer<typeof RiskFactorsRow>
 
+// The preferred-stock sales a registration document states (prospectus-equity-sales.ts):
+// each dated sentence that says the company sold or issued shares of a series for an
+// aggregate price or proceeds, from the equity-financing section, Item 15's recent
+// sales of unregistered securities and the notes' subsequent events. One filing can
+// state one sale more than once (exactly in one section, approximately in another).
+export const EquitySaleLine = z.strictObject({
+  /** Sold for cash, or issued when earlier notes or SAFEs converted. */
+  kind: z.enum(['sale', 'conversion']),
+  /** The series as the sentence names them: ["G-1", "G-2"]. */
+  series: z.array(z.string().regex(/^[A-Z](?:-\d+)?$/)).min(1),
+  /** The first and last day of the months or quarter the sentence dates the sale to. */
+  start: ymd,
+  end: ymd,
+  /** Shares sold, summed across the series the sentence names; null when it states none. */
+  shares: z.number().positive().nullable(),
+  price_per_share: z.number().positive().nullable(),
+  /** In dollars. */
+  amount: z.number().positive(),
+  /** What the sentence calls the amount: purchase price, gross proceeds or proceeds. */
+  basis: z.enum(['purchase price', 'gross proceeds', 'proceeds']),
+  /** True when the sentence says "approximately". */
+  approximate: z.boolean(),
+  /** The sentence, verbatim. */
+  statement: z.string().min(1),
+})
+export type EquitySaleLine = z.infer<typeof EquitySaleLine>
+
+export const EquitySalesRow = z.strictObject({
+  ...filingFields,
+  sales: z.array(EquitySaleLine).min(1),
+  ...provenanceFields,
+})
+export type EquitySalesRow = z.infer<typeof EquitySalesRow>
+
 // Everything the prospectus lane reads from one registration document.
 export const PROSPECTUS_PARTS = [
   'revenue',
@@ -366,6 +400,7 @@ export const PROSPECTUS_PARTS = [
   'concentration',
   'shares',
   'risk_factors',
+  'equity_sales',
 ] as const
 export const ProspectusPart = z.enum(PROSPECTUS_PARTS)
 export type ProspectusPart = z.infer<typeof ProspectusPart>
@@ -378,6 +413,7 @@ export const ProspectusOutput = z.strictObject({
   concentration: z.array(ConcentrationRow),
   shares: SharesRow.nullable(),
   risk_factors: RiskFactorsRow.nullable(),
+  equity_sales: EquitySalesRow.nullable(),
   /** The parts whose parser threw, and why; each is empty or null above. */
   failed: z.array(z.strictObject({ part: ProspectusPart, error: z.string().min(1) })),
 })

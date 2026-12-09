@@ -23,6 +23,7 @@ import * as tables from '#server/db/schema'
 import {
   CommitmentRow,
   ConcentrationRow,
+  EquitySalesRow,
   RiskFactorsRow,
   SharesRow,
   StatementRow,
@@ -246,6 +247,72 @@ export async function labCommitments(
         .filter((r): r is CommitmentRow => r !== null),
     ),
   })).filter((issuer) => issuer.commitments.length > 0)
+}
+
+/**
+ * One preferred-stock sale a lab's registration filing states, at the newest filing that states
+ * it, with the day the first one did. Read for the ground truth, which holds the press's
+ * reported rounds to it.
+ */
+export interface FiledEquitySale extends ProspectusFilingRef {
+  lab: LabId
+  kind: EquitySalesRow['sales'][number]['kind']
+  series: string[]
+  start: string
+  end: string
+  amount: number
+  approximate: boolean
+  statement: string
+  /** The filing date of the first filing that stated it: the day it became public. */
+  first_filed: string
+}
+
+/**
+ * Every lab's filed preferred-stock sales, one per (kind, series, months), newest filing's
+ * sentence. With `at`, only filings filed by then. For the press rounds' check (press layer).
+ */
+export async function labEquitySales(
+  db: PipelineDb,
+  at: string | null = null,
+): Promise<FiledEquitySale[]> {
+  const rows = await db
+    .select({
+      type: tables.entities.entity_type,
+      payload: tables.entities.payload,
+      source_url: tables.entities.source_url,
+      fetched_at: tables.entities.fetched_at,
+    })
+    .from(tables.entities)
+    .where(eq(tables.entities.entity_type, 'equity_sales'))
+  const day = at?.slice(0, 10) ?? null
+  const filings = rows
+    .map((r) => read<EquitySalesRow>(EquitySalesRow, r))
+    .filter((r): r is EquitySalesRow => r !== null && (day === null || r.filed <= day))
+    .sort(newestFirst)
+  const out = new Map<string, FiledEquitySale>()
+  for (const f of filings) {
+    for (const s of f.sales) {
+      const key = `${f.provider}|${s.kind}|${s.series.join(',')}|${s.start}|${s.end}`
+      const seen = out.get(key)
+      if (seen) {
+        if (f.filed < seen.first_filed) seen.first_filed = f.filed
+        continue
+      }
+      out.set(key, {
+        ...ref(f),
+        lab: f.provider as LabId,
+        kind: s.kind,
+        series: s.series,
+        start: s.start,
+        end: s.end,
+        amount: s.amount,
+        approximate: s.approximate,
+        statement: s.statement,
+        first_filed: f.filed,
+      })
+    }
+  }
+  return [...out.values()]
 }
 
 export async function queryProspectus(db: PipelineDb, ctx: QueryContext): Promise<ProspectusData> {

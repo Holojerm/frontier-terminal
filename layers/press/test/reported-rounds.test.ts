@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FiledEquitySale } from '#layers/companies/server/utils/terminal-prospectus'
 import type { StoredHeadline } from '../server/utils/terminal-reported'
-import { ROUND_GAP_DAYS, TALKS_DAYS, roundsOf } from '../server/utils/terminal-reported-rounds'
+import { roundCheck } from '../server/utils/terminal-ground-truth'
+import {
+  ROUND_GAP_DAYS,
+  SALE_WINDOW_DAYS,
+  TALKS_DAYS,
+  roundsOf,
+  scoreRounds,
+} from '../server/utils/terminal-reported-rounds'
 
 let n = 0
 const head = (
@@ -106,5 +114,110 @@ describe('the rounds the press reported', () => {
     ])
     expect(rounds).toEqual([])
     expect(singles).toBe(0)
+  })
+})
+
+const sale = (
+  over: Partial<FiledEquitySale> & Pick<FiledEquitySale, 'amount'>,
+): FiledEquitySale => ({
+  lab: 'anthropic',
+  kind: 'sale',
+  series: ['G-1', 'G-2'],
+  start: '2026-01-01',
+  end: '2026-02-28',
+  approximate: false,
+  statement: 'From January 2026 to February 2026, we sold shares of Series G-1 and G-2.',
+  accession_no: '0001234567-26-000001',
+  form: 'S-1/A',
+  filed: '2026-11-20',
+  first_filed: '2026-11-02',
+  filing_url: 'https://www.sec.gov/Archives/edgar/data/1/000123456726000001/',
+  source_url: 'https://www.sec.gov/Archives/edgar/data/1/s1a.htm',
+  fetched_at: '2026-11-20T12:00:00Z',
+  ...over,
+})
+
+const anthropicRound = (amounts: number[], from = 30) =>
+  roundsOf(
+    amounts.map((amount, i) => head({ lab: 'anthropic', amount, published_at: day(from + i) })),
+  )
+
+describe('a reported round against the sales a lab files', () => {
+  it('is confirmed by the nearest filed sale within the tolerance, quoting it', () => {
+    const { rounds } = anthropicRound([30e9, 30e9])
+    const [r] = scoreRounds(
+      rounds,
+      [sale({ amount: 30.2e9 }), sale({ amount: 23.5e9, series: ['G-1'] })],
+      5,
+    )
+    expect(r!.confirmed).toBe(true)
+    expect(r!.filed).toMatchObject({ state: 'confirmed', series: ['G-1', 'G-2'], amount: 30.2e9 })
+    expect(r!.filed!.error_pct).toBeCloseTo(-0.66, 2)
+    expect(r!.filed!.lead_days).toBeGreaterThan(0)
+    expect(r!.filed!.statement).toContain('Series G-1 and G-2')
+  })
+
+  it('differs when the nearest sale is within the round factor but outside the tolerance', () => {
+    const { rounds } = anthropicRound([26e9, 26e9])
+    const [r] = scoreRounds(rounds, [sale({ amount: 30.2e9 })], 5)
+    expect(r!.confirmed).toBe(false)
+    expect(r!.filed!.state).toBe('differs')
+  })
+
+  it('never matches a conversion, another lab, a far size, or months outside the window', () => {
+    const { rounds } = anthropicRound([30e9, 30e9])
+    const far = new Date(Date.parse('2026-02-28T00:00:00Z') + (SALE_WINDOW_DAYS + 40) * 86_400_000)
+    const scored = scoreRounds(
+      rounds,
+      [
+        sale({ amount: 30e9, kind: 'conversion' }),
+        sale({ amount: 30e9, lab: 'openai' }),
+        sale({ amount: 60e9 }),
+        sale({ amount: 30e9, start: far.toISOString().slice(0, 10), end: '2026-12-31' }),
+      ],
+      5,
+    )
+    expect(scored[0]!.filed).toBeNull()
+    expect(scored[0]!.confirmed).toBe(false)
+  })
+
+  it('leaves a euro round alone: no filing states one', () => {
+    const { rounds } = roundsOf([
+      head({ lab: 'mistral', currency: 'EUR', amount: 1.7e9, published_at: day(30) }),
+      head({ lab: 'mistral', currency: 'EUR', amount: 1.7e9, published_at: day(31) }),
+    ])
+    expect(scoreRounds(rounds, [sale({ amount: 1.7e9, lab: 'mistral' })], 5)[0]!.filed).toBeNull()
+  })
+
+  it('marks a round first reported after a filing stated the sale as restated', () => {
+    const { rounds } = anthropicRound([30e9, 30e9], 400)
+    const [r] = scoreRounds(
+      rounds,
+      [sale({ amount: 30.2e9, start: '2027-01-01', end: '2027-02-28', first_filed: '2026-12-01' })],
+      5,
+    )
+    expect(r!.filed!.state).toBe('restated')
+    expect(r!.confirmed).toBe(false)
+  })
+
+  it('takes a checked round out of waiting and tallies it on the ground truth', () => {
+    const heads = [
+      head({ lab: 'anthropic', amount: 30e9, published_at: day(30) }),
+      head({ lab: 'anthropic', amount: 30e9, published_at: day(31) }),
+      head({ lab: 'openai', amount: 40e9, published_at: day(32) }),
+      head({ lab: 'openai', amount: 40e9, published_at: day(33) }),
+    ]
+    const { payload, urls } = roundCheck(heads, [sale({ amount: 30.2e9 })], ['anthropic'])
+    expect(payload.checked.map((r) => r.lab)).toEqual(['anthropic'])
+    expect(payload.tally).toMatchObject({
+      rounds: 2,
+      checked: 1,
+      confirmed: 1,
+      differs: 0,
+      restated: 0,
+      unfiled: 1,
+    })
+    expect(payload.tally.median_abs_error_pct).toBeCloseTo(0.66, 2)
+    expect([...urls].sort()).toEqual([heads[0]!.url, heads[1]!.url].sort())
   })
 })

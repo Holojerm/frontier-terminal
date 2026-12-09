@@ -23,6 +23,22 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.51.0 (2026-12-09)
+
+The preferred-stock sales a lab's registration filing states, and the press's
+rounds checked against them. One new table:
+
+- `prospectus_equity_sales`: one row per filing and sale. Each dated sentence
+  saying the lab sold shares of a series for cash (`kind` sale), or issued them
+  as earlier notes converted (`kind` conversion), with the series, the months,
+  the shares and price where stated, the aggregate amount and the sentence.
+
+In `/api/reported`, `get_reported` and the raises payload's `reported_rounds`,
+each round adds `filed`: the sale it was checked against, `state` (confirmed,
+differs or restated), `error_pct` and `lead_days`. `confirmed` is true when the
+filing confirms the round. `/api/ground-truth` and `get_ground_truth` add
+`rounds`: the checked rounds and their tally.
+
 ## 1.50.0 (2026-12-09)
 
 The campus vehicles' notes, and the labs' rounds as the press reported them.

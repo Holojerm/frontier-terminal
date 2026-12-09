@@ -415,6 +415,45 @@ export function tallyOf(
   }
 }
 
+/**
+ * The press's funding rounds held to the preferred-stock sales the labs' own filings state
+ * (scoreRounds), with the headline URLs of every round a sale was found for. `filers` are the
+ * labs that file for themselves: any other lab's round is unfiled.
+ */
+export function roundCheck(
+  headlines: readonly StoredHeadline[],
+  sales: readonly FiledEquitySale[],
+  filers: readonly LabId[],
+): { payload: GroundTruthRounds; urls: Set<string> } {
+  const { rounds, members } = roundsOf(headlines)
+  const scored = scoreRounds(rounds, sales, TOLERANCE_PCT)
+  const urls = new Set<string>()
+  scored.forEach((r, i) => {
+    if (r.filed) for (const u of members[i]!) urls.add(u)
+  })
+  const checked = scored.filter((r) => r.filed !== null)
+  const graded = checked.filter((r) => r.filed!.state !== 'restated')
+  const count = (state: NonNullable<ReportedRound['filed']>['state']) =>
+    checked.filter((r) => r.filed!.state === state).length
+  return {
+    payload: {
+      checked,
+      tally: {
+        rounds: scored.length,
+        checked: checked.length,
+        confirmed: count('confirmed'),
+        differs: count('differs'),
+        restated: count('restated'),
+        unfiled: scored.filter((r) => !filers.includes(r.lab)).length,
+        median_abs_error_pct: graded.length
+          ? middle(graded.map((r) => Math.abs(r.filed!.error_pct)))
+          : null,
+      },
+    },
+    urls,
+  }
+}
+
 const usdRevenue = (lab: LabId) => (h: StoredHeadline) =>
   h.lab === lab && h.metric === 'revenue' && h.basis === 'reported' && h.currency === 'USD'
 
@@ -547,7 +586,7 @@ export async function queryGroundTruth(
   lab?: LabId,
 ): Promise<GroundTruthData> {
   if (ctx.at) ctx.notes.method.add(EXPOSURE_METHOD)
-  const [revenue, stored, record, facts, prospectus, passages, owed] = await Promise.all([
+  const [revenue, stored, record, facts, prospectus, passages, owed, sales] = await Promise.all([
     queryRevenue(db, ctx),
     storedHeadlines(db, ctx.at, lab),
     queryTrackRecord(db, ctx),
@@ -562,6 +601,7 @@ export async function queryGroundTruth(
           .select({ title_key: tables.reportedReviews.title_key })
           .from(tables.reportedReviews)
           .where(isNull(tables.reportedReviews.deals_at)),
+    labEquitySales(db, ctx.at),
   ])
   const guidance = await queryGuidance(db, ctx.at, facts, TOLERANCE_PCT)
 
@@ -601,6 +641,12 @@ export async function queryGroundTruth(
   resolutions.sort((a, b) => b.filed.first_filed.localeCompare(a.filed.first_filed))
   open.sort((a, b) => b.published_at.localeCompare(a.published_at))
 
+  const rounds = roundCheck(
+    stored.headlines,
+    sales,
+    issuers.map((p) => p.provider),
+  )
+
   const found = stored.headlines.map((h) => h.found_at).sort()
   return {
     tolerance_pct: TOLERANCE_PCT,
@@ -616,9 +662,14 @@ export async function queryGroundTruth(
       first_labeled_at: labeled[0] ?? null,
     },
     guidance,
+    rounds: rounds.payload,
     resolutions,
     open: open.slice(0, OPEN_LIMIT),
-    waiting: waitingOf(stored.headlines, filers),
+    // A funding headline in a round a filing was found for is scored there, not waiting.
+    waiting: waitingOf(
+      stored.headlines.filter((h) => !rounds.urls.has(h.url)),
+      filers,
+    ),
     tally: tallyOf(resolutions, restated, open.length - mismatched, mismatched),
     first_stored_at: found[0] ?? null,
     alerts: {
