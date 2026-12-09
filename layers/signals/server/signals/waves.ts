@@ -3,7 +3,9 @@
 // predicted before any number came back. A wave is corrected as its own
 // family over exactly these cells; the scorecard keeps the all-tests bar
 // beside it. A registered hypothesis is never edited: a changed idea is a new
-// wave.
+// wave, appended here and to waves.lock.json, which pins each wave's cells by
+// hash with the commit that registered it (signals-lock.test.ts). A cell whose
+// series is retired (registry.ts › retired) stays in its wave and its count.
 
 export interface WaveHypothesis {
   /** A series id in the registry (./registry.ts). */
@@ -244,4 +246,31 @@ export const SIGNAL_WAVES: readonly SignalWave[] = [
       })),
     ],
   },
+  {
+    id: 'wave-xai-spacex',
+    label: 'xAI hiring on SpaceX’s board',
+    registered: '2026-12-09',
+    doc: 'docs/alpha-waves.md#wave-xai-spacex-xai-hiring-on-spacexs-board',
+    note: 'Wave 2’s xAI prediction on another count: xAI’s roles on SpaceX’s board from 2026-12-03, under SpaceX’s label, which also covers X. A new cell, not a continuation of wave 2’s, which stops at xAI’s own board’s last read. A monthly series needs about two and a half years before it can be tested.',
+    hypotheses: [
+      {
+        series: 'hiring-open-roles-xai-spacex-monthly',
+        tickers: ['NVDA', 'DELL', 'SMCI'],
+        direction: 'up',
+        horizons: MONTH,
+      },
+    ],
+  },
 ]
+
+/** The day each series' hold-out cut is frozen at: the earliest wave that registered it. */
+export const SERIES_FROZEN_AT: ReadonlyMap<string, string> = (() => {
+  const at = new Map<string, string>()
+  for (const w of SIGNAL_WAVES) {
+    for (const h of w.hypotheses) {
+      const was = at.get(h.series)
+      if (!was || w.registered < was) at.set(h.series, w.registered)
+    }
+  }
+  return at
+})()

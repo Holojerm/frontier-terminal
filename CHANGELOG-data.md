@@ -23,6 +23,25 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.52.0 (2026-12-09)
+
+The signal record keeps what it retires.
+
+- `signal_results` regains the rows of the 41 `guidance-surprise-<ticker>` and
+  four `guidance-capex-surprise-*` series. They run again and stay retired.
+- `hiring-open-roles-xai` and `hiring-open-roles-xai-monthly` read only xAI's
+  own board, to its last read on 2026-12-03, and are retired.
+  `hiring-open-roles-xai-spacex` and `hiring-open-roles-xai-spacex-monthly`
+  read its roles on SpaceX's board from then.
+- A series a wave registered holds out from where its cut was on the wave's
+  registration day, so its held-out rows only grow.
+
+In `/api/signals` and `get_signals`, `tests` and each wave's `tests` count every
+registered cell, with a result or not, and `bonferroni_p` is 0.05 over those.
+`results` counts the held-out results `tests` used to. Each series adds
+`retired` (date, reason, replaced_by) and `frozen_at`. Each wave adds `commit`
+and `pr`, and `wave-xai-spacex` joins. No columns changed.
+
 ## 1.51.0 (2026-12-09)
 
 The preferred-stock sales a lab's registration filing states, and the press's

@@ -23,6 +23,7 @@ import {
 import { readPanel, type PricePanel } from './market'
 import { pooledMeasure, SIGNALS, type SignalDef } from './registry'
 import { createLoader } from './sources'
+import { SERIES_FROZEN_AT } from './waves'
 
 const BENCHMARK = 'SPY'
 
@@ -53,6 +54,8 @@ async function scoreSeries(
   load: ReturnType<typeof createLoader>,
   panel: PricePanel,
 ): Promise<ScoredSeries> {
+  // A wave's series splits where it did when the wave was registered (harness › holdoutFrom).
+  const frozen = SERIES_FROZEN_AT.get(def.id)
   try {
     const loaded = await load(def.source)
     if (loaded.kind === 'pooled') {
@@ -69,10 +72,18 @@ async function scoreSeries(
           error: null,
           permutation: {
             draws: PERMUTATION_DRAWS,
-            cells: pooledPermutation(loaded.events, panel, benchmark, measure.entry, def.id),
+            cells: pooledPermutation(
+              loaded.events,
+              panel,
+              benchmark,
+              measure.entry,
+              def.id,
+              PERMUTATION_DRAWS,
+              frozen,
+            ),
           },
         },
-        cells: pooledEventStudy(loaded.events, panel, benchmark, measure.entry),
+        cells: pooledEventStudy(loaded.events, panel, benchmark, measure.entry, frozen),
       }
     }
     if (loaded.kind === 'events') {
@@ -85,7 +96,14 @@ async function scoreSeries(
           to: days.at(-1)?.date ?? null,
           error: null,
         },
-        cells: eventStudy(loaded.events, panel, def.tickers, BENCHMARK, def.signed ?? false),
+        cells: eventStudy(
+          loaded.events,
+          panel,
+          def.tickers,
+          BENCHMARK,
+          def.signed ?? false,
+          frozen,
+        ),
       }
     }
     if (def.frequency === 'event') throw new Error('an event series read as points')
@@ -100,7 +118,7 @@ async function scoreSeries(
         to: points.at(-1)?.date ?? null,
         error: null,
       },
-      cells: leadLag(changes, panel, def.tickers, BENCHMARK),
+      cells: leadLag(changes, panel, def.tickers, BENCHMARK, frozen),
     }
   } catch (error) {
     return {
@@ -170,7 +188,8 @@ export async function runSignals(
       }),
     ),
   )
-  // Only a held-out p is compared with the bar, so only those count as tests.
+  // Held-out results with enough sample. The bars divide by every registered cell instead
+  // (terminal-signals.ts), so this is a count of results, kept on the run's row.
   const tests = rows.filter((r) => r.status === 'ok' && r.sample === 'out').length
   const coverage = Object.fromEntries(scored.map((s) => [s.def.id, s.coverage]))
   const failed = scored.filter((s) => s.coverage.error).map((s) => s.def.id)

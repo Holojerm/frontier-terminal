@@ -194,6 +194,25 @@ describe('statistics', () => {
     expect(holdoutFrom(dates)).toBe(dates[20])
     expect(holdoutFrom([])).toBeNull()
   })
+
+  it('freezes a registered series’ cut where it was on the registration day', () => {
+    const dates = Array.from({ length: 30 }, (_, i) => addDays('2026-01-01', i))
+    const registered = dates[29]!
+    const cut = holdoutFrom(dates, registered)
+    expect(cut).toBe(dates[20])
+    // A year of new figures later, the cut hasn't moved: every new one is held out.
+    const later = [...dates, ...Array.from({ length: 365 }, (_, i) => addDays('2026-02-01', i))]
+    expect(holdoutFrom(later, registered)).toBe(cut)
+    expect(holdoutFrom(later)).not.toBe(cut)
+  })
+
+  it('gives a series registered before its history the minimum in sample first', () => {
+    const dates = Array.from({ length: 30 }, (_, i) => addDays('2026-01-01', i))
+    expect(holdoutFrom(dates, '2025-12-31', 20)).toBe(dates[20])
+    expect(holdoutFrom(dates.slice(0, 20), '2025-12-31', 20)).toBeNull()
+    // Where the registration day knew more than the minimum, its own two-thirds stand.
+    expect(holdoutFrom(dates, dates[29], 5)).toBe(dates[20])
+  })
 })
 
 describe('lead-lag', () => {

@@ -1,0 +1,51 @@
+[
+  {
+    "id": "wave-1",
+    "registered": "2026-11-23",
+    "pr": 733,
+    "commit": "3436a627a453a3f68b3d4c0b501d0f9706fa7e07",
+    "hash": "f1da2ab6ba25fe4ff76e4df21b2057ae0198bab54cf3adee7d3882a2680baa1b"
+  },
+  {
+    "id": "wave-credit",
+    "registered": "2026-11-29",
+    "pr": 783,
+    "commit": "2641dff3d68209df6e582261c74253f53b8bdf94",
+    "hash": "4d932247756bcdd563da5af897d44838c7564faf6169f9d7b5a562f33356021f"
+  },
+  {
+    "id": "wave-release",
+    "registered": "2026-12-01",
+    "pr": 810,
+    "commit": "991d426617849967c3f144c8c2231ffacaba0f07",
+    "hash": "3b8f5bf0fe5d51651e84cc0ee496f656ae21fc362c9b33b0a2c698bca453e33e"
+  },
+  {
+    "id": "wave-release-timed",
+    "registered": "2026-12-01",
+    "pr": 813,
+    "commit": "bf40e0a9bf7fcfeede3fdb5140b4f2fc0586bff4",
+    "hash": "3b1ca8c7f648bd40d1ff12ea99c5de2c2a1f856fb8a31f9dcf392e664faba385"
+  },
+  {
+    "id": "wave-credit-pooled",
+    "registered": "2026-12-01",
+    "pr": 815,
+    "commit": "31d38861f415b4d8fddbe364c1df096852079ad1",
+    "hash": "ecbfdf55440784e50e6759c548a858501407b00157a9b917192128cbc58ad8d7"
+  },
+  {
+    "id": "wave-2",
+    "registered": "2026-12-01",
+    "pr": 817,
+    "commit": "79b26f7d50c72aeadb86029d8e9e5d4eaf06dc05",
+    "hash": "2f41c9ec61ae54fe22930c8f34ec8d121d979a27bb52dc75c280ef321764d432"
+  },
+  {
+    "id": "wave-xai-spacex",
+    "registered": "2026-12-09",
+    "pr": null,
+    "commit": null,
+    "hash": "22af4106dc95bc8e949fead7a2699e9c258a2507d943c88bf4f5080414b28e56"
+  }
+]

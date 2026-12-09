@@ -65,6 +65,13 @@ export interface SignalSeriesView {
   test: SignalTest
   /** When the source's history starts, as registered. */
   history_from: string
+  /**
+   * The registration day of the wave that froze this series' hold-out cut; null for a
+   * series in no wave, whose newest third is held out as of each run.
+   */
+  frozen_at: string | null
+  /** Set for a series no longer one we'd register. It keeps running and counting. */
+  retired: { date: string; reason: string; replaced_by: string | null } | null
   /** What the last run read: observations (or events) and their span. */
   observations: number
   from: string | null
@@ -168,10 +175,12 @@ export interface SignalsData extends Stamp {
   /** Newest US session the harness had a close for. */
   prices_through: string | null
   /**
-   * Held-out results with enough sample to compute: what 0.05 is divided by.
-   * Only a held-out p is ever compared with the bar, so in-sample results don't count.
+   * Every registered cell, retired series' included, with a result or not: what 0.05 is
+   * divided by. Fixed by what was registered, so the bar doesn't loosen while data is thin.
    */
   tests: number
+  /** Held-out results with enough sample to compute. */
+  results: number
   bonferroni_p: number | null
   horizons: readonly number[]
   min_sample: typeof MIN_SAMPLE
@@ -196,6 +205,8 @@ export interface SignalFamilyCell {
   direction: 'up' | 'down' | 'either'
   /** The run's result for it; null while the series has no cell for that ticker. */
   cell: SignalCell | null
+  /** The day its series was retired; null for a current one. It stays in the wave's count. */
+  retired: string | null
 }
 
 /**
@@ -212,9 +223,14 @@ export interface SignalFamilyView {
   note: string
   /** The id of the wave that asks the same question with a better measurement; null for a current wave. */
   superseded_by: string | null
-  /** Registered cells' held-out results with enough sample: the family's divisor. */
+  /** Every cell the wave registered: the family's divisor. */
   tests: number
+  /** Of those, the ones with a held-out result. */
+  results: number
   bonferroni_p: number | null
+  /** The commit and pull request that registered the wave (waves.lock.json); null until merged. */
+  commit: string | null
+  pr: number | null
   /** Registered cells that hold at the family's bar in the predicted direction. */
   holds: number
   /** Of those, the ones that also hold at the all-tests bar. */
@@ -266,6 +282,8 @@ export interface SignalScorecard {
   tested: SignalScorecardRow[]
   /** Series without one, in registry order. */
   waiting: SignalScorecardRow[]
+  /** Retired series, tested or not, in registry order. */
+  retired: SignalScorecardRow[]
   counts: {
     total: number
     tested: number
@@ -276,6 +294,7 @@ export interface SignalScorecard {
     waiting: number
     /** Of the waiting, those the run couldn't read. */
     unread: number
+    retired: number
   }
 }
 
@@ -313,7 +332,7 @@ export function signalScorecard(
       waveHolds.set(c.series, [...(waveHolds.get(c.series) ?? []), c.cell])
     }
   }
-  const rows = data.series.map((s): SignalScorecardRow => {
+  const all = data.series.map((s): SignalScorecardRow => {
     const scored = s.cells.filter((c) => c.out.status === 'ok' && c.out.p_value !== null)
     const holding = scored.filter((c) => signalCellHolds(c, data.bonferroni_p))
     const wave = waveHolds.get(s.id) ?? []
@@ -321,6 +340,8 @@ export function signalScorecard(
     if (wave.length) return { ...s, verdict: 'wave', best: smallestP(wave) }
     return { ...s, verdict: scored.length ? 'tested' : 'waiting', best: smallestP(scored) }
   })
+  const rows = all.filter((r) => !r.retired)
+  const retired = all.filter((r) => r.retired)
   const byP = (a: SignalScorecardRow, b: SignalScorecardRow) =>
     a.best!.out.p_value! - b.best!.out.p_value!
   const clears = rows.filter((r) => r.verdict === 'clears').sort(byP)
@@ -330,6 +351,7 @@ export function signalScorecard(
   return {
     tested: [...clears, ...wave, ...fails],
     waiting,
+    retired,
     counts: {
       total: rows.length,
       tested: clears.length + wave.length + fails.length,
@@ -338,6 +360,7 @@ export function signalScorecard(
       fails: fails.length,
       waiting: waiting.length,
       unread: waiting.filter((r) => r.error).length,
+      retired: retired.length,
     },
   }
 }

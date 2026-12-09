@@ -40,6 +40,8 @@ const series = (
   frequency: 'weekly',
   test: 'lead_lag',
   history_from: '2025-01-01',
+  frozen_at: null,
+  retired: null,
   observations: error ? 0 : 60,
   from: null,
   to: null,
@@ -123,6 +125,7 @@ describe('the scorecard’s groups', () => {
       fails: 3,
       waiting: 2,
       unread: 1,
+      retired: 0,
     })
     expect(card.counts.clears + card.counts.fails + card.counts.waiting).toBe(card.counts.total)
   })
@@ -137,8 +140,11 @@ describe('the scorecard’s groups', () => {
       note: '',
       superseded_by,
       tests: 2,
-      // 0.05 over 2 tests: 0.02 holds here and not at the all-tests bar.
+      results: 1,
+      // 0.05 over 2 cells: 0.02 holds here and not at the all-tests bar.
       bonferroni_p: 0.025,
+      commit: null,
+      pr: null,
       holds: 1,
       holds_all: 0,
       cells: [
@@ -148,6 +154,7 @@ describe('the scorecard’s groups', () => {
           horizon: 5 as const,
           direction,
           cell: near.cells[0]!,
+          retired: null,
         },
       ],
     })
@@ -161,6 +168,20 @@ describe('the scorecard’s groups', () => {
     // A replaced wave, or a sign the wave didn't predict, holds nothing.
     expect(signalScorecard({ ...data, families: [family('wave-2')] }).counts.wave).toBe(0)
     expect(signalScorecard({ ...data, families: [family(null, 'down')] }).counts.wave).toBe(0)
+  })
+
+  it('folds a retired series apart, whatever its result', () => {
+    const retired = { date: '2026-12-01', reason: 'Dated after the release.', replaced_by: null }
+    const folded = signalScorecard({
+      bonferroni_p: BAR,
+      series: [
+        { ...series('gone', [cell(ok(0.4, 0.001), ok(0.3, 0.2))]), retired },
+        series('kept', [cell(ok(0.1, 0.4), ok(0.1, 0.4))]),
+      ],
+    })
+    expect(folded.retired.map((r) => [r.id, r.verdict])).toEqual([['gone', 'clears']])
+    expect(folded.tested.map((r) => r.id)).toEqual(['kept'])
+    expect(folded.counts).toMatchObject({ total: 1, clears: 0, retired: 1 })
   })
 
   it('counts every series as waiting when a run has no tests', () => {

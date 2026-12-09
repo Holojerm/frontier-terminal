@@ -636,6 +636,17 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       prospectus_equity_sales: { note: 'New table.' },
     },
   },
+  {
+    version: '1.52.0',
+    date: '2026-12-09',
+    summary:
+      'The signal record keeps what it retires. signal_results regains the rows of the 41 guidance-surprise-<ticker> and four guidance-capex-surprise series, which run again and stay retired. hiring-open-roles-xai and hiring-open-roles-xai-monthly read only xAI’s own board, to its last read on 2026-12-03, and are retired; hiring-open-roles-xai-spacex and -monthly read its roles on SpaceX’s board from then. In /api/signals and get_signals, tests and each wave’s tests count every registered cell, with a result or not, so bonferroni_p is 0.05 over those; results counts the held-out results that tests used to. Each series adds retired (date, reason, replaced_by) and frozen_at, the registration day its hold-out cut is fixed at; each wave adds commit and pr, and wave-xai-spacex joins. No columns changed.',
+    tables: {
+      signal_results: {
+        note: 'Regains the rows of the 45 retired guidance series, and adds the two hiring-open-roles-xai-spacex series. A registered series’ held-out rows start where its cut was on its wave’s registration day. No column changed.',
+      },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
