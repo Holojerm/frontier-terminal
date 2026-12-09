@@ -18,7 +18,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         '(when GDELT first read it, not when the outlet published) and outlets (how many ran the same headline). ' +
         'An amount a headline gives only for comparison (up from $X a year ago) is left out, and revenue a headline gives as a run rate is listed as revenue_run_rate. ' +
         'series is per lab, metric, currency and period_kind, basis reported only. period_kind is what a revenue figure covers (month, quarter, half, nine-month, annual, run-rate), or null when the headline doesn’t say; null for other metrics. ' +
-        'recent is the median, low and high of the reports in the 30 days up to the newest (from, to, reports), and is the figure to quote: latest is the newest report from any outlet. ' +
+        'recent is the median, low and high of the reports in the 30 days up to the newest (from, to, reports), and is the figure to quote: latest is the newest report from any outlet. low and high leave out reports under a quarter of the median or over four times it; outside counts them. ' +
         'quarters has, per quarter of reporting, the median, low, high and number of distinct headlines. Revenue with no stated period has recent null and no quarters. ' +
         'coverage says where the read starts, how many GDELT files are read and waiting, and how many headlines the judge hasn’t read. ' +
         'A headline is one outlet’s claim, often citing unnamed sources; GDELT misses Bloomberg, Reuters, the WSJ and the FT. get_ground_truth scores these figures against the filings that came later. ' +
