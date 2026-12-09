@@ -203,14 +203,36 @@ describe('alibaba-pricing-html', () => {
     const other = page.replace(heading, 'Text Generation - Qwen Plus <span')
     expect(() => parseAlibabaPricingHtml(other)).toThrow('0 <h2> headings')
     // An open-weight section with no generation line is a page we no longer understand.
-    const open = 'Text generation - Qwen open-source version'
+    const open = 'Text Generation-Qwen-Open Source Edition'
     const lines = page.slice(page.indexOf(open)).match(/<h3[^>]*>Qwen\d/g) ?? []
     expect(lines.length).toBeGreaterThan(0)
     let renumbered = page.slice(page.indexOf(open))
     for (const l of lines) renumbered = renumbered.replace(l, l.replace(/Qwen(?=\d)/, 'Model '))
     expect(() => parseAlibabaPricingHtml(page.slice(0, page.indexOf(open)) + renumbered)).toThrow(
-      `no line under "${open}"`,
+      'no line under the open-weight section',
     )
+  })
+
+  // 2026-12-08 ~21:10Z: Alibaba republished the page as a new machine translation. The
+  // open-weight heading, the band column and the promotion wording changed; every poll
+  // failed on "expected one input token range column" until the parser read both forms.
+  test('the 2026-12-08 re-translation reads the same rows as the one before it', () => {
+    const page = fixtureText('fixtures/pricing/alibaba-pricing.html')
+    expect(page).toContain('Number of input tokens per request')
+    expect(page).toContain('Original $0.4<strong>(limited-time 20% discount)</strong>')
+    expect(by['qwen3.7-plus:']!.notes).toContain(
+      'list price shown; Limited-time 20% off at the read',
+    )
+    // The open-weight section under its earlier title still reads.
+    const earlier = page.replace(
+      'Text Generation-Qwen-Open Source Edition',
+      'Text generation - Qwen open-source version',
+    )
+    expect(earlier).not.toBe(page)
+    expect(parseAlibabaPricingHtml(earlier).rows).toEqual(out.rows)
+    // So does the band column under its earlier label.
+    const band = page.replaceAll('Number of input tokens per request', 'Input tokens per request')
+    expect(parseAlibabaPricingHtml(band).rows).toEqual(out.rows)
   })
 
   test('a price in a shape the parser does not know fails the parse', () => {
