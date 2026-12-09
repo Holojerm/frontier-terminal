@@ -34,8 +34,16 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: page.status === 404 ? 404 : 502 })
   }
   // A render with a failed or last good payload is one moment's page. The
-  // prefetch drops this answer and the click fetches for itself.
-  if (page.headers.has(DEGRADED_HEADER)) throw createError({ statusCode: 502 })
+  // prefetch drops this answer and the click fetches for itself. Only a failed
+  // one is an error: a 5xx is spooled, and a page drawn from last good payloads
+  // in the seconds after a poll is the cache working.
+  const degraded = page.headers.get(DEGRADED_HEADER)
+  if (degraded === DEGRADED_STALE) {
+    setResponseHeader(event, 'cache-control', 'no-store')
+    setResponseStatus(event, 204)
+    return null
+  }
+  if (degraded !== null) throw createError({ statusCode: 502 })
   const payload = (await page.text()).match(PAYLOAD_RE)?.[1]
   if (!payload) throw createError({ statusCode: 502 })
 

@@ -99,7 +99,7 @@ withDefaults(
           ? `Part of this page is from ${stamps.absolute(staleSince)}`
           : 'Part of this page is from an earlier check'
       "
-      description="Our database didn’t answer, so some panels show the last copy we had. Reload for the newest."
+      description="Some panels show the last copy we had. Reload for the newest."
     />
 
     <slot />

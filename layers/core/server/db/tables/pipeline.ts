@@ -210,6 +210,22 @@ export const rowCounts = sqliteTable(
   (t) => [primaryKey({ columns: [t.table_name, t.key] })],
 )
 
+// OpenRouter tokens per UTC day and permaslug prefix, summed from the `ranking`
+// entities by triggers on entities (migration 0089). The week and month shares
+// summed every ranking row from its JSON payload on each recompute: two scans,
+// 72k rows read each, the largest reader left after migration 0087. `n` is the
+// rows behind a sum, so a day whose last row is deleted leaves no group.
+export const rankingDays = sqliteTable(
+  'ranking_days',
+  {
+    day: text('day').notNull(),
+    prefix: text('prefix').notNull(),
+    tokens: integer('tokens').notNull(),
+    n: integer('n').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.prefix] })],
+)
+
 export type Snapshot = typeof snapshots.$inferSelect
 
 export type Entity = typeof entities.$inferSelect

@@ -17,6 +17,12 @@
 /** On a document rendered with at least one data request that failed or was answered with a last good payload. */
 export const DEGRADED_HEADER = 'x-render-degraded'
 
+/** The header's value when a data request failed. */
+export const DEGRADED_FAILED = '1'
+
+/** Its value when every request answered and some with a last good payload: every number on the page is true as of its own stamp. */
+export const DEGRADED_STALE = 'stale'
+
 /**
  * Whether a useFetch error left the page without data it should have: a 5xx, a
  * 429, or no answer at all. Any other 4xx is the page asking for something that

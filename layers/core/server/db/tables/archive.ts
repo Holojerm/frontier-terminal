@@ -37,5 +37,10 @@ export const archiveCaptures = sqliteTable(
     covers_from: text('covers_from'),
     ...provenance, // source_url: the Wayback capture URL (it embeds original_url)
   },
-  (t) => [index('archive_captures_provider_idx').on(t.provider, t.status, t.captured_at)],
+  (t) => [
+    index('archive_captures_provider_idx').on(t.provider, t.status, t.captured_at),
+    // Each archive-backed route stamps its cache on one axis's newest read and row
+    // count on every request, and read all five axes to get it.
+    index('archive_captures_axis_idx').on(t.axis, t.fetched_at),
+  ],
 )

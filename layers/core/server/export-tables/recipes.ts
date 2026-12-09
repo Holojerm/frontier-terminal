@@ -3,6 +3,7 @@
 // layer's download_series follows it (layers/adoption/server/export-tables/downloads.ts).
 
 import * as tables from '#server/db/schema'
+import { countedRows } from '#layers/core/server/utils/row-counts'
 import { plainTable, type ExportTable } from '#layers/core/server/utils/terminal-export-views'
 
 export const RECIPE_TABLES = {
@@ -71,7 +72,7 @@ export const RECIPE_TABLES = {
       tables.recipeObservations.id,
     ],
     'a recipe observation is rewritten in place when a re-read gives a different value, and the value it replaced is not kept.',
-    undefined,
+    (db) => countedRows(db, 'recipe_observations'),
     { recipe_id: tables.recipeObservations.recipe_id },
   ),
 } satisfies Record<string, ExportTable>

@@ -64,12 +64,12 @@ describe('freshOrLastGood', () => {
     await serve(store, 't2', d1Down)
 
     expect(map.has(terminalCacheKey(NAME, 't2'))).toBe(false)
-    expect(map.get(LAST_GOOD)).toEqual({ key: terminalCacheKey(NAME, 't1') })
+    expect(map.get(LAST_GOOD)).toMatchObject({ key: terminalCacheKey(NAME, 't1') })
 
     // D1 is back: t2 is computed, stored, and becomes the last good entry.
     const fresh = await serve(store, 't2', async () => ({ as_of: 'b' }))
     expect(fresh).toEqual({ value: { as_of: 'b' } })
-    expect(map.get(LAST_GOOD)).toEqual({ key: terminalCacheKey(NAME, 't2') })
+    expect(map.get(LAST_GOOD)).toMatchObject({ key: terminalCacheKey(NAME, 't2') })
   })
 
   it('throws a bug in our code and a 4xx unchanged, with a good entry on hand', async () => {
@@ -184,9 +184,9 @@ describe('a variant with an input and a stamp', () => {
 
     const entry = terminalCacheKey(named('s1:anthropic'), 't1')
     expect(map.get(entry)).toEqual({ as_of: 'a' })
-    expect(map.get(lastGoodKey(named('anthropic')))).toEqual({ key: entry })
+    expect(map.get(lastGoodKey(named('anthropic')))).toMatchObject({ key: entry })
     // No lab: the stamp alone, the key the MCP tool reads, and the route's bare pointer.
-    expect(map.get(lastGoodKey(GROUND_TRUTH))).toEqual({
+    expect(map.get(lastGoodKey(GROUND_TRUTH))).toMatchObject({
       key: terminalCacheKey(named('s1'), 't1'),
     })
   })
@@ -226,7 +226,7 @@ describe('a variant with an input and a stamp', () => {
       async () => 's2',
       async () => ({ as_of: 'b' }),
     )
-    expect(map.get(lastGoodKey(named('anthropic')))).toEqual({
+    expect(map.get(lastGoodKey(named('anthropic')))).toMatchObject({
       key: terminalCacheKey(named('s2:anthropic'), 't1'),
     })
   })

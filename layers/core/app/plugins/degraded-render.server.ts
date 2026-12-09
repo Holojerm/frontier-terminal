@@ -14,6 +14,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   // After the render, when every request the page awaited has settled, and
   // before Nuxt builds the response from the event's headers.
   nuxtApp.hook('app:rendered', () => {
-    if (isDegradedRender(nuxtApp.payload._errors) || stale.length > 0) degraded.value = '1'
+    if (isDegradedRender(nuxtApp.payload._errors)) degraded.value = DEGRADED_FAILED
+    else if (stale.length > 0) degraded.value = DEGRADED_STALE
   })
 })
