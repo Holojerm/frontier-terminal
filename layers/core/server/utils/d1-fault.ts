@@ -26,6 +26,19 @@ export function asDatabaseFault(error: unknown): unknown {
     : error
 }
 
+/** Whether `error` is the 503 that asDatabaseFault and the stamp read throw for a D1 fault. */
+export function isDatabaseFault(error: unknown): boolean {
+  if ((error as { statusCode?: unknown } | null)?.statusCode !== 503) return false
+  // h3 v2's HTTPError keeps its whole input as `cause`, so the fault it was
+  // given is two levels down.
+  let cause = (error as { cause?: unknown }).cause
+  for (let depth = 0; cause != null && depth < 3; depth++) {
+    if (isD1Fault(cause)) return true
+    cause = (cause as { cause?: unknown }).cause
+  }
+  return false
+}
+
 const OVERLOADED = /D1 DB is overloaded/i
 
 /** D1 turning work away ("Requests queued for too long", "Too many resources consumed within a 10 second window"), which passes in seconds. */
@@ -35,9 +48,16 @@ export function isD1Overload(error: unknown): boolean {
 
 /**
  * How long a read waits before its one retry after an overload, jittered so
- * the reads that failed together don't all return at the same instant. The
- * "10 second window" form clears once the window rolls on, so the wait is
- * long enough to land in a quieter part of it.
+ * the reads that failed together don't all return at the same instant.
+ *
+ * Long enough for "Requests queued for too long" to pass. Not for "Too many
+ * resources consumed within a 10 second window": that clears only once the
+ * window has rolled past the burst, so this retry often fails too. It stays
+ * short on purpose. A wait that outlasts the window would hold a page's 19
+ * requests for most of ten seconds, on a render that took ten on 2026-12-09,
+ * and a second try inside the window adds reads to the overload. A route that
+ * still fails answers with its last good payload
+ * (terminal-cache.ts › freshOrLastGood).
  */
 export const OVERLOAD_RETRY_MS = { min: 500, max: 1500 } as const
 
