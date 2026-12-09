@@ -191,7 +191,8 @@ bun run dev:seed      # Copy production's last 90 days of alerts + changes into 
 bun run ci            # Every gate concurrently (scripts/ci.ts); Workers Builds runs it. No browser
                       # suites (that image can't launch Chromium). CI_SERIAL=1 runs them one at a time
 bun run ci:fast       # While iterating: cheap gates + typecheck + tests touched since origin/main, no build
-bun run test:a11y     # Playwright: axe over every public route (light + dark) and the CSP spec
+bun run test:a11y     # Playwright: axe over every public route (light + dark), DESIGN.md's link and length
+                      # rules against page-rules.baseline.json (bun run rules:baseline rewrites it), the CSP spec
 bun run autoimports:check # Files a bun script or the browser suites' fill load must import auto-imports
                       # explicitly: bun injects none, and vitest + typecheck can't see the ReferenceError
 bun run surfaces:check -- --matrix # Which surfaces each product route and table reaches

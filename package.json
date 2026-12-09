@@ -64,6 +64,8 @@
     "test:watch": "vitest",
     "test:a11y": "playwright test",
     "perf": "bun run scripts/perf.ts",
+    "rules:measure": "bun run scripts/page-rules.ts",
+    "rules:baseline": "bun run scripts/page-rules.ts --write",
     "playwright:install": "playwright install --with-deps chromium",
     "ci:browser": "bun run playwright:install && bun run test:a11y",
     "ci": "bun run scripts/ci.ts",
