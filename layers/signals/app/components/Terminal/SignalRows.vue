@@ -140,7 +140,7 @@ const gridRows = (s: SignalSeriesView) =>
       <NuxtLink
         v-if="row.page"
         :to="row.page.path"
-        class="block text-xs text-muted underline underline-offset-2 hover:text-default"
+        class="block text-xs text-muted underline underline-offset-2 hover:text-default max-sm:ml-1.5 max-sm:inline"
         >{{ row.page.title }}</NuxtLink
       >
     </template>

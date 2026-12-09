@@ -115,6 +115,9 @@ const stacked = computed(() =>
         'max-sm:[&>tbody>tr]:flex max-sm:[&>tbody>tr]:flex-wrap max-sm:[&>tbody>tr]:gap-x-3 max-sm:[&>tbody>tr]:gap-y-1 max-sm:[&>tbody>tr]:py-2 in-data-[density=compact]:max-sm:[&>tbody>tr]:py-1',
         props.nested || props.edge === false ? undefined : 'max-sm:[&>tbody>tr]:px-3',
         'max-sm:[&>tbody>tr>*]:block max-sm:[&>tbody>tr>*]:basis-full max-sm:[&>tbody>tr>*]:p-0 max-sm:[&>tbody>tr>*]:text-left',
+        // A flex item is as wide as its longest unbreakable run by default (a URL in a
+        // licence note), which pushes the cell past the screen: let it shrink and break.
+        'max-sm:[&>tbody>tr>*]:min-w-0 max-sm:[&>tbody>tr>*]:wrap-anywhere',
         'max-sm:[&>tbody>tr>th]:order-first',
         'max-sm:[&>tbody>tr>[data-stack=inline]]:basis-auto max-sm:[&>tbody>tr>[data-stack=hide]]:hidden',
         // A labelled inline cell: its label runs in front of it on the shared line.

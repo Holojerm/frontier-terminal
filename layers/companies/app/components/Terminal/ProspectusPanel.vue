@@ -209,7 +209,7 @@ const diffCounts = (changes: { kind: string }[]) => {
       />
       <UButton
         v-if="hiddenOnPhones > 0"
-        class="sm:hidden"
+        class="flex sm:hidden"
         size="xs"
         variant="link"
         color="neutral"

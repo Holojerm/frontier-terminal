@@ -22,7 +22,12 @@ const columns = computed<TableColumn[]>(() => [
     numeric: true,
     stack: 'labelled',
   },
-  { key: 'last', label: 'Last probe', class: 'whitespace-nowrap text-xs max-sm:whitespace-normal', stack: 'labelled' },
+  {
+    key: 'last',
+    label: 'Last probe',
+    class: 'whitespace-nowrap text-xs max-sm:whitespace-normal',
+    stack: 'labelled',
+  },
   { key: 'source', label: 'Read from', keep: true, stack: 'inline' },
 ])
 

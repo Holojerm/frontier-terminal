@@ -281,7 +281,9 @@ const rounds = computed(() =>
         >
           <template #cell-date="{ row }">
             {{ row.date }}
-            <span class="block text-xs text-muted max-sm:ml-1.5 max-sm:inline">{{ row.event }}</span>
+            <span class="block text-xs text-muted max-sm:ml-1.5 max-sm:inline">{{
+              row.event
+            }}</span>
             <span class="block max-sm:ml-1.5 max-sm:inline">
               <TerminalProvenanceTag
                 :source-url="row.r.source_url"
