@@ -85,27 +85,23 @@ const stamps = useStamps()
         <template #cell-period="{ row }">{{ row.period }}</template>
         <template #cell-guided="{ row }">{{ guided(row) }}</template>
         <template #cell-release="{ row }">
-          <a
-            :href="row.source_url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <TerminalSourceLink
+            :url="row.source_url"
             class="underline underline-offset-2 hover:text-primary"
           >
-            <time :datetime="row.filed">{{ stamps.day(row.filed) }}</time>
-          </a>
-          <span class="block text-xs text-muted">8-K, exhibit 99.1</span>
+            8-K <time :datetime="row.filed">{{ stamps.day(row.filed) }}</time>
+          </TerminalSourceLink>
+          <span class="block text-xs text-muted">exhibit 99.1</span>
         </template>
         <template #cell-sentence="{ row }">
           <span class="text-muted">“{{ row.sentence }}”</span>
         </template>
         <template #cell-actual="{ row }">
           <template v-if="row.actual">
-            <a
-              :href="row.actual.filing_url"
-              target="_blank"
-              rel="noopener noreferrer"
+            <TerminalSourceLink
+              :url="row.actual.filing_url"
               class="underline underline-offset-2 hover:text-primary"
-              >{{ roundBillions(row.actual.value) }}</a
+              >{{ roundBillions(row.actual.value) }}</TerminalSourceLink
             ><TerminalCaveatMark
               v-if="partsText(row)"
               :name="`How ${row.filer}’s ${row.period} figure is added up`"

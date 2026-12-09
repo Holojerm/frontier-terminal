@@ -153,13 +153,11 @@ const filingOf = (r: Row) => {
       />
     </template>
     <template #cell-filing="{ row: r }">
-      <a
+      <TerminalSourceLink
         v-if="filingOf(r)"
-        :href="filingOf(r)!.filing_url"
-        target="_blank"
-        rel="noopener noreferrer"
+        :url="filingOf(r)!.filing_url"
         class="underline underline-offset-2 hover:text-default"
-        >{{ filingOf(r)!.form }} {{ stamps.day(filingOf(r)!.filed) }}</a
+        >{{ filingOf(r)!.form }} {{ stamps.day(filingOf(r)!.filed) }}</TerminalSourceLink
       >
     </template>
   </TerminalTable>

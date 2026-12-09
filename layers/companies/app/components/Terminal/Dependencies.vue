@@ -351,12 +351,10 @@ const sizeRows = computed(() =>
         {{ r.period }}<span v-if="r.derived" class="text-muted"> · derived</span>
       </template>
       <template #cell-filing="{ row: r }">
-        <a
-          :href="r.filing.url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <TerminalSourceLink
+          :url="r.filing.url"
           class="underline underline-offset-2 hover:text-default"
-          >{{ r.filer }} {{ r.filing.text }}</a
+          >{{ r.filer }} {{ r.filing.text }}</TerminalSourceLink
         >
       </template>
     </TerminalTable>
@@ -403,13 +401,11 @@ const sizeRows = computed(() =>
         />
       </template>
       <template #cell-contractsFiling="{ row: r }">
-        <a
+        <TerminalSourceLink
           v-if="r.contracts"
-          :href="r.contracts.filing.url"
-          target="_blank"
-          rel="noopener noreferrer"
+          :url="r.contracts.filing.url"
           class="underline underline-offset-2 hover:text-default"
-          >{{ r.contracts.filing.text }}</a
+          >{{ r.contracts.filing.text }}</TerminalSourceLink
         >
       </template>
       <template #cell-capex="{ row: r }">
@@ -426,13 +422,11 @@ const sizeRows = computed(() =>
         />
       </template>
       <template #cell-capexFiling="{ row: r }">
-        <a
+        <TerminalSourceLink
           v-if="r.capex"
-          :href="r.capex.filing.url"
-          target="_blank"
-          rel="noopener noreferrer"
+          :url="r.capex.filing.url"
           class="underline underline-offset-2 hover:text-default"
-          >{{ r.capex.filing.text }}</a
+          >{{ r.capex.filing.text }}</TerminalSourceLink
         >
       </template>
     </TerminalTable>

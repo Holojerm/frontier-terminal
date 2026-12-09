@@ -208,12 +208,10 @@ const unread = computed(() =>
       nested
     >
       <template #cell-form="{ row }">
-        <a
-          :href="row.source_url"
-          target="_blank"
-          rel="noopener"
+        <TerminalSourceLink
+          :url="row.source_url"
           class="text-primary underline underline-offset-2"
-          >{{ row.form }}</a
+          >{{ row.form }}</TerminalSourceLink
         >
       </template>
       <template #cell-detail="{ row }">

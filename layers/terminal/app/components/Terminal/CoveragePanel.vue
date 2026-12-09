@@ -82,13 +82,9 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
       align="top"
     >
       <template #cell-label="{ row: s }">
-        <a
-          :href="s.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-highlighted underline underline-offset-2"
-          >{{ s.label }}</a
-        >
+        <TerminalSourceLink :url="s.url" class="text-highlighted underline underline-offset-2">{{
+          s.label
+        }}</TerminalSourceLink>
         <span class="block text-xs text-muted">
           {{ PROVIDER[s.provider] ?? s.provider }} · {{ s.axis }}
           <template v-if="roleNote(s)"> · {{ roleNote(s) }}</template>
@@ -154,13 +150,9 @@ const auditNote = (r: SourceCoverage | RecipeCoverage) =>
         align="top"
       >
         <template #cell-recipe_id="{ row: r }">
-          <a
-            :href="r.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-highlighted underline underline-offset-2"
-            >{{ r.recipe_id }}</a
-          >
+          <TerminalSourceLink :url="r.url" class="text-highlighted underline underline-offset-2">{{
+            r.recipe_id
+          }}</TerminalSourceLink>
           <span class="block text-xs text-muted">
             {{ companyName(r.company) }} · {{ r.description }}
           </span>

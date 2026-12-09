@@ -70,6 +70,7 @@
     "ci:fast": "bun run scripts/ci.ts --fast",
     "migrations:check": "bun run scripts/check-migrations.ts",
     "surfaces:check": "bun run scripts/check-surfaces.ts",
+    "sources:pages": "bun run scripts/source-pages.ts",
     "domains:check": "bun run scripts/check-domains.ts",
     "deploy:secrets": "bun run scripts/deploy-secrets.ts",
     "deploy:smoke": "bun run scripts/deploy-smoke.ts",

@@ -79,12 +79,10 @@ const dealKey = (d: GroundTruthDeal) => `${d.url}|${d.metric}|${d.amount_text}|$
       {{ resultText(row) }}
       <span v-if="row.filed" class="block text-xs text-muted">
         {{ filedText(row) }}
-        <a
-          :href="row.filed.filing_url"
-          target="_blank"
-          rel="noopener noreferrer"
+        <TerminalSourceLink
+          :url="row.filed.filing_url"
           class="underline underline-offset-2 hover:text-primary"
-          >Filing</a
+          >Filing</TerminalSourceLink
         >
       </span>
       <span v-else-if="whyText(row)" class="block text-xs text-muted">{{ whyText(row) }}</span>

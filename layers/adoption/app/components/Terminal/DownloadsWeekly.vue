@@ -162,13 +162,11 @@ const caption = computed(() => {
         >
           <h3 class="flex items-baseline justify-between gap-2 text-sm">
             <span class="min-w-0 truncate">
-              <a
+              <TerminalSourceLink
                 v-if="c.source"
-                :href="c.source.source_url"
+                :url="c.source.source_url"
                 class="font-mono text-default"
-                target="_blank"
-                rel="noopener noreferrer"
-                >{{ c.package }}</a
+                >{{ c.package }}</TerminalSourceLink
               >
               <span v-else class="font-mono text-default">{{ c.package }}</span>
               <span class="text-toned"> · {{ c.registry }} · {{ LAB_DISPLAY[c.lab] }}</span>

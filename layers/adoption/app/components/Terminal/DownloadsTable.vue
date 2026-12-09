@@ -71,13 +71,10 @@ const sources = computed(() =>
       nested
     >
       <template #cell-package="{ row }">
-        <a
-          :href="row.source?.source_url"
-          class="font-mono"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ row.package }}</a
-        >
+        <TerminalSourceLink v-if="row.source" :url="row.source.source_url" class="font-mono">{{
+          row.package
+        }}</TerminalSourceLink>
+        <span v-else class="font-mono">{{ row.package }}</span>
       </template>
       <template #gap>
         <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />

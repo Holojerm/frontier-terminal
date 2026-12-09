@@ -42,14 +42,11 @@ const failing = computed(() =>
     <span v-if="cell.sub" class="block font-sans text-xs text-muted">{{ cell.sub }}</span>
     <span class="block font-sans text-xs text-muted">
       <template v-if="cell.source">
-        <a
-          :href="cell.source.source_url"
-          target="_blank"
-          rel="noopener"
+        <TerminalSourceLink
+          :url="cell.source.source_url"
           :title="`Fetched ${stamps.absolute(cell.source.fetched_at)}`"
           class="underline underline-offset-2 hover:text-highlighted"
-          >{{ hostOf(cell.source.source_url) }}</a
-        ><template v-if="cell.asOf">, {{ stamps.day(cell.asOf) }}</template>
+        /><template v-if="cell.asOf">, {{ stamps.day(cell.asOf) }}</template>
       </template>
       <template v-else-if="cell.asOf">As of {{ stamps.day(cell.asOf) }}</template>
     </span>

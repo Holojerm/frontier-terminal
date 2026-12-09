@@ -23,6 +23,15 @@
 # `retired: <date>` on an include source stops polling it and keeps it in the
 # registry: its stored rows, labels, caveat and rights still answer for the
 # time it was read (a lab's job board that moved: HIRING_SOURCES › earlier).
+#
+# `page: <url>` on a source whose `url` is JSON, XML, CSV, a feed, an API
+# endpoint or an archive is the publisher's page a person can read for the
+# same data (the job board, the status page, the dataset's page). Pages link
+# to it and print the fetched URL beside it, labelled with its format
+# (DESIGN.md › Link targets). EDGAR URLs need none: a filing or a company is
+# per row, so layers/core/shared/utils/source-link.ts derives their pages.
+# `bun run sources:pages` rewrites the map the pages read
+# (layers/core/shared/utils/source-pages.ts) after an edit here.
 
 sources:
   openai-models-md:
@@ -526,6 +535,7 @@ sources:
     axis: pricing-cross-check
     provider: all
     url: https://openrouter.ai/api/v1/models
+    page: https://openrouter.ai/models
     format: JSON, 419 models
     diff_mechanism: 5-min cache, field diff
     verdict: include as cross-check only
@@ -547,6 +557,7 @@ sources:
     axis: demand-share
     provider: all
     url: https://openrouter.ai/api/v1/datasets/rankings-daily
+    page: https://openrouter.ai/rankings
     format: JSON — top 50 public models per UTC day by total tokens, plus one aggregated "other" row
     diff_mechanism: (date, model_permaslug) keys; a revised total_tokens diffs as modified; append-only window
     verdict: include — needs NUXT_OPENROUTER_API_KEY; recorded as skipped, never fetched anonymously, without it
@@ -587,6 +598,7 @@ sources:
     axis: hiring
     provider: openai
     url: https://api.ashbyhq.com/posting-api/job-board/openai
+    page: https://jobs.ashbyhq.com/openai
     format: JSON (dept+team inline; ~12 MB)
     diff_mechanism: UUID ids, publishedAt, ETag
     verdict: include
@@ -605,6 +617,7 @@ sources:
     axis: hiring
     provider: anthropic
     url: https://boards-api.greenhouse.io/v1/boards/anthropic/jobs
+    page: https://boards.greenhouse.io/anthropic
     format: JSON
     diff_mechanism: numeric ids, updated_at, ETag
     verdict: include
@@ -624,6 +637,7 @@ sources:
     axis: hiring
     provider: anthropic
     url: https://boards-api.greenhouse.io/v1/boards/anthropic/departments
+    page: https://boards.greenhouse.io/anthropic
     format: JSON
     diff_mechanism: numeric ids
     verdict: include (join table for anthropic-greenhouse)
@@ -638,6 +652,7 @@ sources:
     axis: hiring
     provider: xai
     url: https://boards-api.greenhouse.io/v1/boards/xai/jobs
+    page: https://x.ai/careers
     format: JSON
     diff_mechanism: numeric ids, updated_at, ETag
     verdict: include with disclosed caveat
@@ -671,6 +686,7 @@ sources:
     axis: hiring
     provider: xai
     url: https://boards-api.greenhouse.io/v1/boards/xai/departments
+    page: https://x.ai/careers
     format: JSON
     diff_mechanism: numeric ids
     verdict: include (join table for xai-greenhouse)
@@ -690,6 +706,7 @@ sources:
     axis: hiring
     provider: xai
     url: https://boards-api.greenhouse.io/v1/boards/spacex/jobs
+    page: https://boards.greenhouse.io/spacex
     format: JSON (SpaceX-wide, ~3 MB)
     diff_mechanism: numeric ids, updated_at, ETag
     verdict: include with disclosed caveat (Program SpaceXSI roles only)
@@ -722,6 +739,7 @@ sources:
     axis: hiring
     provider: xai
     url: https://boards-api.greenhouse.io/v1/boards/spacex/departments
+    page: https://boards.greenhouse.io/spacex
     format: JSON (SpaceX-wide, ~3 MB)
     diff_mechanism: numeric ids
     verdict: include (join table for xai-spacex-greenhouse)
@@ -739,6 +757,7 @@ sources:
     axis: hiring
     provider: mistral
     url: https://api.ashbyhq.com/posting-api/job-board/mistral.ai
+    page: https://jobs.ashbyhq.com/mistral.ai
     format: JSON (dept+team inline; ~2.8 MB)
     diff_mechanism: UUID ids, publishedAt, ETag
     verdict: include
@@ -758,6 +777,7 @@ sources:
     axis: hiring
     provider: google
     url: https://www.google.com/about/careers/applications/jobs/feed.xml
+    page: https://www.google.com/about/careers/applications/jobs/results/
     format: XML job feed (<jobs><job>…), Alphabet-wide, ~20 MB
     diff_mechanism: numeric jobid; Last-Modified on the whole file
     verdict: include — filtered to employer DeepMind only
@@ -1016,6 +1036,7 @@ sources:
     axis: status
     provider: openai
     url: https://status.openai.com/api/v2/incidents.json
+    page: https://status.openai.com/history
     format: JSON (Statuspage v2, {page, incidents[]})
     diff_mechanism: incident ids; status/resolved_at per incident
     verdict: include
@@ -1045,6 +1066,7 @@ sources:
     axis: status
     provider: anthropic
     url: https://status.claude.com/history.atom
+    page: https://status.claude.com/history
     format: Atom (Statuspage incident history; HTML content lists each update)
     diff_mechanism: incident ids (the code in each entry's /incidents/ link); status/resolved_at per incident
     verdict: include
@@ -1084,6 +1106,7 @@ sources:
     axis: status
     provider: google
     url: https://status.cloud.google.com/incidents.json
+    page: https://status.cloud.google.com/summary
     format: JSON array (Google Cloud incident format, not Statuspage)
     diff_mechanism: incident ids; end timestamp per incident
     verdict: include — filtered to Gemini / Vertex AI products only
@@ -1113,6 +1136,7 @@ sources:
     axis: status
     provider: mistral
     url: https://status.mistral.ai/api/v2/incidents.json
+    page: https://status.mistral.ai/
     format: JSON (Statuspage v2, {page, incidents[]})
     diff_mechanism: incident ids; status/resolved_at per incident
     verdict: include
@@ -1141,6 +1165,7 @@ sources:
     axis: status
     provider: deepseek
     url: https://status.deepseek.com/history.rss
+    page: https://status.deepseek.com/history
     format: RSS 2.0, one <item> per incident
     diff_mechanism: incident ids; status/resolved_at per incident
     verdict: include
@@ -1168,6 +1193,7 @@ sources:
     axis: status
     provider: deepseek
     url: https://status.deepseek.com/history.atom
+    page: https://status.deepseek.com/history
     format: Atom 1.0, one <entry> per incident
     diff_mechanism: incident ids
     verdict: include (join table for deepseek-status)
@@ -1188,6 +1214,7 @@ sources:
     axis: status
     provider: xai
     url: https://status.x.ai/feed.xml
+    page: https://status.x.ai/
     format: RSS 2.0, one <item> per (component, incident)
     diff_mechanism: incident guid; status/resolved date per incident
     verdict: include
@@ -1520,6 +1547,7 @@ recipe_sources:
   npm-wrangler:
     company: cloudflare
     url: https://api.npmjs.org/downloads/range/{start}:{end}/wrangler
+    page: https://www.npmjs.com/package/wrangler
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1536,6 +1564,7 @@ recipe_sources:
   greenhouse-cloudflare:
     company: cloudflare
     url: https://boards-api.greenhouse.io/v1/boards/cloudflare/departments
+    page: https://boards.greenhouse.io/cloudflare
     raw_bytes: 426131 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: JSON, Greenhouse job board departments, each with its open jobs (id and title only)
     verdict: include
@@ -1554,6 +1583,7 @@ recipe_sources:
   cloudflare-changelog-ai:
     company: cloudflare
     url: https://developers.cloudflare.com/changelog/rss/index.xml
+    page: https://developers.cloudflare.com/changelog/
     raw_bytes: 8882476 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: RSS, Cloudflare's developer changelog (every product, about 9 MB), one item per entry
     verdict: include
@@ -1683,6 +1713,7 @@ recipe_sources:
   gpu-azure:
     company: microsoft
     url: https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Virtual%20Machines'%20and%20priceType%20eq%20'Consumption'%20and%20contains(armSkuName,'H100')
+    page: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/
     format: JSON, Azure Retail Prices API (documented, unauthenticated), one item per SKU, region and meter
     verdict: include
     terms: >-
@@ -1703,6 +1734,7 @@ recipe_sources:
   gpu-oracle:
     company: oracle
     url: https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD
+    page: https://www.oracle.com/cloud/price-list/
     format: JSON, Oracle Cloud Price List API (documented on docs.oracle.com), one item per part number
     verdict: include
     terms: >-
@@ -1782,6 +1814,7 @@ recipe_sources:
   npm-openai:
     company: openai
     url: https://api.npmjs.org/downloads/range/{start}:{end}/openai
+    page: https://www.npmjs.com/package/openai
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1797,6 +1830,7 @@ recipe_sources:
   npm-anthropic-sdk:
     company: anthropic
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@anthropic-ai/sdk
+    page: https://www.npmjs.com/package/@anthropic-ai/sdk
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1812,6 +1846,7 @@ recipe_sources:
   npm-google-genai:
     company: google
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@google/genai
+    page: https://www.npmjs.com/package/@google/genai
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1827,6 +1862,7 @@ recipe_sources:
   npm-mistral:
     company: mistral
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@mistralai/mistralai
+    page: https://www.npmjs.com/package/@mistralai/mistralai
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1842,6 +1878,7 @@ recipe_sources:
   npm-claude-code:
     company: anthropic
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@anthropic-ai/claude-code
+    page: https://www.npmjs.com/package/@anthropic-ai/claude-code
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1857,6 +1894,7 @@ recipe_sources:
   npm-codex:
     company: openai
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@openai/codex
+    page: https://www.npmjs.com/package/@openai/codex
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1872,6 +1910,7 @@ recipe_sources:
   npm-gemini-cli:
     company: google
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@google/gemini-cli
+    page: https://www.npmjs.com/package/@google/gemini-cli
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1887,6 +1926,7 @@ recipe_sources:
   npm-claude-agent-sdk:
     company: anthropic
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@anthropic-ai/claude-agent-sdk
+    page: https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1902,6 +1942,7 @@ recipe_sources:
   npm-openai-agents:
     company: openai
     url: https://api.npmjs.org/downloads/range/{start}:{end}/@openai/agents
+    page: https://www.npmjs.com/package/@openai/agents
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1917,6 +1958,7 @@ recipe_sources:
   npm-control-react:
     company: frontier-labs
     url: https://api.npmjs.org/downloads/range/{start}:{end}/react
+    page: https://www.npmjs.com/package/react
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1933,6 +1975,7 @@ recipe_sources:
   npm-control-typescript:
     company: frontier-labs
     url: https://api.npmjs.org/downloads/range/{start}:{end}/typescript
+    page: https://www.npmjs.com/package/typescript
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1949,6 +1992,7 @@ recipe_sources:
   npm-control-express:
     company: frontier-labs
     url: https://api.npmjs.org/downloads/range/{start}:{end}/express
+    page: https://www.npmjs.com/package/express
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1965,6 +2009,7 @@ recipe_sources:
   npm-control-lodash:
     company: frontier-labs
     url: https://api.npmjs.org/downloads/range/{start}:{end}/lodash
+    page: https://www.npmjs.com/package/lodash
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1981,6 +2026,7 @@ recipe_sources:
   npm-control-axios:
     company: frontier-labs
     url: https://api.npmjs.org/downloads/range/{start}:{end}/axios
+    page: https://www.npmjs.com/package/axios
     format: JSON, npm downloads API (documented in the npm/registry repository), one row per day
     verdict: include
     terms: >-
@@ -1997,6 +2043,7 @@ recipe_sources:
   pypi-openai:
     company: openai
     url: https://pypistats.org/api/packages/openai/overall?mirrors=false
+    page: https://pypistats.org/packages/openai
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2032,6 +2079,7 @@ recipe_sources:
   pypi-anthropic:
     company: anthropic
     url: https://pypistats.org/api/packages/anthropic/overall?mirrors=false
+    page: https://pypistats.org/packages/anthropic
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2066,6 +2114,7 @@ recipe_sources:
   pypi-google-genai:
     company: google
     url: https://pypistats.org/api/packages/google-genai/overall?mirrors=false
+    page: https://pypistats.org/packages/google-genai
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2100,6 +2149,7 @@ recipe_sources:
   pypi-mistralai:
     company: mistral
     url: https://pypistats.org/api/packages/mistralai/overall?mirrors=false
+    page: https://pypistats.org/packages/mistralai
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2134,6 +2184,7 @@ recipe_sources:
   pypi-xai-sdk:
     company: xai
     url: https://pypistats.org/api/packages/xai-sdk/overall?mirrors=false
+    page: https://pypistats.org/packages/xai-sdk
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2168,6 +2219,7 @@ recipe_sources:
   pypi-claude-agent-sdk:
     company: anthropic
     url: https://pypistats.org/api/packages/claude-agent-sdk/overall?mirrors=false
+    page: https://pypistats.org/packages/claude-agent-sdk
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2202,6 +2254,7 @@ recipe_sources:
   pypi-openai-agents:
     company: openai
     url: https://pypistats.org/api/packages/openai-agents/overall?mirrors=false
+    page: https://pypistats.org/packages/openai-agents
     format: JSON, pypistats.org overall series, category without_mirrors, one row per day. Older days come from a ClickPy SQL query that answers in the same shape
     verdict: include
     terms: >-
@@ -2296,6 +2349,7 @@ recipe_sources:
   epoch-data-centers:
     company: frontier-labs
     url: https://epoch.ai/data/data_centers/data_centers.csv
+    page: https://epoch.ai/data/ai-data-centers
     format: CSV, one row per site (96 at the audit), RFC 4180 with multi-line source fields
     verdict: include
     terms: >-
@@ -2313,6 +2367,7 @@ recipe_sources:
   epoch-data-center-timelines:
     company: frontier-labs
     url: https://epoch.ai/data/data_centers/data_center_timelines.csv
+    page: https://epoch.ai/data/ai-data-centers
     format: CSV, one row per site and dated estimate (575 at the audit, 2018-12 to 2030-01)
     verdict: include
     terms: >-
@@ -2450,6 +2505,7 @@ recipe_sources:
   pay-openai:
     company: openai
     url: https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true
+    page: https://jobs.ashbyhq.com/openai
     format: JSON, Ashby posting API with compensation (14 MB), summaryComponents per job
     verdict: include
     terms: >-
@@ -2465,6 +2521,7 @@ recipe_sources:
   pay-anthropic:
     company: anthropic
     url: https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true&pay_transparency=true
+    page: https://boards.greenhouse.io/anthropic
     format: JSON, Greenhouse job board with content and pay_input_ranges (10 MB)
     verdict: include
     terms: >-
@@ -2484,6 +2541,7 @@ recipe_sources:
   newsroom-openai:
     company: openai
     url: https://openai.com/news/rss.xml
+    page: https://openai.com/news/
     raw_bytes: 825679 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: RSS 2.0, OpenAI News, every post since 2015 (about 820 KB)
     verdict: include
@@ -2503,6 +2561,7 @@ recipe_sources:
   newsroom-google-deepmind:
     company: google
     url: https://deepmind.google/blog/rss.xml
+    page: https://deepmind.google/blog/
     raw_bytes: 70164 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: RSS 2.0, Google DeepMind News, the newest 100 posts
     verdict: include
@@ -2521,6 +2580,7 @@ recipe_sources:
   newsroom-meta:
     company: meta
     url: https://about.fb.com/feed/
+    page: https://about.fb.com/news/
     raw_bytes: 126944 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: RSS 2.0, Meta Newsroom, the newest 10 posts
     verdict: include
@@ -2541,6 +2601,7 @@ recipe_sources:
   newsroom-mistral:
     company: mistral
     url: https://mistral.ai/news/rss
+    page: https://mistral.ai/news/
     raw_bytes: 27293 # measured 2026-11-04, decompressed (payload-budget.test.ts)
     format: RSS 2.0, Mistral Blog, every post since 2023
     verdict: include
@@ -2606,6 +2667,7 @@ recipe_sources:
   mlperf-inference-datacenter:
     company: frontier-labs
     url: https://raw.githubusercontent.com/mlcommons/inference_results_{round}/main/summary_results.json
+    page: https://mlcommons.org/benchmarks/inference-datacenter/
     format: >-
       JSON, one object per submitted result, one file per round: v5.1 (1,448
       results) and v6.0 (520) at the audits
@@ -2645,6 +2707,7 @@ recipe_sources:
   epoch-chip-users:
     company: frontier-labs
     url: https://epoch.ai/data/ai_chip_users_intermediates_by_lab.csv
+    page: https://epoch.ai/data/ai-chip-users
     format: CSV, one row per developer, year and model step (74 at the audit)
     verdict: include
     terms: >-
@@ -2664,6 +2727,7 @@ recipe_sources:
   epoch-chip-types:
     company: frontier-labs
     url: https://epoch.ai/data/ai_chip_sales_chip_types.csv
+    page: https://epoch.ai/data/ai-chip-sales
     format: CSV, one row per AI chip type (33 at the audit), RFC 4180 with multi-line note fields
     verdict: include
     terms: >-
@@ -2680,6 +2744,7 @@ recipe_sources:
   epoch-eci:
     company: frontier-labs
     url: https://epoch.ai/data/eci_scores.csv
+    page: https://epoch.ai/eci
     format: CSV, one row per model (264 at the audit) with its ECI, credible interval (eci_ci_low, eci_ci_high), release date, organization and weight access
     verdict: include
     terms: >-
@@ -2705,6 +2770,7 @@ recipe_sources:
 track_record_sources:
   gdelt-gkg:
     url: http://data.gdeltproject.org/gdeltv2/{stamp}.gkg.csv.zip
+    page: https://www.gdeltproject.org/data.html
     format: >-
       Zipped TSV, GDELT 2.0 Global Knowledge Graph (GKG 2.1), one file per
       quarter hour, 1.8 to 9.5 MB zipped (about three times that
@@ -2755,6 +2821,7 @@ track_record_sources:
 archive_sources:
   wayback-pricing:
     url: https://web.archive.org/cdx/search/cdx
+    page: https://web.archive.org/
     format: CDX JSON (one row per capture), then each capture's raw bytes via https://web.archive.org/web/<timestamp>id_/<url>
     verdict: include
     terms: >-
@@ -2788,6 +2855,7 @@ archive_sources:
       research.
   wayback-hiring:
     url: https://web.archive.org/cdx/search/cdx
+    page: https://web.archive.org/
     format: CDX JSON (one row per capture), then each capture's raw bytes via https://web.archive.org/web/<timestamp>id_/<url>
     verdict: include
     terms: >-
@@ -2816,6 +2884,7 @@ archive_sources:
       never reach the hiring floor, the weekly roll-up, the judge or a thesis.
   wayback-gpu:
     url: https://web.archive.org/cdx/search/cdx
+    page: https://web.archive.org/
     format: CDX JSON (one row per capture), then each capture's raw bytes via https://web.archive.org/web/<timestamp>id_/<url>
     verdict: include
     terms: >-
@@ -2843,6 +2912,7 @@ archive_sources:
       judge.
   wayback-status:
     url: https://web.archive.org/cdx/search/cdx
+    page: https://web.archive.org/
     format: CDX JSON (one row per capture), then each capture's raw bytes via https://web.archive.org/web/<timestamp>id_/<url>
     verdict: include
     terms: >-
@@ -2877,6 +2947,7 @@ archive_sources:
       entities, the incident windows, the alerts or the judge.
   wayback-limits:
     url: https://web.archive.org/cdx/search/cdx
+    page: https://web.archive.org/
     format: CDX JSON (one row per capture), then each capture's raw bytes via https://web.archive.org/web/<timestamp>id_/<url>
     verdict: include
     terms: >-
@@ -2942,6 +3013,7 @@ archive_sources:
 identifier_sources:
   sec-identifiers:
     url: https://www.sec.gov/files/company_tickers_exchange.json
+    page: https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data
     format: JSON (CIK, name, ticker, exchange), each company's submissions feed, and the filing exhibits that name a parent or investor
     verdict: include
     terms: >-
@@ -2955,6 +3027,7 @@ identifier_sources:
     rights: ours
   gleif-lei:
     url: https://api.gleif.org/api/v1/lei-records
+    page: https://search.gleif.org/
     format: JSON:API
     verdict: include
     license: CC0 1.0 (gleif.org/en/meta/lei-data-terms-of-use, read Nov 5, 2026)
@@ -2967,6 +3040,7 @@ identifier_sources:
     rights: upstream
   openfigi-mapping:
     url: https://api.openfigi.com/v3/mapping
+    page: https://www.openfigi.com/search
     format: JSON (POST, 10 jobs a request without a key)
     verdict: include
     license: FIGI identifiers are free for any use, commercial or not (openfigi.com/docs/terms-of-service, read Nov 5, 2026)
@@ -3148,6 +3222,7 @@ power_site_sources:
   power-sec-filings:
     publisher: SEC EDGAR filings (TeraWulf, Cipher Digital, WEC Energy Group, DTE Energy, SB Energy, Blue Owl Real Estate Net Lease Trust, and any filer whose new filing names a lab site)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, one sentence per row, read by hand and then by the judge from each new filing EDGAR full-text search finds
     verdict: include
     terms: >-
@@ -3329,6 +3404,7 @@ frontier_contract_sources:
   contracts-sec-filings:
     publisher: SEC EDGAR filings (IREN 8-K, SpaceX 424B4, Cerebras 424B4, Nscale S-1/A)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, two to six sentences per contract, read by hand
     verdict: include
     terms: >-
@@ -3359,6 +3435,7 @@ grid_load_sources:
   eia930-balance:
     publisher: U.S. Energy Information Administration
     url: https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/
+    page: https://www.eia.gov/electricity/gridmonitor/
     format: CSV, one six-month file per half-year (EIA930_BALANCE_<year>_<Jan_Jun|Jul_Dec>.csv, 30 to 47 MB), one line per authority and hour
     verdict: include
     terms: >-
@@ -3383,6 +3460,7 @@ grid_load_sources:
   eia930-api:
     publisher: U.S. Energy Information Administration
     url: https://api.eia.gov/v2/electricity/rto/daily-region-data/data/
+    page: https://www.eia.gov/electricity/gridmonitor/
     format: JSON, EIA API v2, daily demand per authority on its own local clock (timezone facet), 5,000 rows a page
     verdict: include
     terms: >-
@@ -3402,6 +3480,7 @@ grid_load_sources:
   eia861-utility-ba:
     publisher: U.S. Energy Information Administration
     url: https://www.eia.gov/electricity/data/eia861/zip/f8612025.zip
+    page: https://www.eia.gov/electricity/data/eia861/
     format: ZIP of XLSX files; Sales_Ult_Cust_2025.xlsx gives each utility's balancing authority (BA Code) per state, read by hand
     verdict: include
     terms: >-
@@ -3447,6 +3526,7 @@ credit_sources:
   credit-sec-term-sheets:
     publisher: SEC EDGAR filings (the issuers' pricing term sheets, Form FWP)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, one Form FWP per deal, its labelled fields read per tranche (layers/credit/server/parse/term-sheet.ts)
     verdict: include
     terms: >-
@@ -3465,6 +3545,7 @@ credit_sources:
   credit-sec-pricing-releases:
     publisher: SEC EDGAR filings (8-K and 6-K press-release exhibits for notes sold under Rule 144A)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, the sentence pricing the notes (layers/credit/server/parse/pricing-release.ts)
     verdict: include
     terms: >-
@@ -3487,6 +3568,7 @@ credit_sources:
   credit-sec-periodic-filings:
     publisher: SEC EDGAR filings (the companies' own 10-Q, 10-K and 20-F primary documents, and their submissions feeds)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: Inline XBRL HTML, each obligation a tagged fact read with its sentence or table row (layers/credit/server/parse/obligations.ts), and the filing list from data.sec.gov/submissions/CIK##########.json
     verdict: include
     terms: >-
@@ -3510,6 +3592,7 @@ credit_sources:
   credit-sec-raise-filings:
     publisher: SEC EDGAR filings (the companies' 8-Ks with Item 2.03 or 3.02, their prospectus supplements on Forms 424B2/3/4/5/7, and their submissions feeds)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, the 8-K's items and the supplement's cover and summary (layers/credit/server/parse/raises.ts), and the filing list from data.sec.gov/submissions/CIK##########.json and its older pages
     verdict: include
     terms: >-
@@ -3533,6 +3616,7 @@ credit_sources:
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/
+    page: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve
     format: CSV, one file a year, the daily par yield curve from 1 month to 30 years
     verdict: include
     terms: >-
@@ -3549,6 +3633,7 @@ print_sources:
   twse-monthly-revenue:
     publisher: Taiwan Stock Exchange (TWSE OpenAPI, data.gov.tw dataset 18420)
     url: https://openapi.twse.com.tw/v1/opendata/t187ap05_L
+    page: https://openapi.twse.com.tw/
     format: JSON, one row per listed company for the newest month, NT$ thousand
     verdict: include
     license: Open Government Data License, version 1.0 (https://data.gov.tw/license)
@@ -3659,6 +3744,7 @@ print_sources:
   un-comtrade-hs8542:
     publisher: UN Comtrade (United Nations Statistics Division), keyless public API
     url: https://comtradeapi.un.org/public/v1/getDA/C/M/HS?reporterCode=410
+    page: https://comtradeplus.un.org/
     format: >-
       JSON. getDA lists Korea's monthly datasets with firstReleased and
       lastReleased; /public/v1/preview/C/M/HS returns one period a call
@@ -3703,6 +3789,7 @@ print_sources:
   print-ties-filings:
     publisher: SEC EDGAR filings (NVIDIA 10-K, AMD 10-K)
     url: https://www.sec.gov/Archives/edgar/data/
+    page: https://www.sec.gov/search-filings
     format: HTML, one sentence per tie, read by hand
     verdict: include
     terms: >-
@@ -3862,6 +3949,7 @@ listed_hiring_sources:
     ticker: CRWV
     company: CoreWeave
     url: https://boards-api.greenhouse.io/v1/boards/coreweave/departments
+    page: https://boards.greenhouse.io/coreweave
     format: JSON, Greenhouse job board departments with each open job inline (~320 kB)
     verdict: include
     terms: >-
@@ -3879,6 +3967,7 @@ listed_hiring_sources:
     ticker: NBIS
     company: Nebius
     url: https://boards-api.greenhouse.io/v1/boards/nebius/departments
+    page: https://boards.greenhouse.io/nebius
     format: JSON, Greenhouse job board departments, nested (a parent lists its own jobs; a job keeps its deepest department)
     verdict: include
     terms: >-
@@ -3893,6 +3982,7 @@ listed_hiring_sources:
     ticker: GLXY
     company: Galaxy Digital
     url: https://boards-api.greenhouse.io/v1/boards/galaxydigitalservices/departments
+    page: https://boards.greenhouse.io/galaxydigitalservices
     format: JSON, Greenhouse job board departments
     verdict: include
     terms: >-
@@ -3909,6 +3999,7 @@ listed_hiring_sources:
     ticker: HUT
     company: Hut 8
     url: https://boards-api.greenhouse.io/v1/boards/hut8/departments
+    page: https://boards.greenhouse.io/hut8
     format: JSON, Greenhouse job board departments
     verdict: include
     terms: >-
@@ -3924,6 +4015,7 @@ listed_hiring_sources:
     ticker: CIFR
     company: Cipher Digital
     url: https://boards-api.greenhouse.io/v1/boards/cipherminingtechnologiesinc/departments
+    page: https://boards.greenhouse.io/cipherminingtechnologiesinc
     format: JSON, Greenhouse job board departments
     verdict: include
     terms: >-
@@ -3938,6 +4030,7 @@ listed_hiring_sources:
     ticker: CBRS
     company: Cerebras
     url: https://api.ashbyhq.com/posting-api/job-board/cerebras
+    page: https://jobs.ashbyhq.com/cerebras
     format: JSON, Ashby posting API (~2 MB with posting bodies, which are dropped)
     verdict: include
     terms: >-
@@ -3954,6 +4047,7 @@ listed_hiring_sources:
     ticker: ALAB
     company: Astera Labs
     url: https://boards-api.greenhouse.io/v1/boards/asteralabs/departments
+    page: https://boards.greenhouse.io/asteralabs
     format: JSON, Greenhouse job board departments
     verdict: include
     terms: >-
@@ -3970,6 +4064,7 @@ listed_hiring_sources:
     ticker: CRDO
     company: Credo
     url: https://credo.careers.hibob.com/api/job-ad
+    page: https://credo.careers.hibob.com/jobs
     format: JSON, HiBob careers API (the payload credo.careers.hibob.com reads, with a companyidentifier header)
     verdict: include
     terms: >-
@@ -3991,6 +4086,7 @@ listed_hiring_sources:
     ticker: GOOGL
     company: Google
     url: https://www.google.com/about/careers/applications/jobs/feed.xml
+    page: https://www.google.com/about/careers/applications/jobs/results/
     format: XML job feed, Alphabet-wide (~19 MB), read from the careers lane's archived copy (sources › google-careers)
     verdict: include — data-center roles only
     terms: >-
@@ -4053,6 +4149,7 @@ listed_hiring_sources:
     ticker: AMZN
     company: Amazon
     url: https://www.amazon.jobs/en/search.json
+    page: https://www.amazon.jobs/en/search
     verdict: cut
     reason: >-
       amazon.jobs's legal notices point to the Amazon A to Z Conditions of Use
@@ -4106,6 +4203,7 @@ listed_hiring_sources:
     ticker: RIOT
     company: Riot Platforms
     url: https://api.rippling.com/platform/api/ats/v1/board/riot-platforms-careers/jobs
+    page: https://ats.rippling.com/riot-platforms-careers/jobs
     verdict: cut (owner's call, 2026-11-21: not worth the terms risk or a new reader)
     reason: >-
       The Rippling board API answers (84 roles at 2026-11-21) and
@@ -4136,6 +4234,7 @@ listed_hiring_sources:
     ticker: MSFT
     company: Microsoft
     url: https://apply.careers.microsoft.com/api/pcsx/search
+    page: https://apply.careers.microsoft.com/careers
     verdict: cut (owner's call, 2026-11-21: not worth the terms risk or a new reader)
     reason: >-
       robots.txt allows /api/pcsx, but the search API serves ten roles a
