@@ -7,6 +7,7 @@ const sheet = computed(() => props.data.sheet.value)
 const display = props.data.display
 const lab = props.data.lab
 const pay = computed(() => props.data.pay.data.value)
+const fold = computed(() => props.data.fold.value)
 const stamps = useStamps()
 
 // The archived board history, as one link under the live figure.
@@ -21,18 +22,18 @@ const notCovered = computed(() =>
 
 <template>
   <template v-if="compact">
-    <LabBlock id="hiring" title="Hiring" compact wide>
+    <LabBlock v-if="fold.show.hiring" id="hiring" title="Hiring" compact wide>
       <LabFigures :figures="[sheet.hiring]" :sources="sheet.sources" compact wide />
     </LabBlock>
     <LabBlock
+      v-if="fold.show.pay"
       id="pay"
       title="Posted pay"
-      :note="sheet.pay.rows.length ? 'Median midpoint of posted US salary bands' : null"
+      note="Median midpoint of posted US salary bands"
       compact
       wide
     >
       <TerminalTable
-        v-if="sheet.pay.rows.length"
         :caption="`${display}’s posted US salary bands, median midpoint per role family`"
         :columns="[
           { key: 'label', label: 'Roles' },
@@ -49,9 +50,6 @@ const notCovered = computed(() =>
       >
         <template #cell-median="{ row }">{{ row.median }}<TearSheetRef :n="row.ref" /></template>
       </TerminalTable>
-      <p v-else-if="sheet.pay.gap">
-        <TearSheetGap :title="sheet.pay.gap.title" :reason="sheet.pay.gap.reason" />
-      </p>
     </LabBlock>
   </template>
 

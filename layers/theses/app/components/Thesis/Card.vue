@@ -30,6 +30,17 @@ const counts = computed(() => statusCounts(props.thesis.claims))
       </li>
     </ul>
 
+    <p v-if="thesis.data.length" class="flex flex-wrap gap-x-4 text-sm">
+      <span class="py-1.5 text-muted">Built on:</span>
+      <NuxtLink
+        v-for="l in thesis.data"
+        :key="l.to"
+        :to="l.to"
+        class="py-1.5 text-default underline underline-offset-2 hover:text-highlighted"
+        >{{ l.label }}</NuxtLink
+      >
+    </p>
+
     <UButton
       :to="thesisPath(thesis.id)"
       color="neutral"

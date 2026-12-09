@@ -4,6 +4,7 @@
 // and the status-change log cannot disagree; status_since comes from the log.
 
 import {
+  asShown,
   currentEvaluation,
   latestStatusChange,
   storedReadings,
@@ -12,6 +13,7 @@ import {
 import { confirmationOf } from '../theses/judged-status'
 import { THESES } from '../theses/registry'
 import { valueFormatOf } from '../theses/signals'
+import { claimDataLinks } from '../../shared/utils/claim-data'
 
 export const THESES_CAVEAT =
   'This is a research journal. It isn’t investment advice. Each status is computed from our stored data against kill conditions written before the data arrived. ' +
@@ -64,13 +66,14 @@ export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<Th
     const { claims, ...thesis } = def
     const views: ClaimView[] = []
     for (const claim of claims) {
-      const [readings, verdicts, change, evaluation] = await Promise.all([
+      const [stored, verdicts, change, evaluation] = await Promise.all([
         storedReadings(db, claim),
         claim.spec.kind === 'judged' ? storedVerdicts(db, claim) : [],
         latestStatusChange(db, claim.id),
         currentEvaluation(db, def, claim, ctx.now()),
       ])
       const spec = claim.spec
+      const readings = asShown(claim, stored)
       const newest = readings.at(-1)
       // A claim on filed revenue shows what the press says about the periods
       // not filed yet. It rides beside the claim and feeds nothing above.
@@ -115,6 +118,7 @@ export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<Th
           fetched_at: v.fetched_at,
         })),
         ...(early ? { early_read: early } : {}),
+        data: claimDataLinks(spec, def.company),
       })
     }
     theses.push({

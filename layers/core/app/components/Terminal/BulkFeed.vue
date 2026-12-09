@@ -10,11 +10,16 @@ import manifest from '~~/fleet.json'
 import { REQUEST_BUDGETS } from '#layers/core/shared/utils/institutional'
 import type { SchemaChangelogEntry } from '../../../shared/types/coverage'
 
-defineProps<{
+const props = defineProps<{
   schemaVersion?: string
   changelog: SchemaChangelogEntry[]
 }>()
 const stamps = useStamps()
+
+/** Releases shown before the rest fold away: the changelog runs to fifty. */
+const RECENT_RELEASES = 3
+const earlier = computed(() => Math.max(0, props.changelog.length - RECENT_RELEASES))
+const earlierOpen = ref(false)
 
 const changelogUrl = `${manifest.links.github}/blob/main/CHANGELOG-data.md`
 
@@ -99,8 +104,13 @@ const block =
         A JSON response has <code :class="code">schema_version</code> as a field. A CSV or a JSON
         array has it in the <code :class="code">X-Schema-Version</code> header.
       </p>
-      <ol class="flex flex-col gap-3">
-        <li v-for="release in changelog" :key="release.version" class="space-y-1">
+      <ol id="schema-releases" class="flex flex-col gap-3">
+        <li
+          v-for="(release, i) in changelog"
+          v-show="i < RECENT_RELEASES || earlierOpen"
+          :key="release.version"
+          class="space-y-1"
+        >
           <p class="text-highlighted">
             <span class="font-mono">{{ release.version }}</span>
             <span class="text-muted">
@@ -123,6 +133,20 @@ const block =
           </ul>
         </li>
       </ol>
+      <UButton
+        v-if="earlier"
+        variant="link"
+        color="neutral"
+        size="sm"
+        class="self-start px-0"
+        aria-controls="schema-releases"
+        :aria-expanded="earlierOpen"
+        :trailing-icon="earlierOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+        @click="earlierOpen = !earlierOpen"
+      >
+        {{ earlierOpen ? 'Hide' : 'Show' }} {{ earlier }} earlier versions, back to
+        {{ changelog.at(-1)!.version }}
+      </UButton>
     </div>
     <template #foot>
       Also in

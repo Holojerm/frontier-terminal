@@ -37,14 +37,14 @@ export const CLOUDFLARE_THESIS: ThesisDef = {
       n: 2,
       text: 'Developer adoption compounds',
       signal_label:
-        'npm downloads of wrangler, the Workers CLI, over the trailing 28 days, divided by the median of five non-AI npm packages',
+        'npm downloads of wrangler, the Workers CLI, over the trailing 28 days, divided by the median of five non-AI npm packages, as an index (26-week high = 100)',
       kill_condition: 'The trailing 4 weeks fall 30% below their 26-week high',
       spec: {
         kind: 'measured',
         signal: 'npm-normalized-trailing-sum',
         recipe: 'npm-wrangler',
         days: 28,
-        format: 'count',
+        format: 'index',
         rule: { rule: 'drawdown-from-high', drop: 0.3, days: 182, min_days: 30 },
       },
     },
