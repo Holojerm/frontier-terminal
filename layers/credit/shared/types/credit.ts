@@ -168,7 +168,7 @@ export interface RaiseView {
   instrument: 'notes' | RaiseInstrument
   /** debt | hybrid | equity */
   class: 'debt' | 'hybrid' | 'equity'
-  /** The newest event of the series: priced, closed, signed or program. */
+  /** The newest event of the series: priced, closed, signed (a loan, or a private sale agreed) or program. */
   event: 'priced' | 'closed' | 'signed' | 'program'
   date: string
   /** When the series priced and closed, where a filing says so. */
@@ -195,6 +195,20 @@ export interface RaiseView {
   form: string
   source_url: string
   fetched_at: string
+  /**
+   * Every filing that states this raise, oldest first: a pricing and its closing, a private
+   * sale agreed and then closed, the same loan in two reports. The raise counts once.
+   */
+  filings: RaiseFiling[]
+}
+
+/** One filing of a raise, and the step it states. */
+export interface RaiseFiling {
+  event: 'priced' | 'closed' | 'signed' | 'program'
+  date: string
+  accession_no: string
+  form: string
+  source_url: string
 }
 
 /** A filing that reports a raise in a shape the reader doesn't know: a gap, not a guess. */
@@ -251,9 +265,17 @@ export interface FinancingSpan {
   accession_no: string
   filed: { debt: number; short_term: number; equity: number; atm: number; partners: number }
   read: { debt: number; equity: number; atm_sales: number; loans_signed: number; non_usd: number }
-  /** filed debt + equity, less read debt + equity: borrowing and share sales no raise read explains. */
+  /**
+   * filed debt + equity, less read debt + equity: borrowing and share sales no raise read
+   * explains, or below zero, raises read that the statement does not show.
+   */
   unexplained: number
-  /** unexplained over the larger of $250 million and a fifth of what was filed. */
+  /**
+   * short: unexplained over the larger of $250 million and a fifth of what was filed. over:
+   * the raises read exceed what was filed by as much, a raise counted twice or misread.
+   */
+  flag: 'short' | 'over' | null
+  /** flag is set. */
   flagged: boolean
   lines: FinancingLineView[]
   source_url: string

@@ -11,8 +11,9 @@
 //      form. Each is parsed (parse/raises.ts) and gets a verdict: read, not-a-raise (with
 //      the reason the filing gives) or unread (a shape the reader doesn't know, shown as a
 //      gap, never guessed at). The bytes of every filing not ruled out are kept in R2.
-//   3. Writes: raises to capital_raises; straight notes a closing states to debt_offerings
-//      (basis closing-8k) unless a pricing release of the same deal is stored.
+//   3. Writes: raises to capital_raises, each filing's rows keyed to their deal (raise-store.ts);
+//      straight notes a closing states to debt_offerings (basis closing-8k) unless a pricing
+//      release of the same deal is stored. A filing read again replaces its own rows.
 //   4. The raise rule for the raises just read (raise-alerts.ts).
 // On a SEC 429 the run stops and spools one ops event.
 
@@ -48,7 +49,7 @@ import {
 import { filingText } from './parse/text'
 import { firstDate } from './parse/values'
 import { writeRaiseAlerts } from './raise-alerts'
-import { insertRaises, sameDeal } from './raise-store'
+import { insertRaises, rekeyRaises, sameDeal } from './raise-store'
 import { RateLimited } from './search'
 
 /** Filings filed before this are not read. */
@@ -420,26 +421,25 @@ async function readFiling(
       : f.form === '6-K'
         ? parseForeignReport(doc.text, f.filed)
         : parseProspectus(doc.text, f.filed)
+  const key = `credit/raises/${f.cik}/${f.accession_no}.htm`
+  const src = { raw_key: key, source_url: doc.url }
+  const source = { cik: f.cik, accession_no: f.accession_no, form: f.form, filed: f.filed, ...src }
   if (read.verdict === 'not-a-raise') {
+    // A re-read may rule out a filing an older reader took for a raise: its rows go.
+    await insertRaises(db, source, [], now)
     await mark(db, f, 'not-a-raise', now, { detail: read.detail })
     return { status: 'not-a-raise', raises: [], notes: 0 }
   }
-  const key = `credit/raises/${f.cik}/${f.accession_no}.htm`
   await deps.raw.put(key, doc.html, 'text/html')
   if (read.verdict === 'unread') {
+    await insertRaises(db, source, [], now)
     await mark(db, f, 'unread', now, { detail: read.detail, raw_key: key })
     return { status: 'unread', raises: [], notes: 0 }
   }
-  const src = { raw_key: key, source_url: doc.url }
   const notes = read.notes.length
     ? await writeClosingNotes(db, f, closingDate(doc.text, f.filed), read.notes, src, now)
     : 0
-  const raises = await insertRaises(
-    db,
-    { cik: f.cik, accession_no: f.accession_no, form: f.form, filed: f.filed, ...src },
-    read.raises,
-    now,
-  )
+  const raises = await insertRaises(db, source, read.raises, now)
   await mark(db, f, 'read', now, {
     raw_key: key,
     raises: read.raises.length,
@@ -464,6 +464,8 @@ export async function runRaiseReads(db: PipelineDb, deps: RaiseDeps): Promise<Ra
     rate_limited: false,
   }
   const now = deps.now.toISOString()
+  // Rows stored before the deal-level keys (or by a reader since changed) join their deals.
+  await rekeyRaises(db)
   try {
     for (const issuer of feedsDue(deps.now, deps.allFeeds)) {
       try {

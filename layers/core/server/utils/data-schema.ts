@@ -653,6 +653,17 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.54.0',
+    date: '2026-12-09',
+    summary:
+      'One deal counts once in capital_raises. series_key now groups every filing of a deal, not only a convertible’s pricing and closing: a private sale agreed in one 8-K and closed in the next, or the same loan in two reports. Two convertibles with the same coupon and maturity year are two deals unless their filings are dated within 45 days, and a second pricing of another size is a tap, its own deal. A private sale only agreed is event signed, not closed. A loan’s accordion (commitments the company may ask for later) and a recital of an older facility are no longer counted, and a 6-K of quarterly statements is not a raise: Nebius’s three, which restated its 2025 convertibles each quarter, are gone. In /api/credit/raises and get_capital_raises, each raise adds filings (every filing of the deal), and each cash-flow period adds flag: short where the raises read fall short of the statement, over where they exceed it by more than $250 million and a fifth.',
+    tables: {
+      capital_raises: {
+        note: 'series_key groups the filings of one deal; event signed also marks a private sale agreed and not yet closed.',
+      },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

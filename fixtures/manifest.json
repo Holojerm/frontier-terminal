@@ -3961,6 +3961,26 @@
       "note": "Nebius’s 6-K, exhibit 99.1: closing of $5.75B convertible notes."
     },
     {
+      "path": "fixtures/credit/raises/nebius-6-k-2026-05-20-quarterly.html",
+      "source_id": "credit-raise-nebius-6-k-2026-05-20-quarterly",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926064092/nbis-20260331xex99d1.htm",
+      "fetched_at": "2026-12-09T18:46:29Z",
+      "http_status": 200,
+      "raw_bytes": 1414718,
+      "trim": "two exhibits joined as the reader joins them: EX-99.1 (nbis-20260331xex99d1.htm) cut at the end of the first block element where the text passes 4,000 characters, then EX-99.2 (nbis-20260331xex99d2.htm, fetched 2026-12-09T18:53:56Z) from the block before the note “Convertible notes issued in September 2025 and June 2025” to the end of the first block where the text passes 1,500 characters",
+      "note": "Nebius’s 6-K of 2026-05-20: the first quarter’s operating review and interim statements, whose notes restate the June and September 2025 convertibles ($4.86 billion). Not a raise."
+    },
+    {
+      "path": "fixtures/credit/raises/core-scientific-accordion-2026-03-04.html",
+      "source_id": "credit-raise-core-scientific-accordion-2026-03-04",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1839341/000162828026015622/core-20260304.htm",
+      "fetched_at": "2026-12-09T18:48:25Z",
+      "http_status": 200,
+      "raw_bytes": 42734,
+      "trim": "none, committed whole",
+      "note": "Core Scientific’s 8-K of 2026-03-06 (items 1.01, 2.03): a $500.0 million term loan facility with an accordion of up to an additional $500.0 million, which no lender has committed."
+    },
+    {
       "path": "fixtures/credit/raises/nebius-6-k-2026-08-20-pricing.html",
       "source_id": "credit-raise-nebius-6-k-2026-08-20-pricing",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926098924/tm2623617d1_ex99-1.htm",

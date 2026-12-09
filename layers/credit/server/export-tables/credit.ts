@@ -250,7 +250,7 @@ export const CREDIT_TABLES = {
   ),
   capital_raises: plainTable(
     'capital_raises',
-    'One row per raise a tracked company reported since 2024, other than straight notes (those are debt_offerings). Each is read from a filing the SEC requires.\n\nThat is an 8-K with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), a prospectus supplement (Form 424B2/3/5), or an 8-K pricing release for convertibles.\n\nRows follow each filing. A convertible priced in a release and closed in an 8-K is two rows with one series_key, so take the newest row of a series. The amount_basis column says what amount is. A loan’s commitment or a program’s cap is not money raised.',
+    'One row per raise a tracked company reported since 2024, other than straight notes (those are debt_offerings). Each is read from a filing the SEC requires.\n\nThat is an 8-K with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), a prospectus supplement (Form 424B2/3/5), or an 8-K pricing release for convertibles.\n\nRows follow each filing. The filings of one deal share a series_key, so take the newest row of a series. The amount_basis column says what amount is. A loan’s commitment or a program’s cap is not money raised.',
     tables.capitalRaises,
     {
       id: {
@@ -353,7 +353,7 @@ export const CREDIT_TABLES = {
       series_key: {
         type: 'text',
         meaning:
-          'Groups the rows of one raise. A convertible is keyed by company, currency, coupon and maturity year. Any other raise is the row itself.',
+          'Groups the filings of one deal, such as a pricing and its closing: same company, within 45 days, same terms. Terms are a convertible’s coupon and maturity year, a preferred’s series and rate, else a size within 1%. A second pricing of another size is a tap, its own deal.',
       },
       accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
       form: { type: 'text', meaning: '8-K, 424B2, 424B3, 424B5 and so on.' },

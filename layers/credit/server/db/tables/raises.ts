@@ -38,9 +38,10 @@ export const raiseFilings = sqliteTable(
   ],
 )
 
-// One row per raise a filing states, as stated, never merged across filings: a convertible
-// priced in a release and closed in an 8-K is two rows with one `series_key`, and a reader
-// takes the latest event of a series. Straight notes are not here: they are debt_offerings,
+// One row per raise a filing states, as stated, never merged across filings: the filings of
+// one deal (a convertible priced and closed, a private sale agreed and closed, a loan in two
+// 8-Ks) are rows with one `series_key` (raise-store.ts), and a reader takes the latest event
+// of a series. Straight notes are not here: they are debt_offerings,
 // with their spreads. `amount_basis` says what `amount` is: principal (notes), gross
 // proceeds (shares sold), commitment (a loan signed, not money drawn) or program size (the
 // most an at-the-market program may sell, not money raised). `amount` is null where a
