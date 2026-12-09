@@ -430,12 +430,7 @@ const readout = computed(() => {
         </g>
 
         <g class="fill-(--ui-text-toned)" font-size="12">
-          <text
-            v-for="e in endLabels"
-            :key="e.label"
-            :x="e.at.x + 8"
-            :y="e.at.y + 4"
-          >
+          <text v-for="e in endLabels" :key="e.label" :x="e.at.x + 8" :y="e.at.y + 4">
             {{ e.label }}
           </text>
         </g>

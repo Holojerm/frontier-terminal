@@ -171,11 +171,7 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
           <TerminalHiringSummary :history="hiring" />
         </TerminalPanel>
 
-        <TerminalPanel
-          id="series"
-          title="Open roles over time"
-          :note="logNote"
-        >
+        <TerminalPanel id="series" title="Open roles over time" :note="logNote">
           <TerminalLineChart
             v-if="chart.series.length && chart.x.length > 1"
             :x="chart.x"

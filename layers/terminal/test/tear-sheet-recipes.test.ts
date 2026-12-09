@@ -234,9 +234,7 @@ describe('tear sheet recipe sections', () => {
     // No prior window is a stated gap in the cell; no window at all is the row's gap, and
     // both are the resolvers /rankings' table calls.
     expect(sheet.downloads.rows[0]!.change?.gap).toEqual(
-      downloadChangeGap(
-        inputs.adoption!.downloads.find((d) => d.package === '@anthropic-ai/sdk')!,
-      ),
+      downloadChangeGap(inputs.adoption!.downloads.find((d) => d.package === '@anthropic-ai/sdk')!),
     )
     expect(sheet.downloads.rows[0]!.gap).toBeNull()
     expect(sheet.downloads.rows[2]).toMatchObject({

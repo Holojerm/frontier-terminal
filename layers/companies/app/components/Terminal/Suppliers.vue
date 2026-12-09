@@ -11,7 +11,9 @@ const props = defineProps<{ data: SuppliersData }>()
 
 const figures = useFigures()
 
-const share = (s: SupplierShare | null) => (s ? `${s.pct}%` : '')
+// A company none of whose filings puts a share on one customer has an empty cell: the
+// column is the filing's own figure, so there is none to state a reason for.
+const share = (s: SupplierShare | null) => (s ? `${s.pct}%` : null)
 
 // On a phone both tables stack, so the shares sit under the company instead of
 // off the right edge, and a filed passage runs unlabelled under its company.

@@ -64,7 +64,7 @@ const sites = computed(() =>
     planned: s.mw === 0,
     power: s.mw === 0 ? 'planned' : `${count(Math.round(s.mw))} MW`,
     // Epoch counts no chips at a site it counts no power at: both read "planned".
-    h100: computeMeasured(siteH100eGap(s), () =>
+    h100: measured(siteH100eGap(s), () =>
       s.h100e === 0 ? 'planned' : count(Math.round(s.h100e!)),
     ),
     ownerTags: tagged(s.owner),

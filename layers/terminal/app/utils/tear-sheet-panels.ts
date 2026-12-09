@@ -97,8 +97,14 @@ function releasesSection(display: string, input: SheetReleasesInput | null, cite
       model: r.model_slug,
       // 'Listed' is /releases' word for a price the page puts under no tier (release-models.ts).
       tier: rs.length > 1 ? `${rs.length} tiers` : r.tier ? tierLabel(r.tier) : 'Listed',
-      input: priceSpan(r.provider, rs.map((x) => x.input_per_mtok)),
-      output: priceSpan(r.provider, rs.map((x) => x.output_per_mtok)),
+      input: priceSpan(
+        r.provider,
+        rs.map((x) => x.input_per_mtok),
+      ),
+      output: priceSpan(
+        r.provider,
+        rs.map((x) => x.output_per_mtok),
+      ),
       ref: null,
       source: { source_url: r.source_url, fetched_at: r.fetched_at },
     }

@@ -109,7 +109,7 @@ const rows = computed(() =>
           key: `${date}:${g.gpu}`,
           date,
           gpu: g.gpu,
-          median: gpuHour(g.median[i] ?? null),
+          median: measured(historyMedianGap(g.median[i], g.gpu), () => gpuHour(g.median[i]!)),
           // One count per date: `providers` runs parallel to `dates`.
           providers: change ? `${g.providers[i]!} (${setNote(change)})` : `${g.providers[i]!}`,
           spot: combined

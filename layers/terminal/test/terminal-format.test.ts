@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  absent as absentGap,
-  isMeasured,
-  measured,
-} from '#layers/core/shared/utils/empty-states'
+import { absent as absentGap, isMeasured, measured } from '#layers/core/shared/utils/empty-states'
 import { fixedHalfUp } from '#layers/core/shared/utils/terminal-format'
 
 // How a stored value reads. The rule is relative inside a day, absolute

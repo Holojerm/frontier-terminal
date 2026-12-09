@@ -70,7 +70,9 @@ export function priceCells(r: PriceSides): Record<'input' | 'cached' | 'output',
  * A priced row's pair on one line, for a readout: '$3.00 / $15.00', or the one side its page
  * prices ('$0.10 in'). Null for a row with no price, which states skuPriceGap instead.
  */
-export function pricePair(r: Pick<PriceSides, 'input_per_mtok' | 'output_per_mtok'>): string | null {
+export function pricePair(
+  r: Pick<PriceSides, 'input_per_mtok' | 'output_per_mtok'>,
+): string | null {
   const { input_per_mtok: input, output_per_mtok: output } = r
   if (input !== null && output !== null) return `${money(input)} / ${money(output)}`
   if (input !== null) return `${money(input)} in`

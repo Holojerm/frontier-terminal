@@ -2,7 +2,7 @@
 // gaps). Each returns null exactly when the figure exists, and reads only what the payload
 // carries: a deal's tranches, an issuer's filing counts.
 
-import { absent, type Gap, type Measured } from '../../../core/shared/utils/empty-states'
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
 import type {
   AtmSaleView,
   CreditDeal,
@@ -180,10 +180,3 @@ export function obligationGap(
     name,
   )
 }
-
-/**
- * A cell from its resolver: the gap when there is one, else the value. Each layer keeps its
- * own copy until core's empty-states.ts holds one for all of them.
- */
-export const creditMeasured = <T>(gap: Gap | null, value: () => T): Measured<T> =>
-  gap ? { value: null, gap } : { value: value(), gap: null }

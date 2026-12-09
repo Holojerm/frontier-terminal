@@ -21,7 +21,7 @@ const rows = computed(() =>
     quarter: q.quarter,
     revenue: compactUsd(q.revenue_usd),
     power: `${q.qualifier ? `${q.qualifier} ` : ''}${count(q.active_mw)} MW`,
-    per_mw: computeMeasured(revenuePerMwGap(q), () => compactUsd(q.revenue_per_mw!)),
+    per_mw: measured(revenuePerMwGap(q), () => compactUsd(q.revenue_per_mw!)),
   })),
 )
 </script>
