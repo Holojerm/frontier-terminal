@@ -95,8 +95,10 @@ describe('recipe views', () => {
     expect(d.sites).toBe(96)
     expect(Math.round(d.total_mw)).toBe(15_078)
     const anthropic = d.labs.find((l) => l.lab === 'anthropic')!
-    // Colossus 1 and 2 count for Anthropic as a user; the speculative Amazon sites do not.
-    expect(anthropic.names).toContain('Colossus 2')
+    // xAI owns Colossus 1 and 2, so they count for xAI and are named apart for Anthropic;
+    // the speculative Amazon sites do not count at all.
+    expect(anthropic.names).not.toContain('Colossus 2')
+    expect(anthropic.elsewhere.map((e) => e.name)).toContain('Colossus 2')
     expect(anthropic.names).not.toContain('Amazon Madison Mega Site')
     expect(d.speculative_only).toContain('google')
     expect(d.site_list[0]!.name).toBe('Anthropic-Amazon New Carlisle')

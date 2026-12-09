@@ -101,6 +101,18 @@ export async function supplierReview(
   return out
 }
 
+/**
+ * True when the quote has `who` providing the guarantee ("a financial backstop provided
+ * by Google LLC"): the company is backstopped, it guarantees nothing for `who`.
+ */
+export function backstoppedBy(quote: string, who: string): boolean {
+  const name = who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    String.raw`\b(?:provided|guaranteed|backstopped|supported|backed)\s+by\s+(?:[\w.,&-]+\s+){0,2}?${name}`,
+    'i',
+  ).test(quote)
+}
+
 /** Why a passage doesn't hold against the document, or null when it does. */
 export function checkPassage(p: Passage, text: string): { reason: string; detail: string } | null {
   const short = p.quote.slice(0, 120)
@@ -114,6 +126,9 @@ export function checkPassage(p: Passage, text: string): { reason: string; detail
       return { reason: 'alias-names-no-counterparty', detail: p.counterparty }
   } else if (!contains(p.quote, p.counterparty)) {
     return { reason: 'counterparty-not-in-quote', detail: p.counterparty }
+  }
+  if (p.relation === 'guarantee' && backstoppedBy(p.quote, p.alias?.term ?? p.counterparty)) {
+    return { reason: 'guarantee-reversed', detail: p.counterparty }
   }
   if (p.relation === 'concentration' && counterpartyNamed(p.counterparty)) {
     return { reason: 'concentration-names-a-company', detail: p.counterparty }

@@ -116,7 +116,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
       description:
         'The listed chip, foundry, networking, optics, server, compute-rental and data-center hosting companies whose own SEC filings tie them to a lab or a cloud. ' +
         'rows is one filed passage each: ticker, company, layer, relation (customer: the counterparty buys from the company; supplier: the company buys from it; ' +
-        'investment: the company invests in it; investor: it holds a stake or warrant in the company; guarantee: the company guarantees its obligations; concentration: a customer the filing gives a share for and does not name), ' +
+        'investment: the company invests in it; investor: it holds a stake or warrant in the company; guarantee: the company guarantees its obligations; backstopped: the counterparty backstops the company’s lease or debt; concentration: a customer the filing gives a share for and does not name), ' +
         'counterparty (the name, or for concentration the filing’s own label such as Customer A), counterparty_ticker, counterparty_lab, figures (value, unit, meaning; ' +
         'units usd, pct_revenue, pct_receivables, pct_backlog, shares, gw), form, filed, period, source_url, quote, fetched_at (when the quote was last found in the document) and basis (hand: read by a person; judge: read by a model from the filing and checked word for word). ' +
         'companies is one row per ticker: the counterparties its filings name, the tracked labs among them, top_named_share and top_unnamed_share (the largest share of its revenue ' +

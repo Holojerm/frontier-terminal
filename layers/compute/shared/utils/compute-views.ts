@@ -14,7 +14,7 @@ export interface DataCentersData {
     mw: number
     h100e: number
     sites: number
-    /** Sites this lab shares with another named user: counted in full for each. */
+    /** Counted sites this lab shares with another named user, a lab or a company. */
     shared: number
     /**
      * Sites counted because Epoch names the lab the owner (#confident or #likely) and a
@@ -23,6 +23,11 @@ export interface DataCentersData {
     by_owner: number
     /** The site names, largest first. */
     names: string[]
+    /**
+     * Sites Epoch names this lab a user of that another tracked lab owns or also uses, and
+     * this lab doesn't own: not in `mw`, which counts each site for one lab. Largest first.
+     */
+    elsewhere: { name: string; mw: number; labs: LabId[] }[]
   }[]
   /**
    * Labs Epoch names as a user only at #speculative. One that also owns such a site has a

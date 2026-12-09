@@ -10,7 +10,11 @@
 // with the reason. Nothing here is fitted to the headlines.
 //
 // What can be compared is scored like revenue (terminal-ground-truth.ts): only
-// against a figure not yet filed on the day of the report, within TOLERANCE_PCT.
+// against a figure not yet filed on the day of the report, within TOLERANCE_PCT,
+// and of the same date: a balance from the quarter after the report, or the
+// prospectus on file that day, never a later amendment. A stake's value, one
+// funding round against a total, and a figure other than one already filed and
+// unchanged are other measures, never misses.
 
 import { FILER_NAMES, filingUrl, type StoredFact } from '../../../companies/server/exposure/series'
 
@@ -138,10 +142,13 @@ export const dealMeasures = (): GroundTruthDealMeasure[] =>
     why: m.why,
   }))
 
-/** A lab's aggregate obligations as one filing of its prospectus states them. */
+/**
+ * One filing of a lab's prospectus and the aggregate obligations it states:
+ * null when it states none (Anthropic's first S-1 gives only an interim total).
+ */
 export interface FiledAggregate {
   lab: LabId
-  value: number
+  value: number | null
   filed: string
   form: string
   accession_no: string
@@ -150,37 +157,47 @@ export interface FiledAggregate {
   fetched_at: string
 }
 
-/** Pure: each lab's aggregate obligations, one per filing of its prospectus that states them. */
+type FilingRef = Pick<
+  CommitmentView,
+  'filed' | 'form' | 'accession_no' | 'filing_url' | 'source_url' | 'fetched_at'
+>
+
+/**
+ * Pure: every filing of each lab's prospectus, oldest first, with the aggregate
+ * obligations it states. A filing appears when the issuer lists it or a schedule
+ * of it is stored, so the filing current on any day is known even when it states no aggregate.
+ */
 export function aggregatesOf(
   issuers: readonly {
     provider: LabId
-    commitments: readonly Pick<
-      CommitmentView,
-      | 'schedule'
-      | 'lines'
-      | 'filed'
-      | 'form'
-      | 'accession_no'
-      | 'filing_url'
-      | 'source_url'
-      | 'fetched_at'
-    >[]
+    filings?: readonly FilingRef[]
+    commitments: readonly (FilingRef & Pick<CommitmentView, 'schedule' | 'lines'>)[]
   }[],
 ): FiledAggregate[] {
-  return issuers.flatMap((issuer) =>
-    issuer.commitments
-      .filter((c) => c.schedule === 'obligations_aggregate' && c.lines[0])
-      .map((c) => ({
+  return issuers.flatMap((issuer) => {
+    const byFiling = new Map<string, FiledAggregate>()
+    const add = (f: FilingRef, value: number | null) => {
+      const held = byFiling.get(f.accession_no)
+      if (held && (held.value !== null || value === null)) return
+      byFiling.set(f.accession_no, {
         lab: issuer.provider,
-        value: c.lines[0]!.total,
-        filed: c.filed,
-        form: c.form,
-        accession_no: c.accession_no,
-        filing_url: c.filing_url,
-        source_url: c.source_url,
-        fetched_at: c.fetched_at,
-      })),
-  )
+        value,
+        filed: f.filed,
+        form: f.form,
+        accession_no: f.accession_no,
+        filing_url: f.filing_url,
+        source_url: f.source_url,
+        fetched_at: f.fetched_at,
+      })
+    }
+    for (const f of issuer.filings ?? []) add(f, null)
+    for (const c of issuer.commitments) {
+      add(c, c.schedule === 'obligations_aggregate' && c.lines[0] ? c.lines[0].total : null)
+    }
+    return [...byFiling.values()].sort(
+      (a, b) => a.filed.localeCompare(b.filed) || a.accession_no.localeCompare(b.accession_no),
+    )
+  })
 }
 
 /** A filed figure with the period it covers: `start` is null for a balance. */
@@ -228,25 +245,23 @@ export function measureFigures(m: Measure, facts: readonly StoredFact[]): Figure
   }))
 }
 
-function aggregateFigures(m: Measure, aggregates: readonly FiledAggregate[]): Figure[] {
-  return aggregates
-    .filter((a) => a.lab === m.lab)
-    .map((a) => ({
-      filer: filerName(m),
-      ticker: null,
-      label: m.label,
-      period: `filed ${a.filed}`,
-      value: a.value,
-      first_filed: a.filed,
-      form: a.form,
-      accession_no: a.accession_no,
-      filing_url: a.filing_url,
-      source_url: a.source_url,
-      fetched_at: a.fetched_at,
-      // An undated aggregate speaks as of its filing.
-      start: null,
-      end: a.filed,
-    }))
+function aggregateFigure(m: Measure, a: FiledAggregate & { value: number }): Figure {
+  return {
+    filer: filerName(m),
+    ticker: null,
+    label: m.label,
+    period: `filed ${a.filed}`,
+    value: a.value,
+    first_filed: a.filed,
+    form: a.form,
+    accession_no: a.accession_no,
+    filing_url: a.filing_url,
+    source_url: a.source_url,
+    fetched_at: a.fetched_at,
+    // An undated aggregate speaks as of its filing.
+    start: null,
+    end: a.filed,
+  }
 }
 
 const errorPct = (amount: number, filed: number) => ((amount - filed) / filed) * 100
@@ -262,22 +277,28 @@ function nearest(amount: number, figures: readonly Figure[]): Figure | null {
 }
 
 /**
- * The filed figure a report is held to, among figures not public on its day.
- * added: the quarter the report was published in, else the nearest quarter
- * that had ended and wasn't filed yet, when within tolerance. total: the
- * first balance dated on or after the report.
+ * A balance is held only to reports from the quarter before it: one dated
+ * later is another day's figure, and a deal reported then may be one part of it.
  */
-function pending(
-  compares: 'added' | 'total',
+export const BALANCE_WINDOW_DAYS = 92
+
+// A stake is valued at the lab's latest price, so its value is never an amount
+// put in or committed. One funding round is one part of a total commitment.
+const STAKE = /\bstakes?\b/i
+const ROUND = /\bround\b/i
+
+/**
+ * The quarter's figure a contract report is held to, among figures not public
+ * on its day: the quarter the report was published in, else the nearest
+ * quarter that had ended and wasn't filed yet, when within tolerance.
+ */
+function pendingQuarter(
   amount: number,
   day: string,
   figures: readonly Figure[],
   tolerance: number,
 ): Figure | null {
   const later = figures.filter((f) => f.first_filed > day)
-  if (compares === 'total') {
-    return later.filter((f) => f.end >= day).sort((a, b) => a.end.localeCompare(b.end))[0] ?? null
-  }
   const current = later.find((f) => f.start !== null && f.start <= day && day <= f.end)
   if (current) return current
   const ended = nearest(
@@ -304,6 +325,12 @@ function unsettledWhy(
       why: 'The headline states euros. The filings we read state dollars.',
     }
   }
+  if (STAKE.test(deal.title)) {
+    return {
+      reason: 'different-measure',
+      why: 'The headline gives what a stake is worth, not an amount put in or committed.',
+    }
+  }
   if (deal.metric === 'commitment_total') {
     return measure
       ? null
@@ -319,7 +346,14 @@ function unsettledWhy(
     }
   }
   if (measure) {
-    return measure.compares ? null : { reason: 'different-measure', why: measure.why! }
+    if (!measure.compares) return { reason: 'different-measure', why: measure.why! }
+    if (measure.compares === 'total' && ROUND.test(deal.title)) {
+      return {
+        reason: 'different-measure',
+        why: `The headline gives one funding round. ${FILER_NAMES[ticker]} files the total.`,
+      }
+    }
+    return null
   }
   return {
     reason: 'not-filed',
@@ -327,10 +361,117 @@ function unsettledWhy(
   }
 }
 
+type Base = Omit<GroundTruthDeal, 'state'>
+const strip = ({ start: _start, end: _end, ...filed }: Figure): GroundTruthDealFiled => filed
+
+function scored(deal: StoredDeal, base: Base, target: Figure, tolerance: number): GroundTruthDeal {
+  const day = dayOf(deal.published_at)
+  const error_pct = errorPct(deal.amount, target.value)
+  return {
+    ...base,
+    state: Math.abs(error_pct) <= tolerance ? 'matched' : 'missed',
+    filed: strip(target),
+    error_pct,
+    lead_days: daysBetween(day, target.first_filed),
+    held_before_filing: dayOf(deal.found_at) < target.first_filed,
+  }
+}
+
+const unsettled = (base: Base, why: string): GroundTruthDeal => ({
+  ...base,
+  state: 'unsettled',
+  reason: 'different-measure',
+  why,
+})
+
+/**
+ * A lab's own total, against its prospectus. A report made while a filing is
+ * on file is checked against that filing alone, never a later amendment: a
+ * repeat within tolerance is restated, anything else is another measure. A
+ * report before the first filing is scored against that filing, when it came
+ * within a quarter.
+ */
+function scoreProspectus(
+  deal: StoredDeal,
+  base: Base,
+  m: Measure,
+  aggregates: readonly FiledAggregate[],
+  tolerance: number,
+): GroundTruthDeal {
+  const day = dayOf(deal.published_at)
+  const filings = aggregates.filter((a) => a.lab === m.lab)
+  const current = filings.filter((f) => f.filed <= day).at(-1)
+  const target = current ?? filings[0]
+  if (!target) return { ...base, state: 'open' }
+  const lab = labName(m.lab)
+  if (!current && daysBetween(day, target.filed) > BALANCE_WINDOW_DAYS) {
+    return unsettled(
+      base,
+      `${lab} first filed its prospectus on ${dayStamp(target.filed)}, more than a quarter after the report.`,
+    )
+  }
+  const which = current ? 'on file that day' : 'filed next'
+  if (target.value === null) {
+    return {
+      ...base,
+      state: 'unsettled',
+      reason: 'not-filed',
+      why: `${lab}’s ${target.form} ${which}, on ${dayStamp(target.filed)}, states no aggregate figure.`,
+    }
+  }
+  const figure = aggregateFigure(m, { ...target, value: target.value })
+  if (!current) return scored(deal, base, figure, tolerance)
+  const error_pct = errorPct(deal.amount, figure.value)
+  if (Math.abs(error_pct) <= tolerance) {
+    return { ...base, state: 'restated', filed: strip(figure), error_pct }
+  }
+  return unsettled(
+    base,
+    `${lab}’s ${target.form} on file that day states ${compactUsd(figure.value)}, so the headline’s ${deal.amount_text} is another measure.`,
+  )
+}
+
+/**
+ * A balance a filer reports each quarter: a report is held to the first one
+ * dated on or after it and not yet filed, within a quarter. When the filer had
+ * already published the balance and the next one kept it, nothing was pending,
+ * so a report that doesn't repeat it states another measure.
+ */
+function scoreBalance(
+  deal: StoredDeal,
+  base: Base,
+  m: Measure,
+  figures: readonly Figure[],
+  tolerance: number,
+): GroundTruthDeal {
+  const day = dayOf(deal.published_at)
+  const byEnd = (a: Figure, b: Figure) => a.end.localeCompare(b.end)
+  const known = figures
+    .filter((f) => f.first_filed <= day)
+    .sort(byEnd)
+    .at(-1)
+  const next = figures.filter((f) => f.first_filed > day && f.end >= day).sort(byEnd)[0]
+  if (!next) return { ...base, state: 'open' }
+  const filer = filerName(m)
+  if (known && known.value === next.value) {
+    return unsettled(
+      base,
+      `${filer} had filed ${compactUsd(known.value)} before the report, and its next filing kept it, so the headline’s ${deal.amount_text} is another measure.`,
+    )
+  }
+  if (daysBetween(day, next.end) > BALANCE_WINDOW_DAYS) {
+    return unsettled(
+      base,
+      `${filer}’s first balance after the report is at ${dayStamp(next.end)}, more than a quarter later.`,
+    )
+  }
+  return scored(deal, base, next, tolerance)
+}
+
 /** One deal report against the filed figures. */
 export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
   const { judged_at: _judged, basis: _basis, ...row } = deal
-  const base = {
+  const base: Base = {
     ...row,
     reason: null,
     why: null,
@@ -346,15 +487,14 @@ export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
       m.metric === deal.metric &&
       (deal.metric === 'commitment_total' ? m.ticker === null : m.ticker === ticker),
   )
-  const unsettled = unsettledWhy(deal, ticker, measure)
-  if (unsettled || !measure?.compares) return { ...base, state: 'unsettled', ...unsettled }
+  const why = unsettledWhy(deal, ticker, measure)
+  if (why || !measure?.compares) return { ...base, state: 'unsettled', ...why }
+  if (!measure.ticker) {
+    return scoreProspectus(deal, base, measure, ctx.aggregates, ctx.tolerance_pct)
+  }
 
-  const figures = measure.ticker
-    ? measureFigures(measure, ctx.facts)
-    : aggregateFigures(measure, ctx.aggregates)
+  const figures = measureFigures(measure, ctx.facts)
   const day = dayOf(deal.published_at)
-  const strip = ({ start: _start, end: _end, ...filed }: Figure): GroundTruthDealFiled => filed
-
   // A figure already filed can only be repeated.
   const repeated = nearest(
     deal.amount,
@@ -368,17 +508,11 @@ export function scoreDeal(deal: StoredDeal, ctx: DealContext): GroundTruthDeal {
       error_pct: errorPct(deal.amount, repeated.value),
     }
   }
-  const target = pending(measure.compares, deal.amount, day, figures, ctx.tolerance_pct)
-  if (!target) return { ...base, state: 'open' }
-  const error_pct = errorPct(deal.amount, target.value)
-  return {
-    ...base,
-    state: Math.abs(error_pct) <= ctx.tolerance_pct ? 'matched' : 'missed',
-    filed: strip(target),
-    error_pct,
-    lead_days: daysBetween(day, target.first_filed),
-    held_before_filing: dayOf(deal.found_at) < target.first_filed,
+  if (measure.compares === 'total') {
+    return scoreBalance(deal, base, measure, figures, ctx.tolerance_pct)
   }
+  const target = pendingQuarter(deal.amount, day, figures, ctx.tolerance_pct)
+  return target ? scored(deal, base, target, ctx.tolerance_pct) : { ...base, state: 'open' }
 }
 
 export function dealTally(deals: readonly GroundTruthDeal[]): GroundTruthDealTally {

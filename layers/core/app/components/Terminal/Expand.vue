@@ -16,8 +16,10 @@ const open = ref(false)
       size="sm"
       trailing-icon="i-lucide-chevron-down"
       class="px-0 text-muted"
-      :label="open ? hide : show"
-    />
+    >
+      <!-- Wraps where the default label truncates: a nowrap label widens the page on a phone. -->
+      <span class="text-start">{{ open ? hide : show }}</span>
+    </UButton>
     <template #content>
       <slot />
     </template>

@@ -298,6 +298,52 @@ describe('extractStatements', () => {
     expect(out[0]).toMatchObject({ low: 17e9, high: 18e9, page: 2 })
   })
 
+  const said = (...texts: string[]) =>
+    texts.map((text) => ({ text, page: null, at_ms: null, speaker: null }))
+
+  it('reads a headline’s record results as results, and drops the bullets', () => {
+    // Cerebras's release of 2026-11-12, as htmlSentences glues each bullet to its item.
+    const out = extractStatements(
+      said(
+        'Cerebras Systems Delivers Record Revenue in Third Quarter 2026, Raises Full-Year Outlook',
+        '•Record GAAP revenue of $210.8 million',
+        '•Record Core revenue of $230.9 million',
+        '•Core cloud revenue $144.9 million, up 272% from a year ago',
+        'Fourth Quarter 2026 Financial Outlook',
+        '•Core Non-GAAP Financial Outlook:',
+        '◦Core revenue of approximately $310 to $330 million',
+        'Full Year 2026 Financial Outlook',
+        '•Core Non-GAAP Financial Outlook:',
+        'oCore revenue of $940 to $960 million',
+      ),
+      { fyEndMonth: 12, reported: reportedQuarter(12, '2026-11-12') },
+    )
+    expect(out.map((s) => [s.segment, periodLabel(12, s.period), s.low, s.high])).toEqual([
+      ['Core', 'Q4 2026', 310e6, 330e6],
+      ['Core', '2026', 940e6, 960e6],
+    ])
+    expect(out.map((s) => s.quote)).toEqual([
+      'Core revenue of approximately $310 to $330 million',
+      'Core revenue of $940 to $960 million',
+    ])
+  })
+
+  it('reads "the full fiscal year" as the year, not the quarter before it', () => {
+    // Super Micro's remarks of 2026-11-03 (fiscal year ends in June).
+    const out = extractStatements(
+      said(
+        'For the second quarter of fiscal 2027, we expect net sales of $19.5 billion to $21.5 billion, and gross margin of 12.0% to 12.5%.',
+        'For the full fiscal year, we are raising our revenue outlook to $72 billion to $82 billion, from $65 billion to $72 billion.',
+      ),
+      { fyEndMonth: 6, reported: reportedQuarter(6, '2026-11-03') },
+    )
+    const revenue = out.filter((s) => s.metric === 'revenue')
+    expect(revenue.map((s) => [periodLabel(6, s.period), s.low, s.high])).toEqual([
+      ['Q2 FY2027', 19.5e9, 21.5e9],
+      ['FY2027', 72e9, 82e9],
+    ])
+  })
+
   it('quotes at most QUOTE_MAX_WORDS words around the figure', () => {
     const long = `${'word '.repeat(40)}we expect revenue of $5 billion ${'more '.repeat(20)}`.trim()
     const q = quoteOf(long, long.indexOf('revenue'))

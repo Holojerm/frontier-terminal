@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Epoch AI's data-center power per lab. A shared site counts in full for each lab, and
-// the total holds every site whoever owns or uses it, so rows don't sum to it; the line
+// Epoch AI's data-center power per lab. A site counts for one lab: the lab that owns it
+// when another tracked lab uses it too (Colossus 2 is xAI's, not Anthropic's). The total holds every site whoever owns or uses it, so rows don't sum to it; the line
 // above the table says so. A row counted by owner (the user named only at #speculative)
 // says so. A lab whose sites are all at 0 MW (planned) states that gap instead of a zero.
 
