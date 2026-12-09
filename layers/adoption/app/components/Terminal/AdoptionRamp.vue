@@ -48,10 +48,7 @@ const rows = computed(() =>
       label: s.label,
       now: now === null ? '—' : pct(now),
       year: year === null ? '—' : pct(year),
-      change:
-        now === null || year === null
-          ? '—'
-          : rampChange(now, year).replace(' pp', ''),
+      change: now === null || year === null ? '—' : rampChange(now, year).replace(' pp', ''),
     }
   }),
 )

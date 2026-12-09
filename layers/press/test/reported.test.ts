@@ -369,8 +369,8 @@ describe('the page payload', () => {
     expect(openai).toMatchObject({ lab: 'openai', metric: 'revenue_run_rate', currency: 'USD' })
     expect(openai!.latest.published_at).toBe('2026-10-01T16:00:00.000Z')
     expect(openai!.quarters).toEqual([
-      { quarter: '2026-Q4', median: 70e9, low: 70e9, high: 70e9, reports: 1 },
-      { quarter: '2026-Q3', median: 70e9, low: 70e9, high: 70e9, reports: 1 },
+      { quarter: '2026-Q4', median: 70e9, low: 70e9, high: 70e9, reports: 1, outside: 0 },
+      { quarter: '2026-Q3', median: 70e9, low: 70e9, high: 70e9, reports: 1, outside: 0 },
     ])
     expect(data.recent.map((h) => h.basis)).toEqual(['sought', 'reported', 'reported'])
     expect(data.coverage).toMatchObject({ files_waiting: 1, unread: articles.length - 3 })

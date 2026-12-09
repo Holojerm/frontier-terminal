@@ -10,7 +10,6 @@ defineProps<{ models: ReleaseModel[]; caption: string; flow?: boolean }>()
 
 const stamps = useStamps()
 
-
 const columns: TableColumn[] = [
   {
     key: 'seen',

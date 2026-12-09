@@ -141,7 +141,10 @@ export async function repeatIdsOnDays(
       AND alerts.rule NOT IN (SELECT value FROM json_each(${JSON.stringify([...NEVER_REPEAT_RULES])}))
       ${where ? sql`AND ${where}` : sql``}
   `)
-  const byId = new Map<string, RepeatCandidate & { cites: { entity_key: string; change_type: string }[] }>()
+  const byId = new Map<
+    string,
+    RepeatCandidate & { cites: { entity_key: string; change_type: string }[] }
+  >()
   for (const r of rows) {
     const a = byId.get(r.id) ?? {
       id: r.id,

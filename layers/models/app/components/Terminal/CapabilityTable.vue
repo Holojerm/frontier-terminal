@@ -38,7 +38,6 @@ function lag(days: number): string {
   return `${months} month${months === 1 ? '' : 's'}`
 }
 
-
 function matchedLine(r: CapabilityRow): string | null {
   if (!r.matched_by || r.lag_days === null) return null
   const when = r.lag_days === 0 ? 'the same day' : `${lag(r.lag_days)} earlier`

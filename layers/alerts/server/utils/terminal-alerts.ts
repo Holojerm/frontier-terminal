@@ -1,7 +1,7 @@
 // The movement band, the alert feed and its permalinks, and the overview
 // that leads with both.
 
-import { and, asc, count, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'drizzle-orm'
 
 import { count as countLabel } from '#layers/core/shared/utils/terminal-format'
 
@@ -524,8 +524,7 @@ export async function queryAlerts(
       ? attributedAlerts(await attributionCandidates(db, maps), filter)
       : null
   let where = and(tierWhere(tier), citesWhere(filter, attributed))
-  const known =
-    ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
+  const known = ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
   if (known) {
     where = and(where, known)
     ctx.notes.method.add(ALERTS_METHOD)
