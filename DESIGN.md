@@ -426,7 +426,8 @@ does. The data below it is the content.
   lab, the filing, the dataset its figures feed. The menu and the footer don't count.
   The browser sweep (`test/a11y/accessibility.spec.ts`) checks these three on every route
   inside `main`. A link to a machine-readable target passes only when it carries
-  `data-format`. `/about`, `/contact`, `/license` and `/data` are not data pages.
+  `data-format`. `/about`, `/contact`, `/license` and `/data` are not data pages, and a link
+  to one is not a link out.
   `test/lib/page-rules.ts` has the definitions, and `page-rules.baseline.json` holds the
   routes that break a rule today, a list that only shrinks.
 - **Failing sources:** the page's as-of stamp is the newest check of any source. A source

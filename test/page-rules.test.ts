@@ -58,6 +58,7 @@ describe('L1 machine targets', () => {
     'https://example.com/api/pricing',
     'https://example.com/docs/report.pdf',
     'https://therapi.example.com/',
+    'https://openapi.example.com.tw/',
     'https://frontierterm.com/prices',
     'https://other.example.com/export/prices',
     'mailto:someone@example.com',
@@ -130,6 +131,8 @@ describe('L3 links out', () => {
     'http://localhost:3105/export/prices.csv',
     'http://localhost:3105/api/prices',
     'http://localhost:3105/alerts.xml',
+    'http://localhost:3105/data#methods',
+    'http://localhost:3105/license',
     'https://www.sec.gov/',
   ])('%s is not a link out of /prices', (href) => {
     expect(isLinkOut(href, '/prices', SITE)).toBe(false)

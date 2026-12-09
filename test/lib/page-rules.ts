@@ -3,7 +3,7 @@
 //   L1  Link targets  no link in `main` opens a machine-readable target unless it carries
 //                     `data-format` (the label that says what it opens)
 //   L2  Link text     no link in `main` whose only text is a date or a time
-//   L3  Links out     a data page links from its body to another page of the site
+//   L3  Links out     a data page links from its body to another data page of the site
 //   N1  Length        at most 12 screens at 390×844 and 8 at 1440×900
 //   N2  Data first    on a data page the first table or chart starts on the first phone screen
 //   N3  Right edge    at 390 wide no table cell or figure in `main` reaches past the right edge
@@ -103,10 +103,10 @@ export function machineKind(href: string, origins: readonly string[]): string | 
     return 'folder'
   }
   // An API by its name: a host label that is `api`, `openapi` or ends in `-api`, or a
-  // versioned /api/v1/ path. A bare /api/ is also where docs and price pages live.
-  if (/(^|\.)([a-z0-9-]+-)?(open)?api\./.test(url.hostname) || /\/api\/v\d+(\/|$)/.test(path)) {
-    return 'api'
-  }
+  // versioned /api/v1/ path. A bare /api/ is also where docs and price pages live, and a
+  // host's front page is a page whatever the host is called.
+  const apiHost = /(^|\.)([a-z0-9-]+-)?(open)?api\./.test(url.hostname) && path !== '/'
+  if (apiHost || /\/api\/v\d+(\/|$)/.test(path)) return 'api'
   return null
 }
 
@@ -147,10 +147,9 @@ export function isDateOnly(text: string): boolean {
 
 // ── L3 ────────────────────────────────────────────────────────────────────────
 
-const samePath = (a: string, b: string) => a.replace(/\/$/, '') === b.replace(/\/$/, '')
-
-/** A link to another page of the site: not this page (an anchor, a tab, a filter), and not
- *  /export, /api or a file. */
+/** A link to another data page of the site: not this page (an anchor, a tab, a filter), not
+ *  /export, /api or a file, and not the reference pages every page's frame links
+ *  (TerminalPage prints /data and /license under each page). */
 export function isLinkOut(href: string, pagePath: string, origins: readonly string[]): boolean {
   let url: URL
   try {
@@ -158,8 +157,9 @@ export function isLinkOut(href: string, pagePath: string, origins: readonly stri
   } catch {
     return false
   }
-  if (!origins.includes(url.origin) || samePath(url.pathname, pagePath)) return false
-  return !OWN_MACHINE_PATH.test(url.pathname) && !MACHINE_FILE.test(url.pathname)
+  const path = url.pathname.replace(/(.)\/$/, '$1')
+  if (!origins.includes(url.origin) || path === pagePath.replace(/(.)\/$/, '$1')) return false
+  return !OWN_MACHINE_PATH.test(path) && !MACHINE_FILE.test(path) && !NOT_DATA.includes(path)
 }
 
 // ── Measuring ─────────────────────────────────────────────────────────────────
