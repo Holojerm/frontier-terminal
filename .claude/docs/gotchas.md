@@ -253,6 +253,7 @@ How each gate stays scoped (match this when you add a gate):
 | --- | --- |
 | `lint` | `.oxlintrc.json` › `ignorePatterns` lists `.claude/**` |
 | `design:check` / `seo:check` / `brand:check` | Walk `ROOT/app`, each layer's `app/`, and fixed root-relative asset paths |
+| `copy:check` | Walks `ROOT/app`, `ROOT/shared` and each layer's `app/`, `shared/` and `server/export-tables/`; reads `sources.yaml` and `copy.baseline.json` at `ROOT` |
 | `globals:check` | Walks `ROOT/server` and `ROOT/layers/*/server` |
 | `autoimports:check` | Starts from `scripts/`, `test/server/`, `test/a11y/`, `test/csp/` and `playwright.config.ts` under `ROOT`; resolves imports inside the checkout |
 | `test` | `vitest.config.ts` › `include` is `test/**`, `server/**` and `layers/*/test/**`, relative to the checkout |
