@@ -3,6 +3,54 @@ import { describe, expect, it } from 'vitest'
 import { buildTearSheet } from '../app/utils/tear-sheet'
 import { foldSheet, foldedGroups, midSentence } from '../app/utils/tear-sheet-fold'
 
+const headline = (lab: ReportedRound['lab'], url: string, at: string): ReportedHeadline => ({
+  lab,
+  metric: 'funding',
+  basis: 'reported',
+  currency: 'EUR',
+  amount: 1.7e9,
+  amount_text: '€1.7 billion',
+  period: null,
+  title: 'A headline',
+  outlet: 'news.example',
+  url,
+  published_at: at,
+  outlets: 1,
+  source_url: url,
+  fetched_at: at,
+})
+
+const round = (lab: ReportedRound['lab'], at: string): ReportedRound => ({
+  lab,
+  currency: 'EUR',
+  amount: 1.7e9,
+  low: 1.7e9,
+  high: 1.7e9,
+  reports: 3,
+  first_reported: at,
+  last_reported: at,
+  in_talks_from: null,
+  valuation: null,
+  confirmed: false,
+  first: headline(lab, `https://news.example/${lab}/${at}`, at),
+  latest: headline(lab, `https://news.example/${lab}/${at}`, at),
+})
+
+describe('the reported rounds on the sheet', () => {
+  it('prints the lab’s own rounds in their currency, cited, and folds nothing when there are none', () => {
+    const sheet = buildTearSheet('mistral', {
+      rounds: [round('mistral', '2026-09-03T10:00:00Z'), round('openai', '2026-09-04T10:00:00Z')],
+    })
+    expect(sheet.rounds).toHaveLength(1)
+    expect(sheet.rounds[0]).toMatchObject({ amount: '€1.70B', valuation: null, reports: 3 })
+    expect(sheet.sources[sheet.rounds[0]!.ref - 1]?.url).toBe(
+      'https://news.example/mistral/2026-09-03T10:00:00Z',
+    )
+    expect(foldSheet(sheet).show.rounds).toBe(true)
+    expect(foldSheet(buildTearSheet('mistral', {})).show.rounds).toBe(false)
+  })
+})
+
 describe('foldSheet', () => {
   const empty = buildTearSheet('mistral', {})
 

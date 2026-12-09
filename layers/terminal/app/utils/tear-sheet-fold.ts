@@ -28,6 +28,7 @@ export type SheetBlock =
   | 'calls'
   | 'revenue'
   | 'truth'
+  | 'rounds'
   | 'demand'
   | 'downloads'
   | 'prices'
@@ -85,6 +86,9 @@ export function foldSheet(sheet: TearSheet): SheetFold {
   const truth = sheet.truth.gap === null
   if (!truth) fold('press reports against filings', sheet.truth.gap?.title)
 
+  // No round reported is no gap: most labs and every listed company raise none in the press.
+  const rounds = sheet.rounds.length > 0
+
   const demand = figures([
     [sheet.demand, 'OpenRouter share'],
     [sheet.spend, 'implied spend share'],
@@ -125,6 +129,7 @@ export function foldSheet(sheet: TearSheet): SheetFold {
       calls,
       revenue,
       truth,
+      rounds,
       demand,
       downloads,
       // A price matrix that didn't load says so, so the block stays.
