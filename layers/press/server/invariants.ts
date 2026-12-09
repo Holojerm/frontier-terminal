@@ -4,11 +4,11 @@ export const pressInvariants = (): RunnableInvariant[] => [
   invariant({
     id: 'deal-reports-add-up',
     rule: 'Every deal report is scored, unsettled, restated or open, and the tally counts the reports the list shows.',
-    read: async () =>
+    read: () =>
       terminalPayload(
         'ground-truth',
         (ctx) => queryGroundTruth(terminalDb, ctx),
-        await reportedStamp(terminalDb),
+        () => reportedStamp(terminalDb),
       ),
     broken: (p) => dealCountGaps(p.deals),
   }),

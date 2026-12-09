@@ -147,6 +147,121 @@ describe('freshOrLastGood', () => {
   })
 })
 
+describe('a variant with an input and a stamp', () => {
+  // /api/ground-truth: `lab` is the input, reportedStamp the stamp read.
+  const GROUND_TRUTH = 'ground-truth@abc'
+  const named = (variant: string) => `${GROUND_TRUTH}${variant ? `:${variant}` : ''}`
+
+  /** What terminalPayload does with a variant: the pointer on the input, the stamp read inside the fallback. */
+  function serveLab<T>(
+    store: CacheStore,
+    lab: string,
+    stamp: () => Promise<string>,
+    query: () => Promise<T>,
+  ) {
+    const variant: Variant = { input: lab, stamp }
+    const lastGood = lastGoodKey(named(variantInput(variant)))
+    return freshOrLastGood(store, lastGood, async () => {
+      const key = await variantKey(variant, (read) => withDatabaseFault(read)())
+      return cachedTerminal(store, named(key), 't1', withDatabaseFault(query), { lastGood })
+    })
+  }
+
+  it('keys the entry on both and the pointer on the input alone', async () => {
+    const { store, map } = mapStore()
+    await serveLab(
+      store,
+      'anthropic',
+      async () => 's1',
+      async () => ({ as_of: 'a' }),
+    )
+    await serveLab(
+      store,
+      '',
+      async () => 's1',
+      async () => ({ as_of: 'all' }),
+    )
+
+    const entry = terminalCacheKey(named('s1:anthropic'), 't1')
+    expect(map.get(entry)).toEqual({ as_of: 'a' })
+    expect(map.get(lastGoodKey(named('anthropic')))).toEqual({ key: entry })
+    // No lab: the stamp alone, the key the MCP tool reads, and the route's bare pointer.
+    expect(map.get(lastGoodKey(GROUND_TRUTH))).toEqual({
+      key: terminalCacheKey(named('s1'), 't1'),
+    })
+  })
+
+  it('answers a failed stamp read with the lab’s last good payload', async () => {
+    const { store } = mapStore()
+    const good = { as_of: '2026-12-09T14:00:00.000Z', lab: 'anthropic' }
+    await serveLab(
+      store,
+      'anthropic',
+      async () => 's1',
+      async () => good,
+    )
+
+    const served = await serveLab(store, 'anthropic', d1Down, async () => ({ as_of: 'never' }))
+    expect(served.value).toEqual(good)
+    expect(served.fault).toMatchObject({ statusCode: 503, message: 'Database unavailable' })
+  })
+
+  it('keeps the pointer when the stamp moves, so a later fault still finds the entry', async () => {
+    const { store, map } = mapStore()
+    await serveLab(
+      store,
+      'anthropic',
+      async () => 's1',
+      async () => ({ as_of: 'a' }),
+    )
+    // An article landed: s2 has no entry, and D1 refuses the recompute.
+    const served = await serveLab(store, 'anthropic', async () => 's2', d1Down)
+    expect(served.value).toEqual({ as_of: 'a' })
+    expect(map.has(terminalCacheKey(named('s2:anthropic'), 't1'))).toBe(false)
+
+    // D1 is back: s2 is stored and the same pointer names it.
+    await serveLab(
+      store,
+      'anthropic',
+      async () => 's2',
+      async () => ({ as_of: 'b' }),
+    )
+    expect(map.get(lastGoodKey(named('anthropic')))).toEqual({
+      key: terminalCacheKey(named('s2:anthropic'), 't1'),
+    })
+  })
+
+  it('never answers one lab with another’s payload, or with the unfiltered one', async () => {
+    const { store } = mapStore()
+    await serveLab(
+      store,
+      'openai',
+      async () => 's1',
+      async () => ({ lab: 'openai' }),
+    )
+    await serveLab(
+      store,
+      '',
+      async () => 's1',
+      async () => ({ lab: null }),
+    )
+
+    await expect(serveLab(store, 'anthropic', d1Down, d1Down)).rejects.toMatchObject({
+      statusCode: 503,
+    })
+    expect((await serveLab(store, 'openai', d1Down, d1Down)).value).toEqual({ lab: 'openai' })
+    expect((await serveLab(store, '', d1Down, d1Down)).value).toEqual({ lab: null })
+  })
+
+  it('reads a bare string as input and a bare read as a stamp', async () => {
+    const read = async () => 's1'
+    expect(variantInput('anthropic')).toBe('anthropic')
+    expect(variantInput(read)).toBe('')
+    expect(await variantKey('anthropic', (r) => r())).toBe('anthropic')
+    expect(await variantKey(read, (r) => r())).toBe('s1')
+  })
+})
+
 describe('isDatabaseFault', () => {
   it('is the 503 made from a D1 fault, and nothing else', async () => {
     const thrown = await withDatabaseFault(d1Down)().catch((e: unknown) => e)
@@ -169,5 +284,54 @@ describe('stale payload stamps', () => {
     )
     expect(oldestAsOf([null])).toBeNull()
     expect(oldestAsOf([])).toBeNull()
+  })
+})
+
+describe('staleTracker', () => {
+  const HOUR = '2026-12-09T14:00:00.000Z'
+
+  it('holds a navigation’s stamps until the next page is drawn', () => {
+    const shown = { value: ['2026-12-09T13:00:00.000Z'] as (string | null)[] }
+    const tracker = staleTracker(shown)
+
+    // The link was clicked: the last page is still on screen with its notice.
+    tracker.begin()
+    tracker.note(HOUR)
+    expect(shown.value).toEqual(['2026-12-09T13:00:00.000Z'])
+
+    tracker.land()
+    expect(shown.value).toEqual([HOUR])
+  })
+
+  it('shows none on a fresh page after a stale one', () => {
+    const shown = { value: [HOUR] as (string | null)[] }
+    const tracker = staleTracker(shown)
+    tracker.begin()
+    tracker.land()
+    expect(shown.value).toEqual([])
+  })
+
+  it('adds a late answer to the page on screen', () => {
+    const shown = { value: [] as (string | null)[] }
+    const tracker = staleTracker(shown)
+    tracker.begin()
+    tracker.land()
+    // A lazy panel, or a refetch after a filter change.
+    tracker.note(null)
+    expect(shown.value).toEqual([null])
+  })
+
+  it('leaves a server render’s list alone until a navigation begins', () => {
+    const shown = { value: [HOUR] as (string | null)[] }
+    const tracker = staleTracker(shown)
+    // Hydration, and a second TerminalPage on one page.
+    tracker.land()
+    tracker.land()
+    expect(shown.value).toEqual([HOUR])
+  })
+
+  it('carries a payload with no as_of through the header and back', () => {
+    expect(staleHeaderAsOf(staleHeaderValue(null))).toBeNull()
+    expect(staleHeaderAsOf(staleHeaderValue(HOUR))).toBe(HOUR)
   })
 })

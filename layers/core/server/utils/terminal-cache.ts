@@ -319,6 +319,38 @@ export async function cachedTerminal<T>(
   return winner.value
 }
 
+/** A read of a route's own stamp: the newest write of tables terminalStamps does not see. */
+export type StampRead = () => Promise<string>
+
+/**
+ * What changes a payload besides the stamps: the route's input (a string), a
+ * read of its own stamp, or both. The two are kept apart because the input
+ * names which payload this is, while the stamp only says how new it is: the
+ * entry is keyed on both, the last-good pointer on the input alone.
+ */
+export type Variant = string | StampRead | { input: string; stamp: StampRead }
+
+/** The input half of a variant, which a route's last-good pointer is keyed on. */
+export function variantInput(variant: Variant): string {
+  if (typeof variant === 'string') return variant
+  return typeof variant === 'function' ? '' : variant.input
+}
+
+/**
+ * What a variant adds to an entry's key: its input, its stamp as `read` returns
+ * it, or `<stamp>:<input>`. A stamp with no input keys on the stamp alone, so a
+ * route's unfiltered entry is the one its MCP tool reads.
+ */
+export async function variantKey(
+  variant: Variant,
+  read: (stamp: StampRead) => Promise<string>,
+): Promise<string> {
+  if (typeof variant === 'string') return variant
+  if (typeof variant === 'function') return read(variant)
+  const stamp = await read(variant.stamp)
+  return variant.input ? `${stamp}:${variant.input}` : stamp
+}
+
 /**
  * Where the key of a payload's newest stored entry is kept. `name` is the
  * route's cache name with its input and without any stamp, so the pointer
@@ -330,9 +362,14 @@ export async function cachedTerminal<T>(
  * computing one payload in the same second already wrote one key twice, and
  * KV's refusal of the second write (one a second per key) is caught the same
  * way.
+ *
+ * The fixed last segment keeps one pointer's key from being the start of
+ * another's (`ground-truth@b` and `ground-truth@b:anthropic`). KV does not
+ * mind, but the dev store is files, where a key cannot be both a file and a
+ * folder, and the second write failed there.
  */
 export function lastGoodKey(name: string): string {
-  return `terminal-last-good:${name}`
+  return `terminal-last-good:${name}:@`
 }
 
 /** The entry `lastGood` names, if the pointer and the entry are both still stored. */
