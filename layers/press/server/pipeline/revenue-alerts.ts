@@ -134,7 +134,7 @@ function finding(group: readonly GroundTruthResolution[], tolerance: number): Fi
       `${name}’s ${f.form} filed ${dayStamp(f.first_filed)} (accession ${f.accession_no}) first prints:`,
       group.map(figureLine).join(' '),
       `${listed}${more}`,
-      'A report names its period or is scored against the nearest figure not yet filed, the way /ground-truth scores it. The press figure is the headline’s, as the judge read it.',
+      'Only a report that names its period is scored, the way /ground-truth scores it. The press figure is the headline’s, as the judge read it.',
       `Rule-based: reports on file here before a filing from the last ${FRESH_DAYS} days scored them, at most ${MAX_LEAD_DAYS} days ahead of it. No model weighs the comparison.`,
     ].join(' '),
     source_url: f.source_url,

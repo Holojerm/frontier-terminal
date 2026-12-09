@@ -442,11 +442,12 @@ describe('the press early read beside a filed-revenue claim', () => {
   })
 
   it('says so when no report names an unfiled period, and still shows the past error', () => {
-    const read = pressEarlyRead(
-      'anthropic',
-      [headline('2026-09-20T10:00:00.000Z', 16.2e9, null)],
-      ROWS,
-    )
+    // Only a report that names its period is settled: this one names the first half.
+    const named = {
+      ...headline('2026-09-20T10:00:00.000Z', 16.2e9, null),
+      title: 'Anthropic first-half revenue hits $16.2 billion',
+    }
+    const read = pressEarlyRead('anthropic', [named], ROWS)
     expect(read.periods).toEqual([])
     expect(read.record).toMatchObject({ periods: 1, reports: 1, median_lead_days: 36 })
     expect(earlyReadSummary(read)).toBe(

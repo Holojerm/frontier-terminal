@@ -4,14 +4,18 @@ import type { TrackRecordTally } from './track-record'
 import type { GroundTruthGuidanceData } from '../../../companies/shared/types/guidance'
 
 /**
- * matched: within the tolerance of a figure a later filing printed.
- * missed: the headline named the period and the filed figure is further off.
+ * Only a report that names its period is scored, since only it can miss.
+ * matched: within the tolerance of the figure a later filing printed for its period.
+ * missed: further off than the tolerance.
+ * near: names no period, and lands within the tolerance of a figure not yet
+ * filed. The amount chose the figure, so the report could not have missed: it is
+ * shown and never scored.
  * restated: published on or after the day the figure was filed, so not scored.
  * open: no filing has printed a figure it can be checked against.
  * mismatch: the headline names one kind of period (a quarter) and the nearest
  * filed figure covers another (a half-year), so the two aren't compared.
  */
-export type GroundTruthState = 'matched' | 'missed' | 'restated' | 'open' | 'mismatch'
+export type GroundTruthState = 'matched' | 'missed' | 'near' | 'restated' | 'open' | 'mismatch'
 
 /** A filed revenue figure for one period, at the filing that first printed it. */
 export interface GroundTruthFiled extends Prov {
@@ -49,7 +53,11 @@ export interface GroundTruthReport extends Prov {
   found_at: string
   outlets: number
   state: GroundTruthState
-  /** stated: the headline named the period. nearest: the closest filed figure not yet public. Null when nothing was compared. */
+  /**
+   * stated: the headline named the period (a year, a quarter or half by number, nine
+   * months), the year from its date when it names none. nearest: it named no period, so
+   * the filed figure closest to its amount. Null when nothing was compared.
+   */
   matched_by: 'stated' | 'nearest' | null
   /**
    * The filed period it was compared with. For an open report, the nearest one of
@@ -95,9 +103,9 @@ export interface GroundTruthWaiting {
 }
 
 export interface GroundTruthTally {
-  /** Filed figures with at least one earlier report. */
+  /** Filed figures with at least one earlier report that named its period. */
   periods: number
-  /** Reports scored: matched plus missed. */
+  /** Reports scored: matched plus missed, all of them reports that named their period. */
   reports: number
   missed: number
   median_abs_error_pct: number | null
@@ -108,6 +116,8 @@ export interface GroundTruthTally {
   open: number
   /** Reports whose period is another kind than the nearest filed figure's: never scored. */
   mismatched: number
+  /** Reports that name no period and land within tolerance of a figure not yet filed: listed in near[], never scored. */
+  near: number
 }
 
 // A deal size a headline states, against what the other company filed.
@@ -153,7 +163,11 @@ export interface GroundTruthDeal extends Prov {
   published_at: string
   found_at: string
   outlets: number
-  /** unsettled: no filed figure measures what the headline states. The rest as for revenue. */
+  /**
+   * unsettled: no filed figure measures what the headline states. near: no date ties
+   * it to one filed figure, and it lands within tolerance of one its amount chose, so
+   * it could not have missed and is never scored. The rest as for revenue.
+   */
   state: Exclude<GroundTruthState, 'mismatch'> | 'unsettled'
   reason: DealUnsettledReason | null
   /** Why no filed figure settles it. Null unless unsettled. */
@@ -196,6 +210,8 @@ export interface GroundTruthDealTally {
   restated_deals: number
   open: number
   unsettled: number
+  /** Within tolerance of a figure only its amount tied it to: never scored. */
+  near: number
   held: number
   median_abs_error_pct: number | null
 }
@@ -233,7 +249,7 @@ export interface GroundTruthRounds {
 }
 
 export interface GroundTruthData extends Stamp {
-  /** A report matches the nearest filed figure within this many percent. */
+  /** A report that names its period hits within this many percent of the figure filed for it. */
   tolerance_pct: number
   /** Press reports of a deal's size against the figure the other company filed. */
   deals: GroundTruthDeals
@@ -245,6 +261,8 @@ export interface GroundTruthData extends Stamp {
   resolutions: GroundTruthResolution[]
   /** Unscored revenue reports for labs that have filed (open and mismatch), newest first. */
   open: GroundTruthReport[]
+  /** Reports that name no period and land near a figure not yet filed, newest first: shown, never scored. */
+  near: GroundTruthReport[]
   waiting: GroundTruthWaiting[]
   tally: GroundTruthTally
   /** The first headline we stored, or null: reports published before it were read back. */

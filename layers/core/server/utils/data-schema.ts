@@ -636,6 +636,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       prospectus_equity_sales: { note: 'New table.' },
     },
   },
+  {
+    version: '1.52.0',
+    date: '2026-12-09',
+    summary:
+      'No export column changed. /api/ground-truth and get_ground_truth score a press report of a lab’s revenue only when its headline names the period (a year or month, a quarter or half by number, or nine months), since only those can miss. A headline that names no period and comes within tolerance_pct of a figure not yet filed has the new state near: listed in the new near array, counted in tally.near, and left out of tally.reports, tally.missed, tally.median_abs_error_pct and resolutions. A headline that names a quarter or half by number is held to that period, so one more than tolerance_pct off is missed where it was open. A deal report whose date doesn’t pick its filed figure is near within tolerance, counted in deals.tally.near and never scored.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

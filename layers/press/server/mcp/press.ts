@@ -54,11 +54,11 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'For a lab that files for itself (Anthropic so far): each press headline that stated its revenue before a filing printed that figure, ' +
         'grouped under the filed figure. resolutions[] has the filed value, the first filing that printed it (first_filed, form, filing_url), ' +
         'the reports scored against it earliest first, the median report, error_pct ((reported − filed) / filed), and lead_days from the earliest report to the filing day. ' +
-        'A report is scored only against a figure not yet filed when it was published. matched_by says how the period was chosen: stated (the headline names the year or quarter) ' +
-        'or nearest (the closest not-yet-filed figure within tolerance_pct, since most headlines name no year). ' +
+        'A report is scored only against a figure not yet filed when it was published, and only when the headline names its period (a year or month, a quarter or half by number, or nine months; with no year, the latest such period over by its date): only those can miss, and matched_by is stated. ' +
+        'A headline that names no period is never scored: within tolerance_pct of a not-yet-filed figure it has state near and matched_by nearest (its amount chose the figure, so it could not miss), is listed in near[] and counted in tally.near, and is left out of tally.reports, tally.missed and median_abs_error_pct. ' +
         'A filed figure with derived_from is one filed period minus another with the same start (a quarter no filing prints). ' +
-        'A headline that says what kind of period its figure covers (period_kind: quarter, half, nine-month, annual) is compared only with a filed figure of that kind; one with no period_kind only when it is within tolerance_pct. ' +
-        'States: matched, missed (a named period more than tolerance_pct off), restated (published on or after the filing day, not scored), open (nothing filed to check it against), ' +
+        'A headline that says only what kind of period its figure covers (period_kind: quarter, half, nine-month, annual) is compared only with a filed figure of that kind. ' +
+        'States: matched, missed (a named period more than tolerance_pct off), near, restated (published on or after the filing day, not scored), open (nothing filed to check it against), ' +
         'mismatch (no filing prints its period; filed_label names the longer filed period that holds it, with no error_pct). Mismatches are listed in open[], counted in tally.mismatched, and never scored. ' +
         'held_before_filing is false for a headline we read back from GDELT’s archive after the filing: the press had it first and our store did not. ' +
         'waiting[] lists reported figures no filing can score: a lab that hasn’t filed (no-filing), or run-rates, valuations and funding (not-in-filings). ' +
@@ -66,6 +66,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
         'deals.reports[] checks press reports of a deal’s size (metric commitment, investment, financing or commitment_total, with the counterparty as the headline names it) ' +
         'against the figure the other company filed. deals.measures[] lists each filed figure used and how: added (the amount added to a backlog in the quarter the report was published), ' +
         'total (the first balance dated on or after the report, within a quarter, or from stood_from.day when the filer dates the total’s last change, with its quote and source_url), or null with why (a backlog balance isn’t a contract’s headline value). ' +
+        'A deal report whose date doesn’t pick its filed figure (an amount added in a quarter that had already ended, or a total from stood_from.day) is near when within tolerance_pct: never scored, counted in deals.tally.near. ' +
         'deals.tally.scored counts the scored reports and deals.tally.deals the filed figures they rest on (one per deal), so a score of many reports of one deal reads as one deal. ' +
         'A counterparty among the suppliers get_suppliers reads is held to the dollar figures its passages state for the same lab: within tolerance_pct and filed by the report’s day, the report is restated; never scored, since a passage keeps the newest filing that states it, not the first. ' +
         'deals.tally.restated_deals counts the filed figures the restated reports repeat, one per deal. ' +
