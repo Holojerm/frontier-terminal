@@ -34,6 +34,7 @@ export const raiseFilings = sqliteTable(
   (t) => [
     index('raise_filings_status_idx').on(t.status, t.filed),
     index('raise_filings_ticker_idx').on(t.ticker, t.filed),
+    index('raise_filings_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -87,6 +88,7 @@ export const capitalRaises = sqliteTable(
     index('capital_raises_cik_idx').on(t.cik, t.date),
     index('capital_raises_instrument_idx').on(t.instrument, t.date),
     index('capital_raises_series_idx').on(t.series_key),
+    index('capital_raises_fetched_idx').on(t.fetched_at),
   ],
 )
 

@@ -149,8 +149,13 @@ it (`layers/core/server/utils/terminal-cache.ts` › `freshOrLastGood`), up to
 and a page rendered from one is marked `x-render-degraded`, so neither the HTML cache nor the
 cache warm keeps it. The page's amber notice is fed by the render's context on the server and
 by that header in the browser (`layers/core/app/plugins/stale-payloads.client.ts` wraps
-`globalThis.fetch`, since a plugin cannot replace the `$fetch` that `useFetch` calls). Nothing is spooled to `ops_events`, because there is no 5xx: look for
-`stale_payload_served` (with the route) in Workers logs. A route with no entry left still
+`globalThis.fetch`, since a plugin cannot replace the `$fetch` that `useFetch` calls). There is no 5xx, so the error plugin spools nothing; `terminalPayload` spools
+`stale_payload_served` itself, at most one row per isolate per ten minutes with the count since
+the last (`layers/core/server/utils/stale-report.ts`), written 12 seconds after the response so
+the insert misses D1's refusal window. Every stale answer is also logged under that name (with
+the route) in Workers logs. Its usual cause is a query that scans a table on every request:
+`bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d` ranks them, and
+a cache stamp over a whole table reads `row_counts` through `countedStamp`, never `count(*)`. A route with no entry left still
 answers `503 Database unavailable`. A point-in-time (`as_of`) request never falls back.
 
 ## The dev server caches its DB connection — external writes need a restart

@@ -29,6 +29,7 @@ export const obligationFilings = sqliteTable(
   (t) => [
     index('obligation_filings_status_idx').on(t.status, t.filed),
     index('obligation_filings_ticker_idx').on(t.ticker, t.filed),
+    index('obligation_filings_fetched_idx').on(t.fetched_at),
   ],
 )
 
@@ -64,5 +65,6 @@ export const offBalanceObligations = sqliteTable(
   (t) => [
     index('off_balance_obligations_series_idx').on(t.ticker, t.kind, t.as_of),
     index('off_balance_obligations_filed_idx').on(t.filed, t.id),
+    index('off_balance_obligations_fetched_idx').on(t.fetched_at),
   ],
 )

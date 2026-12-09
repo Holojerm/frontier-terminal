@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 
 import { READ_RUN_STATUSES } from '../server/db/tables/columns'
+import { STAMPED_TABLES } from '../server/utils/row-counts'
 
 // Two of these indexes SQLite uses only while a query spells its expression
 // the way the index does: a partial index needs the query to repeat its WHERE, and
@@ -47,5 +48,35 @@ describe('queries that depend on how an index is spelled', () => {
       `select * from "changes" where "changes"."entity_type" = 'job' and "changes"."detected_at" > '2026-01-01'`,
     )
     expect(ranged).toContain('changes_type_detected_idx (entity_type=? AND detected_at>?)')
+  })
+})
+
+// Each of these ran as a full scan on every request or every headline lookup
+// until 2026-12-09, when D1 answered "overloaded" several times a day.
+describe('reads that must not scan their table', () => {
+  it('a lookup of headline keys in reported_reviews seeks its key index', async () => {
+    const keys = `"reported_reviews"."title_key" in ('a', 'b', 'c')`
+    expect(await plan(`select "title_key" from "reported_reviews" where ${keys}`)).toContain(
+      'reported_reviews_key_idx (title_key=?)',
+    )
+    expect(
+      await plan(
+        `select "title_key", "deals_at", "revenue_at" from "reported_reviews" where ${keys}`,
+      ),
+    ).toContain('reported_reviews_key_idx (title_key=?)')
+  })
+
+  it('the newest withdrawal reads the end of its index', async () => {
+    expect(await plan(`select max("withdrawn_at") from "reported_figures"`)).toContain(
+      'reported_figures_withdrawn_idx',
+    )
+  })
+
+  it.each(STAMPED_TABLES)('%s: a stamp reads its newest fetch from the index', async (table) => {
+    const detail = await plan(
+      `select (select "n" from "row_counts" where "table_name" = '${table}' and "key" = '') as n, (select max("${table}"."fetched_at") from "${table}") as at`,
+    )
+    expect(detail).toContain(`${table}_fetched_idx`)
+    expect(detail).not.toContain(`SCAN ${table}`)
   })
 })

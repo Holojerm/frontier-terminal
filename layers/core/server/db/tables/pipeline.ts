@@ -194,6 +194,8 @@ export const alertCites = sqliteTable(
 // Row counts per key (entities per source_id, changes per entity_type,
 // recipe_observations per recipe_id, alerts under ''), because SQLite's count(*)
 // reads every row (24M rows a day across the panels). A total is the sum of keys.
+// The credit tables are counted whole under '' for their cache stamps
+// (STAMPED_TABLES, migration 0087).
 // Kept by insert and delete triggers (migration 0060). Key columns are never
 // updated; a writer that did would need an update trigger. Never INSERT OR
 // REPLACE into a counted table: the replace skips the delete trigger and counts
