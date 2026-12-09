@@ -41,8 +41,10 @@ export function regionShares(shares: readonly ProviderShare[]): RegionShare[] {
     const members = shares.filter((s) => regionOf(s.provider) === region)
     // A lab below OpenRouter's top-50 cut has a null share and adds nothing; the region is
     // null only when no member was measured.
-    const sum = (f: (s: ProviderShare) => number | null) =>
-      members.every((s) => f(s) === null) ? null : members.reduce((acc, s) => acc + (f(s) ?? 0), 0)
+    const sum = (f: (s: ProviderShare) => number | null) => {
+      const measured = members.map(f).filter((v): v is number => v !== null)
+      return measured.length ? measured.reduce((acc, v) => acc + v, 0) : null
+    }
     const share = sum((s) => s.share)
     const prior_share = sum((s) => s.prior_share)
     return {
@@ -67,7 +69,8 @@ export function regionWeeks(weeks: readonly RankingWeek[]): RegionWeek[] {
     for (const [p, s] of Object.entries(w.share) as [ProviderShare['provider'], number | null][]) {
       if (s === null) continue
       const r = regionOf(p)
-      share[r] = (share[r] ?? 0) + s
+      const before = share[r]
+      share[r] = before === null ? s : before + s
     }
     return { week: w.week, from: w.from, to: w.to, days: w.days, share }
   })

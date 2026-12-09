@@ -44,20 +44,8 @@ const OUTCOME: Record<string, string> = {
   router: 'not counted',
 }
 
-function gapOf(lab: ProbeLabView): { title: string; reason: string } {
-  if (lab.status === 'not_probed') return { title: EMPTY.notCovered, reason: lab.gap ?? '' }
-  if (lab.status === 'waiting') return { title: 'No probe yet', reason: lab.gap ?? '' }
-  if (lab.other_series.length > 0) {
-    return {
-      title: 'First full day pending',
-      reason: `Probes now leave from one place, in ${props.probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`,
-    }
-  }
-  return {
-    title: 'First full day pending',
-    reason: 'A reading needs one complete UTC day of probes. The first probes are in.',
-  }
-}
+// The gap the lab page, the tear sheet and compare state for the same lab (probe-gap.ts).
+const gapOf = (lab: ProbeLabView) => probeGap(lab, props.probes.placement)
 </script>
 
 <template>
@@ -66,7 +54,7 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
     :columns="columns"
     :rows="watchlist.first(probes.labs, (l) => l.lab)"
     :row-key="(l) => l.lab"
-    :gap="(l) => l.window === null"
+    :gap="(l) => gapOf(l) !== null"
     stack
   >
     <template #cell-model="{ row: l }">
@@ -126,9 +114,11 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
         :source-url="l.latest.source_url"
         :fetched-at="l.latest.fetched_at"
       />
+      <!-- Never probed: nothing was read, and the row's gap says why. -->
+      <span v-else data-empty />
     </template>
     <template #gap="{ row: l }">
-      <TerminalGap inline v-bind="gapOf(l)" />
+      <TerminalGap v-if="gapOf(l)" inline v-bind="gapOf(l)!" />
     </template>
   </TerminalTable>
 </template>

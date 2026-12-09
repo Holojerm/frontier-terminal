@@ -147,7 +147,9 @@ While D1 refuses reads, a payload route answers 200 with the last payload a comp
 it (`layers/core/server/utils/terminal-cache.ts` › `freshOrLastGood`), up to
 `TERMINAL_CACHE_TTL_SECONDS` old. The response is `no-store`, carries `x-payload-stale: <as_of>`,
 and a page rendered from one is marked `x-render-degraded`, so neither the HTML cache nor the
-cache warm keeps it. Nothing is spooled to `ops_events`, because there is no 5xx: look for
+cache warm keeps it. The page's amber notice is fed by the render's context on the server and
+by that header in the browser (`layers/core/app/plugins/stale-payloads.client.ts` wraps
+`globalThis.fetch`, since a plugin cannot replace the `$fetch` that `useFetch` calls). Nothing is spooled to `ops_events`, because there is no 5xx: look for
 `stale_payload_served` (with the route) in Workers logs. A route with no entry left still
 answers `503 Database unavailable`. A point-in-time (`as_of`) request never falls back.
 

@@ -63,6 +63,11 @@ export interface DisclosureProviderView {
   median_days_to_disclosure: number | null
   /** How many reports that median is taken over. */
   timed_reports: number
+  /**
+   * Reports whose own page we hold no dates from: not polled yet, or its title failed the
+   * check against the index. Their dates are unread, not absent.
+   */
+  unread_reports: number
   sources: SourceRef[]
 }
 

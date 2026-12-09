@@ -32,26 +32,14 @@ const chartSeries = computed(() =>
   ).map((s) => ({ id: s.key, label: s.label, values: s.values })),
 )
 
-const n = computed(() => props.ramp.months.length)
 const columns: TableColumn[] = [
   { key: 'label', label: 'Vendor' },
   { key: 'now', label: 'Newest month', numeric: true },
   { key: 'year', label: 'A year earlier', numeric: true },
   { key: 'change', label: 'Change', numeric: true, hint: 'points' },
 ]
-const rows = computed(() =>
-  shown.value.map((s) => {
-    const now = s.values[n.value - 1] ?? null
-    const year = n.value > 12 ? (s.values[n.value - 13] ?? null) : null
-    return {
-      key: s.key,
-      label: s.label,
-      now: now === null ? '—' : pct(now),
-      year: year === null ? '—' : pct(year),
-      change: now === null || year === null ? '—' : rampChange(now, year).replace(' pp', ''),
-    }
-  }),
-)
+const FIGURES = ['now', 'year', 'change'] as const
+const rows = computed(() => shown.value.map((s) => rampRow(props.ramp.months, s)))
 </script>
 
 <template>
@@ -75,7 +63,11 @@ const rows = computed(() =>
         :rows="rows"
         :row-key="(r) => r.key"
         nested
-      />
+      >
+        <template v-for="key in FIGURES" :key="key" #[`cell-${key}`]="{ row }">
+          <TerminalMeasured :of="row[key]" />
+        </template>
+      </TerminalTable>
     </div>
     <TerminalSources
       :sources="[ramp.source]"

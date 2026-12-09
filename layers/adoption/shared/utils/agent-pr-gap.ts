@@ -4,7 +4,7 @@
 // newest stored day is then not a reading of today: the newest day and the 7-day sum state
 // a gap instead of printing that day's 0.
 
-import { EMPTY } from '../../../core/shared/utils/empty-states'
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
 import { dayStamp } from '../../../core/shared/utils/terminal-format'
 
 /** Days an agent's newest count may trail the newest of any agent before it counts as stopped. */
@@ -31,10 +31,7 @@ const daysBetween = (from: string, to: string) =>
  * The stated gap for an agent whose newest count trails `through` (agentPrsThrough) by
  * AGENT_PR_STALE_DAYS or more, or null when its count is current or it has none yet.
  */
-export function agentPrGap(
-  a: AgentDays,
-  through: string | null,
-): { title: string; reason: string } | null {
+export function agentPrGap(a: AgentDays, through: string | null): Gap | null {
   const last = a.days.at(-1)
   if (!last || !through || daysBetween(last.date, through) < AGENT_PR_STALE_DAYS) return null
   const lastFound = a.days.findLast((d) => d.value > 0)
@@ -42,8 +39,20 @@ export function agentPrGap(
     lastFound && lastFound.date < last.date
       ? ` GitHub’s search has found none of its PRs since ${dayStamp(lastFound.date)}.`
       : ''
-  return {
-    title: EMPTY.notReadable,
-    reason: `No count since ${dayStamp(last.date)}.${found}`,
-  }
+  return absent('notReadable', `No count since ${dayStamp(last.date)}.${found}`)
+}
+
+/**
+ * Why an agent has no 7-day count: its count stopped (agentPrGap), or fewer than seven days
+ * are counted so far. Null when the seven days are there.
+ */
+export function agentWeekGap(a: AgentDays, through: string | null): Gap | null {
+  const stopped = agentPrGap(a, through)
+  if (stopped) return stopped
+  return a.days.length >= 7
+    ? null
+    : absent(
+        'notReadable',
+        `${a.days.length} of 7 days counted so far. We count one a day with GitHub’s search API.`,
+      )
 }

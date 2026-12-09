@@ -32,14 +32,16 @@ const rows = computed(() => {
     const last = a.days.at(-1)
     // A stopped count states a gap in both figures instead of its last day's 0.
     const stopped = agentPrGap(a, through)
-    const week =
-      !stopped && a.days.length >= 7 ? a.days.slice(-7).reduce((n, d) => n + d.value, 0) : null
+    const short = agentWeekGap(a, through)
+    const week: Measured = short
+      ? { value: null, gap: { ...short, name: `Why ${a.agent} has no 7-day count` } }
+      : { value: count(a.days.slice(-7).reduce((n, d) => n + d.value, 0)), gap: null }
     return {
       ...a,
       lab: LAB_DISPLAY[a.lab],
       stopped,
       newest: last ? `${count(last.value)} (${stamps.day(last.date)})` : '',
-      week: week === null ? '—' : count(week),
+      week,
       days: count(a.days.length),
     }
   })
@@ -73,16 +75,7 @@ const rows = computed(() => {
         />
         <template v-else>{{ row.newest }}</template>
       </template>
-      <template #cell-week="{ row }">
-        <TerminalGap
-          v-if="row.stopped"
-          inline
-          :title="row.stopped.title"
-          :reason="row.stopped.reason"
-          :name="`Why ${row.agent} has no 7-day count`"
-        />
-        <template v-else>{{ row.week }}</template>
-      </template>
+      <template #cell-week="{ row }"><TerminalMeasured :of="row.week" /></template>
       <template #gap>
         <TerminalGap
           inline

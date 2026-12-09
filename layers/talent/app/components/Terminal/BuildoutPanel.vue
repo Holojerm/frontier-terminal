@@ -29,21 +29,19 @@ const boards = computed(() =>
   props.history.providers.filter((p) => p.feed === 'ok' && p.dates.length > 0),
 )
 
+// A lab that changed boards (xAI) runs from the board it left (hiring-joined.ts).
 const chart = computed(() => {
-  const dates = [...new Set(boards.value.flatMap((p) => p.dates))].sort()
+  const live = boards.value
+    .map((p) => ({ p, s: liveHiringSeries(p, clusterOf(p)?.id) }))
+    // A board with no matching department has no count to draw, not a flat zero.
+    .filter(({ s }) => s.cluster.some((v) => v !== null))
+  const dates = [...new Set(live.flatMap(({ s }) => s.dates))].sort()
   return {
     x: dates,
-    series: boards.value
-      .map((p) => ({ p, c: clusterOf(p) }))
-      // A board with no matching department has no count to draw, not a flat zero.
-      .filter(
-        (x): x is { p: (typeof boards.value)[number]; c: ClusterSeries } =>
-          x.c !== null && clusterLabeled(x.c),
-      )
-      .map(({ p, c }) => {
-        const at = new Map(p.dates.map((d, i) => [d, c.series[i]!]))
-        return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
-      }),
+    series: live.map(({ p, s }) => {
+      const at = new Map(s.dates.map((d, i) => [d, s.cluster[i]!]))
+      return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
+    }),
   }
 })
 
@@ -54,8 +52,8 @@ const fed = computed(() => providers.value.filter((p) => !feedGap('hiring', p)))
 const unfed = computed(() => providers.value.filter((p) => feedGap('hiring', p)))
 
 const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
-  const total = p.total.at(-1) ?? 0
-  return total === 0 ? '' : `${Math.round((n / total) * 100)}% of the board`
+  const total = p.total.at(-1)
+  return total ? `${Math.round((n / total) * 100)}% of the board` : null
 }
 </script>
 
@@ -68,7 +66,7 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
       :format="count"
       :x-label="dayLabel"
       :point-label="stamps.day"
-      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0] ?? '')} to ${stamps.day(chart.x.at(-1) ?? '')}`"
+      :title="`Open ${label} roles per day at ${chart.series.map((s) => s.label).join(', ')} from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}`"
     />
 
     <div class="grid gap-3 @2xl:grid-cols-2 @6xl:grid-cols-4">
@@ -106,7 +104,9 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
         />
         <!-- An unlabeled board states its gap in the card's meta, where the count would be. -->
         <template v-else-if="clusterLabeled(clusterOf(p)!)">
-          <p class="text-xs text-muted">{{ shareOfBoard(p, clusterOf(p)!.now) }}</p>
+          <p v-if="shareOfBoard(p, clusterOf(p)!.now)" class="text-xs text-muted">
+            {{ shareOfBoard(p, clusterOf(p)!.now) }}
+          </p>
           <TerminalTable
             :caption="`${p.display} ${label} roles by the board’s own department label`"
             :columns="[
@@ -126,6 +126,11 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
           >
             <template #cell-department="{ row: d }">
               <span :title="d.department">{{ boardLabel(d.department) }}</span>
+            </template>
+            <!-- No change, or no earlier read to change from: the cell stays empty. -->
+            <template #cell-delta="{ row: d }">
+              <template v-if="d.delta">{{ d.delta }}</template>
+              <span v-else data-empty />
             </template>
           </TerminalTable>
         </template>

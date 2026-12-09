@@ -11,13 +11,8 @@ const props = defineProps<{ caption: string; incidents: IncidentView[]; lab?: bo
 
 const LEVEL_COLOR = { minor: 'neutral', major: 'warning', outage: 'error' } as const
 
-/** Minutes between start and resolution, as printed by the feed; null while open. */
-const durationText = (i: IncidentView): string | null => {
-  if (i.resolved_at === null) return null
-  const minutes = Math.round((Date.parse(i.resolved_at) - Date.parse(i.started_at)) / 60_000)
-  if (!Number.isFinite(minutes) || minutes < 0) return null
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-}
+const durationText = (minutes: number) =>
+  minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 
 const started: TableColumn = {
   key: 'started',
@@ -102,7 +97,16 @@ const columns = computed<TableColumn[]>(() =>
       <template v-else-if="lab">{{ i.status }}</template>
       <span v-else class="font-mono text-xs text-muted">{{ i.status }}</span>
     </template>
-    <template #cell-duration="{ row: i }">{{ durationText(i) ?? '—' }}</template>
+    <template #cell-duration="{ row: i }">
+      <TerminalMeasured
+        v-if="incidentDuration(i)"
+        v-slot="{ value: minutes }"
+        :of="incidentDuration(i)!"
+        >{{ durationText(minutes) }}</TerminalMeasured
+      >
+      <!-- Still open: no length yet, and the status beside it says so. -->
+      <span v-else data-empty />
+    </template>
     <template #cell-source="{ row: i }">
       <TerminalProvenanceTag :source-url="i.source_url" :fetched-at="i.fetched_at" />
     </template>

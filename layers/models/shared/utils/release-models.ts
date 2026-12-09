@@ -4,6 +4,7 @@
 // `genie-4`), so the entries are grouped by lab and model name and dated by the
 // first one we saw. Epoch's score joins on the same normalized name.
 
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
 import { tierLabel } from '../../../core/shared/utils/terminal-format'
 import type { ReleaseView } from '../types/releases'
 import type { CapabilityRow } from '../types/capability'
@@ -66,7 +67,9 @@ function tierText(r: ReleaseView, band: string | null, date: (iso: string) => st
 const isStandardTier = (r: ReleaseView) => r.tier === null || r.tier === 'standard'
 /** The standard tier at the terms in force when it was read, not a scheduled price. */
 const isStandard = (r: ReleaseView) => isStandardTier(r) && effectiveFrom(r) === null
-const byDate = (a: string | null, b: string | null) => (a ?? '').localeCompare(b ?? '')
+/** Oldest first; a row with no date sorts before every dated one. */
+const byDate = (a: string | null, b: string | null) =>
+  a === b ? 0 : a === null ? -1 : b === null ? 1 : a.localeCompare(b)
 type Entry = { row: ReleaseView; band: string | null }
 const sameEntry = (a: Entry, b: Entry) =>
   a.row.tier === b.row.tier &&
@@ -151,3 +154,11 @@ export function releaseModels(
     a.first_seen_at < b.first_seen_at ? 1 : a.first_seen_at > b.first_seen_at ? -1 : 0,
   )
 }
+
+/** Why a model has no capability score and no place against the frontier: Epoch scores none of its releases. */
+export const releaseScoreGap = (model: string): Gap =>
+  absent(
+    'notDisclosed',
+    'Epoch AI’s Capabilities Index scores no release of this model.',
+    `Why ${model} has no score`,
+  )

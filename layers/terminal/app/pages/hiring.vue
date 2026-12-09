@@ -39,33 +39,51 @@ const boards = computed(() =>
   (hiring.value?.providers ?? []).filter((p) => p.feed === 'ok' && p.dates.length > 0),
 )
 
-// One x axis across the boards: the union of their dates, with null where
-// a board's series has not started.
+// One x axis across the boards: the union of their dates, with null where a board
+// was not read. A lab that changed boards (xAI) runs from the board it left.
 const chart = computed(() => {
-  const dates = [...new Set(boards.value.flatMap((p) => p.dates))].sort()
+  const live = boards.value.map((p) => ({ p, s: liveHiringSeries(p) }))
+  const dates = [...new Set(live.flatMap(({ s }) => s.dates))].sort()
   return {
     x: dates,
-    series: boards.value.map((p) => {
-      const at = new Map(p.dates.map((d, i) => [d, p.total[i]!]))
+    series: live.map(({ p, s }) => {
+      const at = new Map(s.dates.map((d, i) => [d, s.total[i]!]))
       return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
     }),
   }
 })
 
-// Before we read the boards: one card per lab with archived copies.
-// The reader's starred labs first, for every per-lab card on the page.
+// Each lab since 2023: the Internet Archive's copies of its board, then our reads, as
+// one history (hiring-joined.ts). The reader's starred labs first, for every per-lab
+// card on the page.
 const labsFirst = computed(() => watchlist.first(hiring.value?.providers ?? [], (p) => p.provider))
 const archivedBoards = computed(() => labsFirst.value.filter((p) => p.archived.length > 0))
 const infraOf = (a: ArchivedHiringPoint) => archivedClusterRoles(a)
-const archivedSeries = (p: HiringHistoryProvider) => {
-  const infra = p.archived.map(infraOf)
-  return [
-    { id: 'total', label: 'Open roles', values: p.archived.map((a) => a.total) },
-    ...(infra.some((v) => v !== null)
-      ? [{ id: 'infra', label: 'Infrastructure', values: infra }]
-      : []),
-  ]
-}
+const since = computed(
+  () =>
+    new Map(
+      archivedBoards.value.map((p) => {
+        const gaps = hiring.value?.reach.find((r) => r.provider === p.provider)?.gaps
+        const s = hiringSince(p, gaps)
+        const view = {
+          x: s.x,
+          first: s.x[0]!,
+          last: s.x.at(-1)!,
+          series: [
+            { id: 'total', label: 'Open roles', values: s.total },
+            ...(s.cluster.some((v) => v !== null)
+              ? [{ id: 'infra', label: 'Infrastructure', values: s.cluster }]
+              : []),
+          ],
+          mark: s.live_from ? { at: s.live_from, label: 'Daily reads' } : undefined,
+          title: s.live_from
+            ? `Open roles on the ${p.display} job board: Internet Archive copies from ${stamps.day(s.x[0]!)}, then our daily reads from ${stamps.day(s.live_from)} to ${stamps.day(s.x.at(-1)!)}`
+            : `Open roles on the Internet Archive’s copies of the ${p.display} job board, ${stamps.day(s.x[0]!)} to ${stamps.day(s.x.at(-1)!)}`,
+        }
+        return [p.provider, view] as const
+      }),
+    ),
+)
 const archivedColumns: TableColumn[] = [
   { key: 'at', label: 'Copy of', class: 'font-mono whitespace-nowrap' },
   { key: 'total', label: 'Open roles', numeric: true },
@@ -188,9 +206,9 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
         <TerminalPanel
           v-if="archivedBoards.length"
           id="archived"
-          title="Archived job boards"
+          title="Each lab since 2023"
           :more="{ label: 'How far back each board goes', to: '/data#hiring-history' }"
-          note="Open roles on the Internet Archive’s weekly copies of each lab’s job board."
+          note="Open roles on the Internet Archive’s weekly copies of each lab’s job board, then on our daily reads of it."
         >
           <div class="grid gap-3 lg:grid-cols-2">
             <TerminalCard
@@ -205,22 +223,23 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
                   label="about these copies"
                   :text="p.archive_caveat"
                 />
+                <TerminalCaveatMark v-if="p.caveat" label="blended board" :text="p.caveat" />
                 <span>
-                  {{ count(p.archived.length) }} copies,
-                  <span class="font-mono">{{ stamps.day(p.archived[0]!.at) }}</span> to
-                  <span class="font-mono">{{ stamps.day(p.archived.at(-1)!.at) }}</span>
+                  <span class="font-mono">{{ stamps.day(since.get(p.provider)!.first) }}</span> to
+                  <span class="font-mono">{{ stamps.day(since.get(p.provider)!.last) }}</span>
                 </span>
               </template>
               <TerminalLineChart
-                v-if="p.archived.length > 1"
-                :x="p.archived.map((a) => a.at)"
-                :series="archivedSeries(p)"
+                v-if="since.get(p.provider)!.x.length > 1"
+                :x="since.get(p.provider)!.x"
+                :series="since.get(p.provider)!.series"
+                :mark="since.get(p.provider)!.mark"
                 :format="count"
                 :x-label="monthYear"
                 :point-label="stamps.day"
-                :title="`Open roles on the Internet Archive’s copies of the ${p.display} job board, ${stamps.day(p.archived[0]!.at)} to ${stamps.day(p.archived.at(-1)!.at)}`"
+                :title="since.get(p.provider)!.title"
               />
-              <TerminalExpand show="Show the copies" hide="Hide the copies">
+              <TerminalExpand show="Show the archived copies" hide="Hide the archived copies">
                 <TerminalTable
                   :caption="`Open roles on each Internet Archive copy of the ${p.display} job board`"
                   :columns="archivedColumns"
@@ -255,14 +274,14 @@ const deptColumns = (p: HiringHistoryProvider): TableColumn[] => [
             </TerminalCard>
           </div>
           <template #foot>
-            Source: copies of each job board in the
+            Sources: copies of each job board in the
             <a
               href="https://web.archive.org/"
               target="_blank"
               rel="noopener noreferrer"
               class="py-1.5 underline underline-offset-2 hover:text-default"
               >Internet Archive</a
-            >.
+            >, then the boards themselves.
           </template>
         </TerminalPanel>
       </template>
