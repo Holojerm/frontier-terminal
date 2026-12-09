@@ -53,7 +53,7 @@ const task = defineTask({
           request.waitUntil = (promise) => cloudflare?.context.waitUntil(promise)
           const response = await nitro.fetch(request)
           await response.arrayBuffer()
-          return response.status
+          return warmedStatus(response)
         },
       },
       async () =>
