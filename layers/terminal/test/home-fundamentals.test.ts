@@ -212,7 +212,7 @@ describe('home fundamentals', () => {
     expect(f.spark).toEqual([31, 34])
   })
 
-  it('sums capex for the quarter the hyperscalers share, so an odd fiscal year drops out', () => {
+  it('sums capex by the /exposure rule: Oracle’s quarter to Aug 31 counts with the rest’s to Sep 30', () => {
     const series = (ticker: string, filer: string, points: [string, number][]) => ({
       id: `${ticker.toLowerCase()}-capex`,
       ticker,
@@ -230,15 +230,22 @@ describe('home fundamentals', () => {
           ['2025-09-30', 10e9],
           ['2026-09-30', 10e9],
         ]),
-        series('ORCL', 'Oracle', [['2026-08-31', 5e9]]),
+        series('ORCL', 'Oracle', [
+          ['2025-08-31', 5e9],
+          ['2026-08-31', 10e9],
+          // Oracle's next quarter is filed weeks before the others': it waits for them.
+          ['2026-11-30', 12e9],
+        ]),
         { ...series('MSFT', 'Microsoft', [['2026-09-30', 99e9]]), id: 'msft-finance-leases' },
       ],
     } as unknown as ExposureData
     const f = exposureFigure(exposure)
-    expect(f.value).toBe('$30.0B')
-    expect(f.sub).toBe('Microsoft and Meta, the quarter to Sep 30, 2026')
-    expect(f.delta).toBe('+50.0% on a year before')
-    expect(f.spark).toEqual([20e9, 30e9])
+    expect(f.value).toBe('$40.0B')
+    expect(f.sub).toBe(
+      'Microsoft, Meta and Oracle, the quarter to Sep 30, 2026 (Oracle’s to Aug 31, 2026)',
+    )
+    expect(f.delta).toBe('+60.0% on a year before')
+    expect(f.spark).toEqual([25e9, 40e9])
   })
 
   it('reads the newest deal with a spread, or states the gap', () => {

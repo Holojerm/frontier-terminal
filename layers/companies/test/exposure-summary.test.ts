@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  calendarQuarterEnd,
+  capexHeadline,
   exposureSummary,
   exposureTotal,
   newestWithPrior,
@@ -74,5 +76,32 @@ describe('exposure summary', () => {
     expect(exposureTotal([a, b, null])).toEqual({ value: 40, change: 40 / 25 - 1 })
     expect(exposureTotal([a, { point: point('2026-09-30', 1), prior: null }])!.change).toBeNull()
     expect(exposureTotal([null])).toBeNull()
+  })
+
+  it('puts each fiscal quarter in the calendar quarter it ends in', () => {
+    expect(calendarQuarterEnd('2026-08-31')).toBe('2026-09-30')
+    expect(calendarQuarterEnd('2026-11-30')).toBe('2026-12-31')
+    expect(calendarQuarterEnd('2026-02-28')).toBe('2026-03-31')
+    expect(calendarQuarterEnd('2026-06-30')).toBe('2026-06-30')
+  })
+
+  it('sums capex for the newest calendar quarter every filer has filed, Oracle included', () => {
+    const h = capexHeadline(
+      [
+        series('msft-capex', [point('2025-09-30', 20), point('2026-09-30', 39.4)]),
+        series('meta-capex', [point('2025-09-30', 10), point('2026-09-30', 33.9)]),
+        series('orcl-capex', [
+          point('2025-08-31', 8.5),
+          point('2026-08-31', 28.5),
+          point('2026-11-30', 30),
+        ]),
+      ],
+      ['MSFT', 'META', 'ORCL'],
+    )!
+    expect(h.quarter.end).toBe('2026-09-30')
+    expect(h.quarter.filers.map((f) => f.ticker)).toEqual(['MSFT', 'META', 'ORCL'])
+    expect(h.quarter.value).toBeCloseTo(101.8, 6)
+    expect(h.prior!.value).toBeCloseTo(38.5, 6)
+    expect(h.change).toBeCloseTo(101.8 / 38.5 - 1, 6)
   })
 })

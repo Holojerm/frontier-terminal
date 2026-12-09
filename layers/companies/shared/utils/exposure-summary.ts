@@ -14,6 +14,9 @@ export const EXPOSURE_HEADLINE: Readonly<
   ORCL: { capex: 'orcl-capex', rpo: 'orcl-rpo' },
 }
 
+/** The five filers in the order every page lists them. */
+export const EXPOSURE_ORDER: readonly ExposureTicker[] = ['MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL']
+
 export interface ExposureFigure {
   point: ExposurePoint
   /** The same date a year before, when the series has it. */
@@ -81,5 +84,73 @@ export function exposureTotal(figures: readonly (ExposureFigure | null)[]): {
   return {
     value: have.reduce((n, f) => n + f.point.value, 0),
     change: both.length === have.length && prior !== 0 ? now / prior - 1 : null,
+  }
+}
+
+/** The last day of the calendar quarter a date falls in: Oracle's quarter to Aug 31 → Sep 30. */
+export function calendarQuarterEnd(iso: string): string {
+  const year = Number(iso.slice(0, 4))
+  const month = Math.ceil(Number(iso.slice(5, 7)) / 3) * 3
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return `${year}-${String(month).padStart(2, '0')}-${last}`
+}
+
+export interface CapexQuarter {
+  /** The calendar quarter's last day. */
+  end: string
+  /** Each filer's own quarter that falls in it, in filer order. */
+  filers: { ticker: ExposureTicker; filer: string; point: ExposurePoint }[]
+  value: number
+}
+
+/**
+ * Capex added up by calendar quarter, over the quarters every filer has filed. Each filer's
+ * fiscal quarter counts in the calendar quarter it ends in, so Oracle's quarter to Aug 31
+ * sits with the others' to Sep 30. The one rule the home card and /exposure share.
+ */
+export function capexQuarters(
+  series: readonly ExposureSeries[],
+  order: readonly ExposureTicker[] = EXPOSURE_ORDER,
+): CapexQuarter[] {
+  const byId = new Map(series.map((s) => [s.id, s]))
+  const lines = order.flatMap((t) => {
+    const s = byId.get(EXPOSURE_HEADLINE[t].capex)
+    return s ? [s] : []
+  })
+  if (!lines.length) return []
+  const byEnd = new Map<string, CapexQuarter['filers']>()
+  for (const s of lines) {
+    for (const point of s.points) {
+      if (point.months !== 3) continue
+      const end = calendarQuarterEnd(point.end)
+      const have = byEnd.get(end) ?? []
+      if (have.some((f) => f.ticker === s.ticker)) continue
+      byEnd.set(end, [...have, { ticker: s.ticker, filer: s.filer, point }])
+    }
+  }
+  return [...byEnd]
+    .filter(([, filers]) => filers.length === lines.length)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([end, filers]) => ({
+      end,
+      filers: filers.toSorted((a, b) => order.indexOf(a.ticker) - order.indexOf(b.ticker)),
+      value: filers.reduce((n, f) => n + f.point.value, 0),
+    }))
+}
+
+/** The newest quarter every filer has filed, against the same quarter a year before. */
+export function capexHeadline(
+  series: readonly ExposureSeries[],
+  order: readonly ExposureTicker[] = EXPOSURE_ORDER,
+): { quarter: CapexQuarter; prior: CapexQuarter | null; change: number | null } | null {
+  const quarters = capexQuarters(series, order)
+  const quarter = quarters.at(-1)
+  if (!quarter) return null
+  const yearBefore = `${Number(quarter.end.slice(0, 4)) - 1}${quarter.end.slice(4, 7)}`
+  const prior = quarters.find((q) => q.end.startsWith(yearBefore)) ?? null
+  return {
+    quarter,
+    prior,
+    change: prior && prior.value !== 0 ? quarter.value / prior.value - 1 : null,
   }
 }

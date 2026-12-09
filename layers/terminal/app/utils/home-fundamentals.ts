@@ -2,6 +2,7 @@
 // site-nav.ts). Each function is a `useFetch` transform, so the page's hydration payload holds
 // one small figure per dataset instead of its payload.
 
+import { capexHeadline, capexQuarters } from '#layers/companies/shared/utils/exposure-summary'
 import type { IncidentsData } from '#layers/reliability/shared/types/incidents'
 import type { ReleasesData } from '#layers/models/shared/types/releases'
 
@@ -400,43 +401,30 @@ export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
 // ── Companies ───────────────────────────────────────────────────────────────
 
 /**
- * Capex across the hyperscalers whose quarters end on the same day, summed for the newest
- * such quarter. A filer on another fiscal calendar (Oracle) never lines up, so it drops out.
+ * Capex across the five hyperscalers for the newest quarter all of them have filed, by the
+ * rule /exposure uses (capexHeadline): Oracle's quarter to Aug 31 counts with the rest's to Sep 30.
  */
 export function exposureFigure(d: ExposureData): FundamentalFigure {
   const base = { label: 'Hyperscaler capex, newest quarter', to: '/exposure#capex' }
-  const capex = d.series.filter(
-    (s) => s.group === 'capex' && s.id === `${s.ticker.toLowerCase()}-capex`,
-  )
-  const byEnd = new Map<string, { filers: string[]; sum: number; points: ExposurePoint[] }>()
-  for (const s of capex) {
-    for (const pt of s.points) {
-      if (pt.months !== 3) continue
-      const q = byEnd.get(pt.end) ?? { filers: [], sum: 0, points: [] }
-      byEnd.set(pt.end, {
-        filers: [...q.filers, s.filer],
-        sum: q.sum + pt.value,
-        points: [...q.points, pt],
-      })
-    }
-  }
-  const most = Math.max(0, ...[...byEnd.values()].map((q) => q.filers.length))
-  const quarters = [...byEnd.entries()]
-    .filter(([, q]) => most > 1 && q.filers.length === most)
-    .sort(([a], [b]) => a.localeCompare(b))
-  const latest = quarters.at(-1)
-  if (!latest) return figure({ ...base, gap: { title: 'No capex filed yet' } })
-  const [end, q] = latest
-  const yearAgo = quarters.find(
-    ([e]) => e.slice(5) === end.slice(5) && Number(e.slice(0, 4)) === Number(end.slice(0, 4)) - 1,
-  )
+  const head = capexHeadline(d.series)
+  if (!head) return figure({ ...base, gap: { title: 'No capex filed yet' } })
+  const { quarter } = head
+  const odd = quarter.filers.filter((f) => f.point.end !== quarter.end)
   return figure({
     ...base,
-    value: compactUsd(q.sum),
-    delta: yearAgo ? `${signedPercent(pctChange(yearAgo[1].sum, q.sum)!)} on a year before` : null,
-    sub: `${andList(q.filers)}, the quarter to ${dayStamp(end)}`,
-    sources: sourceCount(q.points, ['filing', 'filings'], '/exposure#capex'),
-    spark: quarters.slice(-SPARK).map(([, x]) => x.sum),
+    value: compactUsd(quarter.value),
+    delta: head.change === null ? null : `${signedPercent(head.change * 100)} on a year before`,
+    sub: `${andList(quarter.filers.map((f) => f.filer))}, the quarter to ${dayStamp(quarter.end)}${odd
+      .map((f) => ` (${f.filer}’s to ${dayStamp(f.point.end)})`)
+      .join('')}`,
+    sources: sourceCount(
+      quarter.filers.map((f) => f.point),
+      ['filing', 'filings'],
+      '/exposure#capex',
+    ),
+    spark: capexQuarters(d.series)
+      .slice(-SPARK)
+      .map((q) => q.value),
   })
 }
 
