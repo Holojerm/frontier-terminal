@@ -80,10 +80,10 @@ const filingOf = (r: Row) => {
   <p v-if="capexTotal && rows.length > 1" class="mb-3 text-sm text-muted">
     The {{ rows.length - 1 }} spent
     <span class="font-mono text-highlighted">{{ figures.usd(capexTotal.value) }}</span>
-    on capex in their newest quarters<template v-if="capexTotal.change !== null"
-      >, {{ change(capexTotal.change) }} on a year before</template
-    ><template v-if="rpoTotal">
-      , and the {{ summary.filter((r) => r.rpo).length }} that tag backlog hold
+    on capex in their newest quarters{{
+      capexTotal.change !== null ? `, ${change(capexTotal.change)} on a year before` : ''
+    }}<template v-if="rpoTotal"
+      >, and the {{ summary.filter((r) => r.rpo).length }} that tag backlog hold
       <span class="font-mono text-highlighted">{{ figures.usd(rpoTotal.value) }}</span> of
       it</template
     >.

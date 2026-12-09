@@ -77,9 +77,8 @@ const detailColumns: TableColumn[] = [
   { key: 'company', label: 'Company' },
   { key: 'kind', label: 'Obligation' },
   { key: 'value', label: 'Figure', numeric: true },
-  { key: 'as_of', label: 'As of' },
+  { key: 'as_of', label: 'As of', class: 'whitespace-nowrap' },
   { key: 'quote', label: 'In the filing’s words' },
-  { key: 'source', label: 'Source' },
 ]
 const details = computed(() =>
   stated.value.flatMap((i) =>
@@ -105,8 +104,8 @@ const details = computed(() =>
     <p v-if="largestLeases.length" class="text-sm text-muted">
       Largest leases signed but not yet started:
       <template v-for="(b, n) in largestLeases" :key="b.i.ticker"
-        >{{ n ? ', ' : '' }}<span class="text-highlighted">{{ b.i.name }}</span>
-        <span class="font-mono text-highlighted">{{ usd(b.s.latest.value) }}</span></template
+        >{{ n ? ', ' : '' }}<span class="text-highlighted">{{ b.i.name }}</span>{{ ' '
+        }}<span class="font-mono text-highlighted">{{ usd(b.s.latest.value) }}</span></template
       >.
     </p>
     <TerminalTable
@@ -162,11 +161,14 @@ const details = computed(() =>
         <span class="text-muted">{{ row.quote }}</span>
         <span v-if="row.words" class="mt-1 block text-xs text-muted">Stated in words only.</span>
       </template>
-      <template #cell-source="{ row }">
-        <TerminalProvenanceTag
-          :source-url="row.point.source_url"
-          :fetched-at="row.point.fetched_at"
-        />
+      <template #cell-as_of="{ row }">
+        {{ row.as_of }}
+        <span class="block">
+          <TerminalProvenanceTag
+            :source-url="row.point.source_url"
+            :fetched-at="row.point.fetched_at"
+          />
+        </span>
       </template>
     </TerminalTable>
 

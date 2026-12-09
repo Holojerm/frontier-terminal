@@ -53,11 +53,12 @@ const period = (p: ExposurePoint) =>
       ? `quarter to ${stamps.day(p.end)}`
       : `${p.months} months to ${stamps.day(p.end)}`
 
+// On a phone each line stacks under its name, so the figure isn't off the right edge.
 const columns: TableColumn[] = [
   { key: 'label', label: 'Line' },
-  { key: 'period', label: 'Period', class: 'whitespace-nowrap' },
+  { key: 'period', label: 'Period', class: 'sm:whitespace-nowrap' },
   { key: 'value', label: 'As filed', numeric: true },
-  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted' },
+  { key: 'filing', label: 'Filing', class: 'whitespace-nowrap text-muted', stack: 'inline' },
 ]
 
 const rowOf = (s: ExposureSeries, p: ExposurePoint) => ({
@@ -114,6 +115,7 @@ const stamps = useStamps()
       :row-key="(r) => r.key"
       :group="(r) => r.kind"
       nested
+      stack
     >
       <template #cell-label="{ row: r }">
         {{ r.label
@@ -150,6 +152,7 @@ const stamps = useStamps()
         :row-key="(r) => r.key"
         :group="(r) => r.kind"
         nested
+        stack
       >
         <template #cell-period="{ row: r }">
           {{ r.period }}<span v-if="r.derived" class="text-muted"> · derived</span>
