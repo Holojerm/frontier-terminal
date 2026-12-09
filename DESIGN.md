@@ -511,7 +511,7 @@ in `layers/core/app/utils/feed-gap.ts`.
 
 | Primitive | What it is | Replaces |
 |---|---|---|
-| `TerminalPage` | The page header (optional back link, `h1`, lede, as-of stamp, a header slot) and the one error alert | Per-page headers in three sizes; thirteen copies of the error `UAlert` |
+| `TerminalPage` | The page header (optional back link, `h1`, lede, as-of stamp, a header slot), the one error alert, and the notice that part of the page is a route's last good payload (shown while D1 refuses reads) | Per-page headers in three sizes; thirteen copies of the error `UAlert` |
 | `TerminalPanel` | The shell every reading sits in: 1px border, a `bg-muted` header strip with the `h2` title, a one-line note and a `#meta` slot, the body, and a footer for sources and the "more" link | Bare `section`s, the one `bg-elevated` band, fourteen hand-written "more" links |
 | `TerminalGroup` | A run of panels under one `h2`, a one-line note and a rule: the home page's four nav groups | Interleaved panels with no heading over them |
 | `TerminalTable` | Semantic table: caption, row header, numeric alignment, a spanning gap cell, folded gap lines and group lines, a band row of `colgroup` headings, a stacked phone form, its own scroll box with a sticky header and edge fades | Eighteen hand-rolled tables with drifting padding and header tokens |

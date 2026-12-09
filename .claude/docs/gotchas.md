@@ -141,6 +141,16 @@ Anything a sweep filters on needs an **index**. A `LIMIT` bounds rows deleted, n
 examined, so an unindexed predicate full-scans the table every tick and slows as the table
 grows. That is why `ops_events` is pruned by `created_at`, which every read of it filters on.
 
+## A D1 fault no longer shows as a 503 when the route has a last good payload
+
+While D1 refuses reads, a payload route answers 200 with the last payload a compute stored for
+it (`layers/core/server/utils/terminal-cache.ts` › `freshOrLastGood`), up to
+`TERMINAL_CACHE_TTL_SECONDS` old. The response is `no-store`, carries `x-payload-stale: <as_of>`,
+and a page rendered from one is marked `x-render-degraded`, so neither the HTML cache nor the
+cache warm keeps it. Nothing is spooled to `ops_events`, because there is no 5xx: look for
+`stale_payload_served` (with the route) in Workers logs. A route with no entry left still
+answers `503 Database unavailable`. A point-in-time (`as_of`) request never falls back.
+
 ## The dev server caches its DB connection — external writes need a restart
 
 A `bun:sqlite` write to `.data/db/sqlite.db` lands in the file, but a running dev server keeps
