@@ -132,7 +132,7 @@ const tabs = computed(() => [
             title="Top models per lab"
             note="Most-routed models per lab. Each percentage is of the lab’s own total."
           >
-            <TerminalRankingsTopModels :providers="rankings.top_models" />
+            <TerminalRankingsTopModels :providers="rankings.top_models" :spend="spend" />
           </TerminalPanel>
         </template>
       </template>

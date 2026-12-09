@@ -72,9 +72,10 @@ const newestCoreweave = computed(() => props.frontier.coreweave.at(-1) ?? null)
       <template v-for="(o, i) in frontier.on_demand" :key="o.gpu">
         <template v-if="i">, </template>
         {{ o.gpu }}
-        <span class="font-mono text-highlighted">{{ gpuHour(o.usd_per_h100e_hour) }}</span>
+        <span class="font-mono text-highlighted">{{ gpuHour(o.usd_per_gpu_hour) }}</span>
+        {{ o.h100e === 1 ? 'an hour' : `an hour (${gpuHour(o.usd_per_h100e_hour)} per H100e-hour)`
+        }}{{ i === frontier.on_demand.length - 1 ? '.' : '' }}
       </template>
-      per H100e-hour.
       <template v-if="newestCoreweave">
         CoreWeave earned
         <span class="font-mono text-highlighted">{{

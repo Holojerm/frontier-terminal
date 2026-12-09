@@ -18,6 +18,17 @@ const columns: TableColumn[] = [
   { key: 'change', label: 'Last change' },
 ]
 
+// One lab can publish several limit pages under one source name (OpenAI's, one per model):
+// cite those by what each covers, so the foot isn't three identical links.
+const sources = computed(() => {
+  const names = props.limits.pages.map((p) => p.source.label)
+  return props.limits.pages.map((p) =>
+    names.filter((n) => n === p.source.label).length > 1
+      ? { ...p.source, label: p.covers }
+      : p.source,
+  )
+})
+
 const rows = computed(() =>
   watchlist
     .first(props.limits.pages, (p) => p.lab)
@@ -25,9 +36,11 @@ const rows = computed(() =>
       ...p,
       display: LAB_DISPLAY[p.lab],
       limits: count(p.rows.reduce((n, r) => n + Object.keys(r.values).length, 0)),
-      change: p.previous
-        ? `${count(p.changed)} changed on ${stamps.day(p.snapshot)}`
-        : `None since first read, ${stamps.day(p.snapshot)}`,
+      change: !p.previous
+        ? `None since first read, ${stamps.day(p.snapshot)}`
+        : p.changed > 0
+          ? `${count(p.changed)} changed on ${stamps.day(p.snapshot)}`
+          : `None since ${stamps.day(p.snapshot)}`,
     })),
 )
 </script>
@@ -48,7 +61,7 @@ const rows = computed(() =>
       </template>
     </TerminalTable>
     <TerminalSources
-      :sources="limits.pages.map((p) => p.source)"
+      :sources="sources"
       :caveats="[{ text: limits.caveat, label: 'stated policy only' }]"
     />
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The compute layer: how busy capacity looks (the readings strip), then GPU rental costs.
+// The compute layer: the capacity readings strip, then GPU rental costs.
 // MOVED forwards the old anchors of panels now on /hardware and /power.
 
 definePageMeta({
@@ -78,6 +78,7 @@ const gpuSources = computed(() => {
       id="gpu"
       title="GPU rental prices"
       note="On-demand list price per GPU-hour, from each provider’s own page."
+      :more="{ label: 'How the median is taken', to: '/data#method-compute-gpu' }"
     >
       <TerminalGpuMedians :gpu="gpu" />
     </TerminalPanel>
@@ -114,7 +115,7 @@ const gpuSources = computed(() => {
         title="Implied load on Google’s fleet"
         note="Alphabet’s stated token volume at each benchmark model’s speed, as a share of Epoch AI’s estimate of Google’s fleet. A range per model."
       >
-        <TerminalImpliedLoad :implied="utilization.implied" :shape="utilization.demand_shape" />
+        <TerminalImpliedLoad :implied="utilization.implied" />
       </TerminalPanel>
 
       <TerminalPanel
@@ -142,12 +143,10 @@ const gpuSources = computed(() => {
       >
       ·
       <NuxtLink to="/hardware" class="text-primary underline underline-offset-2"
-        >MLPerf speeds and hardware prints</NuxtLink
+        >Chips & servers</NuxtLink
       >
       ·
-      <NuxtLink to="/power" class="text-primary underline underline-offset-2"
-        >Data-center power</NuxtLink
-      >
+      <NuxtLink to="/power" class="text-primary underline underline-offset-2">Power</NuxtLink>
     </p>
   </TerminalPage>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Capacity strain as one row per lab: incidents in the newest window against the prior one,
-// what is open now, and the open incident by name. A count is a proxy for what the vendor
+// the hours an incident was open and the median length, what is open now, and the open
+// incident by name. On a phone each lab is its name, then one line of figures, each with a
+// short label, then the open incident. A count is a proxy for what the vendor
 // chose to post (never an SLA), so each row carries the feed's caveat, and a prior-window
 // count that starts after the history does is marked partial, not low. A feed the audit cut
 // is a row that says so (sources.yaml `cut.meta-status`).
@@ -29,13 +31,26 @@ const priorPartial = (p: IncidentProviderView) =>
 // A count a reader would take for the whole company, named where it is narrower.
 const SCOPE: Partial<Record<LabId, string>> = { google: 'Gemini and Vertex AI only' }
 
+/** "42m", "3h 5m": the incident list's duration form; whole hours from ten hours up. */
+const minutes = (m: number) =>
+  m < 60 ? `${m}m` : m >= 600 ? `${Math.round(m / 60)}h` : `${Math.floor(m / 60)}h ${m % 60}m`
+
 const columns = computed<TableColumn[]>(() => [
   { key: 'display', label: 'Lab', class: 'whitespace-nowrap' },
-  { key: 'last', label: `Last ${props.incidents.window_days}d`, numeric: true },
-  { key: 'prior', label: `Prior ${props.incidents.window_days}d`, numeric: true },
-  { key: 'open', label: 'Open', numeric: true },
-  { key: 'incident', label: 'Open incident', class: 'max-w-72 text-xs' },
-  { key: 'source', label: 'Source', keep: true },
+  { key: 'last', label: `Last ${props.incidents.window_days}d`, numeric: true, stack: 'inline' },
+  { key: 'prior', label: `Prior ${props.incidents.window_days}d`, numeric: true, stack: 'inline' },
+  {
+    key: 'hours',
+    label: 'Time open',
+    hint: `last ${props.incidents.window_days}d`,
+    numeric: true,
+    stack: 'inline',
+  },
+  { key: 'median', label: 'Median length', numeric: true, stack: 'inline' },
+  { key: 'open', label: 'Open', numeric: true, stack: 'inline' },
+  // Unlabelled on a phone: an open incident names itself, and "none" stays off the phone.
+  { key: 'incident', label: 'Open incident', class: 'max-w-72 text-xs', stack: 'inline' },
+  { key: 'source', label: 'Source', keep: true, stack: 'inline' },
 ])
 </script>
 
@@ -53,6 +68,7 @@ const columns = computed<TableColumn[]>(() => [
       <span v-if="SCOPE[p.provider]" class="block text-xs text-muted">{{ SCOPE[p.provider] }}</span>
     </template>
     <template #cell-last="{ row: p }">
+      <span class="text-xs text-muted sm:hidden">Last {{ incidents.window_days }}d </span>
       <span class="text-highlighted">{{ p.last_window }}</span>
       <!-- Each lab counts back from its own feed's last read; one that lags
            the freshest says so rather than reading as a quiet stretch. -->
@@ -63,14 +79,23 @@ const columns = computed<TableColumn[]>(() => [
       />
     </template>
     <template #cell-prior="{ row: p }">
-      {{ p.prior_window }}
+      <span class="text-xs text-muted sm:hidden">prior </span>{{ p.prior_window }}
       <TerminalCaveatMark
         v-if="priorPartial(p)"
         :name="`Why ${p.display}’s prior window is partial`"
         :text="`We have history since ${stamps.absolute(p.coverage_from!)}. The prior window is partial until our checks cover all of it.`"
       />
     </template>
+    <template #cell-hours="{ row: p }">
+      <span class="text-xs text-muted sm:hidden">open for </span
+      >{{ minutes(p.minutes_open_last_window) }}
+    </template>
+    <template #cell-median="{ row: p }">
+      <span class="text-xs text-muted sm:hidden">median </span
+      >{{ p.median_minutes_last_window === null ? '—' : minutes(p.median_minutes_last_window) }}
+    </template>
     <template #cell-open="{ row: p }">
+      <span class="text-xs text-muted sm:hidden">open now </span>
       <span :class="p.open.length ? 'text-warning' : undefined">{{ p.open.length }}</span>
     </template>
     <template #cell-incident="{ row: p }">
@@ -86,12 +111,17 @@ const columns = computed<TableColumn[]>(() => [
           >{{ p.open[0].title }}</a
         >
         <span class="block whitespace-nowrap text-muted">
-          {{ p.open[0].impact ?? 'impact not published' }} · since
+          {{
+            p.open[0].impact === null
+              ? 'impact not published'
+              : (impactLevel(p.open[0].impact) ?? p.open[0].impact)
+          }}
+          · since
           <TerminalStamp :at="p.open[0].started_at" format="relative" />
           <template v-if="p.open.length > 1"> +{{ p.open.length - 1 }}</template>
         </span>
       </span>
-      <span v-else class="text-muted">none</span>
+      <span v-else class="text-muted max-sm:hidden">none</span>
       <!-- The source column scrolls out of view on a narrow table, and a feed
            we cannot read would otherwise show "none" as if checked. -->
       <span v-if="p.sources[0]?.failing_since" class="block whitespace-nowrap text-warning">{{

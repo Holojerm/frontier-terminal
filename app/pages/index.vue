@@ -199,8 +199,10 @@ const DATA_LINKS = [
       </dl>
     </section>
 
+    <!-- Two cards to a row on a phone, each the value and its citation (the sub-line and
+         sparkline wait for sm), so What changed is about two screens down, not five. -->
     <TerminalGroup v-for="group in siteGroups" :id="group.id" :key="group.id" :title="group.label">
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         <TerminalDatasetCard
           v-for="link in group.links"
           :key="link.to"

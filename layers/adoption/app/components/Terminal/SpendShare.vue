@@ -106,12 +106,14 @@ const stamps = useStamps()
           <span class="text-default">{{ p.display }}</span>
         </template>
         <template #cell-share="{ row: p }">
+          <!-- The Priced column says how much is priced; only the compact rows, which drop it,
+               say so here. Repeated, it pushed the columns past a half-width panel. -->
           <span v-if="priced(p)" class="flex items-center gap-2">
-            <span class="w-24 shrink-0"><TerminalBar :value="p.share_high" :max="widest" /></span>
+            <span class="w-16 shrink-0"><TerminalBar :value="p.share_high" :max="widest" /></span>
             <span class="whitespace-nowrap font-mono text-highlighted">
               {{ range(p.share_low, p.share_high, sharePct) }}
             </span>
-            <span v-if="partly(p)" class="whitespace-nowrap text-xs text-muted"
+            <span v-if="compact && partly(p)" class="whitespace-nowrap text-xs text-muted"
               >{{ sharePct(p.coverage) }} priced</span
             >
           </span>

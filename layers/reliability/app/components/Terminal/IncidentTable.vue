@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // Status-page incidents, newest first, each linked to the vendor's incident
 // page and stamped with the fetch it was read from. `lab` is one lab's short
-// list: no lab, impact, duration or component columns.
+// list: no lab, impact, duration or component columns. Impact prints on one scale
+// (impactLevel) so the column compares across vendors; the vendor's own word is
+// its tooltip, and an unknown word prints as given.
 
 import type { IncidentView } from '../../../shared/types/incidents'
 
 const props = defineProps<{ caption: string; incidents: IncidentView[]; lab?: boolean }>()
+
+const LEVEL_COLOR = { minor: 'neutral', major: 'warning', outage: 'error' } as const
 
 /** Minutes between start and resolution, as printed by the feed; null while open. */
 const durationText = (i: IncidentView): string | null => {
@@ -34,7 +38,7 @@ const columns = computed<TableColumn[]>(() =>
         started,
         { key: 'provider', label: 'Lab', class: 'whitespace-nowrap' },
         title,
-        { key: 'impact', label: 'Impact', class: 'font-mono text-xs' },
+        { key: 'impact', label: 'Impact', class: 'text-xs' },
         { key: 'status', label: 'Status' },
         { key: 'duration', label: 'Duration', numeric: true, class: 'text-xs' },
         source,
@@ -69,8 +73,16 @@ const columns = computed<TableColumn[]>(() =>
       </span>
     </template>
     <template #cell-impact="{ row: i }">
-      <span v-if="i.impact === null" class="font-sans text-muted">not published</span>
-      <template v-else>{{ i.impact }}</template>
+      <span v-if="i.impact === null" class="text-muted">not published</span>
+      <UBadge
+        v-else-if="impactLevel(i.impact)"
+        :color="LEVEL_COLOR[impactLevel(i.impact)!]"
+        variant="subtle"
+        size="sm"
+        :title="`${labName(i.provider)}’s own word: ${i.impact}`"
+        >{{ impactLevel(i.impact) }}</UBadge
+      >
+      <span v-else class="font-mono">{{ i.impact }}</span>
     </template>
     <template #cell-status="{ row: i }">
       <UBadge

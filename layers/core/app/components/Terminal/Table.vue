@@ -184,7 +184,8 @@ const cellsOf = (row: T): Cell[] => {
         gap: false,
         header,
         label: props.stack && !header && !c.stack ? c.label : undefined,
-        stack: props.stack && !header ? c.stack : undefined,
+        // A row header can share its line too (a ticker beside its company name), never hide.
+        stack: props.stack && (!header || c.stack === 'inline') ? c.stack : undefined,
       })
     }
   }

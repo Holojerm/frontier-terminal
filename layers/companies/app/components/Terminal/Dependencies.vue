@@ -142,6 +142,16 @@ const sizeRows = computed(() =>
 </script>
 
 <template>
+  <!-- On a phone the graph sits a few screens under the companies: one tap reaches it. -->
+  <p v-if="graph.edges.length" class="text-sm sm:hidden">
+    <a
+      href="#graph"
+      class="inline-flex min-h-6 items-center gap-1 text-primary underline underline-offset-2"
+    >
+      Skip to the graph
+      <UIcon name="i-lucide-arrow-down" class="size-3.5" aria-hidden="true" />
+    </a>
+  </p>
   <slot name="listed" />
 
   <TerminalPanel
