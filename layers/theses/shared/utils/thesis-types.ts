@@ -316,6 +316,8 @@ export interface ReadingPoint {
   value: number
   /** Why this reading reads differently from the one before (the mapped flagship changed). */
   note?: string
+  /** Set when the labs or providers counted changed here: the chart marks the step. */
+  basis?: string
 }
 
 export interface ClaimView {
