@@ -11,10 +11,16 @@ const props = defineProps<{ scoreboard: ForwardScoreboard }>()
 
 const columns: TableColumn[] = [
   { key: 'label', label: 'Method rests on' },
-  { key: 'settled', label: 'Settled', hint: 'calls', numeric: true },
-  { key: 'open', label: 'Open', hint: 'calls', numeric: true },
-  { key: 'error', label: 'Median error', hint: 'off the filed figure', numeric: true },
-  { key: 'closer', label: 'Beat the baseline', hint: 'calls', numeric: true },
+  { key: 'settled', label: 'Settled', hint: 'calls', numeric: true, stack: 'labelled' },
+  { key: 'open', label: 'Open', hint: 'calls', numeric: true, stack: 'labelled' },
+  {
+    key: 'error',
+    label: 'Median error',
+    hint: 'off the filed figure',
+    numeric: true,
+    stack: 'labelled',
+  },
+  { key: 'closer', label: 'Beat the baseline', hint: 'calls', numeric: true, stack: 'labelled' },
 ]
 
 const needs = computed(() => `needs ${props.scoreboard.min_calls} settled`)

@@ -19,10 +19,17 @@ defineProps<{ claim: ClaimView }>()
 
     <p class="text-sm text-default">{{ claim.reason }}</p>
 
+    <!-- A measured claim with a reading states its evidence beside the reading on a phone
+         (ThesisClaimMeasured), behind a control. -->
     <TerminalFacts
       :items="[
         { key: 'kill', label: 'Kill condition', value: claim.kill_condition },
-        { key: 'signal', label: 'Evidence', value: claim.signal_label },
+        {
+          key: 'signal',
+          label: 'Evidence',
+          value: claim.signal_label,
+          class: claim.signal_kind === 'measured' && claim.latest ? 'max-sm:hidden' : undefined,
+        },
       ]"
       :cols="2"
     />

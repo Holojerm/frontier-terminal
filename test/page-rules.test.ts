@@ -205,20 +205,30 @@ describe('judge', () => {
     expect(judge('/credit', clean, { noLinkOut: true })[0]).toContain('bun run rules:baseline')
   })
 
-  it('wants a table or chart on a data page', () => {
-    expect(judge('/theses', { ...clean, dataStart: null })).toEqual([
-      'N2 no table or chart on a data page.',
-    ])
-    expect(judge('/theses', { ...clean, dataStart: null }, { dataStart: 'none' })).toEqual([])
-    expect(judge('/theses', clean, { dataStart: 'none' })[0]).toContain('bun run rules:baseline')
+  it('passes a data page with nothing to put first', () => {
+    // An index of theses, a filter that matches nothing: N2 orders a page, it does not
+    // demand a table.
+    expect(judge('/theses', { ...clean, dataStart: null })).toEqual([])
+    expect(allowanceFor('/theses', { ...clean, dataStart: null })).toBeUndefined()
+    // A ceiling kept from when the page had one is stale.
+    const stale = judge('/theses', { ...clean, dataStart: null }, { dataStart: 1.4 })
+    expect(stale).toHaveLength(1)
+    expect(stale[0]).toContain('bun run rules:baseline')
+  })
+
+  it('fails data that starts below the first phone screen', () => {
+    expect(judge('/signals', { ...clean, dataStart: 1.1 })[0]).toContain(
+      'N2 first table, chart or reading starts',
+    )
+    expect(judge('/signals', { ...clean, dataStart: 1 })).toEqual([])
   })
 
   it('applies L3 and N2 to data pages only', () => {
-    const bare = { ...clean, linksOut: [], dataStart: null }
-    expect(judge('/about', bare)).toEqual([])
-    expect(judge('/data', bare)).toEqual([])
-    expect(judge('/about', bare, { noLinkOut: true })).toHaveLength(1)
-    expect(judge('/alerts?tab=track-record', bare)).toHaveLength(2)
+    const late = { ...clean, linksOut: [], dataStart: 2 }
+    expect(judge('/about', late)).toEqual([])
+    expect(judge('/data', late)).toEqual([])
+    expect(judge('/about', late, { noLinkOut: true })).toHaveLength(1)
+    expect(judge('/alerts?tab=track-record', late)).toHaveLength(2)
   })
 })
 
@@ -246,7 +256,7 @@ describe('the written baseline', () => {
       machineLinks: ['json a'],
       dateLinks: ['Dec 9'],
       linksOut: [],
-      dataStart: null,
+      dataStart: 1.6,
       pastRightEdge: ['table A', 'figure B'],
     }
     expect(judge('/dependencies', worst, allowanceFor('/dependencies', worst))).toEqual([])

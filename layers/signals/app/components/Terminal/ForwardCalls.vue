@@ -11,12 +11,22 @@ defineProps<{ calls: ForwardCallView[] }>()
 const figures = useFigures()
 const stamps = useStamps()
 
+// On a phone the three figures share the lines under the call, each behind its label.
 const columns: TableColumn[] = [
   { key: 'call', label: 'Call', class: 'min-w-48' },
-  { key: 'period', label: 'Period ends', class: 'sm:whitespace-nowrap' },
-  { key: 'spread', label: 'Estimates', hint: 'lowest to highest', numeric: true },
-  { key: 'actual', label: 'Filed', numeric: true },
+  { key: 'period', label: 'Period ends', class: 'sm:whitespace-nowrap', stack: 'labelled' },
+  {
+    key: 'spread',
+    label: 'Estimates',
+    hint: 'lowest to highest',
+    numeric: true,
+    stack: 'labelled',
+  },
+  { key: 'actual', label: 'Filed', numeric: true, stack: 'labelled' },
 ]
+
+/** A phone stacks each call to about 150px, so a page of 12 is about two screens there. */
+const PAGE_SIZE = 12
 
 const methodColumns: TableColumn[] = [
   { key: 'method', label: 'Method' },
@@ -59,68 +69,78 @@ const recorded = (c: ForwardCallView) =>
 </script>
 
 <template>
-  <TerminalTable
-    caption="Every forward call: the period, the spread of its estimates, and the filed figure once it prints"
-    :columns="columns"
+  <TerminalPager
+    v-slot="{ rows }"
     :rows="calls"
-    :row-key="(c) => c.id"
+    :size="PAGE_SIZE"
+    param="calls"
+    hash="#forward-calls"
     :row-id="(c) => `call-${c.id}`"
-    align="top"
-    stack
+    label="Forward call pages"
   >
-    <template #cell-call="{ row }">
-      <span class="block text-highlighted">
-        {{ callTitle(row) }} <span class="font-mono text-muted">{{ row.ticker }}</span>
-      </span>
-      <span class="block text-xs text-muted">{{ RULE[row.rule] }}, {{ recorded(row) }}</span>
-      <TerminalExpand
-        :show="`${row.methods.length} ${row.methods.length === 1 ? 'method' : 'methods'}`"
-        hide="Hide the methods"
-      >
-        <div class="space-y-2">
-          <TerminalTable
-            :caption="`${callTitle(row)}: each method’s estimate`"
-            :columns="methodColumns"
-            :rows="row.methods"
-            :row-key="(m) => m.method"
-            nested
-          >
-            <template #cell-method="{ row: m }">
-              {{ m.method }}
-              <span v-if="m.control" class="ml-1 text-xs text-muted">(control)</span>
-            </template>
-            <template #cell-value="{ row: m }">{{ estimate(m) }}</template>
-            <template #cell-error="{ row: m }">{{ pct(m.error_pct) }}</template>
-          </TerminalTable>
-          <p v-if="row.note" class="text-xs text-muted">{{ row.note }}</p>
-          <ul v-if="row.inputs.length" class="space-y-1 text-xs text-muted">
-            <li v-for="(i, n) in row.inputs" :key="n">
-              {{ i.label }}:
-              <TerminalSourceLink v-if="i.source_url" :url="i.source_url" class="underline">{{
-                inputValue(i)
-              }}</TerminalSourceLink
-              ><template v-else>{{ inputValue(i) }}</template>
-              <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
-            </li>
-          </ul>
-        </div>
-      </TerminalExpand>
-    </template>
-    <template #cell-period="{ row }">{{ stamps.day(row.period.end) }}</template>
-    <template #cell-spread="{ row }">
-      <span class="font-mono">{{ spread(row) }}</span>
-    </template>
-    <template #cell-actual="{ row }">
-      <template v-if="row.actual">
-        <TerminalSourceLink :url="row.actual.filing_url" class="font-mono underline">{{
-          figures.usd(row.actual.value)
-        }}</TerminalSourceLink>
-        <span class="block text-xs text-muted">
-          {{ row.actual.in_range ? 'inside' : 'outside' }} the range, {{ row.actual.form }}
-          {{ stamps.day(row.actual.filed) }}
+    <TerminalTable
+      caption="Every forward call: the period, the spread of its estimates, and the filed figure once it prints"
+      :columns="columns"
+      :rows="rows"
+      :row-key="(c) => c.id"
+      :row-id="(c) => `call-${c.id}`"
+      align="top"
+      stack
+    >
+      <template #cell-call="{ row }">
+        <span class="block text-highlighted">
+          {{ callTitle(row) }} <span class="font-mono text-muted">{{ row.ticker }}</span>
         </span>
+        <span class="block text-xs text-muted">{{ RULE[row.rule] }}, {{ recorded(row) }}</span>
+        <TerminalExpand
+          :show="`${row.methods.length} ${row.methods.length === 1 ? 'method' : 'methods'}`"
+          hide="Hide the methods"
+        >
+          <div class="space-y-2">
+            <TerminalTable
+              :caption="`${callTitle(row)}: each method’s estimate`"
+              :columns="methodColumns"
+              :rows="row.methods"
+              :row-key="(m) => m.method"
+              nested
+            >
+              <template #cell-method="{ row: m }">
+                {{ m.method }}
+                <span v-if="m.control" class="ml-1 text-xs text-muted">(control)</span>
+              </template>
+              <template #cell-value="{ row: m }">{{ estimate(m) }}</template>
+              <template #cell-error="{ row: m }">{{ pct(m.error_pct) }}</template>
+            </TerminalTable>
+            <p v-if="row.note" class="text-xs text-muted">{{ row.note }}</p>
+            <ul v-if="row.inputs.length" class="space-y-1 text-xs text-muted">
+              <li v-for="(i, n) in row.inputs" :key="n">
+                {{ i.label }}:
+                <TerminalSourceLink v-if="i.source_url" :url="i.source_url" class="underline">{{
+                  inputValue(i)
+                }}</TerminalSourceLink
+                ><template v-else>{{ inputValue(i) }}</template>
+                <template v-if="i.as_of">, {{ stamps.day(i.as_of.slice(0, 10)) }}</template>
+              </li>
+            </ul>
+          </div>
+        </TerminalExpand>
       </template>
-      <span v-else class="text-xs text-muted">not filed yet</span>
-    </template>
-  </TerminalTable>
+      <template #cell-period="{ row }">{{ stamps.day(row.period.end) }}</template>
+      <template #cell-spread="{ row }">
+        <span class="font-mono">{{ spread(row) }}</span>
+      </template>
+      <template #cell-actual="{ row }">
+        <template v-if="row.actual">
+          <TerminalSourceLink :url="row.actual.filing_url" class="font-mono underline">{{
+            figures.usd(row.actual.value)
+          }}</TerminalSourceLink>
+          <span class="block text-xs text-muted">
+            {{ row.actual.in_range ? 'inside' : 'outside' }} the range, {{ row.actual.form }}
+            {{ stamps.day(row.actual.filed) }}
+          </span>
+        </template>
+        <span v-else class="text-xs text-muted">not filed yet</span>
+      </template>
+    </TerminalTable>
+  </TerminalPager>
 </template>
