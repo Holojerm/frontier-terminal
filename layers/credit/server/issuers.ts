@@ -1,6 +1,8 @@
 // The companies whose debt the credit reader tracks, with the CIKs SEC's
 // company_tickers_exchange.json gives (read 2026-11-29; they match SUPPLIER_FILERS and
-// cik_whitelist where those list the same company). `filings` says where their new-issue
+// cik_whitelist where those list the same company). SpaceX and Anthropic were added
+// 2026-12-09, each CIK read off EDGAR's display name for it (SPACE EXPLORATION
+// TECHNOLOGIES CORP, Anthropic, PBC). `filings` says where their new-issue
 // pricing is filed: registered deals file a pricing term sheet (Form FWP); notes sold to
 // institutions under Rule 144A file only an 8-K (6-K for a foreign filer) pricing release.
 // The owner's rule: any company that matters to the AI build.
@@ -29,6 +31,10 @@ export const CREDIT_ISSUERS: readonly CreditIssuer[] = [
   issuer('MSFT', 789019, 'Microsoft', 'hyperscaler, OpenAI’s backer', 'term-sheet'),
   issuer('GOOGL', 1652044, 'Alphabet', 'hyperscaler, Anthropic’s backer', 'term-sheet'),
   issuer('AMZN', 1018724, 'Amazon', 'hyperscaler, Anthropic’s backer', 'term-sheet'),
+  // Its first notes (June 2026) were sold under Rule 144A and priced in an 8-K.
+  issuer('SPCX', 1181412, 'SpaceX', 'xAI’s parent, GPU lessee', 'pricing-release'),
+  // No debt priced yet; listed 2026-11, it has no shelf, so first notes would be 144A.
+  issuer('ANT', 2130357, 'Anthropic', 'listed lab', 'pricing-release'),
   issuer('NVDA', 1045810, 'NVIDIA', 'chips, lease guarantor', 'term-sheet'),
   issuer('AVGO', 1730168, 'Broadcom', 'chips', 'term-sheet'),
   issuer('AMD', 2488, 'AMD', 'chips', 'term-sheet'),
