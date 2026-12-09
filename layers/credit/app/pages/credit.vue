@@ -19,6 +19,20 @@ const [
   useFetch<ObligationsData>('/api/credit/obligations'),
 ])
 
+// One failure state for the three requests: the page's alert names what is missing.
+const missing = computed(() =>
+  [
+    error.value ? 'new-issue spreads' : null,
+    raisesError.value ? 'raises' : null,
+    obligationsError.value ? 'off-balance-sheet figures' : null,
+  ].filter((part) => part !== null),
+)
+const errorTitle = computed(() =>
+  missing.value.length === 3
+    ? 'Credit didn’t load'
+    : `The ${missing.value.join(' and ')} didn’t load`,
+)
+
 useSeo({
   title: 'Credit: AI debt, new-issue bond spreads for Oracle, Meta, NVIDIA and CoreWeave',
   description:
@@ -34,8 +48,8 @@ useSeo({
     lede="What the market charged the companies behind the AI build to borrow, deal by deal, from their own SEC filings."
     :as-of="data?.as_of"
     method="credit"
-    :error="Boolean(error)"
-    error-title="Credit didn’t load"
+    :error="missing.length > 0"
+    :error-title="errorTitle"
     error-body="Try reloading in a minute."
   >
     <TerminalPanel
@@ -54,13 +68,6 @@ useSeo({
     >
       <TerminalCreditRaises :data="raises" />
     </TerminalPanel>
-    <UAlert
-      v-else-if="raisesError"
-      color="warning"
-      variant="subtle"
-      title="The raises didn’t load"
-      description="Try reloading in a minute."
-    />
     <TerminalPanel
       v-if="obligations"
       id="off-balance-sheet"
@@ -69,13 +76,6 @@ useSeo({
     >
       <TerminalCreditObligations :data="obligations" />
     </TerminalPanel>
-    <UAlert
-      v-else-if="obligationsError"
-      color="warning"
-      variant="subtle"
-      title="The off-balance-sheet figures didn’t load"
-      description="Try reloading in a minute."
-    />
 
     <p class="text-sm">
       <NuxtLink to="/exposure" class="text-primary underline underline-offset-2"

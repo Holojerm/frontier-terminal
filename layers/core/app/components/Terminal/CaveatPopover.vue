@@ -32,7 +32,8 @@ const GHOST = `${BASE} p-1.5 text-default hover:bg-elevated active:bg-elevated`
       <span v-if="label" class="truncate">{{ label }}</span>
     </button>
     <template #content>
-      <p class="p-3 text-sm text-default">{{ text }}</p>
+      <!-- pre-line: a blank line in the text is a paragraph break (alert-display.ts). -->
+      <p class="p-3 text-sm whitespace-pre-line text-default">{{ text }}</p>
     </template>
   </UPopover>
 </template>
