@@ -7,6 +7,7 @@
 // fund's fair value, so the notes' terms and their price each quarter come from the holders'
 // filings (spv-reads.ts).
 //
+// The judge finds more (spv-find.ts, spv-review.ts) and spvVehicles() lists them beside these.
 // A vehicle is added here only with a tie. A name that only looks right is not one: Colossus
 // AcquireCo LLC, held by infrastructure funds, is a pipeline loan in Ares's own schedule, not
 // xAI's. `cusip6` is the issuer's CUSIP number, the first six characters of each note's CUSIP,
@@ -29,6 +30,8 @@ export interface SpvVehicle {
   campus: string
   sites: string[]
   ties: SpvTie[]
+  /** True for a vehicle the judge found and the Worker published (spv-find.ts), not read by hand. */
+  found?: boolean
 }
 
 const EDGAR = 'https://www.sec.gov/Archives/edgar/data'

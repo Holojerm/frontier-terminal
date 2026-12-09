@@ -3683,6 +3683,29 @@ credit_sources:
       quarter's last month. Summed principal is what the funds read hold, a
       floor, not the issue size. Bank loans to a vehicle are rarely held by
       registered funds and so are not seen.
+  credit-sec-campus-vehicle-finds:
+    publisher: SEC EDGAR filings (10-Qs, 10-Ks and 8-Ks with their contract and release exhibits, found by EDGAR full-text search), and registered funds' Form N-PORT-P reports
+    url: https://efts.sec.gov/LATEST/search-index
+    page: https://www.sec.gov/edgar/search/
+    format: JSON search answers, then the filing's HTML or the report's XML (layers/credit/server/spv-find.ts)
+    verdict: include
+    terms: >-
+      As credit-sec-periodic-filings. Taken: once a day, a full-text search for
+      four phrases a campus vehicle's disclosure uses ("data center campus
+      leased to"; "residual value guarantee" with "data center campus";
+      "developer, land owner and lessor"; "joint venture" with "data center
+      campus" and "Rule 144A"), at most three documents an hour, each kept in
+      R2. The judge names a vehicle and quotes the passages; every quote is
+      checked against the stored filing. For a vehicle whose issuer and tenant
+      ties pass, a full-text search for the N-PORT-P reports naming it, and
+      from up to two reports the issuer number of the notes held under its
+      name, word for word or as funds shorten it. Read 2026-12-09.
+    rights: ours
+    caveats: >-
+      A vehicle no phrase finds is not found, and one whose notes no
+      registered fund holds is never published: its notes can't be matched.
+      The judge's reading is checked, not trusted: a quote that isn't in the
+      filing, or doesn't name what its role needs, is dropped.
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/

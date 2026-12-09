@@ -372,6 +372,12 @@ export interface SpvNote {
  */
 export interface SpvVehicleView {
   id: string
+  /**
+   * True for a vehicle the judge found in a filing and the Worker published: every tie's quote
+   * checked against the stored filing, and its notes matched by name in a fund's report. False
+   * for one read by hand.
+   */
+  found: boolean
   issuer: string
   tenant: string
   tenant_ticker: string

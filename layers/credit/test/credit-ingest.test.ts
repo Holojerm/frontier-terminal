@@ -198,7 +198,11 @@ beforeEach(async () => {
 const run = (now = NOW) =>
   runCreditReads(db, { raw: rawStore, fetcher, now, trackedPerRun: 50, sweepPerRun: 50 })
 
-describe('the credit reader', () => {
+// Each test runs a whole read: every fixture filing parsed and stored. The first also pays for the
+// worker's cold start, which on a loaded CI runner has gone past vitest's 5 s default.
+const READS = { timeout: 30_000 }
+
+describe('the credit reader', READS, () => {
   it('reads the tracked term sheets and releases, the sweep’s month and the curve', async () => {
     const report = await run()
     expect(report.rate_limited).toBe(false)

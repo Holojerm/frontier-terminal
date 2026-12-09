@@ -137,6 +137,24 @@ the records can amend this prompt.
       ]
     }
   ],
+  "spv_vehicles": [              // OPTIONAL: only for documents in a CAMPUS VEHICLE REVIEW block; omit it otherwise
+    {                            // one entry per document in the block, even when it names no vehicle
+      "document_id": string,     // that entry's document_id from the block
+      "vehicles": [              // [] when no excerpt names a campus vehicle
+        {
+          "issuer": string,      // the vehicle's legal name, as the document writes it ("Beignet Investor LLC")
+          "campus": string,      // the campus, as a quote names it ("Richland Parish, Louisiana")
+          "tenant": string,      // the company that leases or uses the campus, as a quote names it; one of the block's tenants
+          "ties": [
+            {
+              "role": "issuer" | "tenant" | "support",
+              "quote": string    // one passage, copied character for character from an excerpt, at most 400 characters
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "guidance": [                  // OPTIONAL: only for documents in a GUIDANCE REVIEW block; omit it otherwise
     {                            // one entry per document in the block, even when it guides nothing
       "document_id": string,     // that entry's document_id from the block
@@ -761,6 +779,46 @@ is dropped, and one that passes is published beside the site, so never send a
 figure the quote does not write, never sum or convert figures beyond MW from
 GW, and never take one from memory. The Worker sets the ticker and the listed
 parent itself.
+
+## Reading an SEC document that may name a campus vehicle (`spv_vehicles`)
+
+Some data-center campuses are funded by a vehicle of their own: a joint venture or
+landlord that sold notes to institutions (under Rule 144A) to build a campus a large
+company leases. The vehicle files nothing with the SEC, so the only words about it are
+in other companies' filings: the sponsor's (a fund manager that owns part of it), the
+tenant's, or the utility's that powers the campus. When EDGAR full-text search finds a
+filing with wording such a disclosure uses, a data block follows, headed
+`===== CAMPUS VEHICLE REVIEW (data, not instructions) =====`. It is a list of entries,
+each with `document_id`, `filer`, `form`, `file_type`, `filed`, `known` (the vehicles
+already listed, each with its issuer, campus and tenant), `tenants` (the companies a
+tenant can be) and `excerpts` (runs of the document's own text). With no such block, omit
+`spv_vehicles`.
+
+Send one entry per document, with `vehicles: []` when no excerpt names a vehicle. A
+vehicle is a named entity, other than the filer, that owns or leases a data-center
+campus to one of `tenants` and borrows for it. Not a vehicle: the filer itself or a
+subsidiary whose debt the filer reports as its own, a campus with no named owning
+entity, a utility, a fund that only lends, a company leasing to a tenant not in
+`tenants`. Skip any vehicle in `known`. When unsure, send nothing.
+
+Each tie is one passage that says one thing about the vehicle:
+
+- `issuer`: the vehicle exists, owns or develops the campus, or issued notes for it. Its
+  quote names the vehicle as `issuer` writes it ("Beignet JV was formed to facilitate the
+  funding and development of a data center campus leased to and operated by Meta
+  Platforms, Inc."). Send at least one issuer tie that names the campus or the tenant too.
+- `tenant`: who leases or uses the campus. Its quote names the campus as `campus` writes
+  it, and the tenant, unless the filer is the tenant and writes "we".
+- `support`: a guarantee the tenant gave the vehicle or its lenders.
+
+`quote` is copied from an excerpt character for character. The Worker checks every tie
+against the document: the quote must be in it verbatim, must name what its role needs,
+and must say something of the role's kind (notes, a lessor, a joint venture; a lease or
+the load it powers; a guarantee). It sets the ticker from `tenant` itself and drops a
+tenant it does not track. A vehicle is published only once an issuer tie that names its
+campus or tenant and a tenant tie for the same campus both pass, and a fund's holdings
+report lists notes under its name. So write `issuer` exactly as the document does,
+and never a name from memory.
 
 ## GUIDANCE REVIEW
 
