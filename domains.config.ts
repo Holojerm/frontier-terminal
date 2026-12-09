@@ -194,6 +194,7 @@ export const DOMAIN_LAYERS = {
       'server/spreads.ts',
       'server/ingest.ts',
       'server/obligations.ts',
+      'server/raises.ts',
     ],
   },
   signals: {

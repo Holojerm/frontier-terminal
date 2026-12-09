@@ -580,6 +580,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Fixes to how stored rows are read; no export column changed. /api/ground-truth compares a headline that names a quarter, half or nine months only with a filed figure for that kind of period: a report whose period was not filed gets state mismatch, period_kind says what the headline covers, tally.mismatched counts them, and none is scored. An amount a headline gives only for comparison ("up from $1.1 billion a year ago") is no longer read as the reported figure. /api/reported splits each series by period_kind (quarter, half, nine-month, annual, run-rate, or none when the headline names no period), heads it with recent (the median, range and count of its reports over the 30 days to its newest) and keeps latest beside it; a revenue headline that says run rate counts as revenue_run_rate. /api/signals shows the first forward call per company, metric and period and drops guidance calls whose period ends more than two years after the call. /api/credit reads a guarantee whose own sentence says backstop as credit-backstop and shows one row per figure and quote. /api/datacenters counts a site for its owner lab when the owner is #confident or #likely and the lab is named as a user only at #speculative (by_owner on each lab row). /api/alerts collapses alerts on the same entity and day into one, and a company alert carries its company for the filters. /api/releases lists a model once across a vendor’s pages, so a page move no longer re-lists old models.',
   },
+  {
+    version: '1.45.0',
+    date: '2026-12-09',
+    summary:
+      'capital_raises: every raise the companies behind the AI build reported since 2024 other than straight notes, read from the filings the SEC requires: 8-Ks with Item 2.03 or 3.02 and prospectus supplements (Form 424B2/3/5), plus the convertibles an 8-K pricing release prices. One row per raise per filing: convertible notes, mandatory convertible preferred, preferred, shares sold to the public or privately (with any warrants), at-the-market programs and loans signed, with the amount and what it is (principal, gross proceeds, a loan’s commitment or a program’s cap), shares, price, the last sale price before it, conversion terms and the filing’s words. series_key ties a convertible’s pricing to its closing. debt_offerings and debt_tranches gain the straight notes a closing 8-K states that no pricing release announced (basis closing-8k), and a derived spread for them. /api/credit/raises and get_capital_raises serve both per company, with the filings not yet read. A rule joins: raise-floor, a new raise on the credit axis, critical when it is the company’s first of its kind since 2024.',
+    tables: {
+      capital_raises: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

@@ -56,7 +56,7 @@ export const CREDIT_TABLES = {
       basis: {
         type: 'text',
         meaning:
-          'term-sheet (a Form FWP pricing term sheet) or pricing-release (an 8-K or 6-K press release).',
+          'term-sheet (a Form FWP pricing term sheet), pricing-release (an 8-K or 6-K press release) or closing-8k (the 8-K a company files when notes close, read where no release of the deal is stored).',
       },
       scope: {
         type: 'text',
@@ -98,7 +98,7 @@ export const CREDIT_TABLES = {
   ),
   debt_tranches: plainTable(
     'debt_tranches',
-    'One row per tranche of a deal in debt_offerings: size, coupon, maturity and, for a fixed-rate tranche, its spread over the benchmark. spread_basis stated is the spread the term sheet prints. derived is an 8-K note’s coupon less the Treasury par yield at its tenor on the trade date, which assumes the note sold at par and is filled only for a USD note that is not an add-on and has no other issue price stated. Convertible notes are left out.',
+    'One row per tranche of a deal in debt_offerings: size, coupon, maturity and, for a fixed-rate tranche, its spread over the benchmark. spread_basis stated is the spread the term sheet prints. derived is an 8-K note’s coupon less the Treasury par yield at its tenor on the trade date, which assumes the note sold at par and is filled only for a USD note that is not an add-on and has no other issue price stated. Convertible notes are left out: they are in capital_raises.',
     tables.debtTranches,
     {
       id: { type: 'text', key: true, meaning: '<offering id>#<n>, n from 1 in document order.' },
@@ -245,5 +245,122 @@ export const CREDIT_TABLES = {
     },
     [tables.offBalanceObligations.id],
     byColumn(tables.offBalanceObligations.first_seen_at),
+  ),
+  capital_raises: plainTable(
+    'capital_raises',
+    'One row per raise a tracked company reported since 2024 other than straight notes (those are debt_offerings), read from the filings the SEC requires: an 8-K with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), a prospectus supplement (Form 424B2/3/5), or an 8-K pricing release that prices convertibles. As each filing states it: a convertible priced in a release and closed in an 8-K is two rows with one series_key, so take the newest row of a series. amount_basis says what amount is, and a loan’s commitment or a program’s cap is not money raised.',
+    tables.capitalRaises,
+    {
+      id: {
+        type: 'text',
+        key: true,
+        meaning: '<accession number>#<n>, n from 1 in the filing’s order.',
+      },
+      cik: { type: 'text', meaning: 'The company’s SEC CIK, without leading zeros.' },
+      ticker: { type: 'text', meaning: 'The company’s ticker.' },
+      issuer: { type: 'text', meaning: 'The company’s name.' },
+      instrument: {
+        type: 'text',
+        meaning:
+          'convertible-notes, mandatory-convertible (preferred that converts on a set date), preferred, common-stock (shares sold under a prospectus, with any pre-funded warrants), private-placement (shares sold privately), atm-program (shares sold through agents over time, up to a cap) or loan.',
+      },
+      class: {
+        type: 'text',
+        meaning:
+          'debt (a loan), hybrid (convertibles and preferred) or equity (shares and programs).',
+      },
+      event: {
+        type: 'text',
+        meaning:
+          'priced (a prospectus or pricing release), closed (an 8-K closing), signed (a loan agreement) or program (an at-the-market program opened).',
+      },
+      date: { type: 'date', meaning: 'The day the filing gives for the event.' },
+      currency: { type: 'text', meaning: 'USD, EUR and so on.' },
+      amount: {
+        type: 'number',
+        unit: 'the raise’s currency',
+        nullable: true,
+        meaning: 'The size, as amount_basis says. Null for a program sized in shares.',
+      },
+      amount_basis: {
+        type: 'text',
+        meaning:
+          'principal (notes), gross-proceeds (shares sold, before fees), commitment (what lenders committed, not what was drawn) or program-size (the most a program may sell, not money raised).',
+      },
+      shares: {
+        type: 'number',
+        nullable: true,
+        meaning:
+          'Shares, depositary shares or pre-funded warrants sold, or a program’s cap in shares.',
+      },
+      price: {
+        type: 'number',
+        unit: 'the raise’s currency',
+        nullable: true,
+        meaning: 'The price per share or depositary share.',
+      },
+      reference_price: {
+        type: 'number',
+        unit: 'the raise’s currency',
+        nullable: true,
+        meaning: 'The last sale price the filing states before the raise.',
+      },
+      reference_date: { type: 'date', nullable: true, meaning: 'The day of reference_price.' },
+      coupon: {
+        type: 'number',
+        unit: 'percent a year',
+        nullable: true,
+        meaning: 'A note’s coupon or a preferred’s dividend rate.',
+      },
+      maturity: {
+        type: 'date',
+        nullable: true,
+        meaning:
+          'A note’s maturity, or a mandatory convertible’s conversion date. 1 July where the filing names only the year.',
+      },
+      conversion_price: {
+        type: 'number',
+        unit: 'the raise’s currency',
+        nullable: true,
+        meaning: 'The price per share a convertible converts at, as stated.',
+      },
+      conversion_premium_pct: {
+        type: 'number',
+        unit: 'percent',
+        nullable: true,
+        meaning: 'The conversion premium over the last sale price, as stated.',
+      },
+      warrants: {
+        type: 'number',
+        nullable: true,
+        meaning: 'Warrants sold with the shares (pre-funded warrants are in shares).',
+      },
+      warrant_strike: {
+        type: 'number',
+        unit: 'the raise’s currency',
+        nullable: true,
+        meaning: 'The warrants’ exercise price; the highest where there are several.',
+      },
+      warrant_expiry: { type: 'date', nullable: true, meaning: 'When the warrants expire.' },
+      label: {
+        type: 'text',
+        meaning:
+          'The raise in a few words: "1.75% convertible notes due 2032", "7,000,000 shares and 43,000,000 pre-funded warrants, with 50,000,000 warrants".',
+      },
+      quote: { type: 'text', meaning: 'The filing’s words the raise was read from.' },
+      series_key: {
+        type: 'text',
+        meaning:
+          'Rows of one raise: a convertible by company, currency, coupon and maturity year; otherwise the row itself.',
+      },
+      accession_no: { type: 'text', meaning: 'The filing’s EDGAR accession number.' },
+      form: { type: 'text', meaning: '8-K, 424B2, 424B3, 424B5 and so on.' },
+      filed: { type: 'date', meaning: 'The day the filing was filed.' },
+      raw_key: { type: 'text', meaning: 'Where the filing’s bytes are kept in our object store.' },
+      first_seen_at: { type: 'timestamp', meaning: 'When the row entered the table, in UTC.' },
+      ...provenance('document the raise was read from'),
+    },
+    [tables.capitalRaises.id],
+    byColumn(tables.capitalRaises.first_seen_at),
   ),
 } satisfies Record<string, ExportTable>

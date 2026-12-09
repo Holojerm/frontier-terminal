@@ -270,6 +270,12 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
     'first_seen_at',
     tables.offBalanceObligations.first_seen_at,
   ),
+  capital_raises: windowed(
+    ['first_seen_at'],
+    'first_seen_at, when we first held the raise',
+    'first_seen_at',
+    tables.capitalRaises.first_seen_at,
+  ),
   power_site_ties: whole(
     'rows are restamped to newer filings and ended in place, so the table holds the ties as read now.',
     null,

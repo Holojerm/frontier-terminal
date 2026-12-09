@@ -1,6 +1,6 @@
 // The credit MCP tools: new-issue spreads and printed ratings for the companies behind the
-// AI build, on /api/credit's cache name, and their off-balance-sheet obligations, on
-// /api/credit/obligations'.
+// AI build, on /api/credit's cache name, their off-balance-sheet obligations, on
+// /api/credit/obligations', and every raise they filed, on /api/credit/raises'.
 
 import { z } from 'zod'
 
@@ -10,7 +10,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
     {
       title: 'New-issue debt: what the market charged the AI build’s companies to borrow',
       description:
-        'Each deal a tracked company priced since 2018, read from its own SEC filing: a pricing term sheet (Form FWP) for registered notes (Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, Blue Owl, Digital Realty, Equinix), or an 8-K pricing release for notes sold to institutions under Rule 144A (CoreWeave, Nebius, IREN, Applied Digital, the miners turned campus builders). ' +
+        'Each deal a tracked company priced since 2018, read from its own SEC filing: a pricing term sheet (Form FWP) for registered notes (Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, Blue Owl, Digital Realty, Equinix), or an 8-K pricing release for notes sold to institutions under Rule 144A (CoreWeave, Nebius, IREN, Applied Digital, the miners turned campus builders), or the 8-K a company files when notes close where no release was read. Convertibles, share sales, programs and loans are in get_capital_raises. ' +
         'Per deal: trade_date, the ratings printed on it (moodys, sp, fitch, outlooks) and their composite (the middle of three, the lower of two; grade), spread_5y and spread_10y (basis points over Treasuries at that tenor, from the deal’s own tranches), market_5y (the median 5-year spread that month of every issuer’s term sheets in the same rating bucket), and tranches with coupon, maturity, spread_bp and the quote it was read from. ' +
         'spread_basis stated is the spread the term sheet prints; derived is an 8-K note’s coupon less the Treasury par yield at its tenor, which assumes the note sold at par, so compare it with stated spreads with care. ' +
         'latest_priced is the newest deal with a spread at 5 or 10 years, which a company’s summary reads (a newer euro or floating-rate deal has none). change_5y and change_10y are the newest deal less the one before. market is the monthly median by rating bucket (aa, a, bbb, hy) and tenor, months with fewer than five deals left out. ' +
@@ -57,6 +57,38 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
       return json({ ...data, issuers: data.issuers.filter((i) => i.ticker === t) })
+    },
+  )
+
+  server.registerTool(
+    'get_capital_raises',
+    {
+      title:
+        'Capital raises: every note, convertible, share sale, program and loan the AI build’s companies filed',
+      description:
+        'Every raise a tracked company reported since 2024, read from the filings the SEC requires rather than press releases: 8-Ks with Item 2.03 (notes closed, a loan signed) or Item 3.02 (shares sold privately), prospectus supplements (Form 424B2/3/5), pricing term sheets and 8-K pricing releases. ' +
+        'Per company, newest first, each raise with instrument (notes, convertible-notes, mandatory-convertible, preferred, common-stock, private-placement, atm-program, loan), class (debt, hybrid, equity), event (priced, closed, signed, program) and date, priced_on and closed_on where filings say, currency and amount with amount_basis: principal for notes, gross-proceeds for shares sold, commitment for a loan (what the lenders committed, not what was drawn), program-size for an at-the-market program (the most it may sell, not money raised; amount null where the cap is in shares). ' +
+        'Shares sold carry shares, price and reference_price (the last sale price the filing states, on reference_date); convertibles coupon, maturity, conversion_price and conversion_premium_pct; warrants their count, warrant_strike and warrant_expiry. label and quote are the filing’s words. ' +
+        'A convertible priced in a release and closed in an 8-K is one entry. Straight notes are the same deals get_credit reads for spreads. totals sums each company’s raises in US dollars only, keeping raised, committed and programs apart. ' +
+        'filings counts the filings found since 2024 per company: read, not_a_raise (a preliminary, a resale, a guarantee, a warrant given to a customer, shares paid for an acquisition), unread and pending. unread lists the newest filings whose shape the reader doesn’t know, with links: they are left out, never guessed at. Not investment advice. ' +
+        'Optional ticker keeps one company. ' +
+        PROVENANCE,
+      inputSchema: z.object({ ticker: z.string().min(1).max(8).optional() }),
+      annotations: READ_ONLY,
+    },
+    async ({ ticker }) => {
+      const data = await deps.serve(
+        'credit-raises',
+        () => queryRaises(deps.db),
+        await raisesStamp(deps.db),
+      )
+      if (!ticker) return json(data)
+      const t = ticker.toUpperCase()
+      return json({
+        ...data,
+        issuers: data.issuers.filter((i) => i.ticker === t),
+        unread: data.unread.filter((u) => u.ticker === t),
+      })
     },
   )
 }

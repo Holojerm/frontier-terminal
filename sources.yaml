@@ -3470,7 +3470,8 @@ credit_sources:
     terms: >-
       As credit-sec-term-sheets. Taken: the size, coupon and maturity of
       straight notes the release says were priced, and an issue price where it
-      states one. Convertible and exchangeable notes are left out. Two
+      states one. Convertible and exchangeable notes go to the capital-raises
+      record (credit-sec-raise-filings), with no spread. Two
       searches find them: "aggregate principal amount" for a company's own
       notes, and "has priced" for a campus subsidiary's secured notes. For
       those, the campus the release says the proceeds fund, and the tenant and
@@ -3506,6 +3507,29 @@ credit_sources:
       beside its parts, and one obligation can sit in two kinds. A guarantee,
       backstop or loss exposure is read only where the filing tags it. A lease
       not yet commenced is also read from words when no tag states one.
+  credit-sec-raise-filings:
+    publisher: SEC EDGAR filings (the companies' 8-Ks with Item 2.03 or 3.02, their prospectus supplements on Forms 424B2/3/4/5/7, and their submissions feeds)
+    url: https://www.sec.gov/Archives/edgar/data/
+    format: HTML, the 8-K's items and the supplement's cover and summary (layers/credit/server/parse/raises.ts), and the filing list from data.sec.gov/submissions/CIK##########.json and its older pages
+    verdict: include
+    terms: >-
+      As credit-sec-periodic-filings. Taken: each raise a filing states for the
+      companies in layers/credit/server/issuers.ts since 2024-01-01: notes
+      closed, convertibles, mandatory convertible and other preferred, shares
+      sold to the public or privately with any warrants, at-the-market
+      programs and loans signed, with the size, price, last sale price,
+      conversion terms and the filing's words. A supplement whose primary
+      document is its filing-fee exhibit is read from the document its EDGAR
+      index lists for the form. The submissions feeds are the obligations
+      reader's, fetched once a run; at most eight filings an hour, newest
+      first, through the SEC pacer. Every filing not ruled out is kept in R2.
+      Read 2026-12-09.
+    rights: ours
+    caveats: >-
+      A filing the reader can't read is listed as unread, never guessed at. A
+      loan is what the lenders committed, not what was drawn, and a program is
+      the most it may sell, not money raised. Straight notes a closing states
+      are kept only where no pricing release of the same deal is stored.
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/

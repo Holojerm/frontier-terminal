@@ -38,6 +38,7 @@ export interface ChangeView extends Prov {
     | 'supplier_passage'
     | 'debt_offering'
     | 'off_balance_obligation'
+    | 'capital_raise'
   provider: ProviderId
   change_type: 'added' | 'removed' | 'modified'
   detected_at: string
@@ -84,6 +85,7 @@ export interface AlertView extends Prov {
     | 'supplier-passage-floor'
     | 'new-issue-floor'
     | 'off-balance-floor'
+    | 'raise-floor'
   created_at: string
   change_ids: string[]
   /** The cited rows, resolved; ids that resolve to nothing are listed in `missing`. */

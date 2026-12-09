@@ -43,6 +43,40 @@ export function feedRows(body: string, cik: string | number | null): FeedRow[] {
   if (cik !== null && Number(doc.cik) !== Number(cik)) {
     throw new Error(`submissions feed is for CIK ${doc.cik}`)
   }
+  return columnRows(r)
+}
+
+/** An older page of a feed (filings.files), whose columns stand at its top level. */
+export function pageRows(body: string): FeedRow[] {
+  const r = JSON.parse(body) as Partial<FeedColumns>
+  if (!Array.isArray(r.form) || !Array.isArray(r.accessionNumber) || !Array.isArray(r.filingDate)) {
+    throw new Error('not an EDGAR submissions page')
+  }
+  return columnRows(r as FeedColumns)
+}
+
+export interface FeedPage {
+  /** The page's file name, fetched from data.sec.gov/submissions/. */
+  name: string
+  filing_from: string
+  filing_to: string
+}
+
+/** The older pages a feed lists, each covering the filings between two dates. */
+export function feedPages(body: string): FeedPage[] {
+  const doc = JSON.parse(body) as {
+    filings?: { files?: { name?: string; filingFrom?: string; filingTo?: string }[] }
+  }
+  return (doc.filings?.files ?? []).flatMap((f) =>
+    f.name && f.filingFrom && f.filingTo
+      ? [{ name: f.name, filing_from: f.filingFrom, filing_to: f.filingTo }]
+      : [],
+  )
+}
+
+export const feedPageUrl = (name: string): string => `https://data.sec.gov/submissions/${name}`
+
+function columnRows(r: FeedColumns): FeedRow[] {
   return r.form.map((form, i) => ({
     form,
     accession_no: r.accessionNumber[i]!,
