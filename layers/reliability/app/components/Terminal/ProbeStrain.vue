@@ -44,7 +44,7 @@ function gapOf(lab: ProbeLabView): { title: string; reason: string } {
   if (lab.other_series.length > 0) {
     return {
       title: 'First full day pending',
-      reason: `Probes now leave from one place, in ${props.probes.placement.label}. A reading needs one complete UTC day from there; earlier probes are kept apart.`,
+      reason: `Probes now leave from one place, in ${props.probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`,
     }
   }
   return {

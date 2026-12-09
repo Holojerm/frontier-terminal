@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Incidents',
     summary:
-      'Status-page incidents posted by OpenAI, Anthropic, Google (Gemini and Vertex AI only), xAI, Mistral, and DeepSeek: counts per lab for the last 30 days against the 30 before, incidents per month back to 2023 from the Internet Archive’s copies of each feed, and every incident of the last 90 days with impact, status, components, start, and resolution, linked to the vendor’s incident page. Also our own hourly latency probes of each lab’s flagship model and the rate limits each lab publishes.',
+      'Status-page incidents posted by OpenAI, Anthropic, Google (Gemini and Vertex AI only), xAI, Mistral, and DeepSeek. Counts per lab for 30 days against the 30 before, monthly counts back to 2023, and every incident of the last 90 days. Also hourly latency probes and published rate limits.',
   },
 })
 
@@ -31,7 +31,7 @@ useSeo({
       url: usePageUrl(),
       name: 'Frontier AI lab status-page incidents',
       description:
-        'Every incident the frontier AI labs posted to their own status pages: title, impact and status verbatim (impact left blank where a feed publishes none), start and resolution times, and affected components.',
+        'Every incident the frontier AI labs posted to their own status pages. Each has title, impact and status verbatim (impact left blank where a feed publishes none), start and resolution times, and affected components.',
       dateModified: incidents.value?.as_of,
       variableMeasured: ['impact', 'status', 'started_at', 'resolved_at', 'components'],
       distribution: exportDistribution(site, 'incidents', { fullHistory: true }),

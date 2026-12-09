@@ -254,4 +254,4 @@ export interface GridLoadData {
 }
 
 export const GRID_LOAD_CAVEAT =
-  'A load reading, not a measure of how busy any data center is: an authority’s demand moves with weather, the economy and every other customer it serves, and nothing here separates the sites’ share of it. ERCOT’s observed figure is the sum of each approved large load’s own monthly peak, not their combined draw at any one time.'
+  'This is load on the whole grid. An authority’s demand moves with weather, the economy and every other customer, and nothing here separates the sites’ share. ERCOT’s observed figure is the sum of each approved large load’s own monthly peak. Their combined draw at any one time can be lower.'

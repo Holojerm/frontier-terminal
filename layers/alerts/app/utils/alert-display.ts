@@ -15,9 +15,9 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
     'Set by a fixed rule. When a registration filing’s company name matches a lab we haven’t found on EDGAR yet, we link the two and raise an alert.',
   'periodic-floor': 'Set by a fixed rule. Every new 10-Q/10-K from a company we track is an alert.',
   'missed-deadline-floor':
-    'Set by a fixed rule. When a company we track passes its 10-Q, 10-K or 20-F deadline with nothing on EDGAR, that’s a critical alert. A report we first see already filed late is an alert too. We take the period from its last report and the deadline from the SEC’s filing periods for its filer category, moved past weekends and federal holidays.',
+    'Set by a fixed rule. A tracked company that passes its 10-Q, 10-K or 20-F deadline with nothing on EDGAR is a critical alert. A report first seen late is an alert too. The deadline follows the SEC’s filing periods for its filer category, moved past weekends and federal holidays.',
   'late-filing-floor':
-    'Set by a fixed rule. A notice from a company we track that its 10-Q, 10-K or 20-F will be late (Form 12b-25, filed as NT 10-Q, NT 10-K or NT 20-F) is a critical alert.',
+    'Set by a fixed rule. A tracked company’s notice that its 10-Q, 10-K or 20-F will be late is a critical alert. The notice is Form 12b-25, filed as NT 10-Q, NT 10-K or NT 20-F.',
   'model-floor':
     'Set by a fixed rule. A model no vendor catalog has listed before is always an alert.',
   'prospectus-floor':
@@ -25,13 +25,13 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
   'hiring-rollup':
     'Set by a fixed rule. One hiring summary per lab per week. It’s notable only when the week’s moves pass our hiring threshold.',
   'filed-fact-floor':
-    'Set by a fixed rule. A new 10-Q/10-K that moves a hyperscaler’s capex or backlog, or a figure it files about a lab (a stake, a funding commitment, revenue), is an alert, with the filed figure and the one before it. It’s critical the first time a filer reports the line, or when a commitment or stake moves 25% or more.',
+    'Set by a fixed rule. A 10-Q/10-K that moves a hyperscaler’s capex or backlog, or a figure it files about a lab (a stake, a commitment, revenue), is an alert. It’s critical the first time a filer reports the line, or when a commitment or stake moves 25% or more.',
   'guidance-floor':
     'Set by a fixed rule. A capex figure in a hyperscaler’s earnings release is an alert, quoting the release, and critical when the range moves. Each 10-Q and 10-K is checked against the newest figure.',
   'gpu-median-floor':
     'Set by a fixed rule. A move of 5% or more in seven days in the H100 or B200 rental median is an alert. It counts only providers and configurations priced on both days.',
   'adoption-floor':
-    'Set by a fixed rule. A package-download or coding-agent week, or a Ramp vendor’s month, that moves by 25% (2 points for Ramp) or more and at least three times its usual move is an alert. Only a complete period counts, and never one counted after the fact.',
+    'Set by a fixed rule. A package-download or coding-agent week or a Ramp vendor’s month is an alert when it moves 25% or more (2 points for Ramp). It must also be at least three times the usual move. Only complete periods count, never one counted after the fact.',
   'datacenter-floor':
     'Set by a fixed rule. A new Epoch AI data center of 100 MW or more, or a site whose current power moves 25% and 50 MW or more between two snapshots, is an alert.',
   'limits-floor':
@@ -47,13 +47,13 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
   'revenue-score-floor':
     'Set by a fixed rule. A lab’s own new filing that scores press reports of its revenue is an alert, one per filing, whether the reports matched or missed. Only reports on file before the filing count.',
   'supplier-passage-floor':
-    'Set by a fixed rule. A supplier’s new SEC filing that states a tie to a lab or cloud, or a figure for one, that its earlier filings didn’t is an alert, one per filing. A model finds the passage, and we check it word for word against the filing. It’s notable when it gives a figure for a tracked lab or cloud.',
+    'Set by a fixed rule. A supplier’s SEC filing that states a new tie to a lab or cloud, or a new figure for one, is an alert. A model finds the passage. We check it word for word. A figure for a tracked lab or cloud makes it notable.',
   'new-issue-floor':
-    'Set by a fixed rule. A tracked company’s new pricing term sheet is an alert when its spread over Treasuries at 5 or 10 years is 50 basis points or more wider than on its last deal, net of the market where other issuers’ deals show it, or when a rating it prints has moved. It’s critical at 100 basis points, or when its ratings fall below investment grade.',
+    'Set by a fixed rule. A tracked company’s new term sheet is an alert when its 5- or 10-year spread is 50 basis points or more wider than its last deal’s, net of the market. So is a moved rating. It’s critical at 100 basis points, or below investment grade.',
   'off-balance-floor':
-    'Set by a fixed rule. A tracked company’s new 10-Q, 10-K or 20-F is an alert when an obligation it keeps off its balance sheet (leases signed but not yet started, guarantees, backstops, residual value guarantees, or the most it could lose in entities it doesn’t consolidate) is $10 billion or more and half again larger than the same kind’s figure at the date before. It’s critical at $50 billion and double.',
+    'Set by a fixed rule. A tracked company’s new 10-Q, 10-K or 20-F is an alert when an off-balance-sheet obligation is $10 billion or more and half again larger than before. That covers leases not yet started, guarantees, backstops and unconsolidated entities. It’s critical at $50 billion and double.',
   'raise-floor':
-    'Set by a fixed rule. A tracked company’s new raise other than straight notes is an alert: notes that convert into shares, preferred, shares sold to the public or privately, an at-the-market program, or a loan signed, read from the 8-K or prospectus supplement the SEC requires. It’s critical when it is the company’s first raise of that kind since 2024.',
+    'Set by a fixed rule. A tracked company’s new raise other than straight notes is an alert. That covers convertible notes, preferred, shares sold publicly or privately, an at-the-market program, or a loan signed. It’s critical when it is the company’s first raise of that kind since 2024.',
   'agent-judge': 'Judged by a model. It can cite only fields from the changes it links to.',
 }
 

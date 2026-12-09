@@ -39,7 +39,8 @@ export function llmsTxtInput(config: {
     pages: crawlerPages(config.publicPages),
     tables: Object.values(EXPORT_TABLES).map((table) => ({
       name: table.name,
-      description: table.description,
+      // One list line per table in llms.txt, so a description's paragraph breaks become spaces.
+      description: table.description.replace(/\s+/g, ' '),
     })),
     repoUrl: manifest.links.github ?? '',
     sections: [METHODS, DICTIONARY, IDENTIFIERS, POINT_IN_TIME, BULK_FEED],

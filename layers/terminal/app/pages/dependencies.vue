@@ -10,7 +10,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Who’s tied to whom',
     summary:
-      'A graph of the AI labs and the public companies they buy from and are funded by. Each company is a circle sized by its own filed backlog, obligations, or capex. Each line is a figure one company’s SEC filing puts on another: OpenAI’s backlog at Amazon, Microsoft’s funding commitment to OpenAI, Anthropic’s commitment to Amazon. Every figure links to its filing. Under the graph, one table of every listed company the site ties to a lab, and a table of chip, hardware and compute-rental companies with the passage in each one’s filing that names a lab or a cloud.',
+      'A graph of the AI labs and the public companies they buy from and are funded by. Each line is a figure one company’s SEC filing puts on another, linked to the filing. Under it, every listed company tied to a lab, and the chip, hardware and compute-rental suppliers.',
   },
 })
 

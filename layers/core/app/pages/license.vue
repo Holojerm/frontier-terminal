@@ -152,9 +152,12 @@ useSeo({
       <div class="max-w-2xl space-y-3 text-default">
         <p>
           A price on Anthropic’s pricing page is Anthropic’s. A filing is EDGAR’s. An incident is
-          the vendor’s own post. Nothing here relicenses any of that. A public fact like a number in
-          an SEC filing isn’t ours to restrict. {{ HISTORY_LICENSE.short }} covers our compilation
-          and the numbers we derive, not the facts in it.
+          the vendor’s own post. Nothing here relicenses any of that.
+        </p>
+        <p>
+          A public fact like a number in an SEC filing isn’t ours to restrict.
+          {{ HISTORY_LICENSE.short }} covers our compilation and the numbers we derive, not the
+          facts in it.
         </p>
         <p>
           Data we pass on from someone else’s dataset keeps that dataset’s terms at every age. The
