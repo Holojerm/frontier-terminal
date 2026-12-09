@@ -9,7 +9,7 @@ import { count, max } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
-import { SPV_VEHICLES } from '../spv'
+import { spvVehicles } from '../spv-find'
 
 type HoldingRow = typeof tables.spvHoldings.$inferSelect
 
@@ -106,7 +106,8 @@ export function notesOf(rows: readonly HoldingRow[]): SpvNote[] {
 }
 
 export async function queryCampusVehicles(db: PipelineDb): Promise<SpvVehicleView[]> {
-  const [holdings, tallies] = await Promise.all([
+  const [vehicles, holdings, tallies] = await Promise.all([
+    spvVehicles(db),
     db.select().from(tables.spvHoldings),
     db
       .select({
@@ -119,8 +120,9 @@ export async function queryCampusVehicles(db: PipelineDb): Promise<SpvVehicleVie
   ])
   const tally = (id: string, status: string) =>
     tallies.find((t) => t.vehicle_id === id && t.status === status)?.n ?? 0
-  return SPV_VEHICLES.map((v) => ({
+  return vehicles.map((v) => ({
     id: v.id,
+    found: v.found === true,
     issuer: v.issuer,
     tenant: v.tenant,
     tenant_ticker: v.tenant_ticker,

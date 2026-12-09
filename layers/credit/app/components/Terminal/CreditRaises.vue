@@ -563,7 +563,12 @@ const price = (p: number) => grouped(p, 2)
         </TerminalTable>
         <dl class="space-y-3 text-sm">
           <div v-for="v in data.vehicles" :key="v.id">
-            <dt class="text-highlighted">{{ v.issuer }}</dt>
+            <dt class="text-highlighted">
+              {{ v.issuer }}
+              <span v-if="v.found" class="text-xs font-normal text-muted"
+                >Found by the model. Each quote checked against the filing.</span
+              >
+            </dt>
             <dd v-for="(t, n) in v.ties" :key="n" class="text-muted">
               {{ ROLE_LABEL[t.role] }}: “{{ t.quote }}”
               <TerminalSourceLink

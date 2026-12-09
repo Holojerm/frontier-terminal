@@ -19,6 +19,7 @@ import { FILING_REVIEW } from '#layers/companies/server/pipeline/judge/filing-re
 import { GUIDANCE_REVIEW } from '#layers/companies/server/calls/review'
 import { SUPPLIER_REVIEW } from '#layers/companies/server/suppliers/review'
 import { POWER_SITE_REVIEW } from '#layers/compute/server/power/review'
+import { SPV_REVIEW } from '#layers/credit/server/spv-review'
 import { CLASS_MAP_REVIEW } from '#layers/pricing/server/pipeline/judge/class-map'
 import { PRICE_REVIEW } from '#layers/pricing/server/pipeline/judge/price-review'
 import { hiringBoards } from '#layers/talent/server/pipeline/hiring-floor'
@@ -40,6 +41,7 @@ export const JUDGE_REVIEWS: readonly JudgeReview[] = [
   PRICE_REVIEW,
   SUPPLIER_REVIEW,
   POWER_SITE_REVIEW,
+  SPV_REVIEW,
   GUIDANCE_REVIEW,
 ]
 
