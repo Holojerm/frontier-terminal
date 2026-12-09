@@ -36,9 +36,11 @@ export interface TableColumn {
    * `inline` drops the label and runs the value on one shared line with the
    * row's other inline cells (a time, a lab, a topic); `hide` drops a
    * secondary column on a phone. On the row header, `inline` starts that
-   * shared line instead of taking a line of its own.
+   * shared line instead of taking a line of its own. `labelled` shares the
+   * line too and keeps its label in front, for a figure that reads as nothing
+   * without one ("5-year 275bp").
    */
-  stack?: 'inline' | 'hide'
+  stack?: 'inline' | 'hide' | 'labelled'
 }
 
 /** A label spanning a run of columns in a header row above the column labels. */

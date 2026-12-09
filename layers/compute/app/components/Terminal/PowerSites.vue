@@ -22,9 +22,9 @@ const tickerColumns: TableColumn[] = [
   { key: 'ticker', label: 'Ticker' },
   { key: 'company', label: 'Company', stack: 'inline' },
   { key: 'roles', label: 'Role', stack: 'inline', class: 'max-sm:text-muted' },
-  { key: 'labs', label: 'Labs' },
+  { key: 'labs', label: 'Labs', stack: 'labelled' },
   { key: 'n', label: 'Sites', numeric: true, stack: 'hide' },
-  { key: 'sites', label: 'Where' },
+  { key: 'sites', label: 'Where', stack: 'labelled' },
 ]
 const tickers = computed(() =>
   props.data.tickers.map((t) => ({
@@ -42,7 +42,7 @@ const tickers = computed(() =>
 const linkColumns: TableColumn[] = [
   { key: 'role', label: 'Role' },
   { key: 'company', label: 'Company', class: 'min-w-64 max-sm:min-w-0', stack: 'inline' },
-  { key: 'stated', label: 'Stated', numeric: true, hint: 'by the page' },
+  { key: 'stated', label: 'Stated', numeric: true, hint: 'by the page', stack: 'labelled' },
   { key: 'source', label: 'Source', stack: 'inline' },
 ]
 const siteCells = (s: {
@@ -129,6 +129,9 @@ const unread = computed(() => {
     },
   ].filter((g) => g.sites.length > 0)
 })
+
+/** A phone stacks each company to about 140px, so a page of 20 is about 2,800px there. */
+const TIE_PAGE_SIZE = 20
 </script>
 
 <template>
@@ -141,36 +144,50 @@ const unread = computed(() => {
       nested
       stack
     />
-    <TerminalTable
-      caption="Each utility, generator, equipment maker and site host read for a lab’s data-center site, with the page and the quote it rests on"
-      :columns="linkColumns"
-      :rows="links"
-      :row-key="(l) => l.key"
-      :group="(l) => l.heading"
-      align="top"
-      nested
-      stack
-    >
-      <template #cell-company="{ row }">
-        <p class="text-default">
-          {{ row.company }}
-          <span v-if="row.ticker" class="ml-1 font-mono text-highlighted">{{ row.ticker }}</span>
-          <span v-if="row.note" class="ml-1 text-muted">({{ row.note }})</span>
-        </p>
-        <p class="mt-1 text-muted">“{{ row.quote }}”</p>
-      </template>
-      <template #cell-stated="{ row }">
-        <span :title="row.stated_meaning ?? undefined">{{ row.stated }}</span>
-        <span v-if="row.stated_meaning" class="sr-only">{{ row.stated_meaning }}</span>
-      </template>
-      <template #cell-source="{ row }">
-        <TerminalProvenanceTag
-          v-if="row.source_url && row.fetched_at"
-          :source-url="row.source_url"
-          :fetched-at="row.fetched_at"
-        />
-      </template>
-    </TerminalTable>
+    <div id="site-ties">
+      <TerminalPager
+        v-slot="{ rows: page }"
+        :rows="links"
+        :size="TIE_PAGE_SIZE"
+        param="ties"
+        hash="#site-ties"
+        label="Site power company pages"
+      >
+        <TerminalTable
+          caption="Each utility, generator, equipment maker and site host read for a lab’s data-center site, with the page and the quote it rests on"
+          :columns="linkColumns"
+          :rows="page"
+          :row-key="(l) => l.key"
+          :group="(l) => l.heading"
+          align="top"
+          nested
+          stack
+        >
+          <template #cell-company="{ row }">
+            <p class="text-default">
+              {{ row.company }}
+              <span v-if="row.ticker" class="ml-1 font-mono text-highlighted">{{
+                row.ticker
+              }}</span>
+              <span v-if="row.note" class="ml-1 text-muted">({{ row.note }})</span>
+            </p>
+            <p class="mt-1 text-muted">“{{ row.quote }}”</p>
+          </template>
+          <template #cell-stated="{ row }">
+            <span v-if="row.stated" :title="row.stated_meaning ?? undefined">{{ row.stated }}</span>
+            <span v-else class="text-muted sm:hidden">—</span>
+            <span v-if="row.stated_meaning" class="sr-only">{{ row.stated_meaning }}</span>
+          </template>
+          <template #cell-source="{ row }">
+            <TerminalProvenanceTag
+              v-if="row.source_url && row.fetched_at"
+              :source-url="row.source_url"
+              :fetched-at="row.fetched_at"
+            />
+          </template>
+        </TerminalTable>
+      </TerminalPager>
+    </div>
     <div v-if="unread.length" class="space-y-1 text-xs">
       <p v-for="g in unread" :key="g.title">
         <span class="text-default"

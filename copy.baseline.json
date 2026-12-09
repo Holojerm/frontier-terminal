@@ -185,8 +185,7 @@
     "long-paragraph": 2
   },
   "layers/terminal/app/pages/dependencies.vue": {
-    "long-paragraph": 1,
-    "long-sentence": 1
+    "long-paragraph": 1
   },
   "layers/terminal/app/pages/hiring.vue": {
     "long-paragraph": 1,
