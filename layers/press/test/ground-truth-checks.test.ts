@@ -894,19 +894,28 @@ describe('scoring a deal report', () => {
       quote: 'In January 2023 we announced the third phase of our OpenAI strategic partnership.',
     })
     // A total whose filer dates no change could have moved before its first balance.
-    const loan = deal('Amazon to lend Anthropic $20 billion', 'example.com', '2025-12-01T12:00:00.000Z', {
-      metric: 'financing',
-      amount: 20e9,
-      amount_text: '$20 billion',
-      counterparty: 'Amazon',
-    })
+    const loan = deal(
+      'Amazon to lend Anthropic $20 billion',
+      'example.com',
+      '2025-12-01T12:00:00.000Z',
+      {
+        metric: 'financing',
+        amount: 20e9,
+        amount_text: '$20 billion',
+        counterparty: 'Amazon',
+      },
+    )
     expect(score(loan)).toMatchObject({
       state: 'unsettled',
       why: 'Amazon’s first balance after the report is at Apr 29, 2026, more than a quarter later.',
     })
-    expect(dealMeasures().find((m) => m.filer === 'Amazon' && m.metric === 'financing')!.stood_from).toBeNull()
+    expect(
+      dealMeasures().find((m) => m.filer === 'Amazon' && m.metric === 'financing')!.stood_from,
+    ).toBeNull()
     // Many reports of one figure are one deal.
-    expect(dealTally([score(probe), score({ ...probe, url: 'https://example.com/b' })])).toMatchObject({
+    expect(
+      dealTally([score(probe), score({ ...probe, url: 'https://example.com/b' })]),
+    ).toMatchObject({
       scored: 2,
       deals: 1,
     })
