@@ -199,25 +199,30 @@ const unread = computed(() =>
       </template>
     </TerminalTable>
 
-    <TerminalTable
+    <TerminalExpand
       v-if="unread.length"
-      caption="Filings that report a raise in a shape the reader doesn’t know yet"
-      :columns="unreadColumns"
-      :rows="unread"
-      :row-key="(r) => r.key"
-      nested
+      :show="`${grouped(unread.length)} raise ${unread.length === 1 ? 'filing' : 'filings'} not read yet`"
+      hide="Hide the filings not read yet"
     >
-      <template #cell-form="{ row }">
-        <TerminalSourceLink
-          :url="row.source_url"
-          class="text-primary underline underline-offset-2"
-          >{{ row.form }}</TerminalSourceLink
-        >
-      </template>
-      <template #cell-detail="{ row }">
-        <span class="text-muted">{{ row.detail }}</span>
-      </template>
-    </TerminalTable>
+      <TerminalTable
+        caption="Filings that report a raise in a shape the reader doesn’t know yet"
+        :columns="unreadColumns"
+        :rows="unread"
+        :row-key="(r) => r.key"
+        nested
+      >
+        <template #cell-form="{ row }">
+          <TerminalSourceLink
+            :url="row.source_url"
+            class="text-primary underline underline-offset-2"
+            >{{ row.form }}</TerminalSourceLink
+          >
+        </template>
+        <template #cell-detail="{ row }">
+          <span class="text-muted">{{ row.detail }}</span>
+        </template>
+      </TerminalTable>
+    </TerminalExpand>
 
     <TerminalGap v-for="g in data.gaps" :key="g.id" inline :title="g.title" :reason="g.reason" />
     <TerminalSources :caveats="[{ text: data.caveat, label: 'how to read this' }]">

@@ -19,12 +19,13 @@ export const THESES_CAVEAT =
   'This is a research journal. It isn’t investment advice. Each status is computed from our stored data against kill conditions written before the data arrived. ' +
   'OpenRouter is one aggregator’s traffic, so treat it as a rough read on demand. A judged claim stays unresolved until the judge rates it.'
 
-/** A reading as the chart and table show it, noting a change of mapped flagship or of the labs counted. */
-function seriesPoint(r: { date: string; value: number; detail: string }): ReadingPoint {
+/** A reading as the chart and table show it, noting a change of mapped flagship, of the labs counted or of a lab's job board. */
+export function seriesPoint(r: { date: string; value: number; detail: string }): ReadingPoint {
   const detail = JSON.parse(r.detail) as {
     flagship_changed?: Record<string, unknown> | null
     lab_set_changed?: { added: string[]; removed: string[] } | null
     gpu_set_changed?: { added: string[]; removed: string[] } | null
+    board_changed?: Record<string, { from: string; to: string }> | null
   }
   const notes: string[] = []
   const changed = detail.flagship_changed
@@ -39,6 +40,7 @@ function seriesPoint(r: { date: string; value: number; detail: string }): Readin
   }
   const set = detail.lab_set_changed
   if (set) notes.push(setNote('Labs counted changed', set))
+  if (detail.board_changed) notes.push(boardNote(detail.board_changed))
   if (detail.gpu_set_changed) {
     notes.push(setNote('GPU providers counted changed', detail.gpu_set_changed, gpuProviderName))
   }
@@ -64,6 +66,14 @@ function setNote(
     ...(set.removed.length ? [`${set.removed.map(name).join(', ')} left`] : []),
   ]
   return `${what}: ${parts.join('; ')}`
+}
+
+/** 'Job board changed: xAI, from xAI Greenhouse jobs (retired board) to SpaceX Greenhouse jobs (SpaceXSI roles only)' */
+function boardNote(changed: Readonly<Record<string, { from: string; to: string }>>): string {
+  const labs = Object.entries(changed).map(
+    ([lab, c]) => `${companyName(lab)}, from ${c.from} to ${c.to}`,
+  )
+  return `Job board changed: ${labs.join('; ')}`
 }
 
 export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<ThesesData> {

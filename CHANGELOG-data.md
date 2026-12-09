@@ -23,6 +23,26 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.47.0 (2026-12-09)
+
+Two daily number rules that broke on production. No export column changed;
+migration 0083 corrects stored rows.
+
+- Stored rows: 30 `filed_guidance` rows the reader misread now hold what the
+  call said: a "plus or minus" band, a year-over-year rate filed as
+  sequential, margins given "respectively", a range a line break cut in two,
+  the business line or the period the figure was for, and four more Super
+  Micro ranges a raise replaced. 21 rows that were never guidance are removed:
+  a revenue milestone, a part of a total, the figure a change was measured
+  from, a loss or margin of another measure. Their `guidance_resolutions` are
+  rescored.
+- `/api/call-guidance` folds a midpoint or a floor that restates the same
+  call's range for the same line into that range, as one more source for it.
+- `/api/theses` marks the day a lab joined a sum of open roles
+  (`detail.lab_set_changed`) and the job board it moved from
+  (`detail.board_changed`): xAI on Dec 3, 2026, read from SpaceX's board since
+  its own was retired.
+
 ## 1.46.0 (2026-12-09)
 
 Capital raises. `capital_raises` is a new table: every raise the companies

@@ -15,9 +15,9 @@ const props = defineProps<{ data: DataCentersData }>()
 const columns: TableColumn[] = [
   { key: 'sites', label: 'Site' },
   { key: 'issuer', label: 'Issuer', class: 'min-w-56 max-sm:min-w-0', stack: 'inline' },
-  { key: 'date', label: 'Priced' },
-  { key: 'size', label: 'Size', numeric: true },
-  { key: 'notes', label: 'Notes', hint: '≈ coupon less Treasury' },
+  { key: 'date', label: 'Priced', stack: 'labelled' },
+  { key: 'size', label: 'Size', numeric: true, stack: 'labelled' },
+  { key: 'notes', label: 'Notes', hint: '≈ coupon less Treasury', stack: 'labelled' },
   {
     key: 'parties',
     label: 'Tenant and backstop',
