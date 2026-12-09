@@ -1420,3 +1420,29 @@ Read for `layers/credit/server/spv.ts` and `layers/credit/server/spv-reads.ts`. 
 - **Funds disagree on precision.** PIMCO states Beignet's coupon as 6.58, Aristotle and Blue
   Owl as 6.581. The note's coupon is the most precise any fund states.
 
+## Addendum, 2026-12-09: finding more campus vehicles (credit, judge)
+
+Read for `layers/credit/server/spv-find.ts` and `layers/credit/server/spv-review.ts`. Entry
+`credit-sec-campus-vehicle-finds` under `credit_sources` in `sources.yaml`. Same terms as
+`credit-sec-periodic-filings`. `rights: ours`. Read 2026-12-09.
+
+- **The phrases.** Each was tried on EDGAR full-text search over 10-Qs, 10-Ks and 8-Ks filed
+  since June 2025, and kept only if it found a known vehicle's filing among few others:
+  - "data center campus leased to": 2 filings, one of them Blue Owl's 10-Q on Beignet.
+  - "residual value guarantee" with "data center campus": 4 filings, among them Meta's 10-Q
+    and the 10-Qs and 10-Ks of the utilities serving the same campus.
+  - "developer, land owner and lessor": 1 filing, DTE's agreement for the Saline campus.
+  - "joint venture" with "data center campus" and "Rule 144A": 19 filings.
+- **A phrase we dropped.** "data center campus" with "senior secured notes" found 56 filings.
+  Nearly all were the campus builders' own notes, which the raises reader already reads from
+  their 8-Ks.
+- **What the model does and doesn't decide.** The judge names a vehicle, its campus and its
+  tenant, and quotes the passages. The Worker:
+  - checks each quote against the stored filing;
+  - resolves the tenant to a company the credit reader tracks;
+  - publishes the vehicle only when a fund's N-PORT report holds notes under its name, word for
+    word or as funds shorten it (PIMCO files RD Michigan Property Owner 1 LLC as RD MICHIGAN
+    PROP OWNER I).
+
+  That last check is the one that keeps a lookalike out, as Colossus AcquireCo showed.
+

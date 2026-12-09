@@ -540,7 +540,7 @@ export const CREDIT_TABLES = {
   ),
   spv_holdings: plainTable(
     'spv_holdings',
-    'One row per holding of a campus vehicle’s notes that a fund reported on Form N-PORT. The vehicles are the issuers spv.ts ties to a campus a tracked company leases. Each row is one fund’s principal at a month’s end and the value it marked it at.',
+    'One row per holding of a campus vehicle’s notes that a fund reported on Form N-PORT. The vehicles fund a campus a tracked company leases. Each row is one fund’s principal at a month’s end and the value it marked it at.',
     tables.spvHoldings,
     {
       id: {
