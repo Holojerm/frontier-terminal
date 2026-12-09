@@ -2,9 +2,9 @@
 // every surface. A series younger than the window (xAI's restarted on SpaceX's board)
 // has no window change: it says the change since the series began instead.
 
-import { EMPTY } from '../../../core/shared/utils/empty-states'
+import { EMPTY, absent, type Gap, type Measured } from '../../../core/shared/utils/empty-states'
 import { count, dayLabel, signed } from '../../../core/shared/utils/terminal-format'
-import type { HiringCompare } from '../types/hiring'
+import type { ClusterSeries, HiringCompare } from '../types/hiring'
 
 export interface HiringChange {
   delta: number
@@ -71,4 +71,40 @@ export function archivedClusterRoles(a: {
 }): number | null {
   const c = a.clusters?.[0]
   return c && clusterLabeled(c) ? c.open_roles : null
+}
+
+/** Why a board has no change yet: its series has one day, and a change needs two. */
+export const hiringChangeGap = (display: string): Gap =>
+  absent(
+    'notReadable',
+    'We’ve read this board on one day so far, so there is no earlier count to compare.',
+    `Why ${display} has no change`,
+  )
+
+/**
+ * A board's infrastructure count and its change over the window, each a figure or the gap
+ * that applies: no department matches (CLUSTER_UNLABELED_GAP), or one day of history.
+ */
+export function clusterCells(
+  display: string,
+  cluster: Pick<ClusterSeries, 'now' | 'then' | 'departments'> | null,
+  change: Pick<HiringChange, 'days' | 'since'> | null,
+): { count: Measured; delta: Measured } {
+  const unlabeled: Gap | null = !cluster
+    ? absent('notCovered', 'We count no infrastructure departments for this board.')
+    : clusterLabeled(cluster)
+      ? null
+      : { ...CLUSTER_UNLABELED_GAP, name: `Why ${display} has no infrastructure count` }
+  if (unlabeled || !cluster)
+    return { count: { value: null, gap: unlabeled! }, delta: { value: null, gap: unlabeled! } }
+  return {
+    count: { value: count(cluster.now), gap: null },
+    delta:
+      cluster.then === null || !change
+        ? { value: null, gap: hiringChangeGap(display) }
+        : {
+            value: hiringChangeLabel({ ...change, delta: cluster.now - cluster.then }, 'cell'),
+            gap: null,
+          },
+  }
 }

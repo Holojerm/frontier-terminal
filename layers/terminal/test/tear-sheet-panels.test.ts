@@ -252,6 +252,7 @@ const inputs: TearSheetInputs = {
         notices: 2,
         median_days_to_disclosure: 41.5,
         timed_reports: 6,
+        unread_reports: 0,
         sources: [
           {
             source_id: 'anthropic-disclosures',

@@ -3,6 +3,8 @@
 // the snapshot before, and the Internet Archive copies of the same page. Every
 // figure carries the URL it was read from and when.
 
+import { absent, type Gap } from '../../../core/shared/utils/empty-states'
+
 export interface LimitRow {
   model: string
   tier: string
@@ -11,6 +13,21 @@ export interface LimitRow {
   /** Text limits ("256 concurrent streams") where a page gives no number. */
   text: string | null
 }
+
+/**
+ * Why a row has no value under a metric: the page prints it for the same model at another
+ * tier and not at this one. Null when no tier of the model has the metric: a docs page holds
+ * several tables (spend caps, model limits, batch limits), the column belongs to another of
+ * them, and the cell stays empty.
+ */
+export const limitGap = (metric: string, row: LimitRow, rows: LimitRow[]): Gap | null =>
+  rows.some((r) => r.model === row.model && r.values[metric] !== undefined)
+    ? absent(
+        'notDisclosed',
+        `The page prints ${metric} for ${row.model} at another tier, not at ${row.tier}.`,
+        `Why ${row.model} has no ${metric} at ${row.tier}`,
+      )
+    : null
 
 export interface LimitsData {
   as_of: string | null
