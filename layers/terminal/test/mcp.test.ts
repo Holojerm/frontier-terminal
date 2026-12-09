@@ -5,7 +5,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import * as schema from '~~/server/db/schema'
 import handlerSource from '~~/layers/core/server/utils/terminal-handler.ts?raw'
 import { runRefresh } from '../../core/server/pipeline/refresh'
+import { CALL_TICKERS } from '#layers/companies/server/calls/curated'
+import { suppliersStamp } from '#layers/companies/server/suppliers/store'
+import { gridLoadStamp } from '#layers/compute/server/power/grid-query'
 import { powerSitesStamp } from '#layers/compute/server/power/stamp'
+import { printsStamp } from '#layers/compute/server/prints/store'
+import { EPOCH_ECI } from '#layers/models/server/recipes/epoch-eci'
+import { listedHiringStamp } from '#layers/talent/server/listed-hiring/query'
 import { THESES } from '../../theses/server/theses/registry'
 import {
   fixtureFetcher,
@@ -692,8 +698,62 @@ describe('tools/call', () => {
     expect(power.caveat).toContain('Epoch AI')
   })
 
-  it('reads each tool through its JSON route’s KV entry: the same name and variant', async () => {
-    const seen = new Map<string, string>()
+  // Each route's variant as its file under server/api passes it, by cache name.
+  // A route's own stamp is a read, so it runs inside the fallback and the
+  // last-good pointer is keyed on the name alone.
+  const ROUTES: Record<string, { tool: string; args?: Record<string, unknown>; variant: Variant }> =
+    {
+      utilization: {
+        tool: 'get_utilization',
+        variant: () => recipeRunsStamp(db, UTILIZATION_RECIPES),
+      },
+      datacenters: { tool: 'get_datacenters', variant: () => dataCentersStamp(db) },
+      'power-sites': { tool: 'get_power_sites', variant: () => powerSitesStamp(db) },
+      'grid-load': { tool: 'get_grid_load', variant: () => gridLoadStamp(db) },
+      prints: { tool: 'get_hardware_prints', variant: () => printsStamp(db) },
+      'gpu-prices': { tool: 'get_gpu_prices', variant: () => gpuRunsStamp(db) },
+      adoption: {
+        tool: 'get_adoption',
+        variant: () => recipeRunsStamp(db, ADOPTION_RECIPE_IDS),
+      },
+      limits: { tool: 'get_rate_limits', variant: () => recipeRunsStamp(db, LIMIT_RECIPE_IDS) },
+      pay: { tool: 'get_pay', variant: () => recipeRunsStamp(db, PAY_RECIPE_IDS) },
+      'hiring-listed': { tool: 'get_listed_hiring', variant: () => listedHiringStamp(db) },
+      parents: { tool: 'get_parents', variant: () => recipeRunsStamp(db, PARENT_RECIPE_IDS) },
+      suppliers: { tool: 'get_suppliers', variant: () => suppliersStamp(db) },
+      listed: { tool: 'get_listed_companies', variant: () => listedStamp(db) },
+      'token-claims': { tool: 'get_token_claims', variant: () => tokenClaimsStamp(db) },
+      'call-guidance': {
+        tool: 'get_call_guidance',
+        args: { ticker: CALL_TICKERS[0] },
+        variant: { input: CALL_TICKERS[0]!, stamp: () => callGuidanceStamp(db) },
+      },
+      reported: { tool: 'get_reported', variant: () => reportedStamp(db) },
+      'ground-truth': {
+        tool: 'get_ground_truth',
+        variant: { input: '', stamp: () => reportedStamp(db) },
+      },
+      credit: { tool: 'get_credit', variant: () => creditStamp(db) },
+      'credit-obligations': {
+        tool: 'get_off_balance_obligations',
+        variant: () => obligationsStamp(db),
+      },
+      'credit-raises': { tool: 'get_capital_raises', variant: () => raisesStamp(db) },
+      signals: { tool: 'get_signals', variant: () => signalsStamp(db) },
+      capability: {
+        tool: 'get_capability',
+        variant: () => recipeRunsStamp(db, [EPOCH_ECI.id]),
+      },
+      incidents: { tool: 'get_incidents', variant: () => incidentArchiveStamp(db) },
+      probes: { tool: 'get_probes', variant: () => probesStamp(db) },
+      coverage: { tool: 'get_coverage', variant: () => recipeRunsStamp(db) },
+      reliability: { tool: 'get_reliability', variant: () => reliabilityStamp(db) },
+      theses: { tool: 'get_theses', variant: '' },
+    }
+
+  /** The variant each tool hands `serve`, by cache name. */
+  async function variantsPassed(): Promise<Map<string, Variant>> {
+    const seen = new Map<string, Variant>()
     const recording = createTerminalMcpHandler({
       ...deps,
       serve: async (name, query, variant) => {
@@ -701,33 +761,85 @@ describe('tools/call', () => {
         return deps.serve(name, query, variant)
       },
     })
-    const views = {
-      utilization: recipeRunsStamp(db, UTILIZATION_RECIPES),
-      datacenters: dataCentersStamp(db),
-      'power-sites': powerSitesStamp(db),
-      adoption: recipeRunsStamp(db, ADOPTION_RECIPE_IDS),
-      limits: recipeRunsStamp(db, LIMIT_RECIPE_IDS),
-      pay: recipeRunsStamp(db, PAY_RECIPE_IDS),
-      parents: recipeRunsStamp(db, PARENT_RECIPE_IDS),
-      reported: reportedStamp(db),
-      theses: Promise.resolve(''),
-    }
-    const tools = {
-      utilization: 'get_utilization',
-      datacenters: 'get_datacenters',
-      'power-sites': 'get_power_sites',
-      adoption: 'get_adoption',
-      limits: 'get_rate_limits',
-      pay: 'get_pay',
-      parents: 'get_parents',
-      reported: 'get_reported',
-      theses: 'get_theses',
-    }
-    for (const [route, name] of Object.entries(tools)) {
-      const response = await recording(rpc('tools/call', { name, arguments: {} }))
+    for (const { tool: name, args = {} } of Object.values(ROUTES)) {
+      const response = await recording(rpc('tools/call', { name, arguments: args }))
       const body = (await response.json()) as RpcResponse
       expect((body.result as unknown as ToolResult).isError, name).toBeUndefined()
-      expect(seen.get(route), name).toBe(await views[route as keyof typeof views])
     }
+    return seen
+  }
+
+  // terminal-handler.ts › cacheName, with the fixture's build.
+  const cacheName = (name: string, variant: string) =>
+    `${name}@${deps.status.buildSha}${variant ? `:${variant}` : ''}`
+
+  it('reads each tool through its JSON route’s KV entry: the same name and resolved variant', async () => {
+    const seen = await variantsPassed()
+    const resolved = (variant: Variant) => variantKey(variant, (read) => read())
+    for (const [route, { tool: name, variant }] of Object.entries(ROUTES)) {
+      expect(seen.has(route), name).toBe(true)
+      expect(await resolved(seen.get(route)!), name).toBe(await resolved(variant))
+    }
+  })
+
+  it('keeps one last-good pointer per route: a tool’s lastGoodKey is its route’s', async () => {
+    const seen = await variantsPassed()
+    const pointer = (name: string, variant: Variant) =>
+      lastGoodKey(cacheName(name, variantInput(variant)))
+    for (const [route, { tool: name, variant }] of Object.entries(ROUTES)) {
+      expect(pointer(route, seen.get(route)!), name).toBe(pointer(route, variant))
+    }
+    // A stamp handed over as a string would be input: a pointer per stamp.
+    expect(pointer('reported', seen.get('reported')!)).toBe(lastGoodKey(cacheName('reported', '')))
+    expect(pointer('call-guidance', seen.get('call-guidance')!)).toBe(
+      lastGoodKey(cacheName('call-guidance', CALL_TICKERS[0]!)),
+    )
+  })
+
+  it('answers the route through a D1 fault with the entry its tool computed', async () => {
+    const map = new Map<string, unknown>()
+    const store: CacheStore = {
+      get: async (key) => map.get(key) ?? null,
+      set: async (key, value) => {
+        map.set(key, value)
+      },
+    }
+    let stamp = 't1'
+    // What terminalPayload does: the stamp-keyed entry inside the fallback, the
+    // pointer keyed on the variant's input.
+    const serve: McpDeps['serve'] = async (name, query, variant = '') => {
+      const lastGood = lastGoodKey(cacheName(name, variantInput(variant)))
+      const { value } = await freshOrLastGood(store, lastGood, async () => {
+        const key = await variantKey(variant, (read) => withDatabaseFault(read)())
+        return cachedTerminal(
+          store,
+          cacheName(name, key),
+          stamp,
+          () => deps.serve(name, withDatabaseFault(query)),
+          { lastGood },
+        )
+      })
+      return value
+    }
+    const viaTool = createTerminalMcpHandler({ ...deps, serve })
+    const response = await viaTool(rpc('tools/call', { name: 'get_reported', arguments: {} }))
+    const fromTool = ((await response.json()) as RpcResponse).result as unknown as ToolResult
+    expect(fromTool.isError).toBeUndefined()
+
+    const pointers = [...map.keys()].filter((key) => key.startsWith('terminal-last-good:'))
+    expect(pointers).toEqual([lastGoodKey(cacheName('reported', ''))])
+    expect(map.get(pointers[0]!)).toEqual({
+      key: terminalCacheKey(cacheName('reported', await reportedStamp(db)), 't1'),
+    })
+
+    // A poll moves the stamp, and D1 refuses the route's own stamp read.
+    stamp = 't2'
+    const d1Down = async (): Promise<never> => {
+      throw Object.assign(new Error('Failed query: select max("fetched_at") from "articles"'), {
+        cause: new Error('D1_ERROR: Network connection lost.'),
+      })
+    }
+    const fromRoute = await serve('reported', (ctx) => queryReported(db, ctx), d1Down)
+    expect(JSON.parse(JSON.stringify(fromRoute))).toEqual(fromTool.structuredContent)
   })
 })

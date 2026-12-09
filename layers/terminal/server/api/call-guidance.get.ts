@@ -14,17 +14,14 @@ const query = labQuerySchema
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'call-guidance', limit: 60, windowSeconds: 60 })
   const { ticker, lab } = await getValidatedQuery(event, query.parse)
-  const stamp = await callGuidanceStamp(terminalDb)
   const tickers = lab ? (await listedTickersFor(lab)).filter((t) => CALL_COMPANIES.has(t)) : []
   const scope: CallScope = lab ? { lab, tickers } : ticker ? { ticker } : null
   // The tie set is in the key: a lab's companies can change within one poll tick.
-  const variant = lab
-    ? `${stamp}:lab=${lab}:${tickers.join(',')}`
-    : ticker
-      ? `${stamp}:${ticker}`
-      : stamp
+  const input = lab ? `lab=${lab}:${tickers.join(',')}` : (ticker ?? '')
   return serveTerminal(event, 'call-guidance', (ctx) => queryCallGuidance(terminalDb, ctx, scope), {
-    variant,
+    // The stamp is read inside serveTerminal, where a D1 fault falls back to
+    // this scope's own last good payload.
+    variant: { input, stamp: () => callGuidanceStamp(terminalDb) },
     asOf: 'filed',
   })
 })

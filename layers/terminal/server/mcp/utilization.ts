@@ -28,7 +28,7 @@ export function registerUtilizationTools({ server, deps }: McpKit): void {
         await deps.serve(
           'utilization',
           (ctx) => queryUtilization(deps.db, ctx),
-          await recipeRunsStamp(deps.db, UTILIZATION_RECIPES),
+          () => recipeRunsStamp(deps.db, UTILIZATION_RECIPES),
         ),
       ),
   )

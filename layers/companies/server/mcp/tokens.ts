@@ -24,7 +24,7 @@ export function registerTokenClaimTools({ server, deps, read }: McpKit): void {
           'token-claims',
           as_of,
           (ctx) => queryTokenClaims(deps.db, ctx),
-          await tokenClaimsStamp(deps.db),
+          () => tokenClaimsStamp(deps.db),
           'filed',
         )
         return json(lab ? tokenClaimsForLab(data, lab) : data)

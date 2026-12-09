@@ -26,7 +26,7 @@ export function registerFeedTools({ server, deps }: McpKit): void {
         await deps.serve(
           'coverage',
           (ctx) => queryCoverage(deps.db, ctx),
-          await recipeRunsStamp(deps.db),
+          () => recipeRunsStamp(deps.db),
         ),
       ),
   )
@@ -57,7 +57,7 @@ export function registerFeedTools({ server, deps }: McpKit): void {
         await deps.serve(
           'reliability',
           (ctx) => queryReliability(deps.db, ctx, opts),
-          await reliabilityStamp(deps.db),
+          () => reliabilityStamp(deps.db),
         ),
       )
     },

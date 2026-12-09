@@ -32,9 +32,12 @@ export interface McpDeps {
    * Run `query` for the current tick, through the cache when there is one.
    * The route passes terminalPayload(); the test passes the query straight
    * through with a fixed clock. `variant` is anything that changes the
-   * payload, exactly as the JSON routes key it.
+   * payload, exactly as the JSON route passes it: a route's own stamp goes in
+   * as a read, never awaited first. Awaited, a D1 fault in it is thrown before
+   * the fallback, and the string counts as input, so the tool keeps a last-good
+   * pointer of its own and the route's stops moving.
    */
-  serve<T>(name: string, query: (ctx: QueryContext) => Promise<T>, variant?: string): Promise<T>
+  serve<T>(name: string, query: (ctx: QueryContext) => Promise<T>, variant?: Variant): Promise<T>
   /**
    * `serve` as of the instant `at`, for a tool given `as_of`: the route passes
    * terminalPayloadAt(), which refuses an instant `asOf` cannot answer with a
@@ -44,7 +47,7 @@ export interface McpDeps {
     name: string,
     at: string,
     query: (ctx: QueryContext) => Promise<T>,
-    variant?: string,
+    variant?: Variant,
     asOf?: RebuiltAsOf,
   ): Promise<AsOfPayload<T>>
   /** The site's llms.txt body: the same bytes GET /llms.txt serves. */

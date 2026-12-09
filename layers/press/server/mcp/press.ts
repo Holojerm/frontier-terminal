@@ -34,7 +34,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
           'reported',
           as_of,
           (ctx) => queryReported(deps.db, ctx),
-          await reportedStamp(deps.db),
+          () => reportedStamp(deps.db),
         )
         if (!provider) return json(data)
         return json({
@@ -84,7 +84,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
             'ground-truth',
             as_of,
             (ctx) => queryGroundTruth(deps.db, ctx),
-            await reportedStamp(deps.db),
+            () => reportedStamp(deps.db),
           ),
         ),
       ),

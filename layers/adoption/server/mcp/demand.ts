@@ -77,7 +77,7 @@ export function registerAdoptionTools({ server, deps }: McpKit): void {
         await deps.serve(
           'adoption',
           () => queryAdoption(deps.db),
-          await recipeRunsStamp(deps.db, ADOPTION_RECIPE_IDS),
+          () => recipeRunsStamp(deps.db, ADOPTION_RECIPE_IDS),
         ),
       ),
   )

@@ -79,7 +79,10 @@ Every number shows or links to its source URL and fetch time.
 ### 6. MCP tool
 
 Register a tool in its domain's file under `layers/<domain>/server/mcp/` that calls
-`deps.serve('<dataset>', …)` with the route's cache name. Give it literal `title`,
+`deps.serve('<dataset>', …)` with the route's cache name and the route's variant, passed the
+same way: a stamp as a read (`() => xStamp(deps.db)`), never awaited first, so both share one
+KV entry and one last-good pointer. Add the pair to `ROUTES` in
+`layers/terminal/test/mcp.test.ts`. Give it literal `title`,
 `description` and `annotations: READ_ONLY`. A new domain file gets its line in `MCP_TOOLS`
 (`server/registries/mcp-tools.ts`). Update the `tools/list` test in
 `layers/terminal/test/mcp.test.ts` and `MCP_INSTRUCTIONS` in the same registry file.

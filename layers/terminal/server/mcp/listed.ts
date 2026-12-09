@@ -2,8 +2,6 @@
 // reads both the companies layer and the compute layer.
 
 import { z } from 'zod'
-import { powerSitesStamp } from '#layers/compute/server/power/stamp'
-import { suppliersStamp } from '#layers/companies/server/suppliers/store'
 
 export function registerListedTools({ server, deps }: McpKit): void {
   server.registerTool(
@@ -26,14 +24,10 @@ export function registerListedTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ lab }) => {
-      const [power, suppliers] = await Promise.all([
-        powerSitesStamp(deps.db),
-        suppliersStamp(deps.db),
-      ])
       const data = await deps.serve(
         'listed',
         (ctx) => queryListed(deps.db, ctx),
-        `${suppliers}:${power}`,
+        () => listedStamp(deps.db),
       )
       if (!lab) return json(data)
       const id = lab.toLowerCase()

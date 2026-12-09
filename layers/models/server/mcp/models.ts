@@ -3,6 +3,8 @@
 
 import { z } from 'zod'
 
+import { EPOCH_ECI } from '../recipes/epoch-eci'
+
 export function registerReleaseTools({ server, deps }: McpKit): void {
   server.registerTool(
     'get_releases',
@@ -46,7 +48,11 @@ export function registerCapabilityTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ lab }) => {
-      const data = await deps.serve('capability', (ctx) => queryCapability(deps.db, ctx))
+      const data = await deps.serve(
+        'capability',
+        (ctx) => queryCapability(deps.db, ctx),
+        () => recipeRunsStamp(deps.db, [EPOCH_ECI.id]),
+      )
       return json(lab ? capabilityForLab(data, lab) : data)
     },
   )
