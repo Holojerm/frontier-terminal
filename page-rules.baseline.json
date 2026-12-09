@@ -1,7 +1,6 @@
 {
   "/revenue": { "pastRightEdge": 5 },
   "/signals": { "noLinkOut": true },
-  "/rankings": { "noLinkOut": true },
   "/credit": { "pastRightEdge": 4 },
   "/alerts": { "machineLinks": 1 },
   "/alerts?lab=anthropic&topic=pricing&tier=critical": { "machineLinks": 1 },
