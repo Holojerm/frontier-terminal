@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // Every page's header and its one failure state (DESIGN.md › Terminal primitives).
 // The as-of stamp is the payload's own; the error alert never shows a stale number.
+// A panel drawn from a route's last good payload (shared/utils/stale-payload.ts) is
+// older than that stamp, so the page says from when.
 // A data page (not `narrow`) ends with a link to the data license. The license split is
 // stated on /license and once on /data, nowhere else.
 
 const stamps = useStamps()
+const stale = useStalePayloads()
+const staleSince = computed(() => oldestAsOf(stale.value))
 
 withDefaults(
   defineProps<{
@@ -83,6 +87,19 @@ withDefaults(
       icon="i-lucide-database-zap"
       :title="errorTitle"
       :description="errorBody"
+    />
+
+    <UAlert
+      v-if="stale.length > 0"
+      color="warning"
+      variant="soft"
+      icon="i-lucide-history"
+      :title="
+        staleSince
+          ? `Part of this page is from ${stamps.absolute(staleSince)}`
+          : 'Part of this page is from an earlier check'
+      "
+      description="Our database didn’t answer, so some panels show the last copy we had. Reload for the newest."
     />
 
     <slot />
