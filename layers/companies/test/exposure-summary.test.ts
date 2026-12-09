@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  calendarQuarterEnd,
+  capexHeadline,
   exposureSummary,
   exposureTotal,
   newestWithPrior,
   yearChange,
 } from '../shared/utils/exposure-summary'
+import { overtaken } from '../shared/utils/terminal-exposure'
 import type { ExposurePoint, ExposureSeries } from '../shared/utils/terminal-exposure'
 
 const point = (end: string, value: number, months: number | null = 3): ExposurePoint => ({
@@ -74,5 +77,60 @@ describe('exposure summary', () => {
     expect(exposureTotal([a, b, null])).toEqual({ value: 40, change: 40 / 25 - 1 })
     expect(exposureTotal([a, { point: point('2026-09-30', 1), prior: null }])!.change).toBeNull()
     expect(exposureTotal([null])).toBeNull()
+  })
+
+  it('puts each fiscal quarter in the calendar quarter it ends in', () => {
+    expect(calendarQuarterEnd('2026-08-31')).toBe('2026-09-30')
+    expect(calendarQuarterEnd('2026-11-30')).toBe('2026-12-31')
+    expect(calendarQuarterEnd('2026-02-28')).toBe('2026-03-31')
+    expect(calendarQuarterEnd('2026-06-30')).toBe('2026-06-30')
+  })
+
+  it('sums capex for the newest calendar quarter every filer has filed, Oracle included', () => {
+    const h = capexHeadline(
+      [
+        series('msft-capex', [point('2025-09-30', 20), point('2026-09-30', 39.4)]),
+        series('meta-capex', [point('2025-09-30', 10), point('2026-09-30', 33.9)]),
+        series('orcl-capex', [
+          point('2025-08-31', 8.5),
+          point('2026-08-31', 28.5),
+          point('2026-11-30', 30),
+        ]),
+      ],
+      ['MSFT', 'META', 'ORCL'],
+    )!
+    expect(h.quarter.end).toBe('2026-09-30')
+    expect(h.quarter.filers.map((f) => f.ticker)).toEqual(['MSFT', 'META', 'ORCL'])
+    expect(h.quarter.value).toBeCloseTo(101.8, 6)
+    expect(h.prior!.value).toBeCloseTo(38.5, 6)
+    expect(h.change).toBeCloseTo(101.8 / 38.5 - 1, 6)
+  })
+})
+
+describe('overtaken', () => {
+  const stake = (id: string, end: string, value: number, dims: string, ticker = 'MSFT') =>
+    ({
+      ...series(id, [point(end, value, null)]),
+      ticker,
+      group: 'openai',
+      concept: 'us-gaap:EquityMethodInvestmentOwnershipPercentage',
+      dims,
+      unit: 'pure',
+    }) as ExposureSeries
+
+  it('drops a subsequent-event figure once the same line is filed for a newer date', () => {
+    // Microsoft: 27% at Oct 28, 2025 (after its Sep 30, 2025 period) beside 24% at Sep 30, 2026.
+    const after = stake('msft-openai-after', '2025-10-28', 0.27, 'srt:SubsequentEventMember')
+    const newer = stake('msft-openai', '2026-09-30', 0.24, '')
+    expect(overtaken(after, [after, newer])).toBe(true)
+    expect(overtaken(newer, [after, newer])).toBe(false)
+  })
+
+  it('keeps it while it is the newest date, or when only another filer states the line', () => {
+    const after = stake('msft-openai-after', '2025-10-28', 0.27, 'srt:SubsequentEventMember')
+    expect(overtaken(after, [after, stake('msft-openai', '2025-09-30', 0.32, '')])).toBe(false)
+    expect(overtaken(after, [after, stake('amzn-openai', '2026-09-30', 0.1, '', 'AMZN')])).toBe(
+      false,
+    )
   })
 })

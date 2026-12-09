@@ -12,7 +12,7 @@ const props = defineProps<{
   labs?: LabId[]
 }>()
 
-const pct = (v: number) => `${grouped(v, 1)}%`
+const pct = rampPct
 
 // Any AI first, then the labs in the site's order under the site's names, then other vendors.
 const shown = computed(() =>
@@ -48,10 +48,7 @@ const rows = computed(() =>
       label: s.label,
       now: now === null ? '—' : pct(now),
       year: year === null ? '—' : pct(year),
-      change:
-        now === null || year === null
-          ? '—'
-          : `${now - year >= 0 ? '+' : '−'}${grouped(Math.abs(now - year), 1)}`,
+      change: now === null || year === null ? '—' : rampChange(now, year).replace(' pp', ''),
     }
   }),
 )

@@ -2,6 +2,7 @@
 // site-nav.ts). Each function is a `useFetch` transform, so the page's hydration payload holds
 // one small figure per dataset instead of its payload.
 
+import { capexHeadline, capexQuarters } from '#layers/companies/shared/utils/exposure-summary'
 import type { IncidentsData } from '#layers/reliability/shared/types/incidents'
 import type { ReleasesData } from '#layers/models/shared/types/releases'
 
@@ -61,16 +62,21 @@ const newest = <T extends Prov>(rows: readonly T[]): T | null =>
 const prov = (p: Prov | null, label?: string): FundamentalFigure['source'] =>
   p ? { source_url: p.source_url, fetched_at: p.fetched_at, ...(label ? { label } : {}) } : null
 
-/** The distinct sources among `rows` (by URL, or by `key`), with the newest read; null for none. */
+/**
+ * The distinct sources among `rows` (by URL, or by `key`), with the newest read; null for none.
+ * `readAt` is when a row's page was last read: a price row's own fetched_at is when its price
+ * last changed, so a price card would look stale by however long prices held.
+ */
 function sourceCount<T extends Prov>(
   rows: readonly T[],
   noun: SourceCount['noun'],
   to: string,
   key: (r: T) => string = (r) => r.source_url,
+  readAt: (r: T) => string = (r) => r.fetched_at,
 ): SourceCount | null {
-  const last = newest(rows)
-  if (!last) return null
-  return { count: new Set(rows.map(key)).size, noun, newest: last.fetched_at, to }
+  if (!rows.length) return null
+  const last = rows.map(readAt).reduce((a, b) => (b > a ? b : a))
+  return { count: new Set(rows.map(key)).size, noun, newest: last, to }
 }
 
 /** The median press report against the filed revenue figure, cited to the newest filing scored. */
@@ -225,6 +231,7 @@ export function pricesFigure(d: PricesData): FundamentalFigure {
       ['lab’s price pages', 'labs’ price pages'],
       '/prices#catalog',
       (r) => r.provider,
+      (r) => priceCitation(r).fetched_at,
     ),
   })
 }
@@ -253,8 +260,22 @@ export function demandFigure(d: RankingsData): FundamentalFigure {
 }
 
 /**
+ * A figure whose sources are the price pages, given the newest read of them that the prices
+ * card found: a release row's fetched_at is when the model was first seen, not the last read.
+ */
+export function withPriceRead(
+  f: FundamentalFigure | null | undefined,
+  prices: FundamentalFigure | null | undefined,
+): FundamentalFigure | null | undefined {
+  const read = prices?.sources?.newest
+  if (!f?.sources || !read) return f
+  return { ...f, sources: { ...f.sources, newest: read } }
+}
+
+/**
  * The models /releases lists (a model's tiers fold into one), since tracking began, the newest
- * named, with a weekly count of first listings as the trend.
+ * named, with a weekly count of first listings as the trend. Its read time comes from the prices
+ * card (withPriceRead).
  */
 export function releasesFigure(d: ReleasesData): FundamentalFigure {
   const base = { label: 'New models', to: '/releases' }
@@ -400,43 +421,30 @@ export function disclosuresFigure(d: DisclosuresData): FundamentalFigure {
 // ── Companies ───────────────────────────────────────────────────────────────
 
 /**
- * Capex across the hyperscalers whose quarters end on the same day, summed for the newest
- * such quarter. A filer on another fiscal calendar (Oracle) never lines up, so it drops out.
+ * Capex across the five hyperscalers for the newest quarter all of them have filed, by the
+ * rule /exposure uses (capexHeadline): Oracle's quarter to Aug 31 counts with the rest's to Sep 30.
  */
 export function exposureFigure(d: ExposureData): FundamentalFigure {
   const base = { label: 'Hyperscaler capex, newest quarter', to: '/exposure#capex' }
-  const capex = d.series.filter(
-    (s) => s.group === 'capex' && s.id === `${s.ticker.toLowerCase()}-capex`,
-  )
-  const byEnd = new Map<string, { filers: string[]; sum: number; points: ExposurePoint[] }>()
-  for (const s of capex) {
-    for (const pt of s.points) {
-      if (pt.months !== 3) continue
-      const q = byEnd.get(pt.end) ?? { filers: [], sum: 0, points: [] }
-      byEnd.set(pt.end, {
-        filers: [...q.filers, s.filer],
-        sum: q.sum + pt.value,
-        points: [...q.points, pt],
-      })
-    }
-  }
-  const most = Math.max(0, ...[...byEnd.values()].map((q) => q.filers.length))
-  const quarters = [...byEnd.entries()]
-    .filter(([, q]) => most > 1 && q.filers.length === most)
-    .sort(([a], [b]) => a.localeCompare(b))
-  const latest = quarters.at(-1)
-  if (!latest) return figure({ ...base, gap: { title: 'No capex filed yet' } })
-  const [end, q] = latest
-  const yearAgo = quarters.find(
-    ([e]) => e.slice(5) === end.slice(5) && Number(e.slice(0, 4)) === Number(end.slice(0, 4)) - 1,
-  )
+  const head = capexHeadline(d.series)
+  if (!head) return figure({ ...base, gap: { title: 'No capex filed yet' } })
+  const { quarter } = head
+  const odd = quarter.filers.filter((f) => f.point.end !== quarter.end)
   return figure({
     ...base,
-    value: compactUsd(q.sum),
-    delta: yearAgo ? `${signedPercent(pctChange(yearAgo[1].sum, q.sum)!)} on a year before` : null,
-    sub: `${andList(q.filers)}, the quarter to ${dayStamp(end)}`,
-    sources: sourceCount(q.points, ['filing', 'filings'], '/exposure#capex'),
-    spark: quarters.slice(-SPARK).map(([, x]) => x.sum),
+    value: compactUsd(quarter.value),
+    delta: head.change === null ? null : `${signedPercent(head.change * 100)} on a year before`,
+    sub: `${andList(quarter.filers.map((f) => f.filer))}, the quarter to ${dayStamp(quarter.end)}${odd
+      .map((f) => ` (${f.filer}’s to ${dayStamp(f.point.end)})`)
+      .join('')}`,
+    sources: sourceCount(
+      quarter.filers.map((f) => f.point),
+      ['filing', 'filings'],
+      '/exposure#capex',
+    ),
+    spark: capexQuarters(d.series)
+      .slice(-SPARK)
+      .map((q) => q.value),
   })
 }
 

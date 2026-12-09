@@ -21,7 +21,8 @@ export const ANTHROPIC_THESIS: ThesisDef = {
       id: 'anthropic-spend-premium',
       n: 1,
       text: 'Anthropic earns more per token than its rivals',
-      signal_label: 'OpenRouter spend share ÷ token share, among the nine tracked labs',
+      signal_label:
+        'OpenRouter spend share ÷ token share, among the tracked labs whose models carry a published price',
       kill_condition: "Below 1.3×, or below OpenAI's ratio, for 4 straight weeks",
       spec: {
         kind: 'measured',

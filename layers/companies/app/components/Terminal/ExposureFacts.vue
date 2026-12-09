@@ -3,6 +3,7 @@
 // a nine-month mark).
 
 import type { ExposureSeries } from '../../../shared/utils/terminal-exposure'
+import { overtaken } from '../../../shared/utils/terminal-exposure'
 
 const figures = useFigures()
 
@@ -16,28 +17,6 @@ const kindOf = (s: ExposureSeries): (typeof KINDS)[number] =>
     : /LineOfCredit/.test(s.concept)
       ? 'Financing'
       : 'Stake and funding'
-
-const localName = (concept: string) => concept.slice(concept.indexOf(':') + 1)
-const sameFigure = (a: ExposureSeries, b: ExposureSeries) => {
-  const x = localName(a.concept)
-  const y = localName(b.concept)
-  return a.unit === b.unit && (x.endsWith(y) || y.endsWith(x))
-}
-/**
- * A figure the filer gave for a date after its period end, once a later filing states the
- * same line for a newer date (Microsoft's 27% at Oct 28, 2025 beside its 24% at Sep 30, 2026).
- */
-const overtaken = (s: ExposureSeries) => {
-  if (!s.dims.includes('SubsequentEvent')) return false
-  const end = s.points.at(-1)?.end ?? ''
-  return props.series.some(
-    (o) =>
-      o !== s &&
-      !o.dims.includes('SubsequentEvent') &&
-      sameFigure(o, s) &&
-      (o.points.at(-1)?.end ?? '') >= end,
-  )
-}
 
 const fmt = (s: ExposureSeries, v: number) =>
   s.unit === 'USD'
@@ -81,7 +60,7 @@ const ordered = <R extends { kind: (typeof KINDS)[number]; filing: ExposurePoint
 const latest = computed(() =>
   ordered(
     props.series
-      .filter((s) => s.points.length && !overtaken(s))
+      .filter((s) => s.points.length && !overtaken(s, props.series))
       .map((s) => rowOf(s, s.points.at(-1)!)),
   ),
 )

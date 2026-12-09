@@ -106,3 +106,30 @@ export interface ExposureData {
   series: ExposureSeries[]
   gaps: ExposureGap[]
 }
+
+const localName = (concept: string) => concept.slice(concept.indexOf(':') + 1)
+const sameFigure = (a: ExposureSeries, b: ExposureSeries) => {
+  const x = localName(a.concept)
+  const y = localName(b.concept)
+  return a.unit === b.unit && (x.endsWith(y) || y.endsWith(x))
+}
+
+/**
+ * A figure the filer gave for a date after its period end, once a series in `all` states the
+ * same line for the same or a newer date (Microsoft's 27% at Oct 28, 2025 once its 24% at
+ * Sep 30, 2026 is filed). Every "newest value per line" leaves it out: /exposure, the lab page,
+ * the tear sheet and /dependencies.
+ */
+export function overtaken(s: ExposureSeries, all: readonly ExposureSeries[]): boolean {
+  if (!s.dims.includes('SubsequentEvent')) return false
+  const end = s.points.at(-1)?.end ?? ''
+  return all.some(
+    (o) =>
+      o !== s &&
+      o.group === s.group &&
+      o.ticker === s.ticker &&
+      !o.dims.includes('SubsequentEvent') &&
+      sameFigure(o, s) &&
+      (o.points.at(-1)?.end ?? '') >= end,
+  )
+}

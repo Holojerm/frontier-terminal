@@ -266,6 +266,16 @@ export function count(n: number): string {
   return n.toLocaleString('en-US')
 }
 
+/**
+ * `toFixed` on the decimal the reader sees, halves rounding up: 4,585,000,000 / 1e9 is
+ * 4.58499… in binary, which `toFixed(2)` prints "4.58" while every other figure on the page
+ * (and the filing) says 4.585 → "4.59".
+ */
+export function fixedHalfUp(x: number, digits: number): string {
+  if (!Number.isFinite(x) || String(x).includes('e')) return x.toFixed(digits)
+  return Number(`${Math.round(Number(`${x}e${digits}`))}e-${digits}`).toFixed(digits)
+}
+
 const UNITS: readonly (readonly [number, string])[] = [
   [1e12, 'T'],
   [1e9, 'B'],
@@ -284,10 +294,10 @@ function compactMagnitude(abs: number): string | null {
     if (abs < value) continue
     const x = abs / value
     const digits = Math.round(x * 10) / 10 >= 100 ? 0 : Math.round(x * 100) / 100 >= 10 ? 1 : 2
-    const text = x.toFixed(digits)
+    const text = fixedHalfUp(x, digits)
     if (Number(text) >= 1000 && i > 0) {
       const [upValue, upUnit] = UNITS[i - 1]!
-      return `${(abs / upValue).toFixed(2)}${upUnit}`
+      return `${fixedHalfUp(abs / upValue, 2)}${upUnit}`
     }
     return `${text}${unit}`
   }

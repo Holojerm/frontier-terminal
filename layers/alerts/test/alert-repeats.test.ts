@@ -68,6 +68,17 @@ describe('one event, one alert', () => {
     }
   })
 
+  it('counts the total after hiding repeats, so a small page still reaches it', async () => {
+    // Production, 2026-12-09: 50 rows fetched, 47 shown, "47 of 229" with 229 counting repeats.
+    const all = await queryAlerts(db, ctx(), 100, 'all')
+    expect(all.total).toBe(RECORDED.alerts.length - 3)
+    expect(all.total).toBe(all.rows.length)
+    const page = await queryAlerts(db, ctx(), 2, 'all')
+    expect(page.total).toBe(all.total)
+    const google = await queryAlerts(db, ctx(), 1, 'alert', { lab: 'google', topic: 'pricing' })
+    expect(google.total).toBe(2)
+  })
+
   it('hides a repeat the same way on a filtered page', async () => {
     const google = await queryAlerts(db, ctx(), 100, 'alert', { lab: 'google', topic: 'pricing' })
     expect(ids(google)).toEqual(['3ac934d9', '7fa92489'])

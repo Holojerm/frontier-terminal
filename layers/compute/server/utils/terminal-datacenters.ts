@@ -10,7 +10,7 @@ import { EPOCH_DATA_CENTERS, EPOCH_DATA_CENTER_TIMELINES } from '../recipes/epoc
 // ── Data-center power (Epoch AI) ────────────────────────────────────────────
 
 export const DATACENTERS_CAVEAT =
-  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A site another tracked lab owns or also uses counts only for the lab that owns it: Colossus 2 and Colossus 1, which SpaceXAI owns, count for SpaceXAI and not for Anthropic. The total also holds sites no lab is tied to, so the labs don’t add up to it.'
+  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A site two tracked labs use counts only for the one that owns it: Colossus 2, which SpaceXAI owns and uses beside Anthropic, counts for SpaceXAI. Colossus 1, which SpaceXAI owns and Anthropic alone uses, counts for Anthropic. The total also holds sites no lab is tied to, so the labs don’t add up to it.'
 
 const ATTRIBUTED = /#(confident|likely)\b/
 const SPECULATIVE = /#speculative\b/
@@ -79,11 +79,11 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
         elsewhere: [],
       }
       labs.set(lab, e)
-      // Another tracked lab's site, or one it also uses, is that lab's unless this one owns it:
-      // a site counts toward one lab's total, not two.
-      const others = [...new Set([...named, ...owners])].filter((l) => l !== lab)
-      if (others.length && !owners.includes(lab)) {
-        e.elsewhere.push({ name: r.key, mw: r.value!, labs: others })
+      // A site two tracked labs use counts for the one that owns it, so it lands in one total.
+      // An owner that only leases the site out doesn't use it: the users count it (Colossus 1).
+      const owningUsers = [...named, ...byOwner].filter((l) => owners.includes(l))
+      if (owningUsers.length && !owningUsers.includes(lab)) {
+        e.elsewhere.push({ name: r.key, mw: r.value!, labs: owningUsers })
         continue
       }
       e.mw += r.value!

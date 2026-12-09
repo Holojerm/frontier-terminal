@@ -38,13 +38,6 @@ function lag(days: number): string {
   return `${months} month${months === 1 ? '' : 's'}`
 }
 
-const POSITION: Record<FrontierPosition, string> = {
-  ahead: 'Ahead',
-  at: 'At the frontier',
-  behind: 'Behind',
-  first: 'No earlier closed model',
-}
-
 function matchedLine(r: CapabilityRow): string | null {
   if (!r.matched_by || r.lag_days === null) return null
   const when = r.lag_days === 0 ? 'the same day' : `${lag(r.lag_days)} earlier`
@@ -88,7 +81,7 @@ function matchedLine(r: CapabilityRow): string | null {
     </template>
     <template #cell-gap="{ row: r }">
       <span :class="r.position === 'behind' ? 'text-default' : 'text-highlighted'">{{
-        POSITION[r.position]
+        frontierPlace(r.position)
       }}</span>
       <span v-if="matchedLine(r)" class="block text-xs text-muted">{{ matchedLine(r) }}</span>
     </template>

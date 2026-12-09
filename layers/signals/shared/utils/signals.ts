@@ -127,6 +127,15 @@ export interface ForwardCall {
   recorded: string
 }
 
+/**
+ * A call's title on the page. A prints-rule call is its own line beside the hand or guidance
+ * call on the same company, metric and period (forward-calls.ts › callKey), so its title says
+ * so: two rows both reading "Micron revenue, Q1 FY2027" looked like one call recorded twice.
+ */
+export function callTitle(c: Pick<ForwardCall, 'label' | 'rule'>): string {
+  return c.rule === 'prints-ratio' ? `${c.label}, from monthly prints` : c.label
+}
+
 export interface ForwardCallMethod extends ForwardMethod {
   /** Percent off the actual, once it is filed. */
   error_pct: number | null

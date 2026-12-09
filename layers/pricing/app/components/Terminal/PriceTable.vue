@@ -98,8 +98,8 @@ function deltaText(row: PriceRowView): string | null {
   if (!d) return null
   if (d.change_type === 'added') return 'new'
   if (d.change_type === 'removed') return 'delisted'
-  const [move] = priceMoves(d)
-  return move ? moveText(move) : SAME_PRICE
+  const moves = priceMoves(d)
+  return moves.length ? moves.map(moveText).join(', ') : SAME_PRICE
 }
 </script>
 
