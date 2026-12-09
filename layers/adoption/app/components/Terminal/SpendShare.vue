@@ -136,9 +136,11 @@ const stamps = useStamps()
             >
           </span>
           <TerminalGap v-else-if="gap(p)" inline v-bind="gap(p)!" />
+          <span v-else data-empty />
         </template>
         <template #cell-dollars="{ row: p }">
-          <TerminalGap v-if="gap(p)" inline v-bind="gap(p)!" />
+          <!-- The share beside it states why there is no estimate: once per row. -->
+          <span v-if="gap(p)" data-empty />
           <template v-else>{{ range(p.spend_low, p.spend_high, figures.usd) }}</template>
         </template>
         <template #cell-tokens="{ row: p }">
@@ -212,6 +214,7 @@ const stamps = useStamps()
                   >{{ m.spend_low === null ? 'up to' : 'from' }}
                   {{ figures.usd((m.spend_low ?? m.spend_high)!) }}</template
                 >
+                <span v-else data-empty />
               </template>
               <template #gap="{ row: m }">
                 <TerminalGap inline v-bind="spendModelGap(m, p.provider)!" />

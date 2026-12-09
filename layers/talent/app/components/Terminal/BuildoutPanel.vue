@@ -129,6 +129,11 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
             <template #cell-department="{ row: d }">
               <span :title="d.department">{{ boardLabel(d.department) }}</span>
             </template>
+            <!-- No change, or no earlier read to change from: the cell stays empty. -->
+            <template #cell-delta="{ row: d }">
+              <template v-if="d.delta">{{ d.delta }}</template>
+              <span v-else data-empty />
+            </template>
           </TerminalTable>
         </template>
       </TerminalCard>

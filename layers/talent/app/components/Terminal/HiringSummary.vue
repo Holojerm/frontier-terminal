@@ -83,6 +83,7 @@ const cells = (p: HiringHistoryProvider) => clusterCells(p.display, cluster(p), 
     <!-- A board with no infrastructure count states why once, in the count's cell. -->
     <template #cell-cluster_delta="{ row: p }">
       <TerminalMeasured v-if="cells(p).count.gap === null" :of="cells(p).delta" />
+      <span v-else data-empty />
     </template>
     <template #cell-mover="{ row: p }">
       <template v-if="topMover(p)">

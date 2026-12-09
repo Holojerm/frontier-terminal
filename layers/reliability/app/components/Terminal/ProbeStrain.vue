@@ -114,6 +114,8 @@ const gapOf = (lab: ProbeLabView) => probeGap(lab, props.probes.placement)
         :source-url="l.latest.source_url"
         :fetched-at="l.latest.fetched_at"
       />
+      <!-- Never probed: nothing was read, and the row's gap says why. -->
+      <span v-else data-empty />
     </template>
     <template #gap="{ row: l }">
       <TerminalGap v-if="gapOf(l)" inline v-bind="gapOf(l)!" />

@@ -100,6 +100,7 @@ const columns = computed<TableColumn[]>(() => [
         <span class="text-xs text-muted sm:hidden">median </span>
         <TerminalGap inline v-bind="medianLengthGap(p)!" />
       </template>
+      <span v-else data-empty />
     </template>
     <template #cell-open="{ row: p }">
       <span class="text-xs text-muted sm:hidden">open now </span>

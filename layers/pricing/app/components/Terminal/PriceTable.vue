@@ -161,6 +161,8 @@ function deltaText(row: PriceRowView): string | null {
       <template #cell-provider="{ row: r }">{{ labName(r.provider) }}</template>
       <template #cell-tier="{ row: r }">
         <span v-if="r.tier" :title="r.tier">{{ tierLabel(r.tier) }}</span>
+        <!-- A SKU the vendor sells at one price has no tier to name. -->
+        <span v-else data-empty />
       </template>
       <template #cell-model_slug="{ row: r }">
         <!-- No whitespace between the slug and its mark: the mark stays on the

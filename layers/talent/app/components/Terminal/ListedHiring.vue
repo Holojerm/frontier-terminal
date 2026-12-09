@@ -92,6 +92,7 @@ const chart = computed(() => ({
           :fetched-at="r.latest.fetched_at"
           label="Board"
         />
+        <span v-else data-empty />
       </template>
       <template #gap="{ row: r }">
         <TerminalGap v-if="r.unread" inline v-bind="r.unread" />

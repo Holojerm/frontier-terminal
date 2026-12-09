@@ -21,12 +21,15 @@ const columnsOf = (p: LimitsData['pages'][number]): TableColumn[] => [
 
 const fmt = (v: number | null) => (v === null ? 'None' : v >= 1e6 ? figures.tokens(v) : count(v))
 
-/** A metric the page prints for other rows and not this one is a stated gap, not a blank. */
-const cellOf = (r: LimitRow, metric: string): Measured => {
+/**
+ * A metric the page prints for the model at another tier is a stated gap. One no tier of the
+ * model has belongs to another of the page's tables: null, and the cell stays empty.
+ */
+const cellOf = (r: LimitRow, metric: string, rows: LimitRow[]): Measured | null => {
   const v = r.values[metric]
-  return v === undefined
-    ? { value: null, gap: limitGap(metric, r.model) }
-    : { value: fmt(v), gap: null }
+  if (v !== undefined) return { value: fmt(v), gap: null }
+  const gap = limitGap(metric, r, rows)
+  return gap && { value: null, gap }
 }
 
 const rowsOf = (p: LimitsData['pages'][number]) =>
@@ -36,7 +39,7 @@ const rowsOf = (p: LimitsData['pages'][number]) =>
     tier: r.tier === 'all' ? 'All' : r.tier,
     // Null when the page prints no other limit for the row: the cell stays empty.
     text: r.text,
-    cells: Object.fromEntries(p.metrics.map((m) => [m, cellOf(r, m)])),
+    cells: Object.fromEntries(p.metrics.map((m) => [m, cellOf(r, m, p.rows)])),
   }))
 
 type LimitsRow = ReturnType<typeof rowsOf>[number]
@@ -99,10 +102,12 @@ const changeRows = (a: NonNullable<LimitsData['pages'][number]['archived']>) =>
         nested
       >
         <template v-for="m in p.metrics" :key="m" #[`cell-m:${m}`]="{ row: r }">
-          <TerminalMeasured :of="r.cells[m]!" />
+          <TerminalMeasured v-if="r.cells[m]" :of="r.cells[m]!" />
+          <span v-else data-empty />
         </template>
         <template #cell-text="{ row: r }">
           <template v-if="r.text">{{ r.text }}</template>
+          <span v-else data-empty />
         </template>
       </TerminalTable>
       <UButton

@@ -241,6 +241,7 @@ const caption = computed(() => {
         <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
         <template v-for="p in packages" :key="p.recipe_id" #[`cell-${p.recipe_id}`]="{ row: r }">
           <TerminalMeasured v-if="r.cells[p.recipe_id]" :of="r.cells[p.recipe_id]!" />
+          <span v-else data-empty />
         </template>
       </TerminalTable>
     </TerminalExpand>

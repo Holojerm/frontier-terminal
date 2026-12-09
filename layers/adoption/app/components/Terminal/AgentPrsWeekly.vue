@@ -160,6 +160,7 @@ const rows = computed(() => {
         <template #cell-week="{ row: r }">{{ stamps.day(r.week) }}</template>
         <template v-for="a in shown" :key="a.recipe_id" #[`cell-${a.recipe_id}`]="{ row: r }">
           <TerminalMeasured v-if="r.cells[a.recipe_id]" :of="r.cells[a.recipe_id]!" />
+          <span v-else data-empty />
         </template>
       </TerminalTable>
     </TerminalExpand>

@@ -110,6 +110,7 @@ const rows = computed(() =>
         </template>
         <template #cell-incidents="{ row: r }">
           <template v-if="r.incidents !== null">{{ count(r.incidents) }}</template>
+          <span v-else data-empty />
         </template>
         <template #cell-source="{ row: r }">
           <ul v-if="r.feeds.length" class="space-y-1">
@@ -121,6 +122,7 @@ const rows = computed(() =>
               >
             </li>
           </ul>
+          <span v-else data-empty />
         </template>
         <template #gap="{ row: r }">
           <TerminalGap v-if="r.none" inline v-bind="r.none" />

@@ -63,13 +63,14 @@ const rows = computed(() =>
   }),
 )
 const FIGURES = ['change', 'adjusted', 'share'] as const
-// A column no row has a figure for is left out: the coding agents' table has no adjusted
-// change and no share, and a column of one gap repeated says less than its absence.
+// A column that applies to no row is left out: the coding agents' table has no share, and a
+// column of "not covered" repeated says less than its absence. A column we could not read
+// stays, so the gap is stated.
 const columns = computed(() =>
   COLUMNS.filter(
     (c) =>
       !(FIGURES as readonly string[]).includes(c.key) ||
-      rows.value.some((r) => r[c.key as (typeof FIGURES)[number]].gap === null),
+      rows.value.some((r) => r[c.key as (typeof FIGURES)[number]].gap?.title !== EMPTY.notCovered),
   ),
 )
 const sources = computed(() =>
@@ -118,6 +119,7 @@ const sources = computed(() =>
       </template>
       <template #cell-through="{ row }">
         <template v-if="row.through">{{ stamps.day(row.through) }}</template>
+        <span v-else data-empty />
       </template>
       <template #gap>
         <TerminalGap inline :title="EMPTY.notReadable" reason="No full 28 days on record yet." />

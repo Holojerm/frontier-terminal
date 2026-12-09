@@ -29,7 +29,12 @@ export function downloadAdjustedGap(d: DownloadWindows): Gap | null {
   const name = `Why ${d.package} has no adjusted change`
   return d.series.normalized === null
     ? absent('notCovered', 'We adjust npm packages only, against a basket of npm packages.', name)
-    : absent('notReadable', NO_PRIOR, name)
+    : // The package's own windows can be whole while the basket's are not: say only what holds.
+      absent(
+        'notReadable',
+        'No two full 28-day windows of this package against the npm basket on record.',
+        name,
+      )
 }
 
 /** Why a package has no share of the tracked SDK downloads. Null when it has one. */
@@ -42,5 +47,5 @@ export function downloadShareGap(d: DownloadWindows): Gap | null {
         'The share is taken over each lab’s core SDK. This package isn’t one.',
         name,
       )
-    : absent('notReadable', 'No full 28 days on record yet.', name)
+    : absent('notReadable', 'No full newest 28 days of the share on record.', name)
 }

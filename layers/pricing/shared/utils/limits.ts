@@ -14,13 +14,20 @@ export interface LimitRow {
   text: string | null
 }
 
-/** Why a row has no value under a metric another row of its page has: the page prints none for it. */
-export const limitGap = (metric: string, model: string): Gap =>
-  absent(
-    'notDisclosed',
-    `The page prints no ${metric} for this model and tier.`,
-    `Why ${model} has no ${metric}`,
-  )
+/**
+ * Why a row has no value under a metric: the page prints it for the same model at another
+ * tier and not at this one. Null when no tier of the model has the metric: a docs page holds
+ * several tables (spend caps, model limits, batch limits), the column belongs to another of
+ * them, and the cell stays empty.
+ */
+export const limitGap = (metric: string, row: LimitRow, rows: LimitRow[]): Gap | null =>
+  rows.some((r) => r.model === row.model && r.values[metric] !== undefined)
+    ? absent(
+        'notDisclosed',
+        `The page prints ${metric} for ${row.model} at another tier, not at ${row.tier}.`,
+        `Why ${row.model} has no ${metric} at ${row.tier}`,
+      )
+    : null
 
 export interface LimitsData {
   as_of: string | null
