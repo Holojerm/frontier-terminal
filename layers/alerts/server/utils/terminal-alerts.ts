@@ -127,10 +127,12 @@ function summarize(entityType: string, payload: Json | null): string {
     const tier = str(payload.tier)
     const input = num(payload.input_per_mtok)
     const output = num(payload.output_per_mtok)
-    const price =
-      input === null && output === null
-        ? 'no published price'
-        : `${money(input)} in / ${money(output)} out per Mtok`
+    // A side the page lists no price for is left out, never printed as a dash.
+    const sides = [
+      ...(input === null ? [] : [`${money(input)} in`]),
+      ...(output === null ? [] : [`${money(output)} out`]),
+    ]
+    const price = sides.length ? `${sides.join(' / ')} per Mtok` : 'no published price'
     return `${slug}${tier ? ` (${tier})` : ''} — ${price}`
   }
   if (entityType === 'job') {

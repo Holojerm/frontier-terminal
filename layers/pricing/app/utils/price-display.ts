@@ -55,7 +55,7 @@ export function priceMoves(d: PriceDeltaView): PriceMove[] {
 /** 'in $3.00 → $2.00 (−33.3%)'; no percent when there is no base to take one from. */
 export function moveText(m: PriceMove): string {
   const pct = m.pct === null ? '' : ` (${pctLabel(m.pct)})`
-  return `${m.side} ${money(m.before)} → ${money(m.after)}${pct}`
+  return `${m.side} ${movePrice(m.before)} → ${movePrice(m.after)}${pct}`
 }
 
 /**

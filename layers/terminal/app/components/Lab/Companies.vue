@@ -157,7 +157,6 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.power, 'data-center
       flow
       stack
     >
-      <template #cell-open="{ row }">{{ row.open ?? '—' }}</template>
       <template #cell-datacenter="{ row }"
         >{{ row.datacenter }}<TearSheetRef :n="row.ref"
       /></template>

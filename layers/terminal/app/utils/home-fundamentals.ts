@@ -267,9 +267,14 @@ export function demandFigure(d: RankingsData): FundamentalFigure {
     delta: top.delta_pp === null ? null : `${ppLabel(top.delta_pp)} on the week before`,
     sub: top.display,
     source: prov(d.provenance),
-    spark: d.series
-      .slice(-SPARK)
-      .map((day) => (day.total > 0 ? (day.tokens[top.provider] ?? 0) / day.total : null)),
+    // A day the lab has no row is a day below OpenRouter's cut: unmeasured, so a break in
+    // the line and never a zero.
+    spark: d.series.slice(-SPARK).map((day) => {
+      const tokens = day.tokens[top.provider]
+      return day.total > 0 && tokens !== undefined && !belowCut(top.provider, tokens)
+        ? tokens / day.total
+        : null
+    }),
   })
 }
 

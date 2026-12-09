@@ -17,6 +17,15 @@ interface DownloadWindows {
 
 const NO_PRIOR = 'No downloads on record for the 28 days before, so there is nothing to compare.'
 
+/**
+ * Why a package has no 28-day figures at all, for every table that lists it: its row states
+ * this once in place of them. Null when it has a full newest 28 days.
+ */
+export function downloadWindowGap(d: Pick<DownloadWindows, 'package' | 'last_28d'>): Gap | null {
+  if (d.last_28d !== null) return null
+  return absent('notReadable', 'No full 28 days on record yet.', `Why ${d.package} has no figures`)
+}
+
 /** Why a package has no change against the prior 28 days. Null when it has one. */
 export function downloadChangeGap(d: DownloadWindows): Gap | null {
   if (pctChange(d.prior_28d, d.last_28d) !== null) return null

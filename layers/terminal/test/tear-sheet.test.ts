@@ -113,7 +113,7 @@ describe('cellDelta', () => {
     )
   })
   it('prints both sides when there is no base for a percent', () => {
-    expect(moved({ output_before: null, output_after: 8 })).toBe('out — → $8.00')
+    expect(moved({ output_before: null, output_after: 8 })).toBe('out no price → $8.00')
   })
   it('says nothing for a listing or a row with no change', () => {
     expect(moved({ change_type: 'added' })).toBeNull()
@@ -372,11 +372,20 @@ describe('buildTearSheet', () => {
   })
 
   it('prices each class and states the gap where a class has no price', () => {
-    expect(sheet.prices.map((p) => [p.label, p.input, p.output, p.gap?.title ?? null])).toEqual([
+    expect(
+      sheet.prices.map((p) => [
+        p.label,
+        p.input?.value ?? null,
+        p.output?.value ?? null,
+        p.gap?.title ?? null,
+      ]),
+    ).toEqual([
       ['Flagship', '$4.00', '$20.00', null],
       ['Balanced', '$2.00', '$10.00', null],
-      ['Economy', '', '', 'Not disclosed'],
+      // A class with no price has no price cells: the row states its gap once.
+      ['Economy', null, null, 'Not disclosed'],
     ])
+    expect(sheet.prices[2]).toMatchObject({ input: null, output: null })
     expect(sheet.prices[2]!.gap!.reason).toBe('The page names no economy model.')
   })
 

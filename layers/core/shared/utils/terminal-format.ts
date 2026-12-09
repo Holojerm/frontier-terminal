@@ -228,6 +228,18 @@ export function hostOf(url: string): string {
 }
 
 /**
+ * A formatter's input is a figure. A missing one is a stated gap (`Measured`, empty-states.ts)
+ * and never gets this far by type. Should one arrive anyway, through a payload that breaks
+ * its type, fail loudly: coerced, it would print as $0.00 or 0.0%, a number nobody measured.
+ */
+function figureOf(v: number, formatter: string): number {
+  if (typeof v !== 'number') {
+    throw new TypeError(`${formatter}() takes a number: a missing value is a gap, not a figure.`)
+  }
+  return v
+}
+
+/**
  * $/Mtok as printed: '$2.00', '$0.075'. It takes a price, never a missing one: a SKU with
  * no price states its gap (skuPriceGap, priceCellGap) and never reaches a formatter.
  *
@@ -237,11 +249,19 @@ export function hostOf(url: string): string {
  * keep it.
  */
 export function money(v: number): string {
+  figureOf(v, 'money')
   const abs = Math.abs(v)
   if (abs !== 0 && abs < 0.01) return `$${v}`
   const wholeCents = Math.abs(v * 100 - Math.round(v * 100)) < 1e-9
   return wholeCents ? `$${v.toFixed(2)}` : `$${Number(v.toFixed(4))}`
 }
+
+/**
+ * One end of a price move in words: the price, or 'no price' where the page listed none on
+ * that side before or after the change. That is the move itself (a side newly priced, or no
+ * longer priced), not a figure we failed to read.
+ */
+export const movePrice = (v: number | null): string => (v === null ? 'no price' : money(v))
 
 /** Signed percent change, or null when either side is missing or the base is zero. */
 export function pctChange(before: number | null, after: number | null): number | null {
@@ -312,7 +332,7 @@ export function compactTokens(n: number): string {
 
 /** '12.3%' from a 0..1 share. A missing share is a gap its resolver states, not an input here. */
 export function sharePct(share: number): string {
-  return `${(share * 100).toFixed(1)}%`
+  return `${(figureOf(share, 'sharePct') * 100).toFixed(1)}%`
 }
 
 /** '+1.2 pp' / '−0.4 pp' / '0.0 pp' — a share change in percentage points, sign visible. */
@@ -395,6 +415,7 @@ export function preciseUsd(n: number): string {
  * its resolver; it is not an input here.
  */
 export function gpuHour(v: number): string {
+  figureOf(v, 'gpuHour')
   return `${v < 0 ? MINUS : ''}$${Math.abs(v).toFixed(2)}`
 }
 

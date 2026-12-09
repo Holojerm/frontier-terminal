@@ -204,11 +204,15 @@ function deltaText(row: PriceRowView): string | null {
           />
         </span>
       </template>
-      <template #cell-input_per_mtok="{ row: r }">{{ money(r.input_per_mtok) }}</template>
-      <template #cell-cached_input_per_mtok="{ row: r }">
-        {{ money(r.cached_input_per_mtok) }}
+      <template #cell-input_per_mtok="{ row: r }">
+        <TerminalCell :of="priceCells(r).input" />
       </template>
-      <template #cell-output_per_mtok="{ row: r }">{{ money(r.output_per_mtok) }}</template>
+      <template #cell-cached_input_per_mtok="{ row: r }">
+        <TerminalCell :of="priceCells(r).cached" />
+      </template>
+      <template #cell-output_per_mtok="{ row: r }">
+        <TerminalCell :of="priceCells(r).output" />
+      </template>
       <template #cell-delta="{ row: r }">
         <span v-if="r.delta" :title="`change detected ${r.delta.detected_at}`">
           {{ deltaText(r) }}

@@ -66,15 +66,15 @@ const notCovered = computed(() => notCoveredOf([[sheet.value.spend, 'implied spe
         ]"
         :rows="sheet.downloads.rows"
         :row-key="(r) => r.key"
-        :gap="(r) => r.last === null"
+        :gap="(r) => r.gap !== null"
         :gap-columns="['last', 'change']"
         nested
         flow
         stack
       >
         <template #cell-package="{ row }">{{ row.package }}<TearSheetRef :n="row.ref" /></template>
-        <template #gap>
-          <TearSheetGap title="No full 28 days on record" />
+        <template #gap="{ row }">
+          <TearSheetGap :title="row.gap!.title" :reason="row.gap!.reason" />
         </template>
       </TerminalTable>
     </LabBlock>

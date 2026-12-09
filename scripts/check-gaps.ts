@@ -4,12 +4,16 @@
 // it is absent is decided once, by the layer that owns the dataset. This fails on the two
 // ways a page gets around that (scripts/lib/gaps.ts): a gap label written as a string
 // outside layers/core/shared/utils/empty-states.ts, and a missing value coerced to 0, an
-// empty string or a dash on a display path. It fails on a violation gaps.baseline.json does
-// not already allow, and on a baseline entry higher than today's count, so the baseline is
-// always exactly today's violations and it only shrinks.
+// empty string or a dash on a display path.
+//
+// gaps.baseline.json is empty: every page was converted (2026-12-09), so any violation
+// fails the build outright. The file and its two flags stay for the day a detector in
+// scripts/lib/gaps.ts learns a new pattern and finds old code: the baseline then holds what
+// it found, a count per file per rule, and may only shrink. A count above the baseline
+// fails, and so does one below it, so the baseline is always exactly today's violations.
 //
 //   bun run gaps:check            # the gate
-//   bun run gaps:check --list     # every violation today, baselined or not
+//   bun run gaps:check --list     # every violation today
 //   bun run gaps:check --shrink   # lower the baseline to today's counts; it never raises one
 //   bun run gaps:check --reset    # rewrite the baseline from scratch: only when a detector
 //                                 # in scripts/lib/gaps.ts changes, never to admit new code
@@ -124,8 +128,12 @@ if (process.argv.includes('--list')) {
 const { added, stale } = compare(now, baseline)
 
 if (added.length === 0 && stale.length === 0) {
+  const found = totalOf(now)
   console.info(
-    `gaps:check — ${files.length} files, ${display.size} on a display path; ${totalOf(now)} violation(s), each in the baseline`,
+    `gaps:check — ${files.length} files, ${display.size} on a display path; ` +
+      (found === 0
+        ? 'no violation, and none in the baseline: a new one fails the build'
+        : `${found} violation(s), each in the baseline`),
   )
   process.exit(0)
 }
@@ -144,10 +152,15 @@ for (const { file, rule, now: count, allowed } of stale) {
 }
 if (added.length) {
   console.error(
-    '\nDESIGN.md › Empty states and gaps is the contract. The gate cannot tell which line is\n' +
-      'new, so it lists every one the rule finds in the file: fix the one you added. If you\n' +
-      'moved or renamed a file, move its key in gaps.baseline.json. A line that is not a\n' +
-      'figure (a sort key, a chart’s floor) takes a `gap-check-ignore` comment saying why.',
+    '\nDESIGN.md › Empty states and gaps is the contract: a missing figure is a `Measured`\n' +
+      'with its gap from the owning layer’s resolver, never 0, an empty string or a dash.\n' +
+      (totalOf(baseline) === 0
+        ? 'The baseline is empty, so every line listed above is new: fix each one.\n'
+        : 'The gate cannot tell which line is new, so it lists every one the rule finds in\n' +
+          'the file: fix the one you added. If you moved or renamed a file, move its key in\n' +
+          'gaps.baseline.json.\n') +
+      'A line that is not a figure (a sort key, a tally’s start, a chart’s floor) takes a\n' +
+      '`gap-check-ignore` comment saying why.',
   )
 }
 if (stale.length) {

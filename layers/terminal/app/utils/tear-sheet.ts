@@ -35,8 +35,9 @@ export interface SheetPrice {
   class: ModelClassId
   label: string
   model: string | null
-  input: string
-  output: string
+  /** Null on a gap row, and for a side the page prices no model of the class on. */
+  input: Measured | null
+  output: Measured | null
   /** The newest change on the row, as a reader says it. */
   change: string
   gap: Gap | null
@@ -47,8 +48,8 @@ export interface SheetPrice {
 export interface SheetCatalogRow {
   key: string
   model: string
-  input: string
-  output: string
+  input: Measured | null
+  output: Measured | null
   ref: number
 }
 
@@ -327,8 +328,8 @@ export function buildTearSheet(
         class: c.id,
         label: c.label,
         model: row?.model_slug ?? null,
-        input: '',
-        output: '',
+        input: null,
+        output: null,
         change: '',
         gap,
         ref: row ? cite(priceCitation(row), `${s.display} pricing`) : null,
@@ -339,8 +340,8 @@ export function buildTearSheet(
       class: c.id,
       label: c.label,
       model: row!.model_slug,
-      input: money(row!.input_per_mtok),
-      output: money(row!.output_per_mtok),
+      input: priceCells(row!).input,
+      output: priceCells(row!).output,
       change: priceChangeLabel(row!.delta),
       gap: null,
       ref: cite(priceCitation(row!), `${s.display} pricing`),
@@ -358,8 +359,8 @@ export function buildTearSheet(
         .map((r) => ({
           key: r.entity_key,
           model: r.model_slug,
-          input: money(r.input_per_mtok),
-          output: money(r.output_per_mtok),
+          input: priceCells(r).input,
+          output: priceCells(r).output,
           ref: cite(priceCitation(r), `${s.display} pricing`),
         }))
 

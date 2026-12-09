@@ -2,7 +2,15 @@
 // page lists the mapped model without a price, doesn't disclose one; Moonshot publishes prices
 // in a table its page draws with scripts, which we don't run, so its price is unreadable.
 
-import { EMPTY, NOT_LOADED, type Gap, type GapLabel } from '../../../core/shared/utils/empty-states'
+import {
+  EMPTY,
+  NOT_LOADED,
+  absent,
+  type Gap,
+  type GapLabel,
+  type Measured,
+} from '../../../core/shared/utils/empty-states'
+import { money } from '../../../core/shared/utils/terminal-format'
 import type { MatrixCell } from '../types/prices'
 
 /** Labs whose price page publishes prices we can't read (layers/pricing/server/utils/terminal-classes.ts › PRICE_GAPS). */
@@ -16,6 +24,57 @@ export function skuPriceGap(provider: string): { title: GapLabel; reason: string
         reason: 'The lab’s price page draws its prices with scripts, which we don’t run.',
       }
     : { title: EMPTY.notDisclosed, reason: 'The lab’s page lists this model with no price.' }
+}
+
+/** Why one side of a priced SKU has no price: the vendor's page lists the model without it. */
+export const priceSideGap = (side: 'input' | 'output', model: string): Gap =>
+  absent(
+    'notDisclosed',
+    `The lab’s page lists no ${side} price for this model.`,
+    `Why ${model} has no ${side} price`,
+  )
+
+/** The price fields a SKU's three cells are read from. */
+export interface PriceSides {
+  provider: string
+  model_slug: string
+  input_per_mtok: number | null
+  cached_input_per_mtok: number | null
+  output_per_mtok: number | null
+}
+
+/**
+ * A SKU's three price cells, for every table that prints them. A page that lists the model
+ * with no price at all says so once, where the input price would be (skuPriceGap), and the
+ * other two cells are left out (null). A page that prices only one of input and output
+ * states the other side as its own gap. A cached-input price is a discount most pages list
+ * none of: with none listed there is none to state, so that cell is left out.
+ */
+export function priceCells(r: PriceSides): Record<'input' | 'cached' | 'output', Measured | null> {
+  const price = (v: number): Measured => ({ value: money(v), gap: null })
+  const cached = r.cached_input_per_mtok === null ? null : price(r.cached_input_per_mtok)
+  if (r.input_per_mtok === null && r.output_per_mtok === null) {
+    const gap: Gap = { ...skuPriceGap(r.provider), name: `Why ${r.model_slug} has no price` }
+    return { input: { value: null, gap }, cached, output: null }
+  }
+  const side = (which: 'input' | 'output', v: number | null): Measured =>
+    v === null ? { value: null, gap: priceSideGap(which, r.model_slug) } : price(v)
+  return {
+    input: side('input', r.input_per_mtok),
+    cached,
+    output: side('output', r.output_per_mtok),
+  }
+}
+
+/**
+ * A priced row's pair on one line, for a readout: '$3.00 / $15.00', or the one side its page
+ * prices ('$0.10 in'). Null for a row with no price, which states skuPriceGap instead.
+ */
+export function pricePair(r: Pick<PriceSides, 'input_per_mtok' | 'output_per_mtok'>): string | null {
+  const { input_per_mtok: input, output_per_mtok: output } = r
+  if (input !== null && output !== null) return `${money(input)} / ${money(output)}`
+  if (input !== null) return `${money(input)} in`
+  return output === null ? null : `${money(output)} out`
 }
 
 /**

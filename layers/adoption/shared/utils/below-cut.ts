@@ -31,3 +31,30 @@ export function demandGap(
     ? absent('notReadable', 'We hold no OpenRouter rankings for this window yet.')
     : absent('notDisclosed', BELOW_CUT_REASON)
 }
+
+/**
+ * Why a lab has no share in one period of the rankings' history (a week, a month): no model
+ * of its made the top 50 then. Null when it has one. The history lists only periods we hold
+ * rankings for, so a missing share there is never an unread window.
+ */
+export const periodShareGap = (share: number | null, display?: string): Gap | null =>
+  share === null
+    ? absent(
+        'notDisclosed',
+        BELOW_CUT_REASON,
+        display === undefined ? undefined : `Why ${display} has no share`,
+      )
+    : null
+
+/**
+ * Why a ranked model has no share of its lab's tokens: the window holds no token total for
+ * the lab to take it over. Null when it has one.
+ */
+export const modelShareGap = (share: number | null, model: string): Gap | null =>
+  share === null
+    ? absent(
+        'notReadable',
+        'We hold no token total for this lab in the window.',
+        `Why ${model} has no share`,
+      )
+    : null

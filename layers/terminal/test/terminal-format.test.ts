@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import {
+  absent as absentGap,
+  isMeasured,
+  measured,
+} from '#layers/core/shared/utils/empty-states'
 import { fixedHalfUp } from '#layers/core/shared/utils/terminal-format'
 
 // How a stored value reads. The rule is relative inside a day, absolute
@@ -112,8 +117,9 @@ describe('stored reader settings', () => {
 
 describe('money', () => {
   it('prints two decimals by default and never rounds a vendor digit away', () => {
-    expect(money(null)).toBe('—')
     expect(money(2)).toBe('$2.00')
+    // A real zero is a figure and prints as one.
+    expect(money(0)).toBe('$0.00')
     expect(money(12.5)).toBe('$12.50')
     // Sub-cent precision is the vendor's, not ours: a flat toFixed(2) quoted
     // Gemini's $0.075 as $0.07.
@@ -182,7 +188,6 @@ describe('GPU-hour prices', () => {
     expect(gpuHour(14.3793)).toBe('$14.38')
     expect(gpuHour(2.49)).toBe('$2.49')
     expect(gpuHour(3)).toBe('$3.00')
-    expect(gpuHour(null)).toBe('—')
     expect(exactUsd(6.155)).toBe('$6.155')
     expect(exactUsd(14.3793)).toBe('$14.3793')
   })
@@ -377,5 +382,41 @@ describe('app code formats figures through the shared module', () => {
 
   it('no component or page calls toLocaleString, toFixed or Intl.NumberFormat', () => {
     expect(offenders).toEqual([])
+  })
+})
+
+describe('a missing value never becomes a figure', () => {
+  // Each takes a number by type. A null forced past the type must not print as 0, '' or a
+  // dash: there is no honest string for it, so the formatter refuses.
+  const missing = null as unknown as number
+  const absent = undefined as unknown as number
+
+  it.each([
+    ['money', money],
+    ['sharePct', sharePct],
+    ['gpuHour', gpuHour],
+  ] as const)('%s refuses a missing input instead of printing a stand-in', (_name, format) => {
+    expect(() => format(missing)).toThrow(TypeError)
+    expect(() => format(absent)).toThrow(TypeError)
+  })
+
+  it('prints a real zero as zero', () => {
+    expect(sharePct(0)).toBe('0.0%')
+    expect(gpuHour(0)).toBe('$0.00')
+  })
+
+  it('words the missing end of a price move, and never as a dash or a zero', () => {
+    expect(movePrice(8)).toBe('$8.00')
+    expect(movePrice(null)).toBe('no price')
+  })
+
+  it('builds a Measured from its resolver, reading the value only when there is no gap', () => {
+    const gap = absentGap('notDisclosed', 'The page lists no price.')
+    expect(measured(gap, () => money(missing))).toEqual({ value: null, gap })
+    expect(measured(null, () => money(3))).toEqual({ value: '$3.00', gap: null })
+    expect(isMeasured(measured(null, () => 0))).toBe(true)
+    expect(isMeasured(0)).toBe(false)
+    expect(isMeasured(null)).toBe(false)
+    expect(isMeasured('—')).toBe(false)
   })
 })

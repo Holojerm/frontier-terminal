@@ -159,7 +159,12 @@ function spendFigure(
       reason: `${BELOW_CUT_REASON} Window: ${window}.`,
     })
   }
-  if (p.share_low === null || p.share_high === null || p.priced_tokens === 0) {
+  if (
+    p.share_low === null ||
+    p.share_high === null ||
+    p.coverage === null ||
+    p.priced_tokens === 0
+  ) {
     return gapFigure(
       SPEND_LABEL,
       absent(
@@ -215,37 +220,23 @@ export function probesFigure(
   const label = 'Probes rate limited or failed'
   if (!probes) return gapFigure(label, absent('notReadable', NOT_LOADED))
   const row = probes.labs.find((l) => l.lab === lab)
-  if (!row || row.status === 'not_probed')
-    return gapFigure(label, absent('notCovered', row?.gap ?? null))
-  if (row.status === 'waiting') return gapFigure(label, absent('notReadable', row.gap))
-  // The current UTC day is still coming in, so the figure is the newest whole day.
-  const d = row.days.find((x) => x.complete)
-  if (!d) {
-    return gapFigure(
-      label,
-      absent(
-        'notReadable',
-        row.other_series.length
-          ? `Probes now leave from one place, in ${probes.placement.label}. A reading needs one complete UTC day from there. Earlier probes are kept apart.`
-          : 'A reading needs one complete UTC day of probes. The first probes are in.',
-      ),
-    )
-  }
-  // The trailing window the lab page's probe table reads, so the two print one figure;
-  // the newest complete day is its citation.
-  const w = row.window
-  const span = w ? `last ${plural(w.days, 'day')}` : day(d.day)
-  if (!w || w.strained_share === null)
-    return gapFigure(
-      `${label}, ${span}`,
-      absent('notReadable', 'No probe in the window was counted.'),
-    )
+  // The current UTC day is still coming in, so the figure is the newest whole day. The
+  // trailing window is the one the probe table reads, so the two print one figure; the
+  // newest complete day is its citation.
+  const probed = row?.status === 'probed' ? row : null
+  const d = probed?.days.find((x) => x.complete)
+  const w = probed?.window
+  const spanned = d ? `${label}, ${w ? `last ${plural(w.days, 'day')}` : day(d.day)}` : label
+  // The resolver the probe table calls, so every surface states one gap for the lab. It
+  // returns null exactly when the window has a reading over a complete day.
+  const gap = probeGap(row, probes.placement)
+  if (gap || !d || !w) return gapFigure(spanned, gap ?? absent('notReadable', NOT_LOADED))
   const model = d.model.slice(d.model.indexOf('/') + 1)
   const speed = probeSpeedLine(w)
   // The count leads: a share of 0.0% reads as no reading at all. The speed is its own line, so
   // its change never reads as a change in the count.
   return {
-    label: `${label}, ${span}`,
+    label: spanned,
     value: `${count(w.rate_limited + w.failed)} of ${count(w.probes)}`,
     delta: null,
     lines: [
@@ -274,8 +265,9 @@ function disclosuresFigure(
     delta: null,
     lines: [
       `And ${count(p.notices)} ${p.notices === 1 ? 'notice' : 'notices'}.`,
+      // Why there is no median, as /disclosures states it: unread pages are not undated ones.
       median === null
-        ? 'No report prints both its discovery and publication dates.'
+        ? medianLagGap(p)!.reason!
         : `Median ${trimmed(median)} days from discovery to publication, over ${count(p.timed_reports)} ${p.timed_reports === 1 ? 'report' : 'reports'}.`,
     ],
     gap: null,
