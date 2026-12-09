@@ -12,6 +12,7 @@
 
 import { sql } from 'drizzle-orm'
 
+import { isDatabaseFault } from './d1-fault'
 import type { PipelineDb } from './pipeline-store'
 import { timed, type ServerTimings } from './server-timing'
 
@@ -26,10 +27,14 @@ export interface CacheStore {
  * its TTL. The TTL is a garbage-collection deadline, not a staleness bound:
  * shortening it only throws away correct entries and makes a reader recompute
  * from D1. The payloads share one stamp and expire together, so an early expiry
- * makes one reader recompute all of them. 40 minutes clears the half-hourly poll
- * with slack, so an entry expires only once it is orphaned.
+ * makes one reader recompute all of them.
+ *
+ * It is also how old a fallback may be (freshOrLastGood): an orphaned entry is
+ * what a route answers with while D1 refuses reads. 90 minutes keeps the entries
+ * computed after one hourly survey until the next survey has finished writing,
+ * which is when D1 has been overloaded.
  */
-export const TERMINAL_CACHE_TTL_SECONDS = 2400
+export const TERMINAL_CACHE_TTL_SECONDS = 5400
 
 export interface TerminalStamps {
   /** The newest poll tick (max source_runs.started_at), or null before the first one: every payload's `as_of`. */
@@ -220,6 +225,11 @@ export interface CacheOptions {
   defer?: (promise: Promise<unknown>) => void
   /** Overrides KV_HEDGE_MS; tests use it to make the race deterministic. */
   hedgeMs?: number
+  /**
+   * A lastGoodKey. Given one, a stored compute records its entry's key there
+   * for freshOrLastGood. Point-in-time entries pass none.
+   */
+  lastGood?: string
 }
 
 type Read<T> = { found: true; value: T } | { found: false }
@@ -235,7 +245,7 @@ export async function cachedTerminal<T>(
   name: string,
   stamp: string | null,
   compute: () => Promise<T>,
-  { timings, defer, hedgeMs = KV_HEDGE_MS }: CacheOptions = {},
+  { timings, defer, hedgeMs = KV_HEDGE_MS, lastGood }: CacheOptions = {},
 ): Promise<T> {
   const key = terminalCacheKey(name, stamp)
   const startedAt = Date.now()
@@ -254,6 +264,8 @@ export async function cachedTerminal<T>(
   const write = async (value: T) => {
     try {
       await store.set(key, value, { ttl: TERMINAL_CACHE_TTL_SECONDS })
+      // After the entry, so the pointer never names one that was not stored.
+      if (lastGood) await store.set(lastGood, { key }, { ttl: TERMINAL_CACHE_TTL_SECONDS })
     } catch (error) {
       console.warn(
         JSON.stringify({ kind: 'terminal_cache_write_failed', name, error: String(error) }),
@@ -305,4 +317,63 @@ export async function cachedTerminal<T>(
   if (defer) defer(settle)
   else void settle
   return winner.value
+}
+
+/**
+ * Where the key of a payload's newest stored entry is kept. `name` is the
+ * route's cache name with its input and without any stamp, so the pointer
+ * outlives the stamp that orphaned the entry it names.
+ *
+ * One small KV write beside each payload write, and no more often: the payload
+ * writes were most of the namespace's 13,000 to 21,000 writes a day
+ * (2026-12-02 to 12-09), so the pointers at most double them. Two isolates
+ * computing one payload in the same second already wrote one key twice, and
+ * KV's refusal of the second write (one a second per key) is caught the same
+ * way.
+ */
+export function lastGoodKey(name: string): string {
+  return `terminal-last-good:${name}`
+}
+
+/** The entry `lastGood` names, if the pointer and the entry are both still stored. */
+async function readLastGood<T>(store: CacheStore, lastGood: string): Promise<Read<T>> {
+  try {
+    const pointer = (await store.get(lastGood)) as { key?: unknown } | null | undefined
+    if (typeof pointer?.key !== 'string') return { found: false }
+    const value = await store.get(pointer.key)
+    return value !== null && value !== undefined
+      ? { found: true, value: value as T }
+      : { found: false }
+  } catch (error) {
+    console.warn(
+      JSON.stringify({ kind: 'terminal_cache_unavailable', name: lastGood, error: String(error) }),
+    )
+    return { found: false }
+  }
+}
+
+/**
+ * `fresh`, or when it fails on a D1 fault, the last payload a compute stored
+ * under `lastGood`, with the fault beside it. D1 refused reads for a few
+ * seconds during a poll on 2026-12-09, right after the poll had orphaned every
+ * entry, and 13 of the front page's 19 requests answered 503.
+ *
+ * The fallback is handed back as it was stored, so it carries its own older
+ * `as_of`, and nothing is written: the new stamp's key stays empty for the next
+ * request to compute. Any other failure (our code, a 4xx) is thrown unchanged,
+ * and so is the fault when no entry is left to serve.
+ */
+export async function freshOrLastGood<T>(
+  store: CacheStore,
+  lastGood: string,
+  fresh: () => Promise<T>,
+): Promise<{ value: T; fault?: unknown }> {
+  try {
+    return { value: await fresh() }
+  } catch (error) {
+    if (!isDatabaseFault(error)) throw error
+    const read = await readLastGood<T>(store, lastGood)
+    if (!read.found) throw error
+    return { value: read.value, fault: error }
+  }
 }

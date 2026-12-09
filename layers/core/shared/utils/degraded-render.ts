@@ -5,13 +5,16 @@
 // 19 requests failed, and the HTML cache served that copy to every reader at the
 // data centre until the next poll moved its key.
 //
+// A page with a panel drawn from a route's last good payload (stale-payload.ts)
+// is the same case: its numbers are older than the stamp in its cache key.
+//
 // The app marks such a render with DEGRADED_HEADER
 // (layers/core/app/plugins/degraded-render.server.ts). The HTML cache refuses to
 // store it (layers/core/server/utils/html-cache.ts › isStorableResponse) and the
 // cache warm counts it as a failure (layers/core/server/utils/cache-warm.ts ›
 // warmedStatus).
 
-/** On a document rendered with at least one failed data request. */
+/** On a document rendered with at least one data request that failed or was answered with a last good payload. */
 export const DEGRADED_HEADER = 'x-render-degraded'
 
 /**
