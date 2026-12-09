@@ -96,7 +96,12 @@ export function isCacheableDocument(req: { method: string; path: string }): bool
   return true
 }
 
-/** A rendered response is only storable when it is a 200 HTML document. */
+/**
+ * A rendered response is only storable when it is a 200 HTML document whose
+ * data requests all answered. A page that rendered around a failed request
+ * (DEGRADED_HEADER) is a 200 too, and stored it would show every reader the
+ * failure until the next poll.
+ */
 export function isStorableResponse(res: {
   statusCode?: number
   headers?: Record<string, string> | undefined
@@ -104,6 +109,7 @@ export function isStorableResponse(res: {
 }): boolean {
   const status = res.statusCode ?? 200
   if (status !== 200) return false
+  if (headerValue(res.headers, DEGRADED_HEADER) !== undefined) return false
   if (typeof res.body !== 'string' || res.body.length === 0) return false
   const type = headerValue(res.headers, 'content-type')
   return type !== undefined && type.includes('text/html')
