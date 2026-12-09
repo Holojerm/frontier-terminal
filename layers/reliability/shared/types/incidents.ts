@@ -60,39 +60,50 @@ export interface IncidentsData extends Stamp {
   providers: IncidentProviderView[]
   /** Every incident started inside history_days, all providers, newest first. */
   incidents: IncidentView[]
-  /** Null until the backfill (scripts/wayback-backfill.ts --axis status) has run. */
-  archived: IncidentArchiveView | null
+  /** Null while neither our reads nor the backfill (scripts/wayback-backfill.ts --axis status) hold anything. */
+  monthly: IncidentMonthlyView | null
 }
 
-/** One lab's incidents per month from the Internet Archive's copies of its status feed. */
-export interface IncidentArchiveLab {
+/**
+ * One lab's incidents per month: the Internet Archive's copies of its status feed before
+ * our first read, our own reads since, an incident in both counted once.
+ */
+export interface IncidentMonthlyLab {
   provider: LabId
   display: string
-  /** Per IncidentArchiveView.months: incidents that started that month in any copy; null where no copy covers any of it. */
+  /** Per IncidentMonthlyView.months: incidents that started that month; null where no read reaches any of it. */
   counts: (number | null)[]
-  /** Per month, the share of it (0 to 1) inside some copy's reach, from covers_from to the moment the Archive took it. */
+  /**
+   * Per month, the share of it (0 to 1) some read reaches: a copy from its oldest listed
+   * start to the moment the Archive took it, our reads from the oldest start they hold to
+   * last_read. The month last_read falls in is under 1 until it ends.
+   */
   covered: number[]
   /** Copies read and skipped (archive_captures, axis status). */
   copies: number
   skipped: number
-  /** Distinct incidents held, all months. */
+  /** Distinct incidents counted, all months. */
   incidents: number
+  /** Of them and of those our reads also hold, how many a copy listed. */
+  archived_incidents: number
   first_copy: string | null
   last_copy: string | null
-  /** Stretches of at least a day before live_from that no copy reaches. */
+  /** Stretches of at least a day before last_read that no read reaches. */
   holes: { from: string; until: string }[]
-  /** The live lane's first read (YYYY-MM-DD). The archived months stop at the month before. */
-  live_from: string
-  /** Each feed read, and the Internet Archive's list of its copies. */
+  /** Our first read of the feed (YYYY-MM-DD): earlier months come from copies, or from what that read still listed. */
+  live_from: string | null
+  /** Our last successful read of the feed; null with none yet. */
+  last_read: string | null
+  /** Each archived feed read, and the Internet Archive's list of its copies. */
   feeds: { url: string; archive_url: string }[]
 }
 
-/** Incident history from before the live status lanes, read from the Internet Archive. */
-export interface IncidentArchiveView {
-  /** YYYY-MM, ascending, from the first month any copy reaches to the last month before a live lane began. */
+/** Incidents per lab per month, from the Internet Archive's copies and then our own reads. */
+export interface IncidentMonthlyView {
+  /** YYYY-MM, ascending, from the first month any read reaches to the month of the newest read. */
   months: string[]
-  labs: IncidentArchiveLab[]
-  /** Stretches with no copy, and why. */
+  labs: IncidentMonthlyLab[]
+  /** Stretches the Archive holds no copy of, and why. Our own reads reach into some: holes has what nothing reaches. */
   gaps: { provider: LabId; display: string; from: string; until: string; reason: string }[]
   /** Labs with a live feed and no archived history we read, and why. */
   not_covered: { provider: LabId; display: string; reason: string }[]

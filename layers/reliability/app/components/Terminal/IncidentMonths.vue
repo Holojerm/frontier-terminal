@@ -1,20 +1,32 @@
 <script setup lang="ts">
-// Status-page incidents per month before our first read of each lab's feed,
-// from the Internet Archive's copies of the same feeds. A month the copies
-// don't reach whole is a break in the line, not a low count. Labs run in the
-// site's lab order, like By lab above, and months read "Jan 2023" as everywhere.
+// Status-page incidents per month as one line per lab: the Internet Archive's
+// copies of its feed before our first read, our own reads since, with the seam
+// marked. A month neither reaches whole is a break in the line, not a low count.
+// Labs run in the site's lab order, like By lab above, and months read "Jan 2023"
+// as everywhere.
 
 import { count } from '#layers/core/shared/utils/terminal-format'
-import type { IncidentArchiveView } from '../../../shared/types/incidents'
+import type { IncidentMonthlyLab, IncidentMonthlyView } from '../../../shared/types/incidents'
 
-const props = defineProps<{ archived: IncidentArchiveView }>()
+const props = defineProps<{ monthly: IncidentMonthlyView }>()
 
 const stamps = useStamps()
 
 const charts = computed(() =>
-  inLabOrder(props.archived.labs, (l) => l.provider)
+  inLabOrder(props.monthly.labs, (l) => l.provider)
     .map((l) => ({ lab: l, values: l.counts.map((c, i) => (l.covered[i] === 1 ? c : null)) }))
     .filter((c) => c.values.filter((v) => v !== null).length > 1),
+)
+
+/** The month our own reads of a lab's feed began, when copies come before it on the chart. */
+const seam = (l: IncidentMonthlyLab) => {
+  const at = l.live_from?.slice(0, 7)
+  return l.copies > 0 && at && props.monthly.months.includes(at)
+    ? { at, label: 'Live reads' }
+    : undefined
+}
+const reasons = computed(
+  () => new Map(props.monthly.not_covered.map((n) => [n.provider, n.reason])),
 )
 const yMax = computed(() =>
   Math.max(1, ...charts.value.flatMap((c) => c.values.filter((v): v is number => v !== null))),
@@ -26,23 +38,20 @@ const columns: TableColumn[] = [
   { key: 'incidents', label: 'Incidents', numeric: true },
   { key: 'source', label: 'Source', keep: true },
 ]
+// A lab with no archived copies is a gap row here, with the reason: its months above
+// come from our reads alone.
 const rows = computed(() =>
-  inLabOrder(
-    [
-      ...props.archived.labs.map((l) => ({ ...l, none: null })),
-      // A lab with no archived history we read is a gap row: its reason, and no figures.
-      ...props.archived.not_covered.map((n) => ({
-        provider: n.provider,
-        display: n.display,
-        first_copy: null,
-        last_copy: null,
-        incidents: null,
-        feeds: [],
-        none: absent('notCovered', n.reason, `Why ${n.display} has no archived incidents`),
-      })),
-    ],
-    (r) => r.provider,
-  ),
+  inLabOrder(props.monthly.labs, (l) => l.provider).map((l) => ({
+    ...l,
+    none:
+      l.copies === 0 && reasons.value.has(l.provider)
+        ? absent(
+            'notCovered',
+            reasons.value.get(l.provider)!,
+            `Why ${l.display} has no archived incidents`,
+          )
+        : null,
+  })),
 )
 </script>
 
@@ -51,39 +60,37 @@ const rows = computed(() =>
     <div v-if="charts.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <TerminalCard
         v-for="c in charts"
-        :id="`incidents-archived-${c.lab.provider}`"
+        :id="`incidents-monthly-${c.lab.provider}`"
         :key="c.lab.provider"
         :title="c.lab.display"
       >
         <TerminalLineChart
           :gap-note="false"
           :tools="false"
-          :x="archived.months"
+          :x="monthly.months"
           :series="[{ id: 'count', label: 'Incidents', values: c.values }]"
           :format="(v) => count(v)"
           :x-label="monthYear"
           :point-label="monthYear"
           :y-max="yMax"
           :height="140"
-          :title="`Status-page incidents ${c.lab.display} posted per month, from archived copies of its feed`"
+          :mark="seam(c.lab)"
+          :title="
+            c.lab.copies
+              ? `Status-page incidents ${c.lab.display} posted per month, from archived copies of its feed and then our own reads`
+              : `Status-page incidents ${c.lab.display} posted per month, from our reads of its feed`
+          "
         />
       </TerminalCard>
     </div>
-    <TerminalGap
-      v-for="n in inLabOrder(archived.not_covered, (r) => r.provider)"
-      :key="n.provider"
-      inline
-      :title="`${n.display}: ${EMPTY.notCovered}`"
-      :reason="n.reason"
-    />
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
       <TerminalGapNote :series="charts" />
       <TerminalChartTools
         class="ml-auto"
-        :title="'Status-page incidents per month from archived copies of each lab’s feed'"
+        :title="'Status-page incidents per month, from archived copies of each lab’s feed and our own reads'"
         :tables="[
           {
-            x: archived.months,
+            x: monthly.months,
             series: charts.map((c) => ({ label: c.lab.display, values: c.values })),
           },
         ]"
@@ -109,7 +116,7 @@ const rows = computed(() =>
           <span v-else class="text-muted">none</span>
         </template>
         <template #cell-incidents="{ row: r }">
-          <template v-if="r.incidents !== null">{{ count(r.incidents) }}</template>
+          <template v-if="r.copies">{{ count(r.archived_incidents) }}</template>
           <span v-else data-empty />
         </template>
         <template #cell-source="{ row: r }">
@@ -131,7 +138,7 @@ const rows = computed(() =>
     </TerminalExpand>
 
     <p class="text-xs text-toned">
-      Source: copies of each lab’s status feed in the
+      Source: each lab’s status feed. Months before our first read come from copies in the
       <a
         href="https://web.archive.org/"
         target="_blank"

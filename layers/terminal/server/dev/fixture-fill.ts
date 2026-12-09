@@ -51,9 +51,10 @@ const FILED_FACT_DIRS = ['fixtures/filed-facts/', 'fixtures/guidance/']
  * The polls, in order. A derived source exists only once the row naming it is
  * stored, so a lab's prospectus takes four: edgar-fts resolves the filer, the
  * next survey reads its submissions feed, the next filings tick each filing's
- * index page, and the one after that the document.
+ * index page, and the one after that the document. The fast tick holds the
+ * status feeds, so /incidents is empty without it.
  */
-const POLLS = ['survey', 'careers', 'filings', 'survey', 'filings', 'filings'] as const
+const POLLS = ['survey', 'fast', 'careers', 'filings', 'survey', 'filings', 'filings'] as const
 
 type Choose = (
   candidates: readonly ManifestFixture[],
