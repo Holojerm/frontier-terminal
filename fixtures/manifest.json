@@ -4079,6 +4079,96 @@
       "raw_bytes": 6877,
       "trim": "none, committed whole",
       "note": "Lambda, Inc.’s Form D of 2024-02-16."
+    },
+    {
+      "path": "fixtures/credit/spv/blue-owl-orent-10-q-2025-11-07.htm",
+      "source_id": "credit-spv-tie-0001944366-25-000126",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1944366/000194436625000126/osnl-20250930.htm",
+      "fetched_at": "2026-12-09T15:10:37Z",
+      "http_status": 200,
+      "raw_bytes": 2835874,
+      "trim": "cut to the passages within 3,000 characters of each mention of Beignet JV was formed, joined by <hr/>",
+      "note": "Blue Owl Real Estate Net Lease Trust 10-Q filed 2025-11-07 (accession 0001944366-25-000126): its subsequent-events note on Beignet Investor LLC and the campus it funds for Meta."
+    },
+    {
+      "path": "fixtures/credit/spv/dte-10-k-2026-02-17-ex10-1.htm",
+      "source_id": "credit-spv-tie-0000936340-26-000054",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000054/a20251231exhibit101.htm",
+      "fetched_at": "2026-12-09T15:10:37Z",
+      "http_status": 200,
+      "raw_bytes": 584577,
+      "trim": "cut to the passages within 2,000 characters of each mention of RD Michigan Property Owner 1 LLC or Customer Parent Guaranty, joined by <hr/>",
+      "note": "DTE Energy 10-K filed 2026-02-17 (accession 0000936340-26-000054), exhibit 10.1: the Saline, Michigan primary supply agreement naming the campus lessor and the customer’s parent guarantor."
+    },
+    {
+      "path": "fixtures/credit/spv/pimco-balanced-nport-2026-09-30.xml",
+      "source_id": "credit-spv-nport-000141036826126253",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1047304/000141036826126253/primary_doc.xml",
+      "fetched_at": "2026-12-09T15:10:38Z",
+      "http_status": 200,
+      "raw_bytes": 215459,
+      "trim": "cut to the report header, its first holding and the holdings of the tracked issuers (CUSIP 076912 and 74941Y)",
+      "note": "PIMCO Variable Insurance Trust N-PORT-P filed 2026-11-30 (accession 0001410368-26-126253), period 2026-09-30."
+    },
+    {
+      "path": "fixtures/credit/spv/aristotle-nport-2026-09-30.xml",
+      "source_id": "credit-spv-nport-000089418926031849",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1959372/000089418926031849/primary_doc.xml",
+      "fetched_at": "2026-12-09T15:10:38Z",
+      "http_status": 200,
+      "raw_bytes": 87401,
+      "trim": "cut to the report header, its first holding and the holdings of the tracked issuers (CUSIP 076912 and 74941Y)",
+      "note": "Aristotle Funds Series Trust N-PORT-P filed 2026-11-25 (accession 0000894189-26-031849), period 2026-09-30."
+    },
+    {
+      "path": "fixtures/credit/spv/aristotle-nport-2026-06-30.xml",
+      "source_id": "credit-spv-nport-000089418926023842",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1959372/000089418926023842/primary_doc.xml",
+      "fetched_at": "2026-12-09T15:10:38Z",
+      "http_status": 200,
+      "raw_bytes": 59576,
+      "trim": "cut to the report header, its first holding and the holdings of the tracked issuers (CUSIP 076912 and 74941Y)",
+      "note": "Aristotle Funds Series Trust N-PORT-P filed 2026-08-26 (accession 0000894189-26-023842), period 2026-06-30."
+    },
+    {
+      "path": "fixtures/credit/spv/efts-beignet-nport.json",
+      "source_id": "credit-spv-search-beignet",
+      "source_url": "https://efts.sec.gov/LATEST/search-index?q=%22Beignet%22&forms=NPORT-P&dateRange=custom&startdt=2026-05-01&enddt=2026-12-09",
+      "fetched_at": "2026-12-09T15:10:49Z",
+      "http_status": 200,
+      "raw_bytes": 59452,
+      "trim": "hits cut to the N-PORT reports committed beside it, aggregations dropped; hits.total is the search’s own count",
+      "note": "EDGAR full-text search for \"Beignet\" in N-PORT-P reports filed 2026-05-01 to 2026-12-09."
+    },
+    {
+      "path": "fixtures/credit/spv/efts-rd-michigan-nport.json",
+      "source_id": "credit-spv-search-rd-michigan",
+      "source_url": "https://efts.sec.gov/LATEST/search-index?q=%22RD%20Michigan%22&forms=NPORT-P&dateRange=custom&startdt=2026-05-01&enddt=2026-12-09",
+      "fetched_at": "2026-12-09T15:10:50Z",
+      "http_status": 200,
+      "raw_bytes": 59319,
+      "trim": "hits cut to the N-PORT reports committed beside it, aggregations dropped; hits.total is the search’s own count",
+      "note": "EDGAR full-text search for \"RD Michigan\" in N-PORT-P reports filed 2026-05-01 to 2026-12-09."
+    },
+    {
+      "path": "fixtures/credit/spv/dte-8-k-2026-02-17-ex99-1.htm",
+      "source_id": "credit-spv-tie-0000936340-26-000051",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000051/exhibit991-123125.htm",
+      "fetched_at": "2026-12-09T15:11:54Z",
+      "http_status": 200,
+      "raw_bytes": 311452,
+      "trim": "cut to the passages within 1,500 characters of each mention of Saline Township, joined by <hr/>",
+      "note": "DTE Energy 8-K filed 2026-02-17 (accession 0000936340-26-000051), exhibit 99.1: its 2025 results release, on the contracts to power Oracle’s data center in Saline Township."
+    },
+    {
+      "path": "fixtures/credit/spv/meta-10-q-2025-10-30.htm",
+      "source_id": "credit-spv-tie-0001628280-25-047240",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828025047240/meta-20250930.htm",
+      "fetched_at": "2026-12-09T15:15:03Z",
+      "http_status": 200,
+      "raw_bytes": 1798559,
+      "trim": "cut to the passages within 4,500 characters of each mention of Richland Parish, Louisiana, joined by <hr/>",
+      "note": "Meta Platforms 10-Q filed 2025-10-30 (accession 0001628280-25-047240): its subsequent-event note on the Richland Parish campus venture with a Blue Owl affiliate."
     }
   ]
 }

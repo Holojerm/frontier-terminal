@@ -19,6 +19,8 @@ import { runCreditReads, type CreditReadReport } from '#layers/credit/server/ing
 import { runObligationReads, type ObligationReadReport } from '#layers/credit/server/obligations'
 import { runCashFlowReads, type CashFlowReadReport } from '#layers/credit/server/cash-flow'
 import { runFormDReads, type FormDReadReport } from '#layers/credit/server/form-d'
+import { runSpvReads, type SpvReadReport } from '#layers/credit/server/spv-reads'
+import { SPV_VEHICLES } from '#layers/credit/server/spv'
 import { runRaiseReads, type RaiseReadReport } from '#layers/credit/server/raises'
 import {
   runSupplierReads,
@@ -109,6 +111,7 @@ export interface FixtureFillReport {
   financing: CashFlowReadReport
   /** The committed Form D notices of the private companies (fixtures/credit/form-d/). */
   form_d: FormDReadReport
+  spv: SpvReadReport
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
@@ -285,6 +288,26 @@ function formDFetcher(read: FixtureFillDeps['read']): SourceFetcher {
 }
 
 /**
+ * A campus vehicle's search for its holders' N-PORT reports, answered by the committed search
+ * (fixtures/credit/spv/efts-<vehicle>-nport.json) whatever its dates; the reports by URL.
+ */
+function spvFetcher(read: FixtureFillDeps['read']): SourceFetcher {
+  const byUrl = fixtureFetcher(read, forPoll)
+  const searches = manifestFixtures.filter(
+    (f) => f.path.startsWith('fixtures/credit/spv/efts-') && f.path.endsWith('-nport.json'),
+  )
+  return async (source) => {
+    if (!source.url.startsWith('https://efts.sec.gov/')) return byUrl(source)
+    const q = new URL(source.url).searchParams.get('q')
+    const v = SPV_VEHICLES.find((x) => q === `"${x.search}"`)
+    const f = v && searches.find((x) => x.path === `fixtures/credit/spv/efts-${v.id}-nport.json`)
+    if (!f) return { ok: false, status: 404, detail: 'HTTP 404' }
+    const text = await read(f.path)
+    return { ok: true, status: 200, text, bytes: text.length }
+  }
+}
+
+/**
  * EDGAR full-text search answered from the committed credit filings: a term-sheet search
  * lists every Form FWP under fixtures/credit/, a pricing-release search every 8-K exhibit,
  * each dated by the date in its file name. Everything else is answered by URL.
@@ -404,6 +427,13 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     now: now(),
     filingsPerRun: 50,
   })
+  const spv = await runSpvReads(db, {
+    raw,
+    fetcher: spvFetcher(deps.read),
+    now: now(),
+    searchAll: true,
+    reportsPerRun: 50,
+  })
   const theses = await evaluateTheses(db, { sourcesYaml, now })
   return {
     polls,
@@ -417,6 +447,7 @@ export async function fillFromFixtures(deps: FixtureFillDeps): Promise<FixtureFi
     raises,
     financing,
     form_d,
+    spv,
     theses,
   }
 }

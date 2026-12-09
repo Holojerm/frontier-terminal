@@ -85,4 +85,16 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     joins: [],
     feeds: ['credit'],
   },
+  spv_holdings: {
+    grain:
+      'One row per holding of a campus vehicle’s notes in one fund report: a fund, a note and a month’s end.',
+    cadence:
+      'Daily, we search EDGAR for the fund reports that name each vehicle. Hourly, we read a few of them, up to 12 per vehicle and period.',
+    event: 'period',
+    knowledge: 'fetched_at',
+    cut: 'Holdings read at or before as_of.',
+    start: 'Fund reports filed in the 200 days before the first search, 2026-12-09.',
+    joins: [],
+    feeds: ['credit'],
+  },
 }

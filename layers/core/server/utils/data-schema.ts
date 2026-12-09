@@ -618,6 +618,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'No export column changed. /api/signals and get_signals give each series a page: the path and title of the page of the site that shows the data the series reads, or null when no page shows it.',
   },
+  {
+    version: '1.50.0',
+    date: '2026-12-09',
+    summary:
+      'The campus vehicles’ notes, and the labs’ rounds as the press reported them. spv_holdings: each fund’s holding of a campus vehicle’s notes (Beignet Investor, for Meta’s Hyperion campus, and RD Michigan Property Owner 1, for Oracle’s Saline campus) from the fund’s N-PORT report, with the note’s terms and the fund’s value per 100 of principal. /api/credit/raises and get_capital_raises add vehicles (each vehicle’s notes and quarterly marks, and the filings that tie it to its campus and tenant) and reported_rounds. /api/reported and get_reported add rounds: the private labs’ funding rounds grouped from the headlines, reported and unconfirmed.',
+    tables: {
+      spv_holdings: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

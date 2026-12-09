@@ -3660,6 +3660,29 @@ credit_sources:
       A notice reports a sale of unregistered securities, not a priced round:
       it states no valuation, amount_sold is the offering's total to date, and
       a company can raise under an exemption that needs no notice.
+  credit-sec-nport:
+    publisher: SEC EDGAR filings (registered funds' Form N-PORT-P holdings reports, primary_doc.xml, found by EDGAR full-text search)
+    url: https://efts.sec.gov/LATEST/search-index
+    page: https://www.sec.gov/edgar/search/
+    format: JSON search answers, then the report's XML (layers/credit/server/parse/nport.ts)
+    verdict: include
+    terms: >-
+      As credit-sec-periodic-filings. Taken: for each campus vehicle in
+      layers/credit/server/spv.ts (Beignet Investor LLC, RD Michigan Property
+      Owner 1 LLC), a daily full-text search for the N-PORT-P reports filed in
+      the last 200 days that name it, and from up to 12 reports per vehicle and
+      period, every holding whose CUSIP starts with a vehicle's issuer number:
+      the principal held, the fund's fair value, the coupon and maturity. At
+      most four reports an hour. Each report is kept in R2. The vehicle's tie
+      to its campus and tenant is quoted from the tenant's, sponsor's or
+      utility's own filing. Read 2026-12-09.
+    rights: ours
+    caveats: >-
+      A fund's price is its own valuation at the month's end, mostly from a
+      pricing service (fair-value level 2), not a trade. Funds publish only the
+      quarter's last month. Summed principal is what the funds read hold, a
+      floor, not the issue size. Bank loans to a vehicle are rarely held by
+      registered funds and so are not seen.
   credit-treasury-par-curve:
     publisher: U.S. Department of the Treasury
     url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/

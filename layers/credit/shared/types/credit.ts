@@ -1,3 +1,4 @@
+import type { ReportedRound } from '../../../press/shared/types/reported'
 import type { RaiseInstrument } from '../utils/credit-raises'
 
 // /api/credit and get_credit: what the market charged the companies behind the AI build
@@ -309,12 +310,93 @@ export interface PrivateRaiser {
   notices: { read: number; pending: number }
 }
 
+/** A filing that names a campus vehicle, its campus, its tenant or a guarantee, quoted. */
+export interface SpvTie {
+  /**
+   * What the passage establishes. issuer: the vehicle and the campus it funds. tenant: who
+   * leases or uses the campus. support: a guarantee the tenant gave, for what its quote says.
+   */
+  role: 'issuer' | 'tenant' | 'support'
+  filer: string
+  form: string
+  /** The filing's words, verbatim. */
+  quote: string
+  accession_no: string
+  source_url: string
+  fetched_at: string
+}
+
+/** One fund's holding of a vehicle's note at a period's end, as its N-PORT report states it. */
+export interface SpvHoldingView {
+  filer: string
+  series: string | null
+  /** Principal held, in the note's currency. */
+  principal: number
+  /** The fund's fair value over the principal, in percent. */
+  price: number | null
+  fair_value_level: number | null
+  accession_no: string
+  source_url: string
+  fetched_at: string
+}
+
+/** What the funds read marked a note at for one period's end. */
+export interface SpvMark {
+  period: string
+  /** The median of the funds' prices, in percent of principal. */
+  price: number
+  low: number
+  high: number
+  /** Funds read that held the note at the period's end. */
+  funds: number
+  /** Their principal held, summed: a floor on what registered funds hold, not the issue size. */
+  principal_held: number
+  holdings: SpvHoldingView[]
+}
+
+/** One note of a campus vehicle: its terms as its holders state them, and their marks. */
+export interface SpvNote {
+  cusip: string
+  title: string
+  currency: string
+  coupon: number | null
+  maturity: string | null
+  /** Newest period first. */
+  marks: SpvMark[]
+}
+
+/**
+ * A campus vehicle that sold its own notes to fund a campus a tracked company leases. Its
+ * issuer files nothing: the ties are other companies' filings that name it, and the notes are
+ * read from the fund reports that hold them.
+ */
+export interface SpvVehicleView {
+  id: string
+  issuer: string
+  tenant: string
+  tenant_ticker: string
+  campus: string
+  /** Epoch AI's names for the campus (/api/datacenters). */
+  sites: string[]
+  ties: SpvTie[]
+  notes: SpvNote[]
+  /** Fund reports found and how many are read, hold none of its notes, failed or wait. */
+  reports: { read: number; none: number; failed: number; pending: number }
+}
+
 export interface RaisesData {
   as_of: string | null
   since: string
   issuers: RaiseIssuer[]
   /** The private companies that file Form D, with each round they reported. */
   private: PrivateRaiser[]
+  /** The campus vehicles whose notes no tracked company files, read from their holders' reports. */
+  vehicles: SpvVehicleView[]
+  /**
+   * The private labs' funding rounds as the press reported them (/api/reported rounds): reported,
+   * unconfirmed. Beside the filed raises, never added to them.
+   */
+  reported_rounds: ReportedRound[]
   unread: UnreadRaiseFiling[]
   gaps: CreditGap[]
   caveat: string

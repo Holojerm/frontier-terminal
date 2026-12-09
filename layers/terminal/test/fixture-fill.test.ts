@@ -128,6 +128,15 @@ describe('the fixture fill', () => {
     expect(data.private.find((p) => p.entity_id === 'lambda')!.sold_usd).toBe(0)
   })
 
+  it('gives /credit the campus vehicles’ notes, marked by the funds that hold them', async () => {
+    expect(report.spv.searched).toEqual(['beignet', 'rd-michigan'])
+    expect(report.spv.read.map((r) => r.status)).toEqual(['read', 'read', 'read'])
+    const { vehicles } = await queryRaises(db)
+    const beignet = vehicles.find((v) => v.id === 'beignet')!
+    expect(beignet.notes[0]!.marks.map((m) => m.period)).toEqual(['2026-09-30', '2026-06-30'])
+    expect(vehicles.find((v) => v.id === 'rd-michigan')!.notes[0]!.coupon).toBe(7.5)
+  })
+
   it('gives /revenue a lab’s prospectus, both registration filings read', async () => {
     const { issuers } = await queryProspectus(db, ctx())
     expect(issuers.map((i) => i.provider)).toEqual(['anthropic'])
