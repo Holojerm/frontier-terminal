@@ -5,7 +5,7 @@ definePageMeta({
     priority: '0.7',
     title: 'Credit',
     summary:
-      'What Oracle, Meta, Microsoft, Alphabet, Amazon, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow, deal by deal since 2018. Each deal has its spread over Treasuries and its ratings. Also every raise since 2024, and what they have signed for but keep off their balance sheets.',
+      'What Oracle, Meta, Microsoft, Alphabet, Amazon, SpaceX, NVIDIA, Broadcom, AMD, the data-center landlords and the neoclouds paid to borrow since 2018. Each deal has its spread over Treasuries and its ratings. Also every raise since 2024, and what they have signed for but keep off their balance sheets.',
   },
 })
 

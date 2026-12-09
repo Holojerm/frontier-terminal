@@ -23,7 +23,7 @@ const provenance = (what: string) =>
 export const CREDIT_TABLES = {
   debt_offerings: plainTable(
     'debt_offerings',
-    'One row per debt deal, read from the issuer’s own SEC filing. That is a pricing term sheet (Form FWP) for registered notes, or an 8-K pricing release for notes sold to institutions under Rule 144A. Ratings are as the issuer printed them on the deal.\n\nRows with scope tracked are the companies the site follows (Oracle, the hyperscalers, the chip makers, the data-center landlords and financiers, the neoclouds and campus builders). Rows with scope sweep are every other issuer, read only for the market medians.',
+    'One row per debt deal, read from the issuer’s own SEC filing. That is a pricing term sheet (Form FWP) for registered notes, or an 8-K pricing release for notes sold to institutions under Rule 144A. Ratings are as the issuer printed them on the deal.\n\nRows with scope tracked are the companies the site follows (Oracle, the hyperscalers, the listed labs, the chip makers, the data-center landlords and financiers, the neoclouds and campus builders). Rows with scope sweep are every other issuer, read only for the market medians.',
     tables.debtOfferings,
     {
       id: {

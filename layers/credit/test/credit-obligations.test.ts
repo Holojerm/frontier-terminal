@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { fixtureText, manifest } from '#layers/core/test/pipeline/fixtures'
 import type { SourceFetcher } from '#layers/core/server/utils/pipeline-fetch'
+import { CREDIT_ISSUERS } from '../server/issuers'
 import { offBalanceSeverity } from '../server/obligation-alerts'
 import { latestPoint, obligationSeries, type ObligationRow } from '../server/obligation-series'
 import { feedsDue, periodicFilings, runObligationReads } from '../server/obligations'
@@ -225,8 +226,8 @@ describe('the submissions feed', () => {
     for (let h = 0; h < 4; h++) {
       for (const i of feedsDue(new Date(Date.UTC(2026, 10, 29, h)))) seen.add(i.ticker)
     }
-    expect(seen.size).toBe(20)
-    expect(feedsDue(new Date(), true)).toHaveLength(20)
+    expect(seen.size).toBe(CREDIT_ISSUERS.length)
+    expect(feedsDue(new Date(), true)).toHaveLength(CREDIT_ISSUERS.length)
   })
 })
 
@@ -390,7 +391,7 @@ describe('the obligations reader', () => {
     expect(report.rate_limited).toBe(false)
     expect(report.found).toBe(2)
     // Every other company's feed has no fixture: each is a stated miss, not a failure of the run.
-    expect(report.unsearched).toHaveLength(19)
+    expect(report.unsearched).toHaveLength(CREDIT_ISSUERS.length - 1)
     expect(report.read.map((r) => [r.accession_no, r.status, r.obligations])).toEqual([
       ['0001045810-26-000075', 'read', 7],
       ['0001045810-26-000052', 'read', 3],
