@@ -161,7 +161,13 @@ function powerFigure(
           `Epoch AI’s data names no data center with ${display} as a user.`,
         )
   }
-  const shared = row.shared ? `, ${count(row.shared)} shared with another lab` : ''
+  const shared = row.shared ? `, ${count(row.shared)} shared with another user` : ''
+  // A site another lab owns counts for that lab, so name it rather than leave a reader to wonder.
+  const away = row.elsewhere ?? []
+  const owners = [...new Set(away.flatMap((e) => e.labs))].map((l) => LAB_DISPLAY[l])
+  const elsewhere = away.length
+    ? ` Not counted here: ${andList(away.map((e) => e.name))}, ${andList(owners)}’s ${away.length === 1 ? 'site' : 'sites'}.`
+    : ''
   const owned = row.by_owner
     ? ` ${count(row.by_owner)} counted because ${display} owns ${row.by_owner === 1 ? 'it' : 'them'}, with ${display} named as a user only at #speculative.`
     : ''
@@ -184,7 +190,7 @@ function powerFigure(
     value: `${count(Math.round(row.mw))} MW`,
     delta: null,
     lines: [
-      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.${owned}`,
+      `${compactCount(row.h100e)} H100-equivalents across ${sites(row.sites)}${shared}.${owned}${elsewhere}`,
       `Largest: ${largest}.${asOf}`,
     ],
     gap: null,

@@ -269,7 +269,7 @@ export const COMPANY_REFERENCE_TABLES = {
         relation: {
           type: 'text',
           meaning:
-            'What the passage says the company is to the counterparty: customer (sells to it), supplier (buys from it), investment (invests in it), investor (issued it shares or warrants), guarantee (guarantees leases for it), or concentration (a customer given a share and no name).',
+            'What the passage says the company is to the counterparty: customer (sells to it), supplier (buys from it), investment (invests in it), investor (issued it shares or warrants), guarantee (guarantees leases for it), backstopped (it backstops the company’s lease), or concentration (a customer given a share and no name).',
         },
         counterparty: {
           type: 'text',

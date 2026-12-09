@@ -31,6 +31,7 @@ export const SUPPLIER_RELATIONS = [
   'investment',
   'investor',
   'guarantee',
+  'backstopped',
   'concentration',
 ] as const
 export type SupplierRelation = (typeof SUPPLIER_RELATIONS)[number]
@@ -42,6 +43,7 @@ export const SUPPLIER_RELATION_LABEL: Record<SupplierRelation, string> = {
   investment: 'invests in',
   investor: 'issued shares or warrants to',
   guarantee: 'guarantees leases for',
+  backstopped: 'has a lease backstopped by',
   concentration: 'unnamed customer',
 }
 

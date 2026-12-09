@@ -118,11 +118,48 @@ describe('the scorecard’s groups', () => {
       total: 8,
       tested: 6,
       clears: 3,
+      wave: 0,
       fails: 3,
       waiting: 2,
       unread: 1,
     })
     expect(card.counts.clears + card.counts.fails + card.counts.waiting).toBe(card.counts.total)
+  })
+
+  it('groups a series that holds only at its wave’s bar apart, as the lede counts it', () => {
+    const near = data.series.find((x) => x.id === 'fails-near')!
+    const family = (superseded_by: string | null, direction: 'up' | 'down' = 'up') => ({
+      id: 'wave-1',
+      label: 'Wave 1',
+      registered: '2026-11-20',
+      doc: '',
+      note: '',
+      superseded_by,
+      tests: 2,
+      // 0.05 over 2 tests: 0.02 holds here and not at the all-tests bar.
+      bonferroni_p: 0.025,
+      holds: 1,
+      holds_all: 0,
+      cells: [
+        {
+          series: 'fails-near',
+          ticker: 'NVDA',
+          horizon: 5 as const,
+          direction,
+          cell: near.cells[0]!,
+        },
+      ],
+    })
+    const waved = signalScorecard({ ...data, families: [family(null)] })
+    expect(waved.tested.map((r) => [r.id, r.verdict]).slice(2, 5)).toEqual([
+      ['clears-weak', 'clears'],
+      ['fails-near', 'wave'],
+      ['fails-no-in-sample', 'tested'],
+    ])
+    expect(waved.counts).toMatchObject({ tested: 6, clears: 3, wave: 1, fails: 2 })
+    // A replaced wave, or a sign the wave didn't predict, holds nothing.
+    expect(signalScorecard({ ...data, families: [family('wave-2')] }).counts.wave).toBe(0)
+    expect(signalScorecard({ ...data, families: [family(null, 'down')] }).counts.wave).toBe(0)
   })
 
   it('counts every series as waiting when a run has no tests', () => {

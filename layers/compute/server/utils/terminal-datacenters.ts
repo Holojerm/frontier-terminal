@@ -10,7 +10,7 @@ import { EPOCH_DATA_CENTERS, EPOCH_DATA_CENTER_TIMELINES } from '../recipes/epoc
 // ── Data-center power (Epoch AI) ────────────────────────────────────────────
 
 export const DATACENTERS_CAVEAT =
-  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A shared site (Colossus 2, used by Anthropic and SpaceXAI) counts for each, and the total also holds sites no lab is tied to, so the labs don’t add up to it.'
+  'Epoch AI’s estimates (CC BY 4.0). 80% of power estimates fall within a factor of 1.4, and coverage starts with sites operational in 2024 or later. A site counts in full for every lab Epoch names as a user at #confident or #likely. A site whose user Epoch names only at #speculative counts for that lab when Epoch names it the owner at #confident or #likely (Google’s own sites). A site another tracked lab owns or also uses counts only for the lab that owns it: Colossus 2 and Colossus 1, which SpaceXAI owns, count for SpaceXAI and not for Anthropic. The total also holds sites no lab is tied to, so the labs don’t add up to it.'
 
 const ATTRIBUTED = /#(confident|likely)\b/
 const SPECULATIVE = /#speculative\b/
@@ -66,6 +66,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       users.length === 0
         ? labsTagged(p.owner ?? '', ATTRIBUTED).filter((lab) => maybe.includes(lab))
         : []
+    const owners = labsTagged(p.owner ?? '', ATTRIBUTED)
     for (const lab of [...named, ...byOwner]) {
       const e = labs.get(lab) ?? {
         lab,
@@ -75,6 +76,15 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
         shared: 0,
         by_owner: 0,
         names: [],
+        elsewhere: [],
+      }
+      labs.set(lab, e)
+      // Another tracked lab's site, or one it also uses, is that lab's unless this one owns it:
+      // a site counts toward one lab's total, not two.
+      const others = [...new Set([...named, ...owners])].filter((l) => l !== lab)
+      if (others.length && !owners.includes(lab)) {
+        e.elsewhere.push({ name: r.key, mw: r.value!, labs: others })
+        continue
       }
       e.mw += r.value!
       e.h100e += p.h100e ?? 0
@@ -82,7 +92,6 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       if (users.length > 1) e.shared += 1
       if (byOwner.includes(lab)) e.by_owner += 1
       e.names.push(r.key)
-      labs.set(lab, e)
     }
   }
   const mwOf = new Map(now.map((r) => [r.key, r.value!]))
@@ -97,6 +106,7 @@ export async function queryDataCenters(db: PipelineDb): Promise<DataCentersData>
       .map((e) => ({
         ...e,
         names: e.names.sort((a, b) => (mwOf.get(b) ?? 0) - (mwOf.get(a) ?? 0)),
+        elsewhere: e.elsewhere.sort((a, b) => b.mw - a.mw),
       }))
       .sort((a, b) => b.mw - a.mw),
     speculative_only: [...speculative].filter((l) => !asUser.has(l)).sort(),
