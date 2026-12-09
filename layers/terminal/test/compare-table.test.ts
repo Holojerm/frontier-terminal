@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { COMPARE_GROUPS, compareRows, splitUncovered } from '../app/utils/compare-table'
 import type { CompareInputs } from '../app/utils/compare-table'
+import { rampChange } from '#layers/adoption/shared/utils/adoption-views'
 
 const fetched_at = '2026-12-07T12:00:00.000Z'
 const src = (host: string) => ({ source_url: `https://${host}/`, fetched_at })
@@ -86,6 +87,29 @@ describe('compareRows', () => {
       },
     } as never)
     expect(byId('prices', mixed).lead).toBeNull()
+  })
+
+  it('prints small Ramp shares to two decimals, and ranks only on what it prints', () => {
+    const ramp = (openai: number, anthropic: number) =>
+      inputs({
+        ramp: {
+          months: ['2026-10'],
+          series: [
+            { key: 'openai', label: 'OpenAI', lab: 'openai', values: [openai] },
+            { key: 'anthropic', label: 'Anthropic', lab: 'anthropic', values: [anthropic] },
+          ],
+          source: src('ramp.com'),
+        },
+      } as never)
+    // Mistral 0.1838% against DeepSeek 0.1971% on 2026-12-09, once "0.2% / 0.2% higher".
+    const apart = byId('ramp', ramp(0.1838, 0.1971))
+    expect(apart.cells.map((c) => c.value)).toEqual(['0.18%', '0.20%'])
+    expect(apart.lead).toEqual({ index: 1, word: 'higher' })
+    const alike = byId('ramp', ramp(44.81, 44.78))
+    expect(alike.cells.map((c) => c.value)).toEqual(['44.8%', '44.8%'])
+    expect(alike.lead).toBeNull()
+    expect(rampChange(0.1838, 0.1403)).toBe('+0.04 pp')
+    expect(rampChange(44.78, 40.2)).toBe('+4.6 pp')
   })
 
   it('reads an unlabeled infrastructure board as not disclosed, never zero, and ranks nothing', () => {
