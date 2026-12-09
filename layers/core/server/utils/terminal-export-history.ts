@@ -107,6 +107,7 @@ export const EXPORT_HISTORY: Readonly<Record<string, HistoryRule>> = {
   prospectus_commitments: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
   prospectus_concentration: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
   prospectus_shares: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
+  prospectus_equity_sales: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
   prospectus_risk_factors: windowed(['filed'], 'filed, the filing date', 'first_seen_at'),
   changes: windowed(
     ['detected_at'],

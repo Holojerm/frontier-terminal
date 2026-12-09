@@ -247,6 +247,12 @@ function summarize(entityType: string, payload: Json | null): string {
       .filter((p): p is string => Boolean(p))
       .join(' · ')
   }
+  if (entityType === 'equity_sales') {
+    const sales = Array.isArray(payload.sales) ? payload.sales.length : 0
+    return [str(payload.entity_name) ?? '?', str(payload.form), `${sales} preferred-stock sales`]
+      .filter((p): p is string => Boolean(p))
+      .join(' · ')
+  }
   if (entityType === 'shares') {
     return [str(payload.entity_name) ?? '?', str(payload.form), 'share counts in “The Offering”']
       .filter((p): p is string => Boolean(p))

@@ -79,6 +79,7 @@ export const ENTITY_AXIS: Record<ChangeView['entity_type'], AlertAxis> = {
   concentration: 'sec',
   shares: 'sec',
   risk_factors: 'sec',
+  equity_sales: 'sec',
   revenue: 'revenue',
   incident: 'incidents',
   disclosure: 'disclosures',

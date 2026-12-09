@@ -463,7 +463,7 @@ export async function queryRaises(db: PipelineDb): Promise<RaisesData> {
       id: 'private-markets',
       title: 'Most private rounds file nothing with the SEC',
       reason:
-        'Crusoe and Lambda file Form D for their rounds, and those are here. OpenAI, Together AI, Verda, Mistral, DeepSeek and Moonshot AI file none under their own names, and a foreign filer’s home-market deals file nothing either. The labs’ rounds as the press reported them are in reported_rounds, unconfirmed.',
+        'Crusoe and Lambda file Form D for their rounds, and those are here. OpenAI, Together AI, Verda, Mistral, DeepSeek and Moonshot AI file none under their own names, and a foreign filer’s home-market deals file nothing either. The labs’ rounds as the press reported them are in reported_rounds, checked against a lab’s own filed sales where it files any.',
     },
     {
       id: 'campus-vehicles',

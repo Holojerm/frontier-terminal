@@ -37,17 +37,23 @@ export const QUARTERS_SHOWN = 4
 export const RECENT_DAYS = 30
 
 /**
- * A cache variant: the newest article, reading, withdrawal and backfilled file, which the
- * poll stamp does not see. A second reading that only withdraws moves no judged_at.
+ * A cache variant: the newest article, reading, withdrawal and backfilled file, and the newest
+ * read of a filing's preferred-stock sales, which the poll stamp does not see. A second reading
+ * that only withdraws moves no judged_at.
  */
 export async function reportedStamp(db: PipelineDb): Promise<string> {
-  const [[a], [r], [w], [f]] = await Promise.all([
+  const [[a], [r], [w], [f], [s]] = await Promise.all([
     db.select({ at: max(tables.reportedArticles.found_at) }).from(tables.reportedArticles),
     db.select({ at: max(tables.reportedReviews.judged_at) }).from(tables.reportedReviews),
     db.select({ at: max(tables.reportedFigures.withdrawn_at) }).from(tables.reportedFigures),
     db.select({ at: max(tables.gdeltFiles.figures_at) }).from(tables.gdeltFiles),
+    // The filed sales the rounds are checked against (scoreRounds).
+    db
+      .select({ at: max(tables.entities.fetched_at) })
+      .from(tables.entities)
+      .where(eq(tables.entities.entity_type, 'equity_sales')),
   ])
-  return `${a?.at ?? 'none'}|${r?.at ?? 'none'}|${w?.at ?? 'none'}|${f?.at ?? 'none'}`
+  return `${a?.at ?? 'none'}|${r?.at ?? 'none'}|${w?.at ?? 'none'}|${f?.at ?? 'none'}|${s?.at ?? 'none'}`
 }
 
 /** Figures standing at `at` (now when null): never withdrawn, or withdrawn after it. */
@@ -403,7 +409,7 @@ async function articlesOf(db: PipelineDb, figures: readonly FigureRow[]): Promis
 
 export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<ReportedData> {
   const at = ctx.at
-  const [stored, [read], [waiting]] = await Promise.all([
+  const [stored, [read], [waiting], sales] = await Promise.all([
     storedHeadlines(db, at),
     db
       .select({ n: count() })
@@ -417,6 +423,7 @@ export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<
       .select({ n: count() })
       .from(tables.gdeltFiles)
       .where(and(eq(tables.gdeltFiles.status, 'ok'), isNull(tables.gdeltFiles.figures_at))),
+    labEquitySales(db, at),
   ])
   const headlines = stored.headlines.map(({ found_at: _found, ...h }): ReportedHeadline => h)
 
@@ -438,7 +445,7 @@ export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<
 
   return {
     series: seriesOf(headlines),
-    rounds: roundsOf(stored.headlines).rounds,
+    rounds: scoreRounds(roundsOf(stored.headlines).rounds, sales, TOLERANCE_PCT),
     recent: headlines.slice(0, RECENT_LIMIT),
     coverage: {
       from: GKG_FROM,

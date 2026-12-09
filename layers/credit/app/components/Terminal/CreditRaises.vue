@@ -511,13 +511,13 @@ const price = (p: number) => grouped(p, 2)
         hide="Hide the reported rounds"
       >
         <p class="text-sm text-muted">
-          Reported, unconfirmed. No filing we read confirms these. Each is two or more headlines
-          that put a round of about the same size within weeks of each other, and none is added to
-          the totals above.
+          Reported by the press, and none is added to the totals above. A round is confirmed only
+          when the lab’s own registration filing states a sale of the same size, and the private
+          labs file none. Each round is two or more headlines of about one size within weeks.
         </p>
         <TerminalReportedRoundsTable
           :rounds="data.reported_rounds"
-          caption="The private labs’ funding rounds as the press reported them, unconfirmed"
+          caption="The labs’ funding rounds as the press reported them, with the filed sale that checks each"
         />
       </TerminalExpand>
     </div>

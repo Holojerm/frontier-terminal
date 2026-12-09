@@ -106,7 +106,7 @@ export interface SheetTruthLine {
   ref: number
 }
 
-/** One funding round the press reported, unconfirmed: two or more headlines of about one size. */
+/** One funding round the press reported: two or more headlines of about one size. */
 export interface SheetRound {
   key: string
   date: string
@@ -114,6 +114,10 @@ export interface SheetRound {
   valuation: string | null
   reports: number
   ref: number
+  /** The check against the lab's filed sale (Confirmed, −0.7%), or None filed. */
+  filing: string
+  /** The filing's footnote, or null when none states a sale near it. */
+  filingRef: number | null
 }
 
 export interface SheetAlert {
@@ -445,6 +449,12 @@ export function buildTearSheet(
       valuation: r.valuation === null ? null : roundMoney(r.valuation, r.currency),
       reports: r.reports,
       ref: cite(r.first, `${r.first.outlet}, ${day(r.first.published_at)}`),
+      filing: r.filed
+        ? r.filed.state === 'restated'
+          ? 'Already filed'
+          : `${r.filed.state === 'confirmed' ? 'Confirmed' : 'Differs'}, ${signedPercent(r.filed.error_pct)}`
+        : EMPTY.noneFiled,
+      filingRef: r.filed ? cite(r.filed, `${r.filed.form}, filed ${day(r.filed.filed)}`) : null,
     }))
 
   const companies = input.listed?.companies ?? []

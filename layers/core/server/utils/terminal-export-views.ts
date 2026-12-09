@@ -353,7 +353,13 @@ export function entityView(
 export function partsView<C>(
   name: string,
   description: string,
-  entityType: 'statement' | 'commitment' | 'concentration' | 'shares' | 'risk_factors',
+  entityType:
+    | 'statement'
+    | 'commitment'
+    | 'concentration'
+    | 'shares'
+    | 'risk_factors'
+    | 'equity_sales',
   key: ColumnDoc,
   fields: ColumnDocs,
   explode: (payload: Row, context: C) => Row[],

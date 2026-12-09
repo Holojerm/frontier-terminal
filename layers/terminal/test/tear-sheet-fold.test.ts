@@ -32,6 +32,7 @@ const round = (lab: ReportedRound['lab'], at: string): ReportedRound => ({
   in_talks_from: null,
   valuation: null,
   confirmed: false,
+  filed: null,
   first: headline(lab, `https://news.example/${lab}/${at}`, at),
   latest: headline(lab, `https://news.example/${lab}/${at}`, at),
 })

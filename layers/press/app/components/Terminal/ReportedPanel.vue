@@ -3,7 +3,7 @@
 // earns, is worth and has raised. Kept apart from the filed figures above it:
 // for figures given as fact, the median of the last 30 days of reports and the
 // newest report, revenue split by the period it covers (ReportedSeriesTable);
-// the funding rounds those reports add up to, unconfirmed (ReportedRoundsTable);
+// the funding rounds those reports add up to, checked against a filed sale where one exists (ReportedRoundsTable);
 // then every recent headline, talks and forecasts included.
 
 import type { ReportedData } from '../../../shared/types/reported'
@@ -98,12 +98,13 @@ const caveats = [
       hide="Hide the reported rounds"
     >
       <p class="text-xs text-muted">
-        Reported, unconfirmed. No filing we read confirms these. Each is two or more headlines that
-        put a round of about the same size within weeks of each other.
+        Reported by the press. A round is confirmed only when the lab’s own registration filing
+        states a sale of the same size, and the private labs file none. Each round is two or more
+        headlines that put a round of about the same size within weeks of each other.
       </p>
       <TerminalReportedRoundsTable
         :rounds="reported.rounds"
-        caption="Each private lab’s funding rounds as the press reported them, unconfirmed, newest first"
+        caption="Each lab’s funding rounds as the press reported them, newest first, with the filed sale that checks each"
       />
     </TerminalExpand>
 

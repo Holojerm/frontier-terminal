@@ -52,12 +52,14 @@ export const entityTypeEnum = z.enum([
   // 'statement', the statement of operations for one period (one row per
   // filing and period); 'commitment', one contractual-commitment schedule;
   // 'concentration', one 10%-customer table; 'shares', "The Offering" share
-  // counts; 'risk_factors', every risk-factor heading. One filing each.
+  // counts; 'risk_factors', every risk-factor heading; 'equity_sales', the
+  // preferred-stock sales it states. One filing each.
   'statement',
   'commitment',
   'concentration',
   'shares',
   'risk_factors',
+  'equity_sales',
   // 'report_deadline': one periodic report a whitelisted filer owes, the latest
   // filed and the next due, with its deadline and status
   // (layers/companies/server/pipeline/parsers/sec/report-deadlines.ts).

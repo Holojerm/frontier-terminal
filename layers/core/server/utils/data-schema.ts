@@ -627,6 +627,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       spv_holdings: { note: 'New table.' },
     },
   },
+  {
+    version: '1.51.0',
+    date: '2026-12-09',
+    summary:
+      'The preferred-stock sales a lab’s registration filing states, and the press’s rounds checked against them. prospectus_equity_sales: each dated sentence saying the lab sold shares of a series, or issued them as notes converted, with the aggregate amount. In /api/reported, get_reported and the raises payload, each round adds filed (the sale it was checked against, its state and error) and confirmed is true when the filing confirms it. /api/ground-truth and get_ground_truth add rounds: the checked rounds and their tally.',
+    tables: {
+      prospectus_equity_sales: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

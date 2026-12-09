@@ -393,8 +393,9 @@ export interface RaisesData {
   /** The campus vehicles whose notes no tracked company files, read from their holders' reports. */
   vehicles: SpvVehicleView[]
   /**
-   * The private labs' funding rounds as the press reported them (/api/reported rounds): reported,
-   * unconfirmed. Beside the filed raises, never added to them.
+   * The labs' funding rounds as the press reported them (/api/reported rounds), each checked
+   * against a lab's own filed preferred-stock sales where it files any. Beside the filed raises,
+   * never added to them.
    */
   reported_rounds: ReportedRound[]
   unread: UnreadRaiseFiling[]

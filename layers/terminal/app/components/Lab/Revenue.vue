@@ -101,11 +101,11 @@ const revenueOf = computed(() => {
       v-if="fold.show.rounds"
       id="rounds"
       title="Funding rounds the press reported"
-      note="Reported, unconfirmed: no filing we read confirms these"
+      note="Reported by the press, confirmed only where the lab’s own filing states the sale"
       compact
     >
       <TerminalTable
-        :caption="`${display} funding rounds as the press reported them, unconfirmed, newest first`"
+        :caption="`${display} funding rounds as the press reported them, newest first`"
         :columns="[
           { key: 'date', label: 'First reported' },
           { key: 'amount', label: 'Amount', numeric: true, class: 'font-mono', stack: 'inline' },
@@ -123,6 +123,7 @@ const revenueOf = computed(() => {
             class: 'font-mono',
             stack: 'labelled',
           },
+          { key: 'filing', label: 'Filing', stack: 'labelled' },
         ]"
         :rows="sheet.rounds"
         :row-key="(r) => r.key"
@@ -132,6 +133,9 @@ const revenueOf = computed(() => {
       >
         <template #cell-amount="{ row }">{{ row.amount }}<TearSheetRef :n="row.ref" /></template>
         <template #cell-valuation="{ row }">{{ row.valuation ?? EMPTY.notDisclosed }}</template>
+        <template #cell-filing="{ row }"
+          >{{ row.filing }}<TearSheetRef v-if="row.filingRef !== null" :n="row.filingRef"
+        /></template>
       </TerminalTable>
     </LabBlock>
   </template>
@@ -153,12 +157,12 @@ const revenueOf = computed(() => {
       v-if="rounds.length"
       id="rounds"
       title="Funding rounds the press reported"
-      note="Reported, unconfirmed. No filing we read confirms these. Each is two or more headlines that put a round of about the same size within weeks of each other."
+      note="Reported by the press. A round is confirmed only when the lab’s own registration filing states a sale of the same size. Each round is two or more headlines that put a round of about the same size within weeks of each other."
       :more="{ label: 'Every lab’s reported figures', to: '/revenue' }"
     >
       <TerminalReportedRoundsTable
         :rounds="rounds"
-        :caption="`${display} funding rounds as the press reported them, unconfirmed, newest first`"
+        :caption="`${display} funding rounds as the press reported them, newest first, with the filed sale that checks each`"
       />
     </TerminalPanel>
   </div>
