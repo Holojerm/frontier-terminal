@@ -138,6 +138,20 @@ These don't change for voice.
 - US English, sentence case for headings, typographic quotes and apostrophes (’ “ ”), and the
   serial comma. State units once per panel: "$ per million tokens", "UTC", "days".
 
+## Limits
+
+Numbers, so "too long" isn't a matter of taste. The owner adopted them on 2026-12-09.
+
+- A paragraph is at most 50 words and a sentence at most 30. An attribution a licence
+  requires word for word (MLPerf's) is exempt.
+- "X, not Y" at most once per page.
+- Say it once per page. A sentence that would print under every chart goes in one place.
+- The patterns and words above are errors, not style notes: em dashes, the words to avoid,
+  codebase vocabulary, semicolon chains.
+
+Links and page length have their own numbers in `DESIGN.md` (Component behavior › Link
+targets, Link text and Links out; Viewport and touch › Length).
+
 ## Checking a draft
 
 Read it out loud. If you wouldn't say it to someone across the table, rewrite it. Then search
