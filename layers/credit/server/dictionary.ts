@@ -36,4 +36,16 @@ export const CREDIT_DICTIONARY: Readonly<Record<string, DictionaryEntry>> = {
     joins: [{ column: 'ticker', to: 'your security master' }],
     feeds: ['credit'],
   },
+  capital_raises: {
+    grain:
+      'One row per raise a filing states: a convertible priced in a release and closed in an 8-K is two rows with one series_key.',
+    cadence:
+      'Hourly. We check a quarter of the companies’ EDGAR submissions feeds a run for 8-Ks with Item 2.03 or 3.02 and prospectus supplements, and read a few, newest first, back to 2024.',
+    event: 'date',
+    knowledge: 'first_seen_at',
+    cut: 'Rows with first_seen_at at or before as_of: each raise as we held it then. A raise backfilled from before our first read was read after its date.',
+    start: '8-Ks and prospectus supplements filed from Jan 1, 2024.',
+    joins: [{ column: 'ticker', to: 'your security master' }],
+    feeds: ['credit'],
+  },
 }

@@ -47,17 +47,69 @@ export function dealCoverageText(
   return `${plural(t.scored, 'report')} of ${plural(t.deals, 'deal')}, ${share} ${tolerancePct}%`
 }
 
-/** The reports that repeat a figure already filed, and the deals they repeat. Null when none do. */
-export const dealRestatedText = (
-  t: Pick<GroundTruthDealTally, 'restated' | 'restated_deals'>,
-): string | null =>
-  t.restated
-    ? `${plural(t.restated, 'report')} of ${plural(t.restated_deals, 'deal')} ${t.restated === 1 ? 'repeats' : 'repeat'} a figure already filed`
-    : null
+/**
+ * Every deal report in exactly one place: scored, unsettled (no comparable filed figure),
+ * restated (repeats a figure already filed) or open (waits for a filing). Each page that
+ * counts deal reports reads these parts, so the counts add up to the same total everywhere.
+ */
+export function dealSplit(
+  t: Pick<GroundTruthDealTally, 'reports' | 'scored' | 'unsettled' | 'restated' | 'open'> &
+    Partial<Pick<GroundTruthDealTally, 'restated_deals'>>,
+) {
+  return {
+    reports: t.reports,
+    scored: t.scored,
+    unscored: t.unsettled + t.restated + t.open,
+    unsettled: t.unsettled,
+    restated: t.restated,
+    /** The filed figures the restated reports repeat, one per deal. */
+    restated_deals: t.restated_deals ?? null,
+    open: t.open,
+  }
+}
 
-/** The reports no filed figure settles, counted beside the score. */
-export const dealUnsettledText = (t: Pick<GroundTruthDealTally, 'unsettled'>): string =>
-  `${count(t.unsettled)} unsettled: no comparable filed figure`
+/** The unscored parts, largest kinds named the same way on every page. */
+function unscoredParts(t: ReturnType<typeof dealSplit>): string[] {
+  return [
+    t.unsettled ? `${count(t.unsettled)} unsettled` : '',
+    t.restated
+      ? `${count(t.restated)} ${t.restated === 1 ? 'repeats' : 'repeat'} a filed figure${t.restated_deals ? ` (${plural(t.restated_deals, 'deal')})` : ''}`
+      : '',
+    t.open ? `${count(t.open)} ${t.open === 1 ? 'waits' : 'wait'} for a filing` : '',
+  ].filter(Boolean)
+}
+
+/** The reports no filing scores, by why: '909 not scored: 898 unsettled, 11 repeat a filed figure'. */
+export function dealUnscoredText(
+  tally: Pick<GroundTruthDealTally, 'reports' | 'scored' | 'unsettled' | 'restated' | 'open'> &
+    Partial<Pick<GroundTruthDealTally, 'restated_deals'>>,
+): string {
+  const t = dealSplit(tally)
+  const parts = unscoredParts(t)
+  if (parts.length === 1 && t.unsettled)
+    return `${count(t.unsettled)} unsettled: no comparable filed figure`
+  return `${count(t.unscored)} not scored: ${parts.join(', ')}`
+}
+
+/** Every deal report and where it went: '933 deal reports: 24 scored, 898 unsettled, …'. */
+export function dealReportsText(
+  tally: Pick<GroundTruthDealTally, 'reports' | 'scored' | 'unsettled' | 'restated' | 'open'> &
+    Partial<Pick<GroundTruthDealTally, 'restated_deals'>>,
+): string {
+  const t = dealSplit(tally)
+  if (!t.unscored) return `${plural(t.reports, 'deal report')}, all scored`
+  const parts = [`${count(t.scored)} scored`, ...unscoredParts(t)]
+  return `${plural(t.reports, 'deal report')}: ${parts.join(', ')}`
+}
+
+/** The toggle over the unscored reports, counting the same reports dealUnscoredText does. */
+export const dealUnscoredToggle = (
+  tally: Pick<GroundTruthDealTally, 'reports' | 'scored' | 'unsettled' | 'restated' | 'open'> &
+    Partial<Pick<GroundTruthDealTally, 'restated_deals'>>,
+): string => {
+  const n = dealSplit(tally).unscored
+  return `Show the ${count(n)} deal ${n === 1 ? 'report' : 'reports'} not scored`
+}
 
 /** The deal-size reports: stated, checked, within tolerance, and the rest by why. */
 export function dealTallyText(t: GroundTruthDealTally, tolerancePct: number): string {
@@ -69,14 +121,7 @@ export function dealTallyText(t: GroundTruthDealTally, tolerancePct: number): st
       ? `A later filing settles ${coverage}.`
       : 'None could be checked against a figure filed later.',
   )
-  if (t.unsettled) {
-    parts.push(
-      `${count(t.unsettled)} ${t.unsettled === 1 ? 'states' : 'state'} a figure no filing we read settles.`,
-    )
-  }
-  const restated = dealRestatedText(t)
-  if (restated) parts.push(`${restated}.`)
-  if (t.open) parts.push(`${count(t.open)} ${t.open === 1 ? 'waits' : 'wait'} for a filing.`)
+  if (dealSplit(t).unscored) parts.push(`${dealUnscoredText(t)}.`)
   return parts.join(' ')
 }
 

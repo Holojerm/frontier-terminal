@@ -468,6 +468,9 @@ const DISTRACTOR =
 // What follows an amount that makes it a delta, a run rate or a mix rather than the level.
 const NOT_LEVEL =
   /^\s*(?:run[- ]rate|annualized|above|below|higher than|lower than|more than (?:last|the prior)|ahead of|of (?:total )?(?:revenue|sales))/i
+/** What follows a guide that a raise or cut replaces: "… to a new range of $23.5 billion". */
+const REPLACED_BY =
+  /^\s*,?\s*to\s+(?:a\s+)?(?:new\s+)?(?:(?:range|guidance|outlook)\s+of\s+)?(?:between\s+)?(?:at least\s+|approximately\s+|about\s+)?\$/i
 const AMOUNT_BEFORE = new RegExp(
   String.raw`\$\s?${NUM}\s?${SCALE_WORD}\s+(?:in|of)\s+((?:[\w-]+\s+)?)$`,
   'i',
@@ -486,11 +489,23 @@ function amountFor(
   const before = ahead && (qualified || /^total\s/i.test(ahead[3] ?? '')) ? ahead : null
   if (before) {
     const local = firstAmount(before[0])
-    if (local) return { amount: local, clause: before[0] }
+    // "I expect at least $33B in total revenue": the bound word stands before the cut.
+    const start = Math.max(0, mention.at - 40) + before.index
+    if (local) {
+      const bound = local.bound === 'about' ? boundBefore(text, start) : local.bound
+      return { amount: { ...local, bound }, clause: before[0] }
+    }
   }
   const clause = text.slice(mention.end, clauseEnd)
-  const amount = firstAmount(clause)
+  let amount = firstAmount(clause)
   if (!amount || amount.at > AMOUNT_REACH) return null
+  // "from a range of $26 billion to $30 billion to a new range of $23.5 billion to $25
+  // billion": the first is the guide being replaced; the one after "to" is the guide.
+  const after = clause.slice(amount.at + amount.length)
+  if (REPLACED_BY.test(after)) {
+    const next = firstAmount(after)
+    if (next) amount = { ...next, at: amount.at + amount.length + next.at }
+  }
   if (DISTRACTOR.test(clause.slice(0, amount.at))) return null
   // "increasing from $3 billion", "raised by $6.5 billion": a prior figure or a change, not the level.
   // "within about $2 billion of our FCF guide": a gap to some other figure.
@@ -815,5 +830,20 @@ export function extractStatements(
       }
     }
   }
-  return out
+  return out.filter((s) => STATED.test(s.sentence) || !out.some((o) => restates(o, s)))
 }
+
+/** A guide given in a sentence with a subject ("We anticipate capex of …"), not a slide's cells. */
+const STATED =
+  /\b(?:we|I|the company)\s+(?:now\s+|also\s+|continue to\s+)?(?:expect|anticipate|forecast|project|see|guide|plan|target|estimate)/i
+
+/** `o` gives the same line of the same period a different figure in a sentence. */
+const restates = (o: Statement, s: Statement) =>
+  o !== s &&
+  STATED.test(o.sentence) &&
+  o.metric === s.metric &&
+  o.segment === s.segment &&
+  o.basis === s.basis &&
+  o.unit === s.unit &&
+  o.period.end === s.period.end &&
+  (o.low !== s.low || o.high !== s.high)

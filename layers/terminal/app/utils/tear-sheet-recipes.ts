@@ -97,11 +97,11 @@ function rampFigure(
   const overall = ramp.series.find((s) => s.key === 'overall')?.values[n - 1] ?? null
   return {
     label: RAMP_LABEL,
-    value: `${grouped(now, 1)}%`,
-    delta: year === null ? null : `${ppLabel(now - year)} vs ${monthYear(ramp.months[n - 13]!)}`,
+    value: rampPct(now),
+    delta: year === null ? null : `${rampChange(now, year)} vs ${monthYear(ramp.months[n - 13]!)}`,
     lines: [
       `${monthYear(ramp.months[n - 1]!)}, from Ramp’s release first stored ${ramp.release_seen}.${
-        overall === null ? '' : ` Any AI vendor: ${grouped(overall, 1)}%.`
+        overall === null ? '' : ` Any AI vendor: ${rampPct(overall)}.`
       }`,
     ],
     gap: null,

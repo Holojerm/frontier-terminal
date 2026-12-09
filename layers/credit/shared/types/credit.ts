@@ -1,3 +1,5 @@
+import type { RaiseInstrument } from '../utils/credit-raises'
+
 // /api/credit and get_credit: what the market charged the companies behind the AI build
 // for new debt, from their own SEC filings (layers/credit/server/utils/terminal-credit.ts).
 
@@ -152,6 +154,74 @@ export interface ObligationIssuer {
 export interface ObligationsData {
   as_of: string | null
   issuers: ObligationIssuer[]
+  gaps: CreditGap[]
+  caveat: string
+}
+
+// /api/credit/raises and get_capital_raises: the money the same companies raised since 2024,
+// read from the filings the SEC requires (layers/credit/server/utils/terminal-raises.ts).
+
+/** A raise: notes, notes that convert, preferred, shares, a program or a loan. */
+export interface RaiseView {
+  /** Straight notes are `notes`; the rest as parse/raises.ts names them. */
+  instrument: 'notes' | RaiseInstrument
+  /** debt | hybrid | equity */
+  class: 'debt' | 'hybrid' | 'equity'
+  /** The newest event of the series: priced, closed, signed or program. */
+  event: 'priced' | 'closed' | 'signed' | 'program'
+  date: string
+  /** When the series priced and closed, where a filing says so. */
+  priced_on: string | null
+  closed_on: string | null
+  currency: string
+  amount: number | null
+  /** principal, gross-proceeds, commitment (a loan's, not drawn) or program-size (most it may sell). */
+  amount_basis: 'principal' | 'gross-proceeds' | 'commitment' | 'program-size'
+  shares: number | null
+  price: number | null
+  reference_price: number | null
+  reference_date: string | null
+  coupon: number | null
+  maturity: string | null
+  conversion_price: number | null
+  conversion_premium_pct: number | null
+  warrants: number | null
+  warrant_strike: number | null
+  warrant_expiry: string | null
+  label: string
+  quote: string
+  accession_no: string
+  form: string
+  source_url: string
+  fetched_at: string
+}
+
+/** A filing that reports a raise in a shape the reader doesn't know: a gap, not a guess. */
+export interface UnreadRaiseFiling {
+  ticker: string
+  form: string
+  filed: string
+  accession_no: string
+  detail: string | null
+  source_url: string
+}
+
+export interface RaiseIssuer {
+  ticker: string
+  name: string
+  role: string
+  /** USD only: what was sold (principal and gross proceeds), loans signed, and program caps. */
+  totals: { raised_usd: number; committed_usd: number; programs_usd: number }
+  /** Filings found since 2024 and how many are read, ruled out, unread or still to read. */
+  filings: { read: number; not_a_raise: number; unread: number; pending: number }
+  raises: RaiseView[]
+}
+
+export interface RaisesData {
+  as_of: string | null
+  since: string
+  issuers: RaiseIssuer[]
+  unread: UnreadRaiseFiling[]
   gaps: CreditGap[]
   caveat: string
 }

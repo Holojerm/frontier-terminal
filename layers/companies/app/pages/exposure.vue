@@ -31,7 +31,7 @@ useSeo({
   ],
 })
 
-const ORDER: ExposureTicker[] = ['MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL']
+const ORDER = EXPOSURE_ORDER
 
 /** The series of one group, one entry per chart, in filer order. */
 function charts(group: ExposureGroup): { id: string; series: ExposureSeries[] }[] {

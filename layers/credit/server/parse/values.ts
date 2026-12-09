@@ -45,17 +45,17 @@ const CURRENCY: readonly [RegExp, string][] = [
   [/U\.?S\.?\s?\$|US\$/, 'USD'],
   [/C\$|CA\$/, 'CAD'],
   [/A\$|AU\$/, 'AUD'],
-  [/€|EUR\b/, 'EUR'],
-  [/£|GBP\b/, 'GBP'],
-  [/¥|JPY\b/, 'JPY'],
-  [/CHF\b/, 'CHF'],
-  [/\$|USD\b/, 'USD'],
+  [/€|EUR(?![A-Za-z])/, 'EUR'],
+  [/£|GBP(?![A-Za-z])/, 'GBP'],
+  [/¥|JPY(?![A-Za-z])/, 'JPY'],
+  [/CHF(?![A-Za-z])/, 'CHF'],
+  [/\$|USD(?![A-Za-z])/, 'USD'],
 ]
 
 /** "$3,500,000,000", "€1,750,000,000", "$1,750 million" → currency and amount. */
 export function money(text: string): { currency: string; amount: number } | null {
   const m =
-    /(U\.?S\.?\s?\$|US\$|C\$|CA\$|A\$|AU\$|\$|€|£|¥|USD|EUR|GBP|JPY|CHF)\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(million|billion)?/i.exec(
+    /(U\.?S\.?\s?\$|US\$|C\$|CA\$|A\$|AU\$|\$|€|£|¥|USD|EUR|GBP|JPY|CHF)\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(million|billion)?/i.exec(
       text,
     )
   if (!m) return null
@@ -64,7 +64,9 @@ export function money(text: string): { currency: string; amount: number } | null
   const base = Number(m[2]!.replace(/,/g, ''))
   const scale = /billion/i.test(m[3] ?? '') ? 1e9 : /million/i.test(m[3] ?? '') ? 1e6 : 1
   const amount = base * scale
-  return Number.isFinite(amount) && amount > 0 ? { currency, amount } : null
+  return Number.isFinite(amount) && amount > 0
+    ? { currency, amount: Math.round(amount * 100) / 100 }
+    : null
 }
 
 /** A CUSIP, nine characters with any spaces taken out: "68389X EJ0" → "68389XEJ0". */

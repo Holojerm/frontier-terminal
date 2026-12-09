@@ -8,7 +8,13 @@ Built (2026-11-29): steps 1 to 6, in `layers/credit/`, reached at `/credit`, `/a
 `get_credit`. Also built: the off-balance-sheet obligations the same companies state in
 their 10-Qs, 10-Ks and 20-Fs (`layers/credit/server/obligations.ts`, `/api/credit/obligations`,
 `get_off_balance_obligations`, the `off_balance_obligations` export and the `off-balance-floor`
-alert, audited in `docs/source-audit.md`). Not built: step 7 (DTCC) and step 8 (credit implied
+alert, audited in `docs/source-audit.md`). Built 2026-12-09: capital raises (`layers/credit/server/raises.ts`,
+`/api/credit/raises`, `get_capital_raises`, the `capital_raises` export and the `raise-floor`
+alert). It finds 8-Ks with items 2.03 or 3.02 and 424B2 to 424B7 supplements in each company's
+EDGAR filing list, so a raise is read whether or not the company issued a pricing release. That
+closed two misses: CoreWeave's June 2026 $1.25B and €2B notes, which had no release, and its
+December 2026 share-and-warrant offering. Convertibles moved out of the not-debt bin and into
+the same table. Not built: step 7 (DTCC) and step 8 (credit implied
 from the stock price), both waiting on terms. Where the build differs from the plan below:
 
 - **Its own task.** The reader is `credit:read`, hourly at :35, in its own invocation, not a

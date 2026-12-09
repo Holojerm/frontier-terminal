@@ -288,7 +288,7 @@ describe('with the database', () => {
   })
 })
 
-describe('migration 0080: the caps on alerts stored before them', () => {
+describe('migration 0082: the caps on alerts stored before them', () => {
   beforeEach(async () => {
     await db.delete(schema.alerts)
     await db.delete(schema.changes)
@@ -325,7 +325,7 @@ describe('migration 0080: the caps on alerts stored before them', () => {
 
   async function migrate() {
     const migration = env.TEST_MIGRATIONS.find((m) =>
-      m.name.startsWith('0080_correct_alert_severity_caps'),
+      m.name.startsWith('0082_correct_alert_severity_caps'),
     )!
     await env.DB.batch(migration.queries.map((q) => env.DB.prepare(q)))
     const rows = await db.select().from(schema.alerts)

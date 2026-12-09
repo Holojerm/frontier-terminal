@@ -5,6 +5,7 @@
 // every citation is a numbered footnote with the URL spelled out.
 
 import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { overtaken } from '#layers/companies/shared/utils/terminal-exposure'
 import { SITE_STYLE } from '#layers/core/shared/utils/terminal-format'
 
 /** How many alerts the sheet lists: enough to show what moved, few enough to fit the page. */
@@ -371,8 +372,9 @@ export function buildTearSheet(
         }
 
   const exposure = input.exposure ?? null
-  const exposureLines: SheetLine[] = (exposure?.series ?? [])
-    .filter((x) => x.group === lab && x.points.length > 0)
+  const exposureSeries = exposure?.series ?? []
+  const exposureLines: SheetLine[] = exposureSeries
+    .filter((x) => x.group === lab && x.points.length > 0 && !overtaken(x, exposureSeries))
     .map((x) => {
       const p = x.points.at(-1)!
       return {

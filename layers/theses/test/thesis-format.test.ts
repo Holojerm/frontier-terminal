@@ -29,9 +29,26 @@ describe('measured values', () => {
     })
     expect(rows).toEqual([
       { label: 'Window', value: 'Oct 1, 2026 to Oct 7, 2026' },
-      { label: 'Each lab', value: 'Anthropic 1.87× · OpenAI 1.20×' },
+      { label: 'Each priced lab', value: 'Anthropic 1.87× · OpenAI 1.20×' },
     ])
     expect(detailRows(undefined)).toEqual([])
+  })
+
+  it('names both token shares, so the ratio checks against /rankings', () => {
+    const rows = detailRows({
+      ratios: { anthropic: 3.7084 },
+      token_share: 0.1252561352855396,
+      priced_token_share: 0.13376059423693937,
+      lab_set_changed: { added: ['alibaba', 'deepseek'], removed: [] },
+    })
+    expect(rows).toContainEqual({
+      label: 'Token share',
+      value: '13.4% of the priced labs’ tokens · 12.5% of all nine labs’',
+    })
+    expect(rows).toContainEqual({
+      label: 'Labs counted changed',
+      value: 'Alibaba, DeepSeek joined',
+    })
   })
 
   it('prints a year-over-year level in its own unit', () => {

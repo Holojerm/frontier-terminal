@@ -42,9 +42,15 @@ function seriesPoint(r: { date: string; value: number; detail: string }): Readin
   if (detail.gpu_set_changed) {
     notes.push(setNote('GPU providers counted changed', detail.gpu_set_changed, gpuProviderName))
   }
-  return notes.length
-    ? { date: r.date, value: r.value, note: notes.join('. ') }
-    : { date: r.date, value: r.value }
+  const basis = set
+    ? 'Labs counted changed'
+    : detail.gpu_set_changed
+      ? 'GPU providers counted changed'
+      : null
+  if (!notes.length) return { date: r.date, value: r.value }
+  return basis
+    ? { date: r.date, value: r.value, note: notes.join('. '), basis }
+    : { date: r.date, value: r.value, note: notes.join('. ') }
 }
 
 /** 'Labs counted changed: Mistral joined; xAI left' */

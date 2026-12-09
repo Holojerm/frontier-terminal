@@ -167,7 +167,17 @@ export function detailRows(detail: unknown): DetailRow[] {
     })
     if (parts.length) rows.push({ label, value: parts.join(' · ') })
   }
-  byCompany(d.ratios, 'ratio', 'Each lab')
+  byCompany(d.ratios, 'ratio', 'Each priced lab')
+  // The spend premium divides by the priced labs' tokens; /rankings shows the share of all nine.
+  const priced = num(d.priced_token_share)
+  const all = num(d.token_share)
+  if (priced !== null && all !== null) {
+    const pct = (n: number) => `${(n * 100).toFixed(1)}%`
+    rows.push({
+      label: 'Token share',
+      value: `${pct(priced)} of the priced labs’ tokens · ${pct(all)} of all nine labs’`,
+    })
+  }
   byCompany(d.shares, 'share', 'Each lab')
   byCompany(d.rivals, 'share', 'Rivals, same period')
   const breakdown = (record: unknown, label: string) => {

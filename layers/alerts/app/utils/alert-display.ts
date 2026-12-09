@@ -52,6 +52,8 @@ export const RULE_TEXT: Record<AlertView['rule'], string> = {
     'Set by a fixed rule. A tracked company’s new pricing term sheet is an alert when its spread over Treasuries at 5 or 10 years is 50 basis points or more wider than on its last deal, net of the market where other issuers’ deals show it, or when a rating it prints has moved. It’s critical at 100 basis points, or when its ratings fall below investment grade.',
   'off-balance-floor':
     'Set by a fixed rule. A tracked company’s new 10-Q, 10-K or 20-F is an alert when an obligation it keeps off its balance sheet (leases signed but not yet started, guarantees, backstops, residual value guarantees, or the most it could lose in entities it doesn’t consolidate) is $10 billion or more and half again larger than the same kind’s figure at the date before. It’s critical at $50 billion and double.',
+  'raise-floor':
+    'Set by a fixed rule. A tracked company’s new raise other than straight notes is an alert: notes that convert into shares, preferred, shares sold to the public or privately, an at-the-market program, or a loan signed, read from the 8-K or prospectus supplement the SEC requires. It’s critical when it is the company’s first raise of that kind since 2024.',
   'agent-judge': 'Judged by a model. It can cite only fields from the changes it links to.',
 }
 

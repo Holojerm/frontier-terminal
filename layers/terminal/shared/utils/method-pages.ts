@@ -392,7 +392,7 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'capex',
         figure: 'Capex and backlog',
-        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one. A quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record.',
+        how: 'Microsoft, Alphabet, Amazon, Meta and Oracle, quarterly from 2020, from the XBRL in each 10-Q and 10-K. Capex is cash spent on property and equipment. Backlog is remaining performance obligations at each quarter end, with the cloud figure where the filer tags one. A quarter no filing prints is the year-to-date figure less the one a quarter shorter, marked derived. Each period shows the newest filing’s value. A restated value stays on record. The five-filer capex total, on /exposure and the home page, counts each filer’s quarter in the calendar quarter it ends in, so Oracle’s quarter to Aug 31 counts with the others’ to Sep 30. It moves to a new quarter once all five have filed it.',
         window:
           'Filings are checked every 30 minutes. Fiscal years end June 30 (Microsoft), May 31 (Oracle) and December 31 (the rest).',
         gaps: 'Microsoft’s and Meta’s finance leases are a second line, never added to capex. Amazon’s capex is gross of the proceeds and incentives it reports apart. From 2026 Alphabet’s backlog also counts contracts of a year or less, so later quarters don’t compare with earlier ones. Meta tags no backlog. Each filer’s own limits are noted on its card.',
@@ -472,7 +472,15 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         how: 'The spread over Treasuries at 5 and 10 years that each pricing term sheet or 8-K states, the day the deal priced, with the ratings printed on it. A company’s row reads its newest deal with a spread, so a newer euro or floating-rate deal doesn’t blank it. A deal sold to institutions with no term sheet is approximated as its coupon less the Treasury yield, marked ≈. The market line is the monthly median 5-year spread by rating across every issuer’s term sheets, in months with five deals or more.',
         window:
           'Deals since 2018. The reader works back a few dozen filings an hour, so older months fill in over the first days.',
-        gaps: 'Where the bonds trade now, and credit default swaps, come from licensed data we don’t publish. Convertible notes are left out. Private campus debt (Meta’s Hyperion, the Stargate sites) has no SEC filing.',
+        gaps: 'Where the bonds trade now, and credit default swaps, come from licensed data we don’t publish. Convertible notes have no spread, so they are under Money raised. Private campus debt (Meta’s Hyperion, the Stargate sites) has no SEC filing.',
+      },
+      {
+        id: 'raises',
+        figure: 'Money raised',
+        how: 'Every raise a company’s 8-K (items 2.03 and 3.02) or prospectus supplement (424B2 to 424B7) reports: straight and convertible notes, mandatory convertibles, preferred, shares with any warrants, private sales, at-the-market programs and loans. We find the filings in the company’s EDGAR filing list, so a raise is read whether or not the company put out a press release. Notes that price and later close count once. A loan is what the lenders committed, and a program is the most it may sell, so neither counts as money sold.',
+        window:
+          'Filings since 2024. The reader works through a few each hour, newest first, so older ones fill in over the first days.',
+        gaps: 'A filing the reader can’t size is listed as unread, never guessed. Raises outside SEC filings (private credit, the campus vehicles’ own debt) aren’t here.',
       },
       {
         id: 'off-balance',

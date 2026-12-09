@@ -170,7 +170,7 @@ export async function queryCredit(db: PipelineDb): Promise<CreditData> {
         reason:
           i.filings === 'term-sheet'
             ? 'No pricing term sheet of its own since 2018 has been read. It may not have issued registered notes in that time, or its filings are still waiting to be read.'
-            : 'No 8-K pricing release for straight notes has been read. Its notes may be convertible, which are left out, or not yet read.',
+            : 'No 8-K pricing release or closing for straight notes has been read. Its convertibles, share sales and loans are in /api/credit/raises.',
       })),
     ...(pending?.n
       ? [

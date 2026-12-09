@@ -60,6 +60,10 @@ describe('spendPremiumReadings', () => {
     // the dollars, on 1/10 of the tokens.
     expect(readings[1]!.value).toBe(4.8775)
     expect(readings[1]!.detail).toMatchObject({ priced_token_share: 0.1, coverage: 1 })
+    // The step is the priced set changing, not demand: the reading says which lab joined.
+    expect(readings[0]!.detail.lab_set_changed).toBeNull()
+    expect(readings[1]!.detail.lab_set_changed).toEqual({ added: ['deepseek'], removed: [] })
+    expect(readings[2]!.detail.lab_set_changed).toBeNull()
   })
 
   it('divides by the priced tokens, never by every lab’s tokens', () => {

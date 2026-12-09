@@ -88,3 +88,18 @@ export interface AdoptionData {
     agent_prs: string
   }
 }
+
+/** Decimals for Ramp shares: two under 1%, so a lab at 0.18% reads apart from one at 0.20%. */
+const rampDigits = (...values: number[]) => (values.some((v) => Math.abs(v) < 1) ? 2 : 1)
+
+/** A Ramp share as the panels print it: '0.18%', '12.4%'. */
+export const rampPct = (v: number): string =>
+  `${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: rampDigits(v), maximumFractionDigits: rampDigits(v) })}%`
+
+/** The change between two Ramp shares in points, at their precision: '+0.04 pp', '−1.2 pp'. */
+export function rampChange(now: number, before: number): string {
+  const digits = rampDigits(now, before)
+  const d = Number((now - before).toFixed(digits))
+  const sign = d > 0 ? '+' : d < 0 ? '−' : ''
+  return `${sign}${Math.abs(d).toFixed(digits)} pp`
+}

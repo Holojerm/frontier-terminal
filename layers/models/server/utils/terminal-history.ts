@@ -34,6 +34,8 @@ interface Sighting {
   sku: string
   /** The page printed the canonical slug, not a resource name. */
   canonical: boolean
+  /** A price the page scheduled for a later date (`<tier>@<date>`), not the one in force. */
+  scheduled: boolean
 }
 
 /**
@@ -76,6 +78,7 @@ export function releaseEvents(
       model,
       sku: canonicalSkuId(c.provider, after.model_slug, str(after.tier)),
       canonical: canonicalModelSlug(after.model_slug) === after.model_slug,
+      scheduled: typeof after.effective_from === 'string',
       view: {
         change_id: c.id,
         entity_key: c.entity_key,
@@ -124,6 +127,14 @@ export function releaseEvents(
       continue
     }
     const sameInstant = at(held.view.first_seen_at) === at(s.view.first_seen_at)
+    // A page that prints today's price and the one it moves to lists both at once
+    // (Gemini 4 Carbon: $2/$10 through Nov 30, $4/$20 from Dec 1). The launch price is
+    // the one in force on the day.
+    if (sameInstant && held.scheduled && !s.scheduled) {
+      bySku.set(s.sku, s)
+      if (held.view.source_url !== s.view.source_url) cite(s.sku, held)
+      continue
+    }
     // OpenAI's models list names a model hours before its pricing page prices
     // it, so the first sighting of the standard SKU carries no price. The first
     // price any page printed within the launch window is the launch price; the

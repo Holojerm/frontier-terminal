@@ -7,11 +7,13 @@ import {
   gpuFigure,
   hiringFigure,
   listedFigure,
+  pricesFigure,
   releasesFigure,
   revenueFigure,
   thesisFigure,
   truthFigure,
   utilizationFigure,
+  withPriceRead,
 } from '../app/utils/home-fundamentals'
 import type { ReleasesData } from '#layers/models/shared/types/releases'
 
@@ -214,7 +216,7 @@ describe('home fundamentals', () => {
     expect(f.spark).toEqual([31, 34])
   })
 
-  it('sums capex for the quarter the hyperscalers share, so an odd fiscal year drops out', () => {
+  it('sums capex by the /exposure rule: Oracle’s quarter to Aug 31 counts with the rest’s to Sep 30', () => {
     const series = (ticker: string, filer: string, points: [string, number][]) => ({
       id: `${ticker.toLowerCase()}-capex`,
       ticker,
@@ -232,15 +234,22 @@ describe('home fundamentals', () => {
           ['2025-09-30', 10e9],
           ['2026-09-30', 10e9],
         ]),
-        series('ORCL', 'Oracle', [['2026-08-31', 5e9]]),
+        series('ORCL', 'Oracle', [
+          ['2025-08-31', 5e9],
+          ['2026-08-31', 10e9],
+          // Oracle's next quarter is filed weeks before the others': it waits for them.
+          ['2026-11-30', 12e9],
+        ]),
         { ...series('MSFT', 'Microsoft', [['2026-09-30', 99e9]]), id: 'msft-finance-leases' },
       ],
     } as unknown as ExposureData
     const f = exposureFigure(exposure)
-    expect(f.value).toBe('$30.0B')
-    expect(f.sub).toBe('Microsoft and Meta, the quarter to Sep 30, 2026')
-    expect(f.delta).toBe('+50.0% on a year before')
-    expect(f.spark).toEqual([20e9, 30e9])
+    expect(f.value).toBe('$40.0B')
+    expect(f.sub).toBe(
+      'Microsoft, Meta and Oracle, the quarter to Sep 30, 2026 (Oracle’s to Aug 31, 2026)',
+    )
+    expect(f.delta).toBe('+60.0% on a year before')
+    expect(f.spark).toEqual([25e9, 40e9])
   })
 
   it('reads the newest deal with a spread, or states the gap', () => {
@@ -301,5 +310,29 @@ describe('home fundamentals', () => {
     expect(f.value).toBe('2')
     expect(f.sub).toMatch(/^First listed since Aug 25, 2026\. Newest: OpenAI gpt-7,/)
     expect(f.sources).toMatchObject({ count: 2, newest: AT })
+  })
+
+  it('dates the price cards by the newest read, not the newest price change', () => {
+    // Production on 2026-12-09: Meta's price last changed at 19:00 and every page was read since.
+    const price = (provider: string, fetched_at: string, checked_at: string) => ({
+      provider,
+      removed: false,
+      checked_at,
+      ...src(`${provider}.example`, fetched_at),
+    })
+    const prices = {
+      counts: { priced: 411, removed: 35 },
+      rows: [
+        price('meta', '2026-12-08T19:00:00Z', '2026-12-09T00:50:00Z'),
+        price('anthropic', '2026-11-30T08:00:00Z', '2026-12-09T00:58:00Z'),
+      ],
+    } as unknown as PricesData
+    const p = pricesFigure(prices)
+    expect(p.sources).toMatchObject({ count: 2, newest: '2026-12-09T00:58:00Z' })
+    const releases = withPriceRead(
+      { ...p, sources: { ...p.sources!, newest: '2026-12-08T19:00:00Z' } },
+      p,
+    )
+    expect(releases?.sources?.newest).toBe('2026-12-09T00:58:00Z')
   })
 })

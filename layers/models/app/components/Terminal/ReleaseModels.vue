@@ -10,13 +10,6 @@ defineProps<{ models: ReleaseModel[]; caption: string; flow?: boolean }>()
 
 const stamps = useStamps()
 
-const POSITION: Record<FrontierPosition, string> = {
-  ahead: 'Ahead',
-  at: 'At the frontier',
-  behind: 'Behind',
-  first: 'No earlier closed model',
-}
-
 const columns: TableColumn[] = [
   {
     key: 'seen',
@@ -120,7 +113,7 @@ const priced = (r: ReleaseModel['lead']) => r.input_per_mtok !== null || r.outpu
     <template #cell-frontier="{ row: m }">
       <template v-if="m.capability">
         <span :class="m.capability.position === 'behind' ? 'text-default' : 'text-highlighted'">{{
-          POSITION[m.capability.position]
+          frontierPlace(m.capability.position)
         }}</span>
         <span v-if="m.capability.frontier" class="block text-xs text-muted">
           {{ m.capability.frontier.model }} {{ grouped(m.capability.frontier.eci, 1) }}, released

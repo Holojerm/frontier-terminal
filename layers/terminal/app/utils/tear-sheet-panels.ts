@@ -2,6 +2,7 @@
 // cover gets a stated gap, never a zero.
 
 import { EMPTY } from '#layers/core/shared/utils/empty-states'
+import { frontierPlace } from '#layers/models/shared/utils/frontier-place'
 
 /** How many new SKUs the sheet lists, newest first; the rest are on the lab page. */
 export const SHEET_RELEASES = 5
@@ -272,13 +273,6 @@ function disclosuresFigure(
   }
 }
 
-const CAPABILITY_PLACE: Record<FrontierPosition, string> = {
-  ahead: 'Ahead of the best closed model before it',
-  at: 'At the best closed model before it',
-  behind: 'Behind the best closed model before it',
-  first: 'No closed model came before it',
-}
-
 /**
  * The lab's newest model on Epoch's Capabilities Index (the best of them when several shipped
  * that day), against the closed frontier. The lab page, the sheet and compare all print this.
@@ -302,8 +296,8 @@ export function capabilityFigure(
   const lines = [
     `${n.model}, released ${day(n.released)}.`,
     n.frontier
-      ? `${CAPABILITY_PLACE[n.position]} (${n.frontier.model}, ${grouped(n.frontier.eci, 1)}).`
-      : `${CAPABILITY_PLACE[n.position]}.`,
+      ? `${frontierPlace(n.position, 'long')} (${n.frontier.model}, ${grouped(n.frontier.eci, 1)}).`
+      : `${frontierPlace(n.position, 'long')}.`,
   ]
   if (own.best.model !== n.model) {
     lines.push(`Best: ${own.best.model}, ${grouped(own.best.eci, 1)}.`)

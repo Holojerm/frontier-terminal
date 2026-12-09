@@ -84,6 +84,25 @@ describe('the fixture fill', () => {
     expect(latest('META', 'residual-value-guarantee').value).toBe(41_493e6)
   })
 
+  it('gives /credit the committed raise filings: CoreWeave’s June notes and December shares', async () => {
+    expect(report.raises.rate_limited).toBe(false)
+    expect(report.raises.read.filter((r) => r.status === 'failed')).toEqual([])
+    const data = await queryRaises(db)
+    const coreweave = data.issuers.find((i) => i.ticker === 'CRWV')!
+    const shares = coreweave.raises.find((r) => r.instrument === 'common-stock')!
+    // Its fee exhibit is the feed’s primary document: read through the filing index.
+    expect(shares).toMatchObject({ amount: 2_999_999_785, price: 60, warrants: 50_000_000 })
+    expect(shares.source_url).toMatch(/coreweave-finalprosupp\.htm$/)
+    const notes = coreweave.raises.filter((r) => r.instrument === 'notes' && r.event === 'closed')
+    expect(notes.map((n) => [n.currency, n.amount])).toEqual(
+      expect.arrayContaining([
+        ['USD', 1_250_000_000],
+        ['EUR', 2_000_000_000],
+      ]),
+    )
+    expect(coreweave.filings.not_a_raise).toBeGreaterThan(0)
+  })
+
   it('gives /revenue a lab’s prospectus, both registration filings read', async () => {
     const { issuers } = await queryProspectus(db, ctx())
     expect(issuers.map((i) => i.provider)).toEqual(['anthropic'])

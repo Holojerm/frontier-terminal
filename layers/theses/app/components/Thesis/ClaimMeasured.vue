@@ -31,6 +31,11 @@ const killRule = computed(() =>
     ? { value: props.claim.kill_line, label: `Kill line ${format(props.claim.kill_line)}` }
     : undefined,
 )
+// The newest step in what the reading counts, marked so it isn't read as a move in demand.
+const basisMark = computed(() => {
+  const p = series.value.findLast((x) => x.basis)
+  return p?.basis ? { at: p.date, label: p.basis } : undefined
+})
 const newestFirst = computed(() => [...series.value].reverse())
 const hasNotes = computed(() => series.value.some((p) => p.note))
 const columns = computed(() => [
@@ -93,6 +98,7 @@ const columns = computed(() => [
           :x-label="dayLabel"
           :point-label="stamps.day"
           :rule="killRule"
+          :mark="basisMark"
           :title="`${claim.signal_label}, ${series.length} readings from ${stamps.day(chart.x[0]!)} to ${stamps.day(chart.x.at(-1)!)}${killRule ? `, against a kill line of ${format(killRule.value)}` : ''}`"
         />
         <p v-else class="text-sm text-muted">One reading so far. A trend needs at least two.</p>

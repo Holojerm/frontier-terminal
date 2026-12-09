@@ -129,7 +129,7 @@ const depth = computed(() => (overview.data.value ? depthFigures(overview.data.v
 const figuresFor = computed<Record<string, (FundamentalFigure | null | undefined)[]>>(() => ({
   '/prices': [prices.data.value?.figure],
   '/rankings': [rankings.data.value?.figure],
-  '/releases': [releases.data.value],
+  '/releases': [withPriceRead(releases.data.value, prices.data.value?.figure)],
   '/revenue': [revenue.data.value ? revenueFigure(revenue.data.value) : null],
   '/hiring': [hiringHistory.data.value?.figure],
   '/incidents': [incidents.data.value?.figure],

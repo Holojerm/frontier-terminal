@@ -203,6 +203,39 @@ describe('releaseEvents', () => {
     expect(rows[0]!.also_listed_by).toEqual(['anthropic-models-md'])
   })
 
+  it('launches a SKU at the price in force, not the one the page schedules', () => {
+    // Gemini 4 Carbon, 2026-11-10: $2/$10 through Nov 30 and $4/$20 from Dec 1, one fetch.
+    const at = { ...listed, detected_at: '2026-11-10T15:40:22.621Z' }
+    const scheduled = change({
+      ...at,
+      id: 's',
+      entity_key: 'model:anthropic:claude-fable-5-1:standard@2026-12-01',
+      after_json: price(4, 20, {
+        model_slug: 'claude-fable-5-1',
+        tier: 'standard',
+        effective_from: '2026-12-01',
+      }),
+    })
+    const now = change({
+      ...at,
+      id: 'c',
+      entity_key: 'model:anthropic:claude-fable-5-1:standard',
+      after_json: price(2, 10, { model_slug: 'claude-fable-5-1', tier: 'standard' }),
+    })
+    for (const order of [
+      [scheduled, now],
+      [now, scheduled],
+    ]) {
+      const { rows } = releaseEvents(order, baseline, () => 'anthropic-pricing-md')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({
+        entity_key: 'model:anthropic:claude-fable-5-1:standard',
+        input_per_mtok: 2,
+        output_per_mtok: 10,
+      })
+    }
+  })
+
   it('prices a SKU from a page that priced it hours after another listed it', () => {
     const named = change({
       ...listed,
