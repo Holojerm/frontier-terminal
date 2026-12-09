@@ -19,6 +19,9 @@ const x = computed(() =>
 const byWeek = computed(() => new Map(weeks.value.map((w) => [w.week, w])))
 const first = computed(() => weeks.value[0] ?? null)
 const last = computed(() => weeks.value.at(-1) ?? null)
+// The figure beside each chart is a whole week's: a week a day old is one
+// day's traffic, and read as the week it swings by points.
+const headline = computed(() => headlineWeek(weeks.value))
 
 const weekLabel = (d: string) => `Week of ${stamps.day(d)}`
 // Ticks fall on 12.5% steps when the top is 50%; one decimal, dropped when zero.
@@ -32,7 +35,7 @@ const charts = computed(() =>
   LABS.map((p) => ({
     id: p,
     label: LAB_DISPLAY[p],
-    newest: last.value?.share[p] ?? null,
+    newest: headline.value?.share[p] ?? null,
     series: [
       {
         id: p,
@@ -73,8 +76,12 @@ const rows = computed(() =>
     <template v-else>
       <p class="text-xs text-muted">
         {{ stamps.day(first!.from) }} to {{ stamps.day(last!.to) }}.
-        <template v-if="last!.days < 7">
-          The newest week has {{ last!.days }} day{{ last!.days === 1 ? '' : 's' }} so far.
+        <template v-if="headline">
+          Figures are for the week of {{ stamps.day(headline.week)
+          }}<template v-if="headline !== last"
+            >, the newest full week. The week of {{ stamps.day(last!.week) }} has
+            {{ last!.days }} day{{ last!.days === 1 ? '' : 's' }} so far</template
+          >.
         </template>
       </p>
       <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">

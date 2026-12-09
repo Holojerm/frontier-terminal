@@ -64,12 +64,15 @@ describe('releaseModels', () => {
     expect(models.map((m) => m.model)).toEqual(['genie-4', 'gpt-6.2-astra'])
     const astra = models[1]!
     expect(astra.first_seen_at).toBe('2026-11-17')
-    expect(astra.lead.tier).toBe('batch')
+    // The only standard entry is the models list's, which has no price: the
+    // row says so rather than quoting Batch.
+    expect(astra.lead.tier).toBeNull()
+    expect(astra.standard).toBe(true)
     expect(astra.capability?.eci).toBe(171.38)
     expect(astra.tiers.map((t) => t.label)).toEqual([
+      'Batch',
       'Ultrafast',
       'Ultrafast, from 2027-03-01',
-      'Listed',
     ])
     expect(models[0]!.tiers).toEqual([])
     expect(models[0]!.capability).toBeNull()
@@ -111,5 +114,56 @@ describe('releaseModels', () => {
       date,
     )
     expect(m!.capability?.model).toBe('Muse Ember')
+  })
+
+  it('leads with the standard price, never Batch', () => {
+    const [astra] = releaseModels(
+      [
+        row('gpt-6.2-astra', 'batch', '2026-11-18', [4, 20]),
+        row('gpt-6.2-astra', null, '2026-11-17', [8, 40]),
+      ],
+      [],
+      date,
+    )
+    expect(astra!.standard).toBe(true)
+    expect([astra!.lead.input_per_mtok, astra!.lead.output_per_mtok]).toEqual([8, 40])
+    expect(astra!.lead_label).toBeNull()
+    expect(astra!.tiers.map((t) => t.label)).toEqual(['Batch'])
+  })
+
+  it('takes a scheduled standard price, labelled with its date, over another tier', () => {
+    const g = (tier: string, price: [number, number], at = '') =>
+      row(
+        'gemini-4-carbon',
+        tier,
+        '2026-11-10',
+        price,
+        `model:google:gemini-4-carbon:${tier}${at}`,
+        'google',
+      )
+    const [carbon] = releaseModels(
+      [
+        g('batch', [1, 5]),
+        g('flex', [1, 5]),
+        g('priority', [7.2, 36], '@2026-12-01'),
+        g('standard', [4, 20], '@2026-12-01'),
+      ],
+      [],
+      date,
+    )
+    expect(carbon!.standard).toBe(true)
+    expect(carbon!.lead.entity_key).toBe('model:google:gemini-4-carbon:standard@2026-12-01')
+    expect(carbon!.lead_label).toBe('Standard, from 2026-12-01')
+  })
+
+  it('shows no launch price when the vendor listed no standard tier', () => {
+    const [m] = releaseModels(
+      [row('gpt-x', 'batch', '2026-11-18', [1, 5]), row('gpt-x', 'flex', '2026-11-18', [2, 8])],
+      [],
+      date,
+    )
+    expect(m!.standard).toBe(false)
+    expect(m!.lead_label).toBeNull()
+    expect(m!.tiers.map((t) => t.label)).toEqual(['Batch', 'Flex'])
   })
 })

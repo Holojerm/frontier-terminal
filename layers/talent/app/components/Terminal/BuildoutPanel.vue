@@ -35,7 +35,11 @@ const chart = computed(() => {
     x: dates,
     series: boards.value
       .map((p) => ({ p, c: clusterOf(p) }))
-      .filter((x): x is { p: (typeof boards.value)[number]; c: ClusterSeries } => x.c !== null)
+      // A board with no matching department has no count to draw, not a flat zero.
+      .filter(
+        (x): x is { p: (typeof boards.value)[number]; c: ClusterSeries } =>
+          x.c !== null && clusterLabeled(x.c),
+      )
       .map(({ p, c }) => {
         const at = new Map(p.dates.map((d, i) => [d, c.series[i]!]))
         return { id: p.provider, label: p.display, values: dates.map((d) => at.get(d) ?? null) }
@@ -77,7 +81,10 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
       >
         <template #meta>
           <TerminalCaveatMark v-if="p.caveat" label="blended board" :text="p.caveat" />
-          <span v-if="p.feed === 'ok' && clusterOf(p)">
+          <span v-if="p.feed === 'ok' && clusterOf(p) && !clusterLabeled(clusterOf(p)!)">
+            not labeled
+          </span>
+          <span v-else-if="p.feed === 'ok' && clusterOf(p)">
             <span class="font-mono text-highlighted">{{ count(clusterOf(p)!.now) }}</span>
             open
             <template v-if="clusterOf(p)!.then !== null">
@@ -95,10 +102,10 @@ const shareOfBoard = (p: HiringHistoryData['providers'][number], n: number) => {
           reason="We count them once we’ve read the board’s current listing."
         />
         <TerminalGap
-          v-else-if="clusterOf(p)!.departments.length === 0"
+          v-else-if="!clusterLabeled(clusterOf(p)!)"
           inline
-          title="No department on this board matches the list below."
-          reason="The zero reflects department labels, not hiring."
+          title="Not labeled"
+          reason="No department on this board matches the list below, so its infrastructure roles can’t be counted."
         />
         <template v-else>
           <p class="text-xs text-muted">{{ shareOfBoard(p, clusterOf(p)!.now) }}</p>

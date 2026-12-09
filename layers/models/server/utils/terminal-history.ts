@@ -124,8 +124,17 @@ export function releaseEvents(
       continue
     }
     const sameInstant = at(held.view.first_seen_at) === at(s.view.first_seen_at)
-    if (sameInstant && !priced(held.view) && priced(s.view)) {
-      bySku.set(s.sku, s)
+    // OpenAI's models list names a model hours before its pricing page prices
+    // it, so the first sighting of the standard SKU carries no price. The first
+    // price any page printed within the launch window is the launch price; the
+    // day stays the first sighting's.
+    const pricedLater =
+      !sameInstant && at(s.view.first_seen_at) - firstOf.get(s.model)!.at <= LAUNCH_WINDOW_MS
+    if (!priced(held.view) && priced(s.view) && (sameInstant || pricedLater)) {
+      bySku.set(s.sku, {
+        ...s,
+        view: { ...s.view, first_seen_at: held.view.first_seen_at },
+      })
       if (held.view.source_url !== s.view.source_url) cite(s.sku, held)
     } else {
       if (held.view.source_url !== s.view.source_url) cite(s.sku, s)

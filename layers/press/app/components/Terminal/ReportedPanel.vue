@@ -2,24 +2,14 @@
 // Reported figures on /revenue: what press headlines say each private lab
 // earns, is worth and has raised. Kept apart from the filed figures above it:
 // for figures given as fact, the median of the last 30 days of reports and the
-// newest report, revenue split by the period it covers; then every recent
-// headline, talks and forecasts included.
+// newest report, revenue split by the period it covers (ReportedSeriesTable);
+// then every recent headline, talks and forecasts included.
 
 import type { ReportedData } from '../../../shared/types/reported'
-
-const figures = useFigures()
 
 const props = defineProps<{ reported: ReportedData }>()
 
 const stamps = useStamps()
-
-const METRIC_LABEL: Record<ReportedMetric, string> = {
-  revenue_run_rate: 'Run-rate revenue',
-  revenue: 'Revenue',
-  valuation: 'Valuation',
-  funding: 'Round size',
-  funding_total: 'Total raised',
-}
 
 const BASIS_LABEL: Record<ReportedBasis, string> = {
   reported: 'Reported',
@@ -27,35 +17,8 @@ const BASIS_LABEL: Record<ReportedBasis, string> = {
   projected: 'Forecast',
 }
 
-const money = (amount: number, currency: 'USD' | 'EUR') =>
-  currency === 'EUR' ? figures.usd(amount).replace('$', '€') : figures.usd(amount)
-
 const figureLabel = (h: Pick<ReportedHeadline, 'metric' | 'period'>) =>
-  h.period ? `${METRIC_LABEL[h.metric]}, ${h.period}` : METRIC_LABEL[h.metric]
-
-const KIND_LABEL: Record<RevenuePeriodKind, string> = {
-  month: 'month',
-  quarter: 'quarter',
-  half: 'half-year',
-  'nine-month': 'nine months',
-  annual: 'year',
-  'run-rate': 'run rate',
-}
-
-const seriesFigure = (s: ReportedSeries) =>
-  s.metric === 'revenue'
-    ? `Revenue, ${s.period_kind ? KIND_LABEL[s.period_kind] : 'period not stated'}`
-    : METRIC_LABEL[s.metric]
-
-// On a phone both tables stack, so the amounts sit under the lab or headline.
-const seriesColumns: TableColumn[] = [
-  { key: 'lab', label: 'Lab' },
-  { key: 'figure', label: 'Figure', stack: 'inline' },
-  { key: 'median', label: 'Median', numeric: true, hint: '30 days to the latest' },
-  { key: 'reports', label: 'Reports', numeric: true, hint: 'in those 30 days' },
-  { key: 'latest', label: 'Latest report', numeric: true },
-  { key: 'when', label: 'Reported', class: 'whitespace-nowrap' },
-]
+  h.period ? `${REPORTED_METRIC_LABEL[h.metric]}, ${h.period}` : REPORTED_METRIC_LABEL[h.metric]
 
 const recentColumns: TableColumn[] = [
   { key: 'when', label: 'Reported', class: 'whitespace-nowrap', stack: 'inline' },
@@ -66,13 +29,12 @@ const recentColumns: TableColumn[] = [
   { key: 'title', label: 'Headline' },
 ]
 
-const seriesKey = (s: ReportedSeries) => `${s.lab}|${s.metric}|${s.currency}|${s.period_kind}`
 const headlineKey = (h: ReportedHeadline) => `${h.url}|${h.metric}|${h.basis}|${h.amount_text}`
 
-const rangeText = (s: ReportedSeries) =>
-  s.recent && s.recent.low !== s.recent.high
-    ? `${money(s.recent.low, s.currency)} to ${money(s.recent.high, s.currency)}`
-    : ''
+// Leads with figures reported in the last six months; older ones fold below.
+const summary = computed(() =>
+  splitReportedByAge(props.reported.series, props.reported.as_of ?? props.reported.computed_at),
+)
 
 const status = computed(() => {
   const c = props.reported.coverage
@@ -104,32 +66,28 @@ const caveats = [
     <p class="text-xs text-toned">{{ status }}</p>
 
     <template v-if="reported.series.length">
-      <TerminalTable
+      <p class="text-xs text-muted">
+        Figures reported since {{ stamps.day(summary.cutoff) }}.
+        <template v-if="summary.older.length">
+          {{ summary.older.length }} last reported before then
+          {{ summary.older.length === 1 ? 'is' : 'are' }} folded below.
+        </template>
+      </p>
+      <TerminalReportedSeriesTable
+        v-if="summary.current.length"
+        :series="summary.current"
         caption="Each lab’s reported figures: the median of the reports in the 30 days up to the newest one, and the newest report"
-        :columns="seriesColumns"
-        :rows="inLabOrder(reported.series, (s) => s.lab)"
-        :row-key="seriesKey"
-        nested
-        stack
+      />
+      <TerminalExpand
+        v-if="summary.older.length"
+        :show="`Older figures (${summary.older.length})`"
+        hide="Hide older figures"
       >
-        <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
-        <template #cell-figure="{ row }">{{ seriesFigure(row) }}</template>
-        <template #cell-median="{ row }">
-          <template v-if="row.recent">
-            {{ money(row.recent.median, row.currency) }}
-            <span v-if="rangeText(row)" class="block text-xs text-muted">{{ rangeText(row) }}</span>
-          </template>
-          <span v-else class="text-muted">—</span>
-        </template>
-        <template #cell-reports="{ row }">
-          <template v-if="row.recent">{{ row.recent.reports }}</template>
-          <span v-else class="text-muted">—</span>
-        </template>
-        <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
-        <template #cell-when="{ row }">
-          <TerminalPressReportCell :report="row.latest" stamp />
-        </template>
-      </TerminalTable>
+        <TerminalReportedSeriesTable
+          :series="summary.older"
+          :caption="`Reported figures whose newest report is before ${stamps.day(summary.cutoff)}`"
+        />
+      </TerminalExpand>
     </template>
     <p v-else class="text-sm text-default">No headline has been read as a reported figure yet.</p>
 

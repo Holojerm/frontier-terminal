@@ -380,6 +380,35 @@ export async function rewindEntities(
   return entitiesAt(current, changes, at, (url) => firsts.get(url) ?? null)
 }
 
+/**
+ * rewindEntities for many instants: the type's rows and change log read once,
+ * then rewound in memory for each `at` asked of it.
+ */
+export async function entityRewinder(
+  db: PipelineDb,
+  type: string,
+): Promise<(at: string) => Rewound> {
+  const [current, changes, firsts] = await Promise.all([
+    db
+      .select()
+      .from(tables.entities)
+      .where(
+        and(
+          keyPrefixRange(tables.entities.entity_key, type),
+          eq(tables.entities.entity_type, type),
+        ),
+      ),
+    db
+      .select()
+      .from(tables.changes)
+      .where(
+        and(keyPrefixRange(tables.changes.entity_key, type), eq(tables.changes.entity_type, type)),
+      ),
+    firstFetchByUrl(db),
+  ])
+  return (at) => entitiesAt(current, changes, at, (url) => firsts.get(url) ?? null)
+}
+
 // ---- refusals --------------------------------------------------------------
 
 /** Every surface that answers `as_of`, for the 400 a refusing one sends. */

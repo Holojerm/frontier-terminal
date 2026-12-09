@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { clusterCount, hiringChange, hiringChangeLabel } from '../shared/utils/hiring-change'
+import {
+  archivedClusterRoles,
+  clusterCount,
+  hiringChange,
+  hiringChangeLabel,
+} from '../shared/utils/hiring-change'
 
 const compare = (days: number, at: string) => ({
   at,
@@ -42,5 +47,17 @@ describe('clusterCount', () => {
     expect(
       clusterCount({ now: 1234, departments: [{ department: 'Compute', then: 1, now: 1234 }] }),
     ).toBe('1,234')
+  })
+})
+
+describe('archivedClusterRoles', () => {
+  it('draws no point for a copy whose board has no matching department', () => {
+    const cluster = (open_roles: number, departments: string[]) => ({
+      clusters: [{ id: 'infra', label: 'Infra', open_roles, departments }],
+    })
+    expect(archivedClusterRoles(cluster(0, []))).toBeNull()
+    expect(archivedClusterRoles(cluster(0, ['Data Center']))).toBe(0)
+    expect(archivedClusterRoles(cluster(7, ['Compute']))).toBe(7)
+    expect(archivedClusterRoles({ clusters: null })).toBeNull()
   })
 })
