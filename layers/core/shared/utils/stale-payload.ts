@@ -4,9 +4,24 @@
 // the JSON response is `no-store` and names that `as_of` in STALE_PAYLOAD_HEADER,
 // a page rendered from one is never kept by the HTML cache (DEGRADED_HEADER),
 // and TerminalPage says which hour part of the page is from.
+//
+// TerminalPage learns of one by two roads. A server render lists them on its
+// `event.context` (STALE_PAYLOADS_CONTEXT). In the browser, where a page reached
+// by a link makes its own requests, the header is read off each response
+// (app/plugins/stale-payloads.client.ts) into a staleTracker.
 
 /** On a JSON response that is the route's last good payload: that payload's `as_of`. */
 export const STALE_PAYLOAD_HEADER = 'x-payload-stale'
+
+/** The header's value: a payload with no `as_of` is still named. */
+export const staleHeaderValue = (asOf: string | null): string => asOf ?? 'unknown'
+
+/** The `as_of` a header value names, or null for a payload that carried none. */
+export const staleHeaderAsOf = (value: string): string | null =>
+  value === 'unknown' ? null : value
+
+/** The useState key of the list TerminalPage shows its notice from. */
+export const STALE_PAYLOADS_STATE = 'stale-payloads'
 
 /**
  * The `event.context` key a page render lists its fallback payloads under, one
@@ -25,4 +40,35 @@ export function payloadAsOf(payload: unknown): string | null {
 export function oldestAsOf(stamps: readonly (string | null)[]): string | null {
   const known = stamps.filter((s): s is string => s !== null)
   return known.length > 0 ? known.reduce((a, b) => (b < a ? b : a)) : null
+}
+
+/**
+ * The browser's list of fallback stamps, kept true to the page on screen
+ * across client-side navigations. `shown` is what TerminalPage reads.
+ *
+ * A link click fetches the next page's data while the last page is still
+ * drawn, so those stamps wait in `incoming` and replace the list only when the
+ * next page's TerminalPage sets up (`land`). Before that the last page keeps
+ * its own notice, and after it a late answer (a lazy panel, a refetch) joins
+ * the page it belongs to.
+ */
+export function staleTracker(shown: { value: (string | null)[] }) {
+  let incoming: (string | null)[] | null = null
+  return {
+    /** A navigation to another page began: what answers from now on is that page's. */
+    begin(): void {
+      incoming = []
+    },
+    /** A response was a last good payload with this `as_of`. */
+    note(asOf: string | null): void {
+      if (incoming) incoming.push(asOf)
+      else shown.value = [...shown.value, asOf]
+    },
+    /** The page navigated to is being drawn: show what its requests listed, and nothing of the last page's. */
+    land(): void {
+      if (!incoming) return
+      shown.value = incoming
+      incoming = null
+    },
+  }
 }
