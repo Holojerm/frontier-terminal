@@ -204,25 +204,6 @@ const rounds = computed(() =>
   ),
 )
 
-const figures = useFigures()
-const money = (amount: number, currency: 'USD' | 'EUR') =>
-  currency === 'EUR' ? figures.usd(amount).replace('$', '€') : figures.usd(amount)
-
-// On a phone the table stacks, so the amounts sit under the date.
-const reportedColumns: TableColumn[] = [
-  { key: 'first', label: 'First reported', class: 'whitespace-nowrap' },
-  { key: 'amount', label: 'Amount', numeric: true, hint: 'median of the reports' },
-  { key: 'valuation', label: 'Valuation', numeric: true },
-  { key: 'reports', label: 'Reports', numeric: true },
-]
-const reportedRounds = computed(() =>
-  props.data.reported_rounds.map((r) => ({
-    key: `${r.lab}|${r.currency}|${r.first_reported}`,
-    lab: labName(r.lab),
-    r,
-  })),
-)
-
 const vehicleColumns: TableColumn[] = [
   { key: 'note', label: 'Notes' },
   { key: 'latest', label: 'Marked at', numeric: true },
@@ -524,9 +505,9 @@ const price = (p: number) => grouped(p, 2)
       </TerminalExpand>
     </div>
 
-    <div v-if="reportedRounds.length" class="space-y-2">
+    <div v-if="data.reported_rounds.length" class="space-y-2">
       <TerminalExpand
-        :show="`The labs’ rounds as the press reported them, ${grouped(reportedRounds.length)} rounds`"
+        :show="`The labs’ rounds as the press reported them, ${grouped(data.reported_rounds.length)} rounds`"
         hide="Hide the reported rounds"
       >
         <p class="text-sm text-muted">
@@ -534,49 +515,10 @@ const price = (p: number) => grouped(p, 2)
           that put a round of about the same size within weeks of each other, and none is added to
           the totals above.
         </p>
-        <TerminalTable
+        <TerminalReportedRoundsTable
+          :rounds="data.reported_rounds"
           caption="The private labs’ funding rounds as the press reported them, unconfirmed"
-          :columns="reportedColumns"
-          :rows="reportedRounds"
-          :row-key="(r) => r.key"
-          :group="(r) => r.lab"
-          align="top"
-          nested
-        >
-          <template #cell-first="{ row }">
-            {{ stamps.day(row.r.first_reported) }}
-            <span class="block text-xs text-muted">
-              <TerminalSourceLink
-                :url="row.r.first.url"
-                class="text-primary underline underline-offset-2"
-                >{{ row.r.first.outlet }}</TerminalSourceLink
-              >
-            </span>
-            <span v-if="row.r.in_talks_from" class="block text-xs text-muted"
-              >In talks from {{ stamps.day(row.r.in_talks_from) }}</span
-            >
-            <span class="block">
-              <TerminalProvenanceTag
-                :source-url="row.r.first.source_url"
-                :fetched-at="row.r.first.fetched_at"
-              />
-            </span>
-          </template>
-          <template #cell-amount="{ row }">
-            {{ money(row.r.amount, row.r.currency) }}
-            <span v-if="row.r.low !== row.r.high" class="block text-xs text-muted"
-              >{{ money(row.r.low, row.r.currency) }} to
-              {{ money(row.r.high, row.r.currency) }}</span
-            >
-          </template>
-          <template #cell-valuation="{ row }">
-            <span v-if="row.r.valuation !== null">{{
-              money(row.r.valuation, row.r.currency)
-            }}</span>
-            <span v-else class="text-muted">{{ EMPTY.notDisclosed }}</span>
-          </template>
-          <template #cell-reports="{ row }">{{ grouped(row.r.reports) }}</template>
-        </TerminalTable>
+        />
       </TerminalExpand>
     </div>
 
