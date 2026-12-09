@@ -424,6 +424,11 @@ does. The data below it is the content.
   alone is never link text. It sits beside the link or in its tooltip.
 - **Links out:** every data page links from its body to a related page of the site: the
   lab, the filing, the dataset its figures feed. The menu and the footer don't count.
+  The browser sweep (`test/a11y/accessibility.spec.ts`) checks these three on every route
+  inside `main`. A link to a machine-readable target passes only when it carries
+  `data-format`. `/about`, `/contact`, `/license` and `/data` are not data pages.
+  `test/lib/page-rules.ts` has the definitions, and `page-rules.baseline.json` holds the
+  routes that break a rule today, a list that only shrinks.
 - **Failing sources:** the page's as-of stamp is the newest check of any source. A source
   whose checks have all failed for six hours keeps its last datum, so its citation says
   "checks failing since" with the time, in `text-warning` (a warning icon in a table cell). A
@@ -570,6 +575,7 @@ rows, buttons) don't need it.
   behavior › Phones) or fits.
 - **Length:** a page runs at most 12 screens at 390×844 and 8 at 1440×900. A list that would
   run longer folds or paginates. The first table or chart starts on the first phone screen.
+  The same sweep measures both, and the 390px half of Width, against the same baseline.
 - **Safe areas:** anything pinned to a viewport edge uses the safe-area utilities
   (`bottom-safe`, `right-safe`) so it clears the iOS home bar and the notch in landscape.
   The `viewport-fit=cover` meta in `nuxt.config.ts` is what makes those insets non-zero.
