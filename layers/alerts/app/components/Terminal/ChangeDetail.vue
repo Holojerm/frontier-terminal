@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // One cited change row in full: what the entity was and is now, field by field, with the
 // moved fields marked. An alert may cite nothing but these rows, so a reader checking the
-// claim needs the fields the headline did not mention too.
+// claim needs the fields the headline did not mention too. The badge links to the dataset
+// page for the row's type, the summary to the row's own record, and a value that names a
+// filing, a lab or a department to it (record-links.ts).
 
 import type { ChangeDetailView } from '../../../shared/types/alerts'
 
@@ -9,7 +11,9 @@ const props = defineProps<{ change: ChangeDetailView }>()
 
 const stamps = useStamps()
 
-const EMPTY = '∅'
+const page = computed(() => entityPage(props.change.entity_type))
+const record = computed(() => changeRecordLink(props.change))
+const valueLink = (field: string, value: string | null) => fieldLink(props.change, field, value)
 
 // A new record has no before: the column would be a run of empty marks.
 const columns = computed<TableColumn[]>(() => [
@@ -29,15 +33,30 @@ const columns = computed<TableColumn[]>(() => [
   <TerminalCard :id="change.id" :sources="[change]">
     <template #title>
       <span class="flex flex-wrap items-center gap-2">
-        <UBadge
-          :color="CHANGE_BADGE[change.change_type].color"
-          :icon="CHANGE_BADGE[change.change_type].icon"
-          variant="subtle"
-          size="sm"
+        <NuxtLink
+          :to="page.to"
+          :title="page.label"
+          class="inline-flex min-h-6 items-center rounded-md"
         >
-          {{ change.change_type }} {{ change.entity_type }}
-        </UBadge>
-        <span class="font-sans text-default">{{ change.summary }}</span>
+          <UBadge
+            :color="CHANGE_BADGE[change.change_type].color"
+            :icon="CHANGE_BADGE[change.change_type].icon"
+            variant="subtle"
+            size="sm"
+          >
+            {{ change.change_type }} {{ change.entity_type
+            }}<span class="sr-only">, on {{ page.label }}</span>
+          </UBadge>
+        </NuxtLink>
+        <NuxtLink
+          v-if="record"
+          :to="record.to"
+          :target="record.external ? '_blank' : undefined"
+          :title="record.label"
+          class="font-sans text-default underline underline-offset-2 hover:text-primary"
+          >{{ change.summary }}</NuxtLink
+        >
+        <span v-else class="font-sans text-default">{{ change.summary }}</span>
       </span>
     </template>
 
@@ -59,8 +78,12 @@ const columns = computed<TableColumn[]>(() => [
           aria-label="changed"
         />
       </template>
-      <template #cell-before="{ row: f }">{{ f.before ?? EMPTY }}</template>
-      <template #cell-after="{ row: f }">{{ f.after ?? EMPTY }}</template>
+      <template #cell-before="{ row: f }">
+        <TerminalChangeValue :value="f.before" :link="valueLink(f.field, f.before)" />
+      </template>
+      <template #cell-after="{ row: f }">
+        <TerminalChangeValue :value="f.after" :link="valueLink(f.field, f.after)" />
+      </template>
     </TerminalTable>
 
     <template #foot>

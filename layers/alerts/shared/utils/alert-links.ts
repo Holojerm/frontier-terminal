@@ -4,25 +4,21 @@
 
 import { isLab, LAB_DISPLAY, labPath } from '../../../core/shared/utils/lab-names'
 import type { AlertView } from '../types/alerts'
+import { changeRecordLink } from './record-links'
 import { alertAxis, alertLabs, AXIS_DISPLAY, AXIS_PATH } from './terminal-labs'
 
 export interface AlertLink {
   label: string
   to: string
-  /** A server route rather than a page: the feed. */
+  /** A server route (the feed) or another site (EDGAR) rather than a page here. */
   external?: boolean
 }
 
 /** A cited record with a page of its own: a filing, a price-list entry. */
 function recordLink(change: AlertView['changes'][number]): AlertLink | null {
-  const [kind, ...rest] = change.entity_key.split(':')
-  if (change.entity_type === 'filing' && kind === 'filing' && rest.length === 1) {
-    return { label: 'The filing', to: `/filings/${rest[0]}` }
-  }
-  if (change.entity_type === 'model' && kind === 'model') {
-    return { label: 'The model’s prices', to: `/prices/${change.entity_key}` }
-  }
-  return null
+  return change.entity_type === 'filing' || change.entity_type === 'model'
+    ? changeRecordLink(change)
+    : null
 }
 
 export function alertLinks(alert: Pick<AlertView, 'changes'>): AlertLink[] {
