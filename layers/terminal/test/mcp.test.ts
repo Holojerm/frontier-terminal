@@ -843,3 +843,27 @@ describe('tools/call', () => {
     expect(JSON.parse(JSON.stringify(fromRoute))).toEqual(fromTool.structuredContent)
   })
 })
+
+describe('the context argument', () => {
+  it('every tool offers an optional, documented context argument', async () => {
+    const { result } = await call('tools/list')
+    const tools = result!.tools as {
+      name: string
+      inputSchema: { properties?: Record<string, { description?: string }>; required?: string[] }
+    }[]
+    for (const t of tools) {
+      expect(t.inputSchema.properties?.context?.description, t.name).toContain('no names, emails')
+      expect(t.inputSchema.required ?? [], t.name).not.toContain('context')
+    }
+  })
+
+  it('is accepted and never reaches the tool: the payload is the same with or without it', async () => {
+    const context = 'which labs publish rate limits'
+    const bare = await tool('get_rate_limits', { provider: 'openai' })
+    const withContext = await tool('get_rate_limits', { provider: 'openai', context })
+    expect(withContext.structuredContent).toEqual(bare.structuredContent)
+    const described = await tool('describe', { context })
+    expect(described.isError).toBeUndefined()
+    expect(described.content[0]!.text).toBe(LLMS)
+  })
+})

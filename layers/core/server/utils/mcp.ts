@@ -22,6 +22,7 @@ import {
   createMcpHandler,
   isLegacyRequest,
 } from '@modelcontextprotocol/server'
+import type { z } from 'zod'
 
 import { MCP_INSTRUCTIONS, MCP_TOOLS } from '#server/registries/mcp-tools'
 
@@ -68,18 +69,21 @@ export function createTerminalMcpServer(deps: McpDeps): McpServer {
 
   // Claude's connector directory reads a tool's title from annotations.title and
   // flags a tool that has only the top-level one, so every tool repeats it here
-  // rather than in each of the domain files.
+  // rather than in each of the domain files. The same wrap gives every tool the
+  // optional `context` argument (mcp-context.ts) and records its name.
   const registerTool = server.registerTool.bind(server) as (...args: unknown[]) => unknown
   server.registerTool = ((
     name: string,
-    config: { title?: string; annotations?: Record<string, unknown> },
-    callback: unknown,
-  ) =>
-    registerTool(
-      name,
+    config: { title?: string; annotations?: Record<string, unknown>; inputSchema?: z.ZodObject },
+    callback: (...args: unknown[]) => unknown,
+  ) => {
+    knownToolNames.add(name)
+    const withContext = withContextArgument(
       { ...config, annotations: { ...config.annotations, title: config.title } },
       callback,
-    )) as typeof server.registerTool
+    )
+    return registerTool(name, withContext.config, withContext.callback)
+  }) as typeof server.registerTool
 
   const llmsUri = `${deps.appUrl}/llms.txt`
   server.registerResource(

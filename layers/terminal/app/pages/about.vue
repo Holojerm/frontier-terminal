@@ -174,6 +174,11 @@ useSeo({
           your screen, and there’s no account or email to tie any of it to you.
         </p>
         <p>
+          Calls to the MCP server go to PostHog too: which tool, its arguments, the optional
+          <span class="font-mono">context</span> an agent gives for the call, and the client’s name.
+          The caller is counted with the same daily hash, and the IP address isn’t recorded.
+        </p>
+        <p>
           The tokens in digest links are removed before anything reaches PostHog. Cloudflare Web
           Analytics also counts page loads, without a cookie.
         </p>
