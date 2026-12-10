@@ -87,6 +87,10 @@ describe('coverage: every part of the pipeline has a freshness check', () => {
         'gdelt-search',
         'social-outbox',
         'listing-status',
+        'token-claims',
+        'frontier-contracts',
+        'print-ties',
+        'grid-areas',
         'deploy',
       ]),
     )
@@ -483,6 +487,125 @@ describe('hand-checked listing status', () => {
     expect(await checkFreshness(db, memoryStore(), [listingStatusCheck], NOW)).toEqual({
       'listing-status': 'not-owed',
     })
+  })
+})
+
+describe('files read by hand', () => {
+  const at = (iso: string) => new Date(iso)
+  const run = (check: FreshnessCheck, now: Date) => checkFreshness(db, memoryStore(), [check], now)
+  const spooled = () => db.select().from(schema.opsEvents)
+
+  beforeEach(async () => {
+    await db.delete(schema.opsEvents)
+  })
+
+  it('reads the newest stamp whatever precision each was written in', () => {
+    expect(newestStamp(['2026-12-05T22:15:44Z', '2026-12-05T22:10:49.000Z'])).toBe(
+      '2026-12-05T22:15:44Z',
+    )
+    expect(newestStamp([])).toBeNull()
+  })
+
+  it('owes a re-read of the token claims 45 days after the newest read', async () => {
+    const check = tokenClaimsCheckOf([
+      { read_at: '2026-12-05T15:48:10Z' },
+      { read_at: '2026-12-05T15:55:00Z' },
+    ])
+    expect(await run(check, at('2027-01-19T15:00:00Z'))).toEqual({ 'token-claims': 'not-owed' })
+    expect(await run(check, at('2027-01-19T16:00:00Z'))).toEqual({ 'token-claims': 'stale' })
+    const [event] = await spooled()
+    expect(event).toMatchObject({ kind: 'token_claims_stale', path: '/api/token-claims' })
+    expect(event!.detail).toBe(
+      'The hand-read token claims (layers/companies/server/curated/token-claims.json): work owed since 2026-12-05T15:55:00Z, nothing records a success (limit 45d); newest of 2 hand reads is 2026-12-05',
+    )
+  })
+
+  it('owes a re-read of the compute contracts 60 days after the newest read', async () => {
+    const check = frontierContractsCheckOf([
+      { fetched_at: '2026-12-05T22:10:49.000Z' },
+      { fetched_at: '2026-12-05T22:15:44.000Z' },
+    ])
+    expect(await run(check, at('2027-02-03T22:00:00Z'))).toEqual({
+      'frontier-contracts': 'not-owed',
+    })
+    expect(await run(check, at('2027-02-03T23:00:00Z'))).toEqual({ 'frontier-contracts': 'stale' })
+    const [event] = await spooled()
+    expect(event).toMatchObject({ kind: 'frontier_contracts_stale', path: '/api/utilization' })
+    expect(event!.detail).toContain('(limit 60d); newest of 2 hand reads is 2026-12-05')
+  })
+
+  it('owes a re-read of the EIA-861 map a year after it was read', async () => {
+    const check = gridAreasCheckOf({ fetched_at: '2026-11-21T05:52:00.000Z' })
+    expect(await run(check, at('2027-11-21T05:00:00Z'))).toEqual({ 'grid-areas': 'not-owed' })
+    expect(await run(check, at('2027-11-21T06:00:00Z'))).toEqual({ 'grid-areas': 'stale' })
+    const [event] = await spooled()
+    expect(event).toMatchObject({ kind: 'grid_areas_stale', path: '/api/grid-load' })
+    expect(event!.detail).toContain('(limit 365d); newest of 1 hand reads is 2026-11-21')
+  })
+
+  describe('the hardware ties', () => {
+    const filing = (source_title: string, published: string) => ({
+      source_kind: 'filing' as const,
+      source_title,
+      published,
+      fetched_at: '2026-11-21T05:37:56Z',
+    })
+    const statement = {
+      source_kind: 'company_statement' as const,
+      source_title: 'Computer Industry Joins NVIDIA to Build AI Factories',
+      published: '2024-06-02',
+      fetched_at: '2026-11-21T05:38:24Z',
+    }
+
+    it('owes the next 10-K 45 days past the anniversary of the one quoted, and names it', async () => {
+      const check = printTiesCheckOf([
+        filing('NVIDIA 10-K, fiscal year ended January 25, 2026', '2026-02-25'),
+        filing('AMD 10-K, fiscal year ended December 27, 2025', '2026-02-04'),
+        statement,
+      ])
+      expect(await run(check, at('2027-03-20T12:00:00Z'))).toEqual({ 'print-ties': 'not-owed' })
+      expect(await run(check, at('2027-03-21T12:00:00Z'))).toEqual({ 'print-ties': 'stale' })
+      const [event] = await spooled()
+      expect(event).toMatchObject({ kind: 'print_ties_stale', path: '/api/prints' })
+      expect(event!.detail).toContain(
+        'work owed since 2027-02-04T00:00:00.000Z, nothing records a success (limit 45d); AMD 10-K, fiscal year ended December 27, 2025 was published 2026-02-04, so the next year’s is due',
+      )
+    })
+
+    it('owes a company statement a year after its last read, once the filings are current', async () => {
+      const check = printTiesCheckOf([
+        filing('NVIDIA 10-K, fiscal year ended January 31, 2027', '2027-02-24'),
+        statement,
+      ])
+      expect(await run(check, at('2028-01-05T05:00:00Z'))).toEqual({ 'print-ties': 'not-owed' })
+      expect(await run(check, at('2028-01-05T06:00:00Z'))).toEqual({ 'print-ties': 'stale' })
+      const [event] = await spooled()
+      expect(event!.detail).toContain(
+        '“Computer Industry Joins NVIDIA to Build AI Factories” was last read 2026-11-21',
+      )
+    })
+
+    it('owes nothing for a file with no ties', async () => {
+      expect(await run(printTiesCheckOf([]), at('2030-01-01T00:00:00Z'))).toEqual({
+        'print-ties': 'not-owed',
+      })
+    })
+  })
+
+  it('owes nothing for the four files as committed, and tells the owner what to re-read', async () => {
+    const checks = [tokenClaimsCheck, frontierContractsCheck, printTiesCheck, gridAreasCheck]
+    expect(await checkFreshness(db, memoryStore(), checks, at('2026-12-10T12:00:00Z'))).toEqual({
+      'token-claims': 'not-owed',
+      'frontier-contracts': 'not-owed',
+      'print-ties': 'not-owed',
+      'grid-areas': 'not-owed',
+    })
+    for (const check of checks) {
+      const policy = TERMINAL_OPS_SEVERITY[check.kind]!
+      expect(policy.severity).toBe('warning')
+      // The action names the file to open.
+      expect(policy.action).toContain(/\((layers\/[^)]+\.json)\)/.exec(check.label)![1])
+    }
   })
 })
 

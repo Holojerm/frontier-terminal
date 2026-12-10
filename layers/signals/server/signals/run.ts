@@ -193,8 +193,9 @@ export async function runSignals(
   const tests = rows.filter((r) => r.status === 'ok' && r.sample === 'out').length
   const coverage = Object.fromEntries(scored.map((s) => [s.def.id, s.coverage]))
   const failed = scored.filter((s) => s.coverage.error).map((s) => s.def.id)
-  // The jumps stay in the task's own result: a day's move is a price, so it
-  // never goes into a row a route serves.
+  // The jumps stay in the task's own result and its log: a day's move is a
+  // price, so it never goes into a row a route serves. reportJumps() spools
+  // only how many there are.
   const detail = failed.length ? `couldn’t read ${failed.join(', ')}` : ''
 
   await runStatements(db, [
@@ -222,6 +223,50 @@ export async function runSignals(
     prices_through: through?.newest ?? null,
     jumps: panel.jumps,
   }
+}
+
+/** Spooled when the panel holds an overnight move no known split explains. */
+export const KIND_PRICE_JUMP = 'price_jump_unexplained'
+
+/**
+ * A spooled event lives OPS_EVENT_RETENTION_DAYS. While a jump's event is in the
+ * spool the daily run says nothing more about it; once it is pruned and the jump is
+ * still unexplained, the next run raises it again.
+ */
+export const JUMP_REPEAT_SECONDS = OPS_EVENT_RETENTION_DAYS * 24 * 60 * 60
+
+export const jumpMarkerKey = (jump: string) => `signals:jump:${jump.replace(' ', ':')}`
+
+/**
+ * Tell the owner about the panel's unexplained jumps (market.ts › unexplainedJumps):
+ * a split missing from KNOWN_SPLITS leaves every earlier close of that symbol
+ * unadjusted, and every score against it wrong. One event covers the jumps not
+ * reported yet, and a KV marker per jump holds its repeat. The event carries a
+ * count; which symbol moved on which day is a price, so that goes to the log line
+ * and the marker key, neither of which a route serves. Returns the jumps reported.
+ */
+export async function reportJumps(
+  db: PipelineDb,
+  marker: Pick<LockStore, 'get' | 'put'>,
+  jumps: readonly string[],
+  now: Date,
+): Promise<string[]> {
+  const unreported: string[] = []
+  for (const jump of jumps) {
+    if ((await marker.get(jumpMarkerKey(jump))) === null) unreported.push(jump)
+  }
+  if (unreported.length === 0) return []
+  logEvent('warn', KIND_PRICE_JUMP, { jumps: unreported })
+  const n = unreported.length
+  await recordOpsEvent(db, {
+    kind: KIND_PRICE_JUMP,
+    detail: `${n} overnight move${n === 1 ? '' : 's'} in the signals price panel that no known split explains; the Worker log line of this kind names each symbol and date`,
+    path: '/api/signals',
+  })
+  for (const jump of unreported) {
+    await marker.put(jumpMarkerKey(jump), now.toISOString(), JUMP_REPEAT_SECONDS)
+  }
+  return unreported
 }
 
 /** The newest run, for the route's cache variant and the page. */

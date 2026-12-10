@@ -20,6 +20,7 @@ import * as tables from '#server/db/schema'
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
 
 /** A stale check is reported again this often while it stays stale. */
 export const FRESHNESS_REPEAT_MS = 6 * HOUR_MS
@@ -81,8 +82,9 @@ export function freshnessOf(
   return 'stale'
 }
 
-/** `3h` or `40min`. */
+/** `45d` for whole days from two up, else `3h` or `40min`. */
 export function formatDuration(ms: number): string {
+  if (ms >= 2 * DAY_MS && ms % DAY_MS === 0) return `${ms / DAY_MS}d`
   return ms >= HOUR_MS ? `${Math.round(ms / HOUR_MS)}h` : `${Math.round(ms / MINUTE_MS)}min`
 }
 
@@ -141,6 +143,44 @@ export async function checkFreshness(
     verdicts[check.key] = 'stale'
   }
   return verdicts
+}
+
+// ── files kept by hand ──────────────────────────────────────────────────────
+
+/** The newest of a file's read stamps, whatever precision each was written in. */
+export function newestStamp(stamps: readonly string[]): string | null {
+  let newest: string | null = null
+  for (const s of stamps) if (!newest || Date.parse(s) > Date.parse(newest)) newest = s
+  return newest
+}
+
+/**
+ * The check for a file a person reads from its sources, where nothing tells us the
+ * source moved: a re-read is owed from the newest read stamp in the file, and it is
+ * stale `maxAgeMs` later. The stamps are the file's own, so the re-read that fixes the
+ * data is also what clears the check; no table or marker records one.
+ */
+export function handReadCheck(file: {
+  key: string
+  label: string
+  kind: string
+  /** How long the facts can go unread, from how often their source changes. */
+  maxAgeMs: number
+  path?: string
+  /** Every read stamp in the file. */
+  reads: readonly string[]
+}): FreshnessCheck {
+  const { reads, ...check } = file
+  return {
+    ...check,
+    async evidence() {
+      const newest = newestStamp(reads)
+      return {
+        owedSince: newest,
+        note: newest ? `newest of ${reads.length} hand reads is ${newest.slice(0, 10)}` : null,
+      }
+    },
+  }
 }
 
 // ── scheduled tasks ─────────────────────────────────────────────────────────
