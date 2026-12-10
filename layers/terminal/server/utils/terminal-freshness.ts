@@ -7,6 +7,10 @@
 //   social-outbox  the social outbox, social_posts; its sender is in the vendored layer
 //                  and records no heartbeat
 //   listing-status the hand-checked "registered" rows, against a stored 424B4
+//   token-claims, frontier-contracts, print-ties, grid-areas
+//                  the files read by hand, by the read dates each holds; the check and
+//                  its limit live beside the file (companies' token-claims-freshness.ts,
+//                  compute's curated-freshness.ts)
 //   deploy         Workers Builds: main's head on GitHub against this build's sha
 //                  (pipeline/deploy-watch.ts)
 //
@@ -171,6 +175,10 @@ export function freshnessChecks(deps: FreshnessDeps): FreshnessCheck[] {
     gdeltFreshnessCheck,
     socialOutboxFreshnessCheck,
     listingStatusCheck,
+    tokenClaimsCheck,
+    frontierContractsCheck,
+    printTiesCheck,
+    gridAreasCheck,
     deployDriftCheck(deps.buildSha, deps.mainHead),
   ]
 }
