@@ -2702,8 +2702,21 @@ recipe_sources:
       v5.1 states nodes and accelerators per node, not a total, so its count
       is their product, which is how v6.0's total is formed on every result.
       v5.0 is left out because its repository states no license, and v4.1
-      and earlier because they publish no summary file. A new round is a line
-      added to the recipe by hand.
+      and earlier because they publish no summary file. v6.1 (announced
+      2026-09-16) is held, read 2026-12-10: its repository is under the
+      Apache License 2.0 (LICENSE.md, from its first commit), but it has no
+      summary_results.json on any branch (404). It publishes summary.json,
+      the submission checker's table: one object keyed by row number, with
+      other field names and PrivateID null on all 492 results, so no MLPerf
+      result ID. The required footnote must carry "MLPerf result ID
+      (major-version.minor-version.entry.benchmark)", and the Inference
+      table of the MLPerf Compatibility Table stops at 6.0. So the newest
+      round shown is v6.0 while a newer one exists. A new round is a line
+      added to the recipe by hand after its audit. On the recipe's ticks, one
+      request asks raw.githubusercontent.com whether the next round's
+      repository (v6.2 or v7.0) has a summary or license file, or whether
+      v5.0 has gained a license or v6.1 a summary_results.json; a 200 spools
+      the ops event mlperf_round_unlisted and reads nothing.
   epoch-chip-users:
     company: frontier-labs
     url: https://epoch.ai/data/ai_chip_users_intermediates_by_lab.csv

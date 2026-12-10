@@ -4,7 +4,9 @@
 // MLCommons doesn't review, so every surface says so and cites the result ID.
 // Rounds arrive one per run, oldest first, then the newest is re-read. A round
 // older than the newest stored is never read: adding one means clearing this
-// recipe's rows, as migration 0062 did.
+// recipe's rows, as migration 0062 did. A round is read only after its audit
+// (license, summary file, result IDs); pipeline/mlperf-rounds.ts spools an ops
+// event when MLCommons publishes one that neither list below names.
 
 import type { Observation, Recipe } from '#layers/core/server/recipes/contract'
 
@@ -15,18 +17,41 @@ interface MlperfRound {
 }
 
 /**
- * Oldest first. v5.0 and earlier are left out: v5.0's repository states no
- * license, and v4.1 and earlier publish no summary file (docs/source-audit.md,
- * 2026-11-20).
+ * Oldest first: the rounds whose audit ended in "include"
+ * (docs/source-audit.md, 2026-11-20 and 2026-12-10).
  */
 export const MLPERF_ROUNDS: readonly MlperfRound[] = [
   { round: 'v5.1', published: '2025-09-09' },
   { round: 'v6.0', published: '2026-04-01' },
 ]
 
-const mlperfRepo = (round: string) => `https://github.com/mlcommons/inference_results_${round}`
-export const mlperfUrl = (round: string) =>
-  `https://raw.githubusercontent.com/mlcommons/inference_results_${round}/main/summary_results.json`
+/** The file a round's repository must carry for this recipe to read it. */
+export const MLPERF_SUMMARY_FILE = 'summary_results.json'
+export const MLPERF_LICENSE_FILE = 'LICENSE.md'
+
+interface MlperfHeldRound {
+  round: string
+  /** The file whose absence decided the audit; its appearance reopens it. */
+  lacks: string
+}
+
+/**
+ * Rounds audited and not read. v5.0's repository states no license. v6.1's
+ * is Apache 2.0 but publishes summary.json, the submission checker's own
+ * table, in place of the summary file: it carries no MLPerf result ID, and
+ * MLCommons requires one in the footnote beside every result. v4.1 and earlier
+ * publish no summary file at all and are not revisited.
+ */
+export const MLPERF_HELD_ROUNDS: readonly MlperfHeldRound[] = [
+  { round: 'v5.0', lacks: MLPERF_LICENSE_FILE },
+  { round: 'v6.1', lacks: MLPERF_SUMMARY_FILE },
+]
+
+export const mlperfRepo = (round: string) =>
+  `https://github.com/mlcommons/inference_results_${round}`
+export const mlperfFileUrl = (round: string, file: string) =>
+  `https://raw.githubusercontent.com/mlcommons/inference_results_${round}/main/${file}`
+export const mlperfUrl = (round: string) => mlperfFileUrl(round, MLPERF_SUMMARY_FILE)
 
 /** The round a run reads: the oldest one newer than the newest stored, else the newest. */
 export function nextMlperfRound(newest: string | null): MlperfRound {
