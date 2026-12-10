@@ -56,6 +56,13 @@ lasts.
   changes three hours old and no `judge_runs` row in that time, since a `judge:run` whose API
   call failed still completes), the GDELT job on the mini (`gdelt_search_silent`) and the
   social outbox (`social_outbox_stalled`).
+- One per file read by hand, from the read dates the file holds (`handReadCheck`; each limit
+  is beside its file, in companies' `token-claims-freshness.ts` and compute's
+  `curated-freshness.ts`): the token claims (`token_claims_stale`, 45 days), the compute
+  contracts (`frontier_contracts_stale`, 60 days), the EIA-861 utility map
+  (`grid_areas_stale`, a year), and the hardware ties (`print_ties_stale`: 45 days past the
+  anniversary of an annual filing, or of a statement's last read). Re-reading the file and
+  restamping it clears the event.
 - The deploy (`deploy_drift`): production's `build.sha` behind main's head on GitHub for a full
   tick means a merge never deployed. A failed post-deploy smoke run spools
   `deploy_smoke_failed` when `reliability:deploys` reads it, since GitHub mails that failure
@@ -63,6 +70,12 @@ lasts.
 
 `layers/terminal/test/freshness.test.ts` fails the build on a scheduled task with no check and
 on a check kind with no tier.
+
+`signals:run` spools `price_jump_unexplained` when the price panel holds an overnight move no
+known split explains (`reportJumps`, `layers/signals/server/signals/run.ts`): one event for the
+jumps not yet reported, each held by a KV marker for the spool's retention. The event carries
+a count; the symbols and dates go to the log, since a day's move is a price and the spool is
+served.
 
 **Severity.** Every kind has a tier from core's registry, `server/utils/ops-severity.ts`:
 `critical` (the product stopped working), `warning` (a part is degraded; also the default for an

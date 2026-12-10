@@ -57,6 +57,36 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
     action:
       'A filer listed as "registered" has filed its final prospectus (424B4), so the site still says its shares are not trading. Check the listing, then update its rows in layers/companies/server/utils/terminal-identifiers.ts and terminal-entities.ts (listing_status, exchange, note).',
   },
+  // The files read by hand (handReadCheck in freshness.ts): the newest read in the
+  // file is older than its limit. Re-reading it and restamping is the fix and what
+  // clears the event; the detail has the limit and the newest read.
+  token_claims_stale: {
+    severity: 'warning',
+    action:
+      'The token volumes companies state on their own pages (/rankings, /api/token-claims) are due a re-read. For each company in layers/companies/server/curated/token-claims.json, open its blog or newsroom and look for a company-wide total newer than its newest `published`; add a row per new figure with its quote and today as read_at. If nobody posted one, re-open the newest row’s url, check its quote still stands and set its read_at to today. What counts is in the file’s _comment and docs/source-audit.md › token-claims.',
+  },
+  frontier_contracts_stale: {
+    severity: 'warning',
+    action:
+      'The compute contracts behind “Frontier scale against one GPU” on /compute are due a re-read. For each row of layers/compute/server/curated/frontier-contracts.json, open its source_url and the seller’s filings on EDGAR since fetched_at (8-K, 10-Q, S-1/A) for a changed value, capacity or term, or a termination, and set fetched_at. Then check the labs’ and clouds’ newsrooms for a contract announced after the newest `announced`; one is added only when a party’s own filing or release states a value and a capacity (sources.yaml › frontier_contract_sources).',
+  },
+  print_ties_stale: {
+    severity: 'warning',
+    action:
+      'A source behind the hardware ties on /hardware (layers/compute/server/curated/print-ties.json) is a year old; the detail names the first one due. For a 10-K or annual report, open the company’s newest one (EDGAR, or its investor site), find the sentence naming the supplier, and update source_url, source_title, published, quote and fetched_at on every tie that quotes the old one; drop a tie the new filing no longer supports. For a company statement, re-open its source_url, check the quote is still there and set fetched_at.',
+  },
+  grid_areas_stale: {
+    severity: 'warning',
+    action:
+      'The EIA-861 map that places lab sites in a balancing authority for “Grid load where the lab sites are” on /power (layers/compute/server/curated/grid-areas.json) was read a year ago, and EIA posts a new year each October. Download the newest f861<year>.zip from https://www.eia.gov/electricity/data/eia861/, open Sales_Ult_Cust_<year>.xlsx, and for each utility in the file copy its row into `row` and its BA Code into `ba`; then set source_url, file and fetched_at. If no newer year is posted, check the rows against the current file and set fetched_at.',
+  },
+  // layers/signals/server/signals/run.ts › reportJumps: the count only, since which symbol moved
+  // on which day is a price and the spool is served.
+  price_jump_unexplained: {
+    severity: 'warning',
+    action:
+      'The signals price panel holds an overnight move past -45% or +80% that no split in KNOWN_SPLITS explains, so that symbol’s earlier closes may be unadjusted and every score against it wrong. Find the symbol and date in the Worker logs (filter on this kind; they are kept out of this event because a day’s move is a price). If the company split its shares that day, add the split to KNOWN_SPLITS in layers/signals/server/signals/market.ts; if the move was real, add `SYMBOL YYYY-MM-DD` to CONFIRMED_MOVES there. It is raised again each week until one of the two lists covers it.',
+  },
   freshness_check_failed: { severity: 'warning' },
   // Spooled by judge:run (layers/core/server/pipeline/judge/api-run.ts).
   judge_api_failed: {
