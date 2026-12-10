@@ -72,6 +72,8 @@ export const DOMAIN_LAYERS = {
       'server/pipeline/gpu-median-floor.ts',
       // The data-center rule the same tick runs.
       'server/pipeline/datacenter-alerts.ts',
+      // The MLPerf round watch the same tick runs.
+      'server/pipeline/mlperf-rounds.ts',
     ],
   },
   pricing: {

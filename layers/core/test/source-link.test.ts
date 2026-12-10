@@ -42,9 +42,11 @@ const registered = [
   ),
 ]
 // Fetched URLs no page prints as a source link: a call's transcript job at
-// AssemblyAI (the row links its `page_url`, the company's own call page), and
-// our own API, which a page reaches as a route.
-const NEVER_LINKED = /^https:\/\/(api\.assemblyai\.com\/v2\/transcript\/|frontierterm\.com\/api\/)/
+// AssemblyAI (the row links its `page_url`, the company's own call page),
+// our own API, which a page reaches as a route, and the table a held MLPerf
+// round publishes, which the recipe refuses and no row cites.
+const NEVER_LINKED =
+  /^https:\/\/(api\.assemblyai\.com\/v2\/transcript\/|frontierterm\.com\/api\/|raw\.githubusercontent\.com\/mlcommons\/inference_results_v[\d.]+\/main\/summary\.json$)/
 const fixtureUrls = [...new Set(manifest.fixtures.map((f) => f.source_url))].filter(
   (url) => !NEVER_LINKED.test(url),
 )

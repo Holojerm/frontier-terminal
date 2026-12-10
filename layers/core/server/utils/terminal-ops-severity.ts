@@ -217,6 +217,13 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   },
   recipe_failed: { severity: 'warning' },
   recipes_run_failed: { severity: 'warning' },
+  // The round watch (layers/compute/server/pipeline/mlperf-rounds.ts): the
+  // recipe reads only the rounds its hand-kept lists name.
+  mlperf_round_unlisted: {
+    severity: 'warning',
+    action:
+      'MLCommons has published an MLPerf Inference round the terminal does not read, or a held round now has the file it lacked. Nothing is read from it until it is audited. Audit the repository in the detail as docs/source-audit.md does: a license file, summary_results.json in the shape the recipe reads, a result ID on every result, and the round’s column in the MLPerf Compatibility Table. Record the verdict in sources.yaml, then add the round to MLPERF_ROUNDS (read) or MLPERF_HELD_ROUNDS (not read) in layers/compute/server/recipes/mlperf-inference.ts; either one stops this event.',
+  },
   gpu_median_alerts_failed: { severity: 'warning' },
   observation_alerts_failed: { severity: 'warning' },
   theses_evaluate_failed: { severity: 'warning' },
