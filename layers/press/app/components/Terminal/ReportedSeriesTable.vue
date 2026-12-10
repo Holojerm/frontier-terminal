@@ -78,7 +78,11 @@ const rangeText = (s: ReportedSeries) => {
     <template #gap="{ row }">
       <TerminalMeasured :of="{ value: null, gap: reportedMedianGap(row)! }" />
     </template>
-    <template #cell-latest="{ row }">{{ money(row.latest.amount, row.currency) }}</template>
+    <template #cell-latest="{ row }">
+      <TerminalReportFigure :report="row.latest">{{
+        money(row.latest.amount, row.currency)
+      }}</TerminalReportFigure>
+    </template>
     <template #cell-when="{ row }">
       <TerminalPressReportCell :report="row.latest" stamp />
     </template>

@@ -95,7 +95,15 @@ const stamps = useStamps()
         >
           <template #cell-filer="{ row }">{{ row.filer }}</template>
           <template #cell-period="{ row }">{{ row.period }}</template>
-          <template #cell-guided="{ row }">{{ guided(row) }}</template>
+          <!-- Linked to the release that printed it, as the filed figure is to its filing. -->
+          <template #cell-guided="{ row }">
+            <TerminalSourceLink
+              :url="row.source_url"
+              page-only
+              class="underline underline-offset-2 hover:text-primary"
+              >{{ guided(row) }}</TerminalSourceLink
+            >
+          </template>
           <template #cell-release="{ row }">
             <TerminalSourceLink
               :url="row.source_url"
