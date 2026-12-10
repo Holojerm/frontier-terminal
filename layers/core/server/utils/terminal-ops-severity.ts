@@ -160,6 +160,14 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   // The call reader (layers/companies/server/calls/ingest.ts): a document it
   // could not fetch after three tries, an EDGAR read, or a step throwing.
   call_read_failed: { severity: 'warning' },
+  // layers/companies/server/calls/discover.ts: an earnings call has gone ten
+  // days without the transcript, remarks or replay its company posts, or a
+  // quarter ended 75 days ago with no earnings filing held. Once per call.
+  call_document_missing: {
+    severity: 'warning',
+    action:
+      'A company’s call has no document. The detail names the call, the page to read and what the reader last saw there. If the company has posted the file, add it to layers/companies/server/curated/earnings-calls.json (ticker, call_date, kind, url, page_url); the next calls:read run reads it. If it posts it late, nothing is needed: the reader keeps looking for 45 days where it has a finder (calls/finders.ts). "no link on the page matches the pattern" or an HTTP error on every look means the page changed or refuses the Worker, and the finder needs its pattern fixed. A preliminary-results 8-K can open a call before the real one.',
+  },
   // AssemblyAI refused for credits or billing, or the $40 spend cap was
   // reached: replays stop being submitted until the owner acts.
   assemblyai_credits: { severity: 'warning' },

@@ -2546,6 +2546,69 @@
       "note": "Our own output, captured for the 2026-12-07 audit of /signals: Intel's 2030 call and the duplicate calls on one company, metric and period."
     },
     {
+      "path": "fixtures/calls/dell-financial-results.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://investors.delltechnologies.com/financial-information/financial-results",
+      "fetched_at": "2026-12-10T23:14:20Z",
+      "http_status": 200,
+      "raw_bytes": 136228,
+      "trim": "cut to the 35 lines that link a webcast_transcript file"
+    },
+    {
+      "path": "fixtures/calls/hpe-quarterly-results.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://investors.hpe.com/financial/quarterly-results",
+      "fetched_at": "2026-12-10T23:14:20Z",
+      "http_status": 200,
+      "raw_bytes": 234457,
+      "trim": "cut to the lines that link a transcript PDF"
+    },
+    {
+      "path": "fixtures/calls/amd-financial-results.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://ir.amd.com/financial-information/financial-results",
+      "fetched_at": "2026-12-10T23:14:20Z",
+      "http_status": 200,
+      "raw_bytes": 116676,
+      "trim": "cut to the lines that link a webcast_transcript file"
+    },
+    {
+      "path": "fixtures/calls/corz-financial-results.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://investors.corescientific.com/financial-information/financial-results",
+      "fetched_at": "2026-12-10T23:14:21Z",
+      "http_status": 200,
+      "raw_bytes": 72831,
+      "trim": "cut to the lines that link a prepared_remarks file"
+    },
+    {
+      "path": "fixtures/calls/gev-investors.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://www.gevernova.com/investors",
+      "fetched_at": "2026-12-10T23:14:21Z",
+      "http_status": 200,
+      "raw_bytes": 99087,
+      "trim": "cut to the lines that link a gev_webcast_ file"
+    },
+    {
+      "path": "fixtures/calls/msft-fy27-q1-event.htm",
+      "source_id": "call-transcripts-company",
+      "source_url": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
+      "fetched_at": "2026-12-10T23:17:02Z",
+      "http_status": 200,
+      "raw_bytes": 421010,
+      "trim": "cut to 1,200 characters of the embedded events list around the FY27 Q1 transcript link"
+    },
+    {
+      "path": "fixtures/calls/aep-events.htm",
+      "source_id": "call-audio-company",
+      "source_url": "https://www.aep.com/investors/events/",
+      "fetched_at": "2026-12-10T23:14:21Z",
+      "http_status": 200,
+      "raw_bytes": 316434,
+      "trim": "cut to the six newest replay links in the embedded page data, each with 120 characters before it"
+    },
+    {
       "path": "fixtures/calls/amd-q3-2026-release-outlook.htm",
       "source_id": "call-edgar-exhibit",
       "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",

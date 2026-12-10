@@ -1,6 +1,7 @@
 // One run of the call reader, hourly (tasks/calls/read.ts). A replay submitted from the mini
 // arrives through curated/earnings-calls.json as `submitted` with its job id. On EDGAR a new
-// filing goes ahead of the backfill. Text documents are kept in R2 and never served. Each
+// filing goes ahead of the backfill. A call since the hand list was last edited is looked
+// for on its company's page, or flagged when no document turns up (discover.ts). Text documents are kept in R2 and never served. Each
 // AssemblyAI job is checked once a run (no polling loop), and new replays are submitted
 // while their basis has room (a call since BACKFILL_BEFORE under MONTHLY_SPEND_CAP_USD, an
 // older one under BACKFILL_SPEND_CAP_USD). The XBRL concepts a guidance row is scored on
@@ -38,6 +39,8 @@ import {
 } from './assemblyai'
 import { CALL_CONCEPT_NEEDS } from '#server/registries/call-concepts'
 import { CALL_COMPANIES, callCompany, curatedCalls, type CallCompany } from './curated'
+import { discoverHosted } from './discover'
+import { docId, hostedRow, insertHosted, reported } from './documents'
 import {
   BACKFILL_SINCE,
   earningsExhibits,
@@ -49,7 +52,7 @@ import {
 } from './edgar'
 import { extractStatements, type Statement } from './extract'
 import { readCallTokens, syncTokenPages } from '../tokens/ingest'
-import { fiscalPeriod, periodLabel, reportedQuarter } from './periods'
+import { fiscalPeriod } from './periods'
 import {
   docxSentences,
   htmlSentences,
@@ -72,6 +75,8 @@ export const KIND_ASSEMBLYAI_CREDITS = 'assemblyai_credits'
 const CALL_LIMITS = {
   submissions: 3,
   indexPages: 40,
+  /** Company pages read for a call with no document yet; each is read once a day. */
+  discoverPages: 4,
   textDocs: 40,
   audioSubmits: 3,
   conceptReads: 20,
@@ -116,6 +121,9 @@ interface CallReadReport {
   listed: number
   filings: number
   exhibits: number
+  /** Documents found on a company's page this run, and calls flagged as without one. */
+  found: number
+  missing: number
   read: number
   statements: number
   failed: number
@@ -133,16 +141,8 @@ interface CallReadReport {
   tokens: { pages: number; documents: number; claims: number }
 }
 
-const docId = (url: string) => contentHash({ call_document: url })
-
 async function fail(db: PipelineDb, detail: string): Promise<void> {
   await recordOpsEvent(db, { kind: KIND_CALL_READ_FAILED, detail })
-}
-
-/** The quarter a call on `date` reported, for a company. */
-function reported(c: CallCompany, date: string) {
-  const q = reportedQuarter(c.fy_end_month, date)
-  return { q, label: periodLabel(c.fy_end_month, q) }
 }
 
 /** Step 1: every curated document not held yet. */
@@ -157,37 +157,12 @@ export async function syncCurated(db: PipelineDb, now: Date): Promise<number> {
       .where(inArray(tables.callDocuments.id, part))
     for (const r of rows) held.add(r.id)
   }
-  let added = 0
-  for (const d of curatedCalls.documents) {
-    const id = docId(d.url)
-    if (held.has(id)) continue
-    const { q, label } = reported(callCompany(d.ticker), d.call_date)
-    await db
-      .insert(tables.callDocuments)
-      .values({
-        id,
-        ticker: d.ticker,
-        call_date: d.call_date,
-        period_label: label,
-        fiscal_year: q.fiscal_year,
-        fiscal_quarter: q.quarter!,
-        kind: d.kind,
-        url: d.url,
-        page_url: d.page_url,
-        produced_by: d.kind === 'audio' ? 'AssemblyAI' : d.produced_by,
-        accession_no: null,
-        status: d.job_id ? 'submitted' : 'pending',
-        job_id: d.job_id ?? null,
-        submitted_at: d.submitted_at ?? null,
-        cost_usd: d.estimate_usd ?? null,
-        first_seen_at: at,
-        source_url: d.url,
-        fetched_at: at,
-      })
-      .onConflictDoNothing()
-    added++
-  }
-  return added
+  // One round trip per batch: a row at a time, a fresh store took 425 of them.
+  const rows = curatedCalls.documents
+    .filter((d) => !held.has(docId(d.url)))
+    .map((d) => hostedRow(d, at))
+  await insertHosted(db, rows)
+  return rows.length
 }
 
 /** The tickers whose submissions feed was read longest ago (never read first). */
@@ -1152,6 +1127,8 @@ export async function runCallReads(db: PipelineDb, deps: CallDeps): Promise<Call
     listed: 0,
     filings: 0,
     exhibits: 0,
+    found: 0,
+    missing: 0,
     read: 0,
     statements: 0,
     failed: 0,
@@ -1172,6 +1149,10 @@ export async function runCallReads(db: PipelineDb, deps: CallDeps): Promise<Call
   })
   await step('edgar', async () => {
     Object.assign(report, await discoverExhibits(db, deps))
+  })
+  await step('discover', async () => {
+    const limits = { ...CALL_LIMITS, ...deps.limits }
+    Object.assign(report, await discoverHosted(db, deps, limits.discoverPages))
   })
   await step('text', async () => {
     const r = await readTextDocuments(db, deps)
