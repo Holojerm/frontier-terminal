@@ -18,9 +18,17 @@
 //      appends its own `INSERT INTO d1_migrations` to the file before sending it, so a
 //      missing terminator (easy to lose when appending the marker to the last line) is a
 //      syntax error on remote D1 only: the tests split statements and pass.
+//   4. Every migration applies through NuxtHub's dev splitter. `bun dev` does not send a
+//      file whole: `splitSqlQueries` cuts it at each `;` it sees outside a trigger body,
+//      and a body it misreads (it took `CASE … END` for the trigger's `END` until the patch
+//      in patches/@nuxthub%2Fcore@*.patch) reaches SQLite as half a statement, `incomplete
+//      input`, on every fresh local DB while remote D1 is fine. All migrations are split
+//      and applied in order to an in-memory database, so a hand-written trigger the
+//      splitter can't read fails here instead.
 
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { Database } from 'bun:sqlite'
 
 const ROOT = resolve(import.meta.dir, '..')
 const MIGRATIONS = 'server/db/migrations'
@@ -137,8 +145,37 @@ function checkTerminated() {
   }
 }
 
+/** Rule 4: the dev runner's split of every migration, applied in order, from scratch. */
+async function checkDevSplit() {
+  // Not in the package's exports; the file has no imports of its own.
+  const { splitSqlQueries } = (await import(
+    join(ROOT, 'node_modules/@nuxthub/core/dist/db/lib/utils.mjs')
+  )) as { splitSqlQueries: (sql: string) => string[] }
+  const db = new Database(':memory:')
+  try {
+    for (const file of readdirSync(join(ROOT, MIGRATIONS))
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      for (const statement of splitSqlQueries(readFileSync(join(ROOT, MIGRATIONS, file), 'utf8'))) {
+        try {
+          db.run(statement)
+        } catch (error) {
+          failures.push(
+            `${MIGRATIONS}/${file} fails under NuxtHub's dev splitter (bun dev on a fresh DB): ${(error as Error).message}`,
+            `  The statement it sent ends: …${statement.slice(-120).replaceAll('\n', ' ')}`,
+          )
+          return
+        }
+      }
+    }
+  } finally {
+    db.close()
+  }
+}
+
 await checkDrift()
 checkTerminated()
+await checkDevSplit()
 const added = addedMigrations()
 if (added) checkExpandOnly(added)
 

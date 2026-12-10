@@ -34,6 +34,16 @@ names a version that isn't the one installed. Re-cut it with `bun patch @nuxthub
 upstream sorts by then) and check `bun.lock` still has a `patchedDependencies` entry. A DB
 already broken this way is easiest rebuilt: move `.data/db/sqlite.db` aside and start `bun dev`.
 
+## NuxtHub splits dev migrations itself — patched to read `CASE … END` in triggers
+
+`bun dev` does not hand SQLite a migration whole: NuxtHub's `splitSqlQueries` cuts it at every
+`;` outside a trigger's `BEGIN … END`. Unpatched it counts any `END` as the trigger's own, so a
+trigger body with a `CASE … END` (0089's `ranking_days_*`) is cut at its next `;` and a fresh
+local DB stops there with `SQLITE_ERROR: incomplete input`. Remote D1 sends the file whole and
+never sees it. The same patch file counts `CASE` as an opener. `bun run migrations:check` splits
+every migration with NuxtHub's own function and applies them in order to an in-memory database,
+so a hand-written trigger the splitter misreads fails CI, not the next worktree.
+
 ## Production D1 is migrated only by `deploy:ci`
 
 Locally this is invisible: NuxtHub's dev plugin (`applyMigrationsDuringDev`) applies
