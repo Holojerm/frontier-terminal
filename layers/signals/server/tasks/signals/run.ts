@@ -2,13 +2,14 @@
 // Records and settles the forward calls (signals/forward-rules.ts), then scores
 // every registered series against its tickers and replaces signal_results
 // (signals/run.ts). A forward-call failure spools an ops event and the
-// harness still runs.
+// harness still runs. An overnight move in the price panel that no known split
+// explains spools one too, once per jump while its event is in the spool.
 
 import sourcesYaml from 'raw:~~/sources.yaml'
 
 import { KIND_FORWARD_CALLS_FAILED } from '../../signals/forward-calls'
 import { runForwardCalls, type ForwardRunReport } from '../../signals/forward-rules'
-import { runSignals } from '../../signals/run'
+import { reportJumps, runSignals } from '../../signals/run'
 
 const task = defineTask({
   meta: {
@@ -34,6 +35,12 @@ const task = defineTask({
       })
     }
     const report = await runSignals(db, { ctx, now, id: crypto.randomUUID(), appUrl })
+    try {
+      await reportJumps(db, unstorageLockStore(kv), report.jumps, now())
+    } catch (error) {
+      // KV refused a marker. The results are written, and tomorrow's run reports the jumps.
+      logEvent('error', 'price_jump_report_failed', { error: String(error) })
+    }
     return { result: { ...report, forward } }
   },
 })
