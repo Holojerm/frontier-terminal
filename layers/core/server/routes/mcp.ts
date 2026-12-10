@@ -42,5 +42,18 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  return handler(toWebRequest(event))
+  // Usage is recorded after the response (mcp-usage-send.ts); the body is read
+  // from a clone so the handler still gets an unread request.
+  const request = toWebRequest(event)
+  const startedAt = Date.now()
+  const requestBody =
+    request.method === 'POST'
+      ? await request
+          .clone()
+          .json()
+          .catch(() => null)
+      : null
+  const response = await handler(request)
+  recordMcpUsage(event, { requestBody, response, startedAt })
+  return response
 })
