@@ -145,18 +145,19 @@ describe('alertLinks', () => {
     ])
   })
 
-  it('links one cited filing to its page, and an outside company to no lab', () => {
+  it('links one cited filing to its EDGAR index, and an outside company to no lab', () => {
     const alert = {
       changes: [
         change({
           entity_type: 'filing',
           provider: 'other',
           entity_key: 'filing:0001628280-26-077534',
+          source_url: 'https://data.sec.gov/submissions/CIK0001181412.json',
         }),
       ],
     }
     expect(alertLinks(alert).map((l) => l.to)).toEqual([
-      '/filings/0001628280-26-077534',
+      'https://www.sec.gov/Archives/edgar/data/1181412/000162828026077534/0001628280-26-077534-index.htm',
       '/revenue',
       '/alerts?topic=sec',
       '/alerts.xml',

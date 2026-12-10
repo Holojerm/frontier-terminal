@@ -2,6 +2,7 @@
 // One alert, at a URL that can be cited: headline, severity, rule, the
 // explanation, where to read on (alertLinks, from the cited changes), whether a
 // cited incident is still open, and every change it rests on with its provenance.
+// The severity links to the alerts filtered to it, and the permalink copies in one click.
 
 const stamps = useStamps()
 
@@ -46,7 +47,11 @@ const alert = data.value.alert
 const headline = readableEdgarNames(alert.headline)
 const explanation = readableEdgarNames(alert.explanation)
 const links = alertLinks(alert)
+const offSite = (to: string) => /^https?:/.test(to)
 const modelWritten = alert.rule === 'agent-judge'
+const permalink = usePageUrl()
+const severityTitle =
+  alert.severity === 'info' ? 'Every minor change' : `Every ${alert.severity} alert`
 
 // A cited incident's state today, from the incident list (the last 90 days).
 // The cited change is the record as it stood when the alert was raised. The
@@ -149,14 +154,20 @@ useSeo({
   <TerminalPage :back="{ label: 'All alerts', to: '/alerts' }" :title="headline">
     <template #header>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <UBadge
-          :color="SEVERITY_BADGE[alert.severity].color"
-          :icon="SEVERITY_BADGE[alert.severity].icon"
-          variant="subtle"
-          size="sm"
+        <NuxtLink
+          :to="severityPath(alert.severity)"
+          :title="severityTitle"
+          class="inline-flex min-h-6 items-center rounded-md"
         >
-          {{ alert.severity }}
-        </UBadge>
+          <UBadge
+            :color="SEVERITY_BADGE[alert.severity].color"
+            :icon="SEVERITY_BADGE[alert.severity].icon"
+            variant="subtle"
+            size="sm"
+          >
+            {{ alert.severity }}<span class="sr-only">, {{ severityTitle }}</span>
+          </UBadge>
+        </NuxtLink>
         <TerminalCaveatMark
           :label="modelWritten ? 'Written by a model' : 'Fixed rule'"
           :text="RULE_TEXT[alert.rule]"
@@ -174,13 +185,16 @@ useSeo({
           >{{ n.sub ? `${n.text}, ${n.sub}` : n.text }}</TerminalSourceLink
         >
       </p>
-      <TerminalSources :sources="[alert]" />
+      <TerminalSources :sources="[alert]">
+        <TerminalCopyLink :url="permalink" />
+      </TerminalSources>
       <nav aria-label="Read on" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <NuxtLink
           v-for="l in links"
           :key="l.to"
           :to="l.to"
           :external="l.external"
+          :target="offSite(l.to) ? '_blank' : undefined"
           class="inline-flex min-h-6 items-center text-primary underline underline-offset-2"
         >
           {{ l.label }}

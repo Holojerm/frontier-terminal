@@ -490,9 +490,11 @@ const waitingKey = (w: GroundTruthWaiting) => `${w.lab}|${w.metric}|${w.currency
             >
               <template #cell-lab="{ row }">{{ LAB_DISPLAY[row.lab] }}</template>
               <template #cell-figure="{ row }">{{ METRIC_LABEL[row.metric] }}</template>
-              <template #cell-latest="{ row }">{{
-                money(row.latest.amount, row.currency)
-              }}</template>
+              <template #cell-latest="{ row }">
+                <TerminalReportFigure :report="row.latest">{{
+                  money(row.latest.amount, row.currency)
+                }}</TerminalReportFigure>
+              </template>
               <template #cell-when="{ row }">
                 <TerminalPressReportCell :report="row.latest" stamp />
               </template>
