@@ -3962,7 +3962,15 @@ call_sources:
       of the Content"; we fetch each linked file once, never crawl, keep the
       text privately in R2 and publish only the figures and a quote of at
       most 25 words with a link to the company's page, as the owner decided
-      on 2026-11-20. Read 2026-11-21.
+      on 2026-11-20. Read 2026-11-21. Since 2026-12-10 the reader also
+      looks for a new call's file itself, on six companies' results or
+      event pages (Microsoft, AMD, Dell, HPE, Core Scientific, GE Vernova;
+      calls/finders.ts): one page, at most once a day, from the day after
+      the earnings filing until the file is on it, following no link but
+      the file's. None of those sites' robots.txt or terms bars that
+      (read 2026-12-10; docs/source-audit.md has each clause). Q4 Inc's
+      sites and Intel's, whose terms bar automated reading, are never
+      read this way: their files stay hand-listed.
     rights: restricted
     caveats: >-
       A transcript is the company's or its vendor's rendering of the call;
@@ -3998,7 +4006,12 @@ call_sources:
       published row is a figure, a quote of at most 25 words, the time into
       the replay, and a link to the company's page. Amazon's replays are up
       from Q1 2020 (all but Q2 2021), AEP's from 2018, Intel's from 2018 to
-      Q1 2021. Read 2026-11-21.
+      Q1 2021. Read 2026-11-21. Since 2026-12-10 the reader finds AEP's
+      new replay on its events page (calls/finders.ts), one read a day
+      after the earnings filing; aep.com's terms permit attributed
+      quotations and bar no automated reading (read 2026-12-10). Amazon's
+      page is on Q4 Inc's platform, so its replays stay hand-listed. A
+      found replay is sent under the same monthly cap as a hand-listed one.
     rights: restricted
   assemblyai:
     publisher: AssemblyAI (speech-to-text processor)
