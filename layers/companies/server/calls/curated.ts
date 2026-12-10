@@ -1,6 +1,8 @@
 // The hand-read side of the call reader (curated/earnings-calls.json): for each listed
 // company, what it posts for its calls and why it posts nothing we can read, and each
-// transcript, set of remarks or replay on its own hosts. The reader finds EDGAR exhibits.
+// transcript, set of remarks or replay on its own hosts. The reader finds EDGAR exhibits,
+// and for the companies in finders.ts each new call's file (discover.ts); a call it can't
+// find is flagged, and its file is added here.
 
 import { z } from 'zod'
 

@@ -1466,3 +1466,35 @@ Read for `layers/credit/server/spv-find.ts` and `layers/credit/server/spv-review
 
   That last check is the one that keeps a lookalike out, as Colossus AcquireCo showed.
 
+
+## Addendum, 2026-12-10: finding each new call's file
+
+The hand list (`curated/earnings-calls.json`) held every company-hosted transcript, set of remarks and replay as of the day it was last edited, and nothing read a later call without an edit. On 2026-12-10 it was already two files behind: Dell's Q3 FY2027 transcript and HPE's Q4 FY2026 transcript were on their results pages and not on the list.
+
+**What the reader does now** (`calls/discover.ts`, a step of the hourly `calls:read`). The exhibits of each earnings filing are stored with the quarter it reported, so a company that posted a file for a recent call and has exhibits but no file for a newer quarter has an open call. For the companies below the reader fetches one page, at most once a day, from the day after the filing for 45 days, and stores the new file as a pending document. It follows no link but the file's. A call still without a file ten days after its filing spools `call_document_missing` once, for every company whether found automatically or by hand; so does a quarter that ended 75 days ago with no earnings filing held.
+
+| Company | Page read | How the file is told apart | robots.txt | Terms, as read 2026-12-10 |
+| --- | --- | --- | --- | --- |
+| MSFT | Its event page, `…/investor/events/fy-2027/earnings-fy-2027-q2` | The page is the transcript once it links one for the quarter | No rule on the path | Terms of use (2022-02-07): the one scraping clause covers "the AI services"; no clause on automated reading of the site |
+| AMD | `ir.amd.com/financial-information/financial-results` | New link whose file name states the quarter | Only `/form-submit` | amd.com copyright page (via a 2026-12-03 archive copy; the live page refused our client): personal use, no republishing; nothing on automated reading |
+| DELL | `investors.delltechnologies.com/financial-information/financial-results` | As AMD | Only `/form-submit` | Site terms (rev. 2018-09-13): personal, noncommercial licence, no republishing; nothing on automated reading |
+| HPE | `investors.hpe.com/financial/quarterly-results` | As AMD | None served (404) | Acceptable use policy (archive copy of 2026-01-15): bars "any high volume automated means"; one read a day is not that |
+| CORZ | `investors.corescientific.com/financial-information/financial-results` | As AMD | Only `/form-submit` | Terms of use: no "processes that run or are activated while the Subscriber is not logged in", in a sentence about mailing lists and spam run on the site; read as hosting terms, not as a bar on reading a public page |
+| AEP | `www.aep.com/investors/events/` | New MP3 whose name states the quarter | None served (404) | Terms: "If attribution to AEP is included, limited quotations from the content are hereby permitted"; nothing on automated reading |
+| GEV | `www.gevernova.com/investors` | New file whose name carries the call's date | No rule on `/investors` | Terms (2024-07-16): personal, non-commercial use, no republishing; nothing on automated reading |
+
+The personal-use and no-republishing clauses are the ones the 2026-11-21 verdict already answers: the text stays in private R2 storage and a published row is a figure, a quote of at most 25 words and a link to the company's page.
+
+**Left on the hand list, and flagged when a call's file is missing.**
+
+| Company | Why |
+| --- | --- |
+| GOOGL, META, AMZN, NVDA, QCOM, CIEN, SMCI, CRWV, DTE | Their IR sites are on Q4 Inc's platform, whose terms bar crawling, and each answered our client 403 on 2026-12-10. |
+| INTC | Intel's terms of use (2024-06-21), section 4.1.14, bar "automated searches against Intel's systems … including using automated 'bots,' link checkers, or other scripts or web scraping technologies, without the prior written permission of Intel". Its event pages would otherwise be readable: the address is built from the call's date and quarter. |
+| HUT | Terms and robots.txt bar nothing, but its files are hash-named on cdn.sanity.io and only the row's title says which call a file is; not built. |
+
+**AssemblyAI.** Unchanged. A replay found on AEP's page is a pending audio document like a hand-listed one, sent under the same $10 monthly cap; no company was added.
+
+**Not verified.** Whether these hosts answer Workers' egress as they answered the Mac mini: the first production runs show it (a refusal is kept on the `call-discover` read row and named in the flag). Whether each parent company's terms bind its IR subdomain, which none of the IR pages links in its static HTML.
+
+**Verdict.** Include, unchanged (`call-transcripts-company`, `call-audio-company`).
