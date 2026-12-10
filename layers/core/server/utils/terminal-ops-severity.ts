@@ -57,6 +57,13 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
     action:
       'A filer listed as "registered" has filed its final prospectus (424B4), so the site still says its shares are not trading. Check the listing, then update its rows in layers/companies/server/utils/terminal-identifiers.ts and terminal-entities.ts (listing_status, exchange, note).',
   },
+  // The round watch (layers/compute/server/pipeline/mlperf-rounds.ts): the
+  // recipe reads only the rounds its hand-kept lists name.
+  mlperf_round_unlisted: {
+    severity: 'warning',
+    action:
+      'MLCommons has published an MLPerf Inference round the terminal does not read, or a held round now has the file it lacked. Nothing is read from it until it is audited. Audit the repository in the detail as docs/source-audit.md does: a license file, summary_results.json in the shape the recipe reads, a result ID on every result, and the round’s column in the MLPerf Compatibility Table. Record the verdict in sources.yaml, then add the round to MLPERF_ROUNDS (read) or MLPERF_HELD_ROUNDS (not read) in layers/compute/server/recipes/mlperf-inference.ts; either one stops this event.',
+  },
   freshness_check_failed: { severity: 'warning' },
   // Spooled by judge:run (layers/core/server/pipeline/judge/api-run.ts).
   judge_api_failed: {

@@ -1739,6 +1739,16 @@
       "note": "MLPerf Inference v6.0 summary, every suite and division (520 results); the recipe keeps 150."
     },
     {
+      "path": "fixtures/recipes/mlperf-inference-datacenter-v6.1-summary.json",
+      "source_id": "mlperf-inference-datacenter",
+      "source_url": "https://raw.githubusercontent.com/mlcommons/inference_results_v6.1/main/summary.json",
+      "fetched_at": "2026-12-10T23:12:52Z",
+      "http_status": 200,
+      "raw_bytes": 670139,
+      "trim": "5 of 492 results (rows 0, 7, 10, 14 and 81), each whole and in upstream text",
+      "note": "Not read: v6.1 is held (sources.yaml › mlperf-inference-datacenter). The repository publishes this file in place of summary_results.json, which answered 404 at the same time. One object keyed by row number, other field names, and PrivateID null on all 492 results, so no MLPerf result ID. Kept so the recipe's refusal is tested on the real shape."
+    },
+    {
       "path": "fixtures/recipes/epoch-chip-users.csv",
       "source_id": "epoch-chip-users",
       "source_url": "https://epoch.ai/data/ai_chip_users_intermediates_by_lab.csv",

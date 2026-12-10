@@ -10,6 +10,7 @@ import azureDec from '~~/fixtures/recipes/gpu-azure.2026-12-01.json?raw'
 import coreweave from '~~/fixtures/recipes/gpu-coreweave.html?raw'
 import mlperf51 from '~~/fixtures/recipes/mlperf-inference-datacenter-v5.1.json?raw'
 import mlperf from '~~/fixtures/recipes/mlperf-inference-datacenter-v6.0.json?raw'
+import mlperf61Table from '~~/fixtures/recipes/mlperf-inference-datacenter-v6.1-summary.json?raw'
 import crwvFacts from '~~/fixtures/recipes/sec-companyfacts-crwv.json?raw'
 import crwvRelease from '~~/fixtures/recipes/sec-crwv-active-power.html?raw'
 import googlRelease from '~~/fixtures/recipes/sec-googl-api-tokens.html?raw'
@@ -32,7 +33,9 @@ import { GPU_AZURE } from '../server/recipes/gpu-apis'
 import { GPU_COREWEAVE } from '../server/recipes/gpu-pages'
 import { gpuObservations, gpuPricePayload } from '../server/recipes/gpu-prices'
 import {
+  MLPERF_HELD_ROUNDS,
   MLPERF_INFERENCE,
+  MLPERF_ROUNDS,
   extractMlperf,
   mlperfFootnote,
   mlperfRoundsFootnote,
@@ -327,6 +330,23 @@ describe('MLPerf Inference', () => {
       /round v6.0 in v5.1/,
     )
     expect(() => extractMlperf('[]')).toThrow(/not an MLPerf/)
+  })
+
+  it('holds v6.1, whose repository publishes a table with no result IDs in place of the summary', () => {
+    expect(MLPERF_ROUNDS.map((r) => r.round)).toEqual(['v5.1', 'v6.0'])
+    expect(MLPERF_HELD_ROUNDS).toEqual([
+      { round: 'v5.0', lacks: 'LICENSE.md' },
+      { round: 'v6.1', lacks: 'summary_results.json' },
+    ])
+    // What v6.1 publishes instead: one object keyed by row number, every result without an ID.
+    const rows = Object.values(JSON.parse(mlperf61Table) as Record<string, Record<string, unknown>>)
+    expect(rows.map((r) => r.version)).toEqual(Array(5).fill('v6.1'))
+    expect(rows.map((r) => r.PrivateID)).toEqual(Array(5).fill(null))
+    expect(rows.some((r) => 'ID' in r)).toBe(false)
+    // The recipe refuses it, and never asks for a held round.
+    expect(() => extractMlperf(mlperf61Table)).toThrow(/not an MLPerf Inference summary/)
+    expect(nextMlperfRound('2026-04-01').round).toBe('v6.0')
+    expect(MLPERF_INFERENCE.url({ now: NOW, newest: '2026-12-10' })).toBe(mlperfUrl('v6.0'))
   })
 
   it('carries the footnote MLCommons requires, with the round and the unverified statement', () => {

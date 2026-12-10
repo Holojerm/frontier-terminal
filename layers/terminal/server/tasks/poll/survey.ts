@@ -8,6 +8,8 @@ import { runPoll } from '#layers/core/server/pipeline/poll'
 import { recipesForScope } from '#layers/core/server/pipeline/scopes'
 import { RECIPES } from '#server/registries/recipes'
 import { writeGpuMedianAlerts } from '#layers/compute/server/pipeline/gpu-median-floor'
+import { watchMlperfRounds } from '#layers/compute/server/pipeline/mlperf-rounds'
+import { MLPERF_INFERENCE } from '#layers/compute/server/recipes/mlperf-inference'
 import { runObservationAlerts } from '../../pipeline/observation-alerts'
 import { paceSec } from '#layers/core/server/pipeline/sec-pace'
 import { evaluateTheses } from '../../../../theses/server/theses/evaluate'
@@ -43,14 +45,20 @@ const task = defineTask({
     // The theses read what this tick stored, so they run after it: recipes
     // first (their own fetches), then the evaluation. A failure here must not
     // undo or hide the poll, so it is spooled for the digest.
+    const tickRecipes = recipesForScope('survey', RECIPES, tickAt)
     const recipes = await runRecipes(
       db,
       { raw: blobRawStore(blob), fetcher, now: () => new Date() },
-      recipesForScope('survey', RECIPES, tickAt),
+      tickRecipes,
     ).catch(async (error: unknown) => {
       await recordOpsEvent(db, { kind: 'recipes_run_failed', detail: String(error) })
       return null
     })
+    // On the MLPerf recipe's ticks, one request asks whether MLCommons has
+    // published a round its hand-kept lists do not name.
+    const mlperfRounds = tickRecipes.some((r) => r.id === MLPERF_INFERENCE.id)
+      ? await watchMlperfRounds(db, { fetcher, now: tickAt })
+      : null
     // The GPU median rule reads the prices the recipes just stored.
     const gpuMedians = recipes
       ? await writeGpuMedianAlerts(db).catch(async (error: unknown) => {
@@ -69,7 +77,7 @@ const task = defineTask({
     await warmAfterPoll(context)
     // The lane's changes and the documents its reviews read are the judge's input.
     await requestJudgeRun()
-    return { result, recipes, gpuMedians, observationAlerts, theses }
+    return { result, recipes, mlperfRounds, gpuMedians, observationAlerts, theses }
   },
 })
 

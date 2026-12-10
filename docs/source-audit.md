@@ -905,6 +905,26 @@ Rounds are dated by MLCommons's announcements: v5.1 on 2025-09-09 (`mlcommons.or
 
 **Verdict: include v5.1. Cut v5.0 until it has a license. Leave v4.1 and earlier unread.**
 
+## Addendum, 2026-12-10: MLPerf Inference v6.1, and rounds after it
+
+`mlcommons/inference_results_v6.1` was created on 2026-09-14 and the recipe's list stopped at v6.0. Read through the GitHub API and `raw.githubusercontent.com` on 2026-12-10 23:12Z with a generic client; the same test as the rounds above.
+
+| Check | v6.1 |
+|---|---|
+| Announced | 2026-09-16 (`mlcommons.org/2026/09/mlperf-inference-v6-1-results/`) |
+| License | Apache License 2.0. `LICENSE.md` is in the first commit (5174fca, 2026-09-14), and GitHub detects it |
+| `summary_results.json` | 404 on `main` and on the three other branches |
+| What is published instead | `summary.json` (200, 670,139 bytes, 492 results), with `summary.csv` and `summary.xlsx` beside it. It is the submission checker's table: one object keyed by row number, not an array, with other field names (`Organization`, `SystemType`, `Division`, `Result`, `Units`, `accelerator_model_name`, `total_accelerators`) |
+| Result IDs | None. There is no `ID` field, and `PrivateID` is null on all 492 results |
+| What the recipe would keep | 152 closed, available, Server results in tokens per second (gpt-oss-120b, llama2-70b-99.9, deepseek-r1, llama3.1-8b), 9 of them CPU-only |
+| Compatibility Table | The Inference table in `mlcommons/policies` stops at 6.0 |
+
+The numbers are there and the license allows them. The result IDs are not, and the Results Messaging Guidelines put one in every footnote: "Any use of or reference to an MLPerf benchmark result must also include the following in a footnote: benchmark suite, version, and division; benchmark name and scenario if applicable; date and source of retrieval; MLPerf result ID (major-version.minor-version.entry.benchmark); and trademark ownership legend". Every surface prints the result ID on its row, and the stored key is the result ID and the model. A row number in the checker's table is not an MLPerf result ID, and we do not make one up. The round-over-round comparison also states that the rounds are compatible in the Compatibility Table, which has no 6.1 column for Inference yet.
+
+**Verdict: hold v6.1.** Read it when its repository carries `summary_results.json`, or when MLCommons publishes result IDs for the round under terms we can use. Until then the newest round on `/compute` is v6.0. A trimmed copy of `summary.json` is in `fixtures/` so the recipe's refusal is tested on the real shape.
+
+**Rounds after it.** The list of rounds stays hand-kept, because each round needs this audit. What changes is that a new round no longer waits for someone to look. On the recipe's ticks, one request asks `raw.githubusercontent.com` for one file, the questions taking turns by the hour: `summary_results.json` or `LICENSE.md` in the repository the next round would use (`inference_results_v6.2`, `inference_results_v7.0`), `LICENSE.md` in v5.0, and `summary_results.json` in v6.1. A 200 spools the ops event `mlperf_round_unlisted`, a warning whose action is this audit. Nothing is read from the round. The host is the one the recipe already reads, takes anonymous requests and is outside the GitHub API's per-IP limit, which a Worker's shared egress cannot rely on. `inference_results_v6.2` and `inference_results_v7.0` did not exist on 2026-12-10.
+
 ## Addendum, 2026-11-21: Internet Archive (status-page incidents)
 
 Checked for the incident backfill (`scripts/wayback-backfill.ts --axis status`; eras in `layers/reliability/server/pipeline/archive/status-eras.ts`, readers for the older shapes in `layers/reliability/server/pipeline/parsers/status/wayback-status.ts`). Each live status feed lists only its newest incidents (Statuspage's `history.atom` 25 entries, its `incidents.json` 50), so older history is only in copies. Same client, pace, User-Agent and terms as the price backfill: one request at a time, 4 seconds apart, the same back-off. Every CDX listing and copy below was fetched on 2026-11-21 (UTC). Rights: `not-cleared` (`sources.yaml › archive_sources › wayback-status`). Rows are CC BY-NC 4.0 under any key (`ARCHIVED_EXPORTS`).
