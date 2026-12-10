@@ -11,3 +11,16 @@ index 148ad5293a4be89608de1e0f2b1d40b7a35be769..00fe692ceb144848f3c60ed480d43761
  }
  export async function copyDatabaseMigrationsToHubDir(hub) {
    if (!hub.db) return;
+diff --git a/dist/db/lib/utils.mjs b/dist/db/lib/utils.mjs
+index e3a6b014c4cf3ab1795188b66c3e500dfedd25f8..70103e5b996b2335e2e337ff5ce0f56ccb3ae242 100644
+--- a/dist/db/lib/utils.mjs
++++ b/dist/db/lib/utils.mjs
+@@ -104,7 +104,7 @@ export function splitSqlQueries(sqlFileContent) {
+         if (/\w/.test(char)) {
+           currentTriggerWord += char.toLowerCase();
+         } else {
+-          if (currentTriggerWord === "begin") {
++          if (currentTriggerWord === "begin" || currentTriggerWord === "case") {
+             triggerBlockNestingLevel++;
+           } else if (currentTriggerWord === "end") {
+             triggerBlockNestingLevel = Math.max(triggerBlockNestingLevel - 1, 0);
