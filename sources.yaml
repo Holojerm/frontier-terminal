@@ -24,6 +24,10 @@
 # registry: its stored rows, labels, caveat and rights still answer for the
 # time it was read (a lab's job board that moved: HIRING_SOURCES › earlier).
 #
+# `fetch_timeout_s: <n>` on an include source replaces the fetch stage's
+# 30-second per-attempt timeout (pipeline-fetch.ts › FETCH_TIMEOUT_MS) for a
+# publisher measured to be slower, with the measurement in a comment beside it.
+#
 # `page: <url>` on a source whose `url` is JSON, XML, CSV, a feed, an API
 # endpoint or an archive is the publisher's page a person can read for the
 # same data (the job board, the status page, the dataset's page). Pages link
@@ -742,6 +746,10 @@ sources:
     page: https://boards.greenhouse.io/spacex
     format: JSON (SpaceX-wide, ~3 MB)
     diff_mechanism: numeric ids
+    # Greenhouse usually answers in 0.1-0.5 s, but some hourly reads took 30 s
+    # or more before a status line came back (Workers fetch spans, 2026-12-09
+    # and 12-10): three 30 s attempts all ran out on those ticks (#1075).
+    fetch_timeout_s: 60
     verdict: include (join table for xai-spacex-greenhouse)
     terms: >-
       Same terms and robots.txt as anthropic-greenhouse. Taken: department

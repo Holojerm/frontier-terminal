@@ -1,6 +1,8 @@
 // Raw payload store (R2 via NuxtHub's `blob`): every derived number keeps its
 // source bytes.
 
+import { withR2Retry } from './r2-retry'
+
 /** Where raw payloads go. R2 in production (NuxtHub `blob`), the test binding in workerd. */
 export interface RawStore {
   put(key: string, body: string, contentType: string): Promise<void>
@@ -12,7 +14,7 @@ export function blobRawStore(blob: {
 }): RawStore {
   return {
     put: async (key, body, contentType) => {
-      await blob.put(key, body, { contentType })
+      await withR2Retry(() => blob.put(key, body, { contentType }))
     },
   }
 }
@@ -24,8 +26,9 @@ export type RawReader = (key: string) => Promise<string | null>
 export function blobRawReader(blob: {
   get(key: string): Promise<{ text(): Promise<string> } | null>
 }): RawReader {
-  return async (key) => {
-    const object = await blob.get(key)
-    return object ? object.text() : null
-  }
+  return (key) =>
+    withR2Retry(async () => {
+      const object = await blob.get(key)
+      return object ? object.text() : null
+    })
 }

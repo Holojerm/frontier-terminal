@@ -176,7 +176,10 @@ useSeo({
         <p>
           Calls to the MCP server go to PostHog too: which tool, its arguments, the optional
           <span class="font-mono">context</span> an agent gives for the call, and the client’s name.
-          The caller is counted with the same daily hash, and the IP address isn’t recorded.
+        </p>
+        <p>
+          A direct caller is counted with the same daily hash. A call relayed through Claude arrives
+          from Anthropic’s servers, so it counts only as a call. Neither records the IP address.
         </p>
         <p>
           The tokens in digest links are removed before anything reaches PostHog. Cloudflare Web
