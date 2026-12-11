@@ -11,8 +11,8 @@ import type { FetchSource } from './pipeline-sources'
 // Fetch stage (boundary table: DETERMINISTIC): an HTTP GET with retries and the
 // right User-Agent, no parsing. URLs arrive only as FetchSource rows from
 // includeSources(); this module never composes one. The body is data. Each
-// attempt aborts at FETCH_TIMEOUT_MS and a body over MAX_BODY_BYTES is abandoned
-// mid-stream; neither is configurable, since a source needing more is worth a look.
+// attempt aborts at FETCH_TIMEOUT_MS (or the source's own `fetch_timeout_s:`) and a
+// body over MAX_BODY_BYTES is abandoned mid-stream.
 
 export type FetchOutcome =
   | { ok: true; status: number; text: string; bytes: number }
@@ -96,7 +96,9 @@ export const FETCH_BACKOFF_MS: readonly number[] = [500, 2000]
 /**
  * Per attempt, not per fetch. A source that has not answered in this long is
  * not going to, and an unbounded wait ties up the poll tick until the
- * platform kills it, which looks like a hung cron, not a slow vendor.
+ * platform kills it, which looks like a hung cron, not a slow vendor. A source
+ * whose publisher is measurably slower sets `fetch_timeout_s:` in sources.yaml
+ * (FetchSource.timeout_ms), with the measurement beside it.
  */
 export const FETCH_TIMEOUT_MS = 30_000
 
@@ -309,7 +311,7 @@ export function createFetcher(options: FetcherOptions): SourceFetcher {
         const response = await doFetch(source.url, {
           headers,
           redirect: credentialed ? 'manual' : 'follow',
-          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+          signal: AbortSignal.timeout(source.timeout_ms ?? FETCH_TIMEOUT_MS),
         })
         if (response.ok) {
           const body = await readCappedBody(response, MAX_BODY_BYTES)

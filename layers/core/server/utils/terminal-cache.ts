@@ -12,6 +12,7 @@
 
 import { sql } from 'drizzle-orm'
 
+import { contentHashOfText } from './contracts/keys'
 import { isDatabaseFault } from './d1-fault'
 import type { PipelineDb } from './pipeline-store'
 import { timed, type ServerTimings } from './server-timing'
@@ -200,8 +201,20 @@ async function joinOrReadOwn<T>(
   }
 }
 
+/** Workers KV refuses a longer key with a 414, on read and on write. */
+export const KV_KEY_MAX_BYTES = 512
+
+/**
+ * A route whose variant joins several stamps (credit-raises joins seven) plus
+ * the poll stamp's ten parts ran past KV_KEY_MAX_BYTES, so its every read and
+ * write failed and each visitor and warm recomputed it (639 bytes, from
+ * 2026-12-09). Such a key is hashed, keeping its route name readable.
+ */
 export function terminalCacheKey(name: string, stamp: string | null): string {
-  return `terminal:${name}:${stamp ?? 'never-polled'}`
+  const key = `terminal:${name}:${stamp ?? 'never-polled'}`
+  if (new TextEncoder().encode(key).byteLength <= KV_KEY_MAX_BYTES) return key
+  const route = name.split('@')[0]!.slice(0, 64)
+  return `terminal:${route}#${contentHashOfText(key)}`
 }
 
 /**

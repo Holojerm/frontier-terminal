@@ -118,6 +118,34 @@ describe('includeSources', () => {
     )
   })
 
+  test('fetch_timeout_s becomes the source’s per-attempt timeout, and only a whole number of seconds is read', () => {
+    const yaml = [
+      'sources:',
+      '  a:',
+      '    verdict: include',
+      '    fetch_timeout_s: 60 # measured',
+      '    fixture: fixtures/pricing/xai-models.md',
+    ].join('\n')
+    const [source] = includeSources(yaml, manifest.fixtures)
+    expect(source).toMatchObject({ source_id: 'xai-models-md', timeout_ms: 60_000 })
+    expect(
+      includeSources(
+        yaml.replace('    fetch_timeout_s: 60 # measured\n', ''),
+        manifest.fixtures,
+      )[0],
+    ).not.toHaveProperty('timeout_ms')
+    expect(() => includeSources(yaml.replace('60 # measured', '1.5'), manifest.fixtures)).toThrow(
+      'sources.yaml a: fetch_timeout_s must be a whole number of seconds',
+    )
+  })
+
+  test('the SpaceX departments join waits 60 s an attempt; every other source keeps the default', () => {
+    const timed = includeSources(sourcesYaml, manifest.fixtures).filter((s) => s.timeout_ms)
+    expect(timed.map((s) => [s.source_id, s.timeout_ms])).toEqual([
+      ['xai-spacex-greenhouse-departments', 60_000],
+    ])
+  })
+
   test('a yaml with no sources block, or with zero include verdicts, throws rather than fetching nothing', () => {
     expect(() =>
       includeSources('cik_whitelist:\n  SPCX: "0001181412"\n', manifest.fixtures),

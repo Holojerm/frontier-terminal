@@ -160,6 +160,24 @@ describe('cachedTerminal', () => {
     expect(terminalCacheKey('alerts', null)).toBe('terminal:alerts:never-polled')
   })
 
+  it('hashes a key KV would refuse, so a long variant still caches', () => {
+    // The shape of production's credit-raises key on 2026-12-10: a 40-character
+    // build, seven counted stamps, and the poll stamp's ten parts.
+    const build = '85c679bb85e8b4c2e8b514634bcb622aff076bc8'
+    const stamp = Array.from({ length: 10 }, () => '2026-12-10T21:35:26.139Z').join('+')
+    const variant = Array.from({ length: 7 }, (_, i) => `${6358 + i}:2026-12-10T22:35:26.108Z`)
+    const name = `credit-raises@${build}:${variant.join(':')}`
+    expect(new TextEncoder().encode(`terminal:${name}:${stamp}`).byteLength).toBeGreaterThan(
+      KV_KEY_MAX_BYTES,
+    )
+    const long = terminalCacheKey(name, stamp)
+    expect(long).toMatch(/^terminal:credit-raises#[0-9a-f]{64}$/)
+    // Still a function of the whole key: the next stamp is a different entry.
+    expect(terminalCacheKey(name, `${stamp}x`)).not.toBe(long)
+    // A key that fits is left readable.
+    expect(terminalCacheKey(`prices@${build}`, stamp)).toBe(`terminal:prices@${build}:${stamp}`)
+  })
+
   it('fails open when the store throws, on read and on write', async () => {
     const broken: CacheStore = {
       get: async () => {
