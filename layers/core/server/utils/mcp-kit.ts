@@ -42,7 +42,14 @@ export function failure(message: string): CallToolResult {
   return { content: [{ type: 'text', text: message }], isError: true }
 }
 
-export const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const
+// All four hints, stated: ChatGPT's directory review checks each one, destructiveHint
+// included, and the spec's default for it is true when it is left out.
+export const READ_ONLY = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const
 
 // Validated in the handler (parseAsOfQuery), not in the schema: a transform
 // does not survive the conversion to the JSON Schema a client is shown.

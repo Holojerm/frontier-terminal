@@ -199,7 +199,12 @@ describe('tools/list', () => {
       'get_utilization',
     ])
     for (const t of tools) {
-      expect(t.annotations).toMatchObject({ readOnlyHint: true, title: t.title })
+      expect(t.annotations).toMatchObject({
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: false,
+        title: t.title,
+      })
       expect(t.title, t.name).toMatch(/\S/)
       expect(t.description.length).toBeGreaterThan(80)
     }

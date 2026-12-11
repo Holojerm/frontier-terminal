@@ -1,0 +1,92 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "frontier-terminal",
+  "version": "1.0.0",
+  "description": "Read-only data on the frontier AI labs: API prices, hiring, SEC filings, revenue, outages, compute.",
+  "author": {
+    "name": "Jeremy Ettlinger",
+    "email": "contact@frontierterm.com",
+    "url": "https://frontierterm.com"
+  },
+  "homepage": "https://frontierterm.com",
+  "keywords": [
+    "AI labs",
+    "API pricing",
+    "hiring",
+    "SEC filings",
+    "GPU prices",
+    "AI infrastructure"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Frontier Terminal",
+        "shortDescription": "Sourced data on the frontier AI labs and the companies around them",
+        "longDescription": "Frontier Terminal tracks the frontier AI labs (OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba and Moonshot AI) and the public companies around them. Ask for API price lists and their history, hiring and posted pay, SEC filings and disclosed revenue, status-page incidents and latency, GPU rental prices, data-center power, and press reports scored against later filings. Every number carries the page it was read from and when. Read-only, no account needed. Not investment advice.",
+        "developerName": "Jeremy Ettlinger",
+        "category": "Finance",
+        "capabilities": [
+          "Compare API prices across the AI labs",
+          "Track a model's price history",
+          "See which labs are hiring and for what",
+          "Read disclosed revenue and SEC filings",
+          "Check outages and latency by lab",
+          "Follow GPU rental prices and data-center power",
+          "Score press reports against later filings"
+        ],
+        "websiteURL": "https://frontierterm.com",
+        "supportURL": "https://frontierterm.com/contact",
+        "privacyPolicyURL": "https://frontierterm.com/about#privacy",
+        "defaultPrompt": [
+          "What moved in the AI labs this week?",
+          "Compare input and output prices for the newest OpenAI, Anthropic and Google models",
+          "Which labs are hiring the most for data-center roles right now?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "A weekly summary of what changed",
+              "prompt": "What moved in the AI labs this week?",
+              "tools_triggered": "get_overview",
+              "expected_behavior": "Summarizes the latest changes (price moves, releases, incidents, filings) with a source link for each item."
+            },
+            {
+              "description": "Current API prices across labs",
+              "prompt": "Compare input and output token prices for the newest OpenAI, Anthropic and Google models.",
+              "tools_triggered": "get_prices",
+              "expected_behavior": "Lists each model's input and output price per million tokens, with the pricing page and fetch time it came from."
+            },
+            {
+              "description": "Hiring by lab",
+              "prompt": "How many open roles does Anthropic have, and which teams are hiring most?",
+              "tools_triggered": "get_hiring",
+              "expected_behavior": "Gives Anthropic's open-role count and the largest teams, citing the careers board it was read from."
+            },
+            {
+              "description": "Recent outages",
+              "prompt": "Has OpenAI's API had any incidents in the last two weeks?",
+              "tools_triggered": "get_incidents",
+              "expected_behavior": "Lists OpenAI status-page incidents in that window with start time, duration and a link, or says there were none."
+            },
+            {
+              "description": "GPU rental prices",
+              "prompt": "What does an H100 rent for per hour right now, and how has that changed this year?",
+              "tools_triggered": "get_gpu_prices",
+              "expected_behavior": "Reports current H100 hourly rental prices by provider and the trend, with sources and dates."
+            }
+          ],
+          "negative": [
+            "Buy 10 shares of Nvidia for me.",
+            "What's the weather in Chicago tomorrow?",
+            "Write me a poem about my cat."
+          ]
+        },
+        "commerce": false
+      }
+    }
+  }
+}
