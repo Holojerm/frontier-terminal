@@ -117,6 +117,21 @@ describe('buildMcpEvents', () => {
     ])
   })
 
+  it('names a 2026-07-28 client from the clientInfo it sends in each request’s _meta', () => {
+    const [event] = buildMcpEvents(
+      rpc(1, 'tools/call', {
+        name: 'get_prices',
+        _meta: { 'io.modelcontextprotocol/clientInfo': { name: 'claude-ai', version: '2.0' } },
+      }),
+      { id: 1, result: { content: [] } },
+      { ...META, protocolVersion: '2026-07-28' },
+    )
+    expect(event!.properties).toMatchObject({
+      $mcp_client_name: 'claude-ai',
+      $mcp_client_version: '2.0',
+    })
+  })
+
   it('cuts oversized arguments to a string and leaves out an empty context', () => {
     const big = 'x'.repeat(MAX_PARAMETERS_CHARS + 10)
     const [event] = buildMcpEvents(

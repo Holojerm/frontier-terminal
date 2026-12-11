@@ -6,6 +6,11 @@
 // UTC day and is kept in KV for two days, then gone. That counts distinct
 // callers per day, the way /about says page views are counted, and once the
 // salt expires nobody can recompute which IP made a call.
+//
+// A call relayed by Anthropic (it sends x-anthropic-client) gets no caller
+// hash: it arrives from Anthropic's egress, whose IP changes from one call to
+// the next, so one Cowork conversation hashed to 23 "callers" in 29 calls
+// (2026-12-11). Those events count calls, keyed by a per-request id.
 
 import type { H3Event } from 'nitro/h3'
 
@@ -44,7 +49,8 @@ export function recordMcpUsage(event: H3Event, exchange: McpExchange): void {
   const isJson = (exchange.response.headers.get('content-type') ?? '').includes('application/json')
   // Cloned now, before the original goes back to the client and is read.
   const responseCopy = isJson ? exchange.response.clone() : null
-  const ip = clientIp(event)
+  const vendorClient = getRequestHeader(event, 'x-anthropic-client') ?? null
+  const ip = vendorClient ? null : clientIp(event)
   const userAgent = getRequestHeader(event, 'user-agent') ?? null
 
   const send = async () => {
@@ -57,7 +63,7 @@ export function recordMcpUsage(event: H3Event, exchange: McpExchange): void {
       sessionId: crypto.randomUUID(),
       callerId,
       userAgent,
-      vendorClient: getRequestHeader(event, 'x-anthropic-client') ?? null,
+      vendorClient,
       protocolVersion: getRequestHeader(event, 'mcp-protocol-version') ?? null,
       country: getRequestHeader(event, 'cf-ipcountry') ?? null,
       serverName: MCP_SERVER_NAME,
