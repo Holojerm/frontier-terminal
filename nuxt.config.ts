@@ -528,6 +528,11 @@ export default defineNuxtConfig({
     // IndexNow key, public by design (/indexnow-key.txt serves it). Set in
     // wrangler.toml [vars] as NUXT_INDEXNOW_KEY. See server/utils/indexnow.ts.
     indexnowKey: '',
+    // ChatGPT's app-directory domain token, public by design
+    // (/.well-known/openai-apps-challenge serves it; 404 while empty). Set in
+    // wrangler.toml [vars] as NUXT_OPENAI_APPS_CHALLENGE during submission.
+    // See docs/chatgpt/README.md.
+    openaiAppsChallenge: '',
     // The press list (layers/press/server/pipeline/press.ts): JSON array of
     // { name, outlet, email?, tips_email?, priority }. A Worker secret because it
     // names people and this repo is public. `wrangler secret put NUXT_PRESS_LIST`.
