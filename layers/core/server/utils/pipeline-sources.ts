@@ -12,14 +12,17 @@ export interface FetchSource {
   url: string
   /** Payload extension for stored raw payloads ("json" | "md" | "html"). */
   ext: string
+  /** Per-attempt fetch timeout from `fetch_timeout_s:`; absent means FETCH_TIMEOUT_MS. */
+  timeout_ms?: number
 }
 
 /**
  * Include-verdict sources from sources.yaml, in file order, joined to the
  * manifest on the fixture path. A narrow reader with no YAML dependency (like
  * parsers/sec/whitelist.ts): top-level `sources:` block, 2-space-indented ids,
- * 4-space-indented `verdict:`, `fixture:` and `retired:` keys. A retired
- * source is no longer polled; the registry still lists it (terminal-sources.ts).
+ * 4-space-indented `verdict:`, `fixture:`, `retired:` and `fetch_timeout_s:` keys.
+ * A retired source is no longer polled; the registry still lists it
+ * (terminal-sources.ts).
  */
 export function includeSources(
   sourcesYaml: string,
@@ -29,7 +32,13 @@ export function includeSources(
   const start = lines.findIndex((l) => /^sources:\s*(#.*)?$/.test(l))
   if (start === -1) throw new Error('sources.yaml has no sources block')
 
-  type Entry = { id: string; verdict: string | null; fixture: string | null; retired: boolean }
+  type Entry = {
+    id: string
+    verdict: string | null
+    fixture: string | null
+    retired: boolean
+    timeoutS: number | null
+  }
   const entries: Entry[] = []
   let current: Entry | null = null
   for (let i = start + 1; i < lines.length; i++) {
@@ -37,16 +46,24 @@ export function includeSources(
     if (/^\S/.test(line)) break // next top-level key ends the block
     const idMatch = line.match(/^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/)
     if (idMatch) {
-      current = { id: idMatch[1]!, verdict: null, fixture: null, retired: false }
+      current = { id: idMatch[1]!, verdict: null, fixture: null, retired: false, timeoutS: null }
       entries.push(current)
       continue
     }
     if (!current) continue
-    const kv = line.match(/^ {4}(verdict|fixture|retired):\s*(.+?)\s*(#.*)?$/)
+    const kv = line.match(/^ {4}(verdict|fixture|retired|fetch_timeout_s):\s*(.+?)\s*(#.*)?$/)
     if (kv) {
       if (kv[1] === 'verdict') current.verdict = kv[2]!
       else if (kv[1] === 'fixture') current.fixture = kv[2]!
-      else current.retired = true
+      else if (kv[1] === 'fetch_timeout_s') {
+        const seconds = Number(kv[2])
+        if (!Number.isInteger(seconds) || seconds <= 0) {
+          throw new Error(
+            `sources.yaml ${current.id}: fetch_timeout_s must be a whole number of seconds`,
+          )
+        }
+        current.timeoutS = seconds
+      } else current.retired = true
     }
   }
 
@@ -62,6 +79,7 @@ export function includeSources(
       source_id: m.source_id,
       url: m.source_url,
       ext: m.path.match(/\.([^./]+)$/)?.[1] ?? 'raw',
+      ...(e.timeoutS === null ? {} : { timeout_ms: e.timeoutS * 1000 }),
     })
   }
   if (out.length === 0) throw new Error('sources.yaml yielded zero include sources')

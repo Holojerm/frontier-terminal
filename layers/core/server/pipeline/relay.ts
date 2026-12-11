@@ -14,6 +14,7 @@ import { z } from 'zod'
 
 import { contentHashOfText } from '../utils/contracts/keys'
 import type { FetchOutcome } from '../utils/pipeline-fetch'
+import { withR2Retry } from '../utils/r2-retry'
 
 const RELAYED_HOSTS: readonly string[] = ['status.mistral.ai', 'www.ercot.com', 'www.customs.go.kr']
 
@@ -156,13 +157,19 @@ const CopyMeta = z.object({
 export function relayStore(blob: RelayBlob, kv: RelayKv): RelayStore {
   return {
     async read(url) {
-      const meta = await blob.get(`${copyKey(url)}.json`)
-      if (!meta) return null
-      const parsed = CopyMeta.safeParse(JSON.parse(await meta.text()))
+      const meta = await withR2Retry(async () => {
+        const object = await blob.get(`${copyKey(url)}.json`)
+        return object ? object.text() : null
+      })
+      if (meta === null) return null
+      const parsed = CopyMeta.safeParse(JSON.parse(meta))
       if (!parsed.success || parsed.data.url !== url) return null
-      const body = await blob.get(`${copyKey(url)}.bin`)
-      if (!body) return null
-      return { ...parsed.data, body: new Uint8Array(await body.arrayBuffer()) }
+      const body = await withR2Retry(async () => {
+        const object = await blob.get(`${copyKey(url)}.bin`)
+        return object ? new Uint8Array(await object.arrayBuffer()) : null
+      })
+      if (body === null) return null
+      return { ...parsed.data, body }
     },
     async want(url) {
       const held = Want.safeParse(await kv.get(wantKey(url)))
@@ -200,11 +207,15 @@ export async function putRelayCopy(
   blob: RelayBlob,
   copy: RelayCopy & { url: string; contentType: string },
 ): Promise<void> {
-  await blob.put(`${copyKey(copy.url)}.bin`, copy.body, { contentType: copy.contentType })
+  await withR2Retry(() =>
+    blob.put(`${copyKey(copy.url)}.bin`, copy.body, { contentType: copy.contentType }),
+  )
   const meta = { url: copy.url, status: copy.status, fetched_at: copy.fetched_at }
-  await blob.put(`${copyKey(copy.url)}.json`, JSON.stringify(meta), {
-    contentType: 'application/json',
-  })
+  await withR2Retry(() =>
+    blob.put(`${copyKey(copy.url)}.json`, JSON.stringify(meta), {
+      contentType: 'application/json',
+    }),
+  )
 }
 
 /**

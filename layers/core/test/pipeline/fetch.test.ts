@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The fetch stage with a scripted `fetch`: nothing here reaches the network.
 
@@ -217,6 +217,19 @@ describe('createFetcher', () => {
     const { fetch, calls } = scripted([new Response('# models')])
     await createFetcher({ ...APP, fetch, sleep })(XAI)
     expect(calls[0]).toMatchObject({ aborts: true, redirect: 'follow' })
+  })
+
+  describe('per-attempt deadline', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('is FETCH_TIMEOUT_MS, or the source’s own fetch_timeout_s when it sets one', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout')
+      const { fetch } = scripted([new Response('# models'), new Response('# models')])
+      const fetcher = createFetcher({ ...APP, fetch, sleep })
+      await fetcher(XAI)
+      await fetcher({ ...XAI, timeout_ms: 60_000 })
+      expect(timeout.mock.calls).toEqual([[FETCH_TIMEOUT_MS], [60_000]])
+    })
   })
 })
 
