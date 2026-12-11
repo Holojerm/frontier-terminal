@@ -23,7 +23,7 @@ export interface McpRequestMeta {
   durationMs: number
   /** A fresh id per HTTP request: stateless, so there is no protocol session to use. */
   sessionId: string
-  /** Daily salted hash of the caller (mcp-usage-send.ts), or null when there is no IP. */
+  /** Daily salted hash of the caller (mcp-usage-send.ts), or null when there is no IP or the call was relayed. */
   callerId: string | null
   userAgent: string | null
   vendorClient: string | null
@@ -127,10 +127,16 @@ function splitArguments(raw: unknown): { parameters: unknown; keys: string[]; in
   }
 }
 
-/** The client's self-reported name and version, from an initialize in the same request. */
+/** Where 2026-07-28 clients name themselves: there is no initialize, so it rides on every request. */
+const CLIENT_INFO_META_KEY = 'io.modelcontextprotocol/clientInfo'
+
+/** The client's self-reported name and version: initialize's clientInfo, else any request's _meta. */
 function clientInfo(messages: RpcMessage[]): { name?: string; version?: string } {
   const init = messages.find((m) => m.method === 'initialize')
-  const info = init && isRecord(init.params.clientInfo) ? init.params.clientInfo : {}
+  const fromMeta = messages
+    .map((m) => (isRecord(m.params._meta) ? m.params._meta[CLIENT_INFO_META_KEY] : undefined))
+    .find(isRecord)
+  const info = (init && isRecord(init.params.clientInfo) ? init.params.clientInfo : fromMeta) ?? {}
   return {
     name: typeof info.name === 'string' ? info.name : undefined,
     version: typeof info.version === 'string' ? info.version : undefined,
