@@ -39,70 +39,66 @@ describe('vendor-md + sec lane', () => {
   test('openai: pricing.md yields one row per model, service tier and context band, promo bounds kept as notes', () => {
     const out = parseOpenAiPricingMd(fixtureText('fixtures/pricing/openai-pricing.md'))
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
-    expect(out.rows).toHaveLength(160)
+    expect(out.rows).toHaveLength(143)
     expect(out.rows.every((r) => r.provider === 'openai' && r.context_window === null)).toBe(true)
     const tiers = new Map<string | null, number>()
     for (const r of out.rows) tiers.set(r.tier, (tiers.get(r.tier) ?? 0) + 1)
     expect([...tiers.entries()].sort()).toEqual([
-      [null, 29],
-      ['batch', 29],
-      ['batch_long_context', 13],
-      ['fast', 22],
-      ['fast_long_context', 10],
-      ['flex', 20],
+      [null, 24],
+      ['batch', 24],
+      ['batch_long_context', 14],
+      ['fast', 20],
+      ['fast_long_context', 11],
+      ['flex', 16],
       ['flex_long_context', 11],
-      ['long_context', 14],
-      ['ultrafast', 6],
-      ['ultrafast_long_context', 6],
+      ['long_context', 15],
+      ['ultrafast', 4],
+      ['ultrafast_long_context', 4],
     ])
     const row = (slug: string, tier: string | null) =>
-      out.rows.find((r) => r.model_slug === slug && r.tier === tier && !r.effective_from)!
-    // "| gpt-6.2-astra | $8.00 | $40.00 | $0.40 | $10.00 | $20.00 | $16.00 | $60.00 | ..."
-    expect(row('gpt-6.2-astra', null)).toMatchObject({
+      out.rows.find((r) => r.model_slug === slug && r.tier === tier)!
+    // "| gpt-6.3-astra | $8.00 | $40.00 | $0.40 | $10.00 | $20.00 | $16.00 | $60.00 | ..."
+    expect(row('gpt-6.3-astra', null)).toMatchObject({
       input_per_mtok: 8,
       cached_input_per_mtok: 0.4,
       output_per_mtok: 40,
       effective_from: null,
       effective_until: null,
     })
-    // "Ultrafast costs 3 times the Standard rate through February 28, 2027, and 6 times
-    // the Standard rate starting March 1, 2027": the promotion ends where the list starts.
+    // Batch and Flex sit under '#### Batch' / '#### Flex' inside '### Batch pricing data'.
+    // "| gpt-6.3-astra | $4.00 | $20.00 | $0.20 | ..." (Batch only: "These models don't
+    // support Flex processing.")
+    expect(row('gpt-6.3-astra', 'batch')).toMatchObject({ input_per_mtok: 4, output_per_mtok: 20 })
+    expect(row('gpt-6.3-astra', 'flex')).toBeUndefined()
+    // "| gpt-6-astra | $5.00 | $25.00 | $0.50 | ..." under '#### Flex'
+    expect(row('gpt-6-astra', 'flex')).toMatchObject({ input_per_mtok: 5, output_per_mtok: 25 })
+    // The page now prints GPT-6.2 Astra's promotional Ultrafast price in the one Ultrafast
+    // table, its end only in prose ("Promotional Ultrafast pricing for GPT-6.2 Astra and Sol
+    // ends February 28, 2027"), and no list table: the row carries no window.
     expect(row('gpt-6.2-astra', 'ultrafast')).toMatchObject({
       input_per_mtok: 24,
       output_per_mtok: 120,
       effective_from: null,
-      effective_until: '2027-03-01',
-    })
-    const listed = out.rows.filter((r) => r.effective_from !== null)
-    expect(listed.map((r) => [r.model_slug, r.tier])).toEqual([
-      ['gpt-6.2-astra', 'ultrafast'],
-      ['gpt-6.2-astra', 'ultrafast_long_context'],
-      ['gpt-6.2-sol', 'ultrafast'],
-      ['gpt-6.2-sol', 'ultrafast_long_context'],
-    ])
-    expect(listed[0]).toMatchObject({
-      input_per_mtok: 48,
-      output_per_mtok: 240,
-      effective_from: '2027-03-01',
       effective_until: null,
     })
-    // An unscheduled Ultrafast row carries no window.
-    expect(row('gpt-6-astra', 'ultrafast').effective_until).toBeNull()
-    // "| gpt-5.6-sol | $4.00 | $20.00 | $0.40 | $5.00 | $10.00 | $8.00 | $30.00 | $0.80 | ..."
+    expect(out.rows.filter((r) => r.effective_from !== null || r.effective_until !== null)).toEqual(
+      [],
+    )
+    // "| gpt-5.6-sol | $5.00 | $30.00 | $0.50 | $6.25 | $12.50 | $10.00 | $45.00 | $1.00 | ..."
     expect(row('gpt-5.6-sol', null)).toMatchObject({
-      input_per_mtok: 4,
-      cached_input_per_mtok: 0.4,
-      output_per_mtok: 20,
+      input_per_mtok: 5,
+      cached_input_per_mtok: 0.5,
+      output_per_mtok: 30,
       notes: null,
     })
     expect(row('gpt-5.6-sol', 'long_context')).toMatchObject({
-      input_per_mtok: 8,
-      output_per_mtok: 30,
+      input_per_mtok: 10,
+      output_per_mtok: 45,
       notes: 'long context',
     })
-    expect(row('gpt-5.6-sol', 'batch').input_per_mtok).toBe(2)
-    expect(row('gpt-5.6-sol', 'flex').output_per_mtok).toBe(10)
-    expect(row('gpt-5.6-sol', 'fast').output_per_mtok).toBe(40)
+    expect(row('gpt-5.6-sol', 'batch').input_per_mtok).toBe(2.5)
+    expect(row('gpt-5.6-sol', 'flex').output_per_mtok).toBe(15)
+    expect(row('gpt-5.6-sol', 'fast').output_per_mtok).toBe(60)
     expect(row('gpt-6.1-sol', 'ultrafast')).toMatchObject({
       input_per_mtok: 12,
       output_per_mtok: 60,
@@ -126,18 +122,69 @@ describe('vendor-md + sec lane', () => {
     expect(
       out.rows.find((r) => r.model_slug === 'gpt-4o-mini' && r.tier === 'long_context'),
     ).toBeUndefined()
+    // The page dropped gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro by 2026-12-12.
+    for (const gone of ['gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-5-pro', 'o3', 'o3-pro'])
+      expect(out.rows.some((r) => r.model_slug === gone)).toBe(false)
     // Cyber, audio and image tables are not parsed.
     expect(out.rows.some((r) => r.model_slug === 'gpt-5.6-cyber')).toBe(false)
     for (const r of out.rows)
       expect(r.source_url).toBe('https://developers.openai.com/api/docs/pricing.md')
   })
 
+  // The 2026-11-18 capture: Batch and Flex as their own '###' sections, and a dated Ultrafast
+  // schedule (a promotion table and a list table). Kept so both shapes stay parsed.
+  const NOV = 'fixtures/pricing/openai-pricing.2026-11-18.md'
+
+  test('openai: the 2026-11-18 shape still parses, the Ultrafast list rows dated from the prose', () => {
+    const out = parseOpenAiPricingMd(fixtureText(NOV))
+    expect(out.rows).toHaveLength(160)
+    const row = (slug: string, tier: string | null) =>
+      out.rows.find((r) => r.model_slug === slug && r.tier === tier && !r.effective_from)!
+    expect(row('gpt-5.6-sol', 'batch').input_per_mtok).toBe(2)
+    expect(row('gpt-5.6-sol', 'flex').output_per_mtok).toBe(10)
+    // "Ultrafast costs 3 times the Standard rate through February 28, 2027, and 6 times
+    // the Standard rate starting March 1, 2027": the promotion ends where the list starts.
+    expect(row('gpt-6.2-astra', 'ultrafast')).toMatchObject({
+      input_per_mtok: 24,
+      output_per_mtok: 120,
+      effective_from: null,
+      effective_until: '2027-03-01',
+    })
+    const listed = out.rows.filter((r) => r.effective_from !== null)
+    expect(listed.map((r) => [r.model_slug, r.tier])).toEqual([
+      ['gpt-6.2-astra', 'ultrafast'],
+      ['gpt-6.2-astra', 'ultrafast_long_context'],
+      ['gpt-6.2-sol', 'ultrafast'],
+      ['gpt-6.2-sol', 'ultrafast_long_context'],
+    ])
+    expect(listed[0]).toMatchObject({
+      input_per_mtok: 48,
+      output_per_mtok: 240,
+      effective_from: '2027-03-01',
+      effective_until: null,
+    })
+    // An unscheduled Ultrafast row carries no window.
+    expect(row('gpt-6-astra', 'ultrafast').effective_until).toBeNull()
+  })
+
   test('openai: an Ultrafast schedule it cannot date fails the parse', () => {
-    const page = fixtureText('fixtures/pricing/openai-pricing.md')
+    const page = fixtureText(NOV)
     const undated = page.replace(/starting March 1, 2027/, 'starting soon')
     expect(() => parseOpenAiPricingMd(undated)).toThrow(/expected one start date/)
     const halved = page.replace('### Ultrafast list pricing data', '### Ultrafast pricing notes')
     expect(() => parseOpenAiPricingMd(halved)).toThrow(/must appear together/)
+  })
+
+  test('openai: a tier printed under both its old and new heading, or neither, fails the parse', () => {
+    const page = fixtureText('fixtures/pricing/openai-pricing.md')
+    expect(() => parseOpenAiPricingMd(page.replace('#### Flex', '#### Flexible'))).toThrow(
+      /expected one of #### Flex \/ ### Flex pricing data, found 0/,
+    )
+    const both = page.replace(
+      '#### Flex',
+      '### Flex pricing data\n\n| x |\n| --- |\n| y |\n\n#### Flex',
+    )
+    expect(() => parseOpenAiPricingMd(both)).toThrow(/found 2/)
   })
 
   test('openai: parses fixtures/pricing/openai-models.md into PriceRow[] with model slugs as stable keys', () => {
