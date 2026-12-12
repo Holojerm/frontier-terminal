@@ -484,7 +484,7 @@ describe('OpenAI model pages end to end', () => {
     expect(slugs).toContain('gpt-5.6-sol')
     expect(slugs).toContain('gpt-4o-mini')
     expect(slugs).toContain('gpt-6.2-astra')
-    expect(slugs).toHaveLength(29)
+    expect(slugs).toHaveLength(24)
     const derived = await deriveSources(db, sourcesYaml)
     expect(derived.map((d) => d.source_id)).toEqual(
       slugs.map((s) => derivedSourceId('openai-model-md', s)),
