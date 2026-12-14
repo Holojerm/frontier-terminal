@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Read-only data on the frontier AI labs: API prices, hiring, SEC filings, revenue, outages, compute.",
   "author": {
-    "name": "Holojerm LLC",
+    "name": "Jeremy Ettlinger",
     "email": "contact@frontierterm.com",
     "url": "https://frontierterm.com"
   },
@@ -23,7 +23,7 @@
         "displayName": "Frontier Terminal",
         "shortDescription": "Sourced data on the AI labs",
         "longDescription": "Frontier Terminal tracks the frontier AI labs (OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba and Moonshot AI) and the public companies around them. Ask for API price lists and their history, hiring and posted pay, SEC filings and disclosed revenue, status-page incidents and latency, GPU rental prices, data-center power, and press reports scored against later filings. Every number carries the page it was read from and when. Read-only, no account needed. Not investment advice.",
-        "developerName": "Holojerm LLC",
+        "developerName": "Jeremy Ettlinger",
         "category": "Finance",
         "capabilities": [
           "Compare API prices across the AI labs",
