@@ -28,8 +28,9 @@ The owner does these in the OpenAI platform portal. None of it runs from CI.
 
 1. Verify the OpenAI organization that submits. `developerName` must match the person or
    business verified there.
-2. Record a short screen recording of ChatGPT using the server and add its URL to `plugin.json`
-   as `review.demo_recording_url`.
+2. The demo recording is `public/review/chatgpt-demo.mp4`, served at
+   `review.demo_recording_url`. It shows all eight test cases running live in ChatGPT. If a test
+   case changes, re-record it with the template's demo layer (`layers/demo`) and replace the file.
 3. Build the ZIP. The icon files come from `public/`:
 
    ```sh
