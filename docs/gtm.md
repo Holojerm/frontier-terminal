@@ -73,6 +73,7 @@ emailed, or signed up for.
    revenue table. Data posts only.
 5. MCP directories (the official MCP registry, Smithery, Glama). Listing is free and reaches
    the tool-using analyst directly.
+   ChatGPT's app directory takes a plugin ZIP instead: [`docs/chatgpt/`](chatgpt/README.md).
 6. Dataset indexes. Google Dataset Search reads the `Dataset` JSON-LD already on `/data`,
    `/prices/<key>` and the dataset pages. Kaggle and Hugging Face Datasets mirrors of the
    CC BY exports would add two more.
