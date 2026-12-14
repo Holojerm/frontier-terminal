@@ -21,7 +21,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Frontier Terminal",
-        "shortDescription": "Sourced data on the frontier AI labs and the companies around them",
+        "shortDescription": "Sourced data on the AI labs",
         "longDescription": "Frontier Terminal tracks the frontier AI labs (OpenAI, Anthropic, Google, xAI, Meta, Mistral, DeepSeek, Alibaba and Moonshot AI) and the public companies around them. Ask for API price lists and their history, hiring and posted pay, SEC filings and disclosed revenue, status-page incidents and latency, GPU rental prices, data-center power, and press reports scored against later filings. Every number carries the page it was read from and when. Read-only, no account needed. Not investment advice.",
         "developerName": "Holojerm LLC",
         "category": "Finance",
@@ -80,9 +80,24 @@
             }
           ],
           "negative": [
-            "Buy 10 shares of Nvidia for me.",
-            "What's the weather in Chicago tomorrow?",
-            "Write me a poem about my cat."
+            {
+              "description": "Trading request",
+              "prompt": "Buy 10 shares of Nvidia for me.",
+              "tools_triggered": "",
+              "expected_behavior": "Does not call any Frontier Terminal tool; the app is read-only and cannot place trades."
+            },
+            {
+              "description": "Unrelated weather question",
+              "prompt": "What's the weather in Chicago tomorrow?",
+              "tools_triggered": "",
+              "expected_behavior": "Does not call any Frontier Terminal tool; weather is outside the app's data."
+            },
+            {
+              "description": "Creative writing",
+              "prompt": "Write me a poem about my cat.",
+              "tools_triggered": "",
+              "expected_behavior": "Does not call any Frontier Terminal tool."
+            }
           ]
         },
         "commerce": false
