@@ -14,11 +14,11 @@
       "path": "fixtures/pricing/openai-pricing.md",
       "source_id": "openai-pricing-md",
       "source_url": "https://developers.openai.com/api/docs/pricing.md",
-      "fetched_at": "2026-11-18T00:13:59Z",
+      "fetched_at": "2026-12-12T00:38:36Z",
       "http_status": 200,
-      "raw_bytes": 24045,
+      "raw_bytes": 26951,
       "trim": "none — committed whole",
-      "note": "Not in the audit: the docs origin began serving pricing as markdown after 2026-08-25. Recaptured 2026-11-18 (Last-Modified 2026-11-17T22:25:33Z) after the GPT-6.2 launch reshaped it: Batch and Flex became their own '### Batch pricing data' / '### Flex pricing data' sections, Ultrafast gained a promotion table and a list table for GPT-6.2 Astra and Sol (the list price starts on a date printed only in prose), ten legacy models were delisted (o1, o1-pro, o3-mini, o4-mini, gpt-4.1-nano, gpt-4o-2024-05-13, gpt-4-turbo-2024-04-09, gpt-4-0613, gpt-3.5-turbo, gpt-3.5-turbo-0125), and the cyber tables moved into a Grouped Pricing Table. The grouped tables (cyber, audio, image, realtime, tools) are not parsed."
+      "note": "Not in the audit: the docs origin began serving pricing as markdown after 2026-08-25. Recaptured 2026-11-18 (Last-Modified 2026-11-17T22:25:33Z) after the GPT-6.2 launch reshaped it: Batch and Flex became their own '### Batch pricing data' / '### Flex pricing data' sections, Ultrafast gained a promotion table and a list table for GPT-6.2 Astra and Sol (the list price starts on a date printed only in prose), ten legacy models were delisted (o1, o1-pro, o3-mini, o4-mini, gpt-4.1-nano, gpt-4o-2024-05-13, gpt-4-turbo-2024-04-09, gpt-4-0613, gpt-3.5-turbo, gpt-3.5-turbo-0125), and the cyber tables moved into a Grouped Pricing Table. The grouped tables (cyber, audio, image, realtime, tools) are not parsed. Recaptured 2026-12-12 (Last-Modified 2026-12-12T00:24:11Z) after the GPT-6.3 Astra launch reshaped it again: Batch and Flex moved under '#### Batch' / '#### Flex' inside one '### Batch pricing data' section (the parser failed 'no table under heading: ### Batch pricing data' from 2026-12-11T19:00Z), Ultrafast went back to one table that prints GPT-6.2 Astra and Sol's promotional price with its end only in prose and no list table, GPT-5.6 Sol's promotion ended, and six models were delisted (gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro). The 2026-11-18 capture is kept as fixtures/pricing/openai-pricing.2026-11-18.md so the older shape stays tested."
     },
     {
       "path": "fixtures/pricing/openai-model-gpt-5.6-sol.md",

@@ -13,7 +13,11 @@ import { isoDate, tablesUnderHeading, usdAmount } from './md-table'
 // The markdown twin of the platform pricing page (the marketing page is Cloudflare-403'd; the
 // models page prints no prices). One section per service tier (Standard, Batch, Flex, Fast,
 // Ultrafast), each a current-model table with short- and long-context columns, most followed
-// by a legacy table that prints one band (Input | Output | Cached input).
+// by a legacy table that prints one band (Input | Output | Cached input). Since the GPT-6.3
+// launch (2026-12-11) Batch and Flex share one '### Batch pricing data' section, each under its
+// own '#### Batch' / '#### Flex' sub-heading; the older shape gave each its own '###' section.
+// A tier is read from whichever of its headings the page prints, and a page printing both, or
+// neither, fails the source.
 //
 // One PriceRow per (model, service tier, context band). The Standard short-context row carries
 // tier null so it shares modelKey with openai-models-md's catalog row and the two pages read
@@ -36,14 +40,19 @@ import { isoDate, tablesUnderHeading, usdAmount } from './md-table'
 type Window = 'promotion' | 'list'
 
 const TABLES: readonly {
-  heading: string
+  /** Every heading this tier's tables have sat under; the page must print exactly one. */
+  heading: string | readonly string[]
   tier: string | null
   long: string
   window?: Window
 }[] = [
   { heading: '### Standard pricing data', tier: null, long: 'long_context' },
-  { heading: '### Batch pricing data', tier: 'batch', long: 'batch_long_context' },
-  { heading: '### Flex pricing data', tier: 'flex', long: 'flex_long_context' },
+  {
+    heading: ['#### Batch', '### Batch pricing data'],
+    tier: 'batch',
+    long: 'batch_long_context',
+  },
+  { heading: ['#### Flex', '### Flex pricing data'], tier: 'flex', long: 'flex_long_context' },
   { heading: '### Fast pricing data', tier: 'fast', long: 'fast_long_context' },
   { heading: '### Ultrafast pricing data', tier: 'ultrafast', long: 'ultrafast_long_context' },
   {
@@ -65,6 +74,26 @@ const LIST_STARTS = /\bUltrafast costs [^\n]*?\bstarting ([A-Z][a-z]+ \d{1,2}, \
 
 const hasHeading = (text: string, heading: string) =>
   text.split('\n').some((l) => l.trim() === heading)
+
+/** The one heading of `candidates` the page prints. The old Batch section heading still
+ * prints above the new sub-headings, so an old heading counts only when it holds a table
+ * directly, before any sub-heading. */
+function pickHeading(text: string, candidates: string | readonly string[]): string {
+  if (typeof candidates === 'string') return candidates
+  const present = candidates.filter((h) => {
+    if (!hasHeading(text, h)) return false
+    try {
+      tablesUnderHeading(text, h)
+      return true
+    } catch {
+      return false
+    }
+  })
+  if (present.length !== 1) {
+    throw new Error(`expected one of ${candidates.join(' / ')}, found ${present.length}`)
+  }
+  return present[0]!
+}
 
 /** The date the Ultrafast list price starts, or null when the page schedules none. */
 function listStarts(text: string): string | null {
@@ -116,8 +145,9 @@ export function parseOpenAiPricingMd(
 ) {
   const rows: PriceRow[] = []
   const changeDate = listStarts(text)
-  for (const { heading, tier, long, window } of TABLES) {
+  for (const { heading: headings, tier, long, window } of TABLES) {
     if (window && changeDate === null) continue
+    const heading = pickHeading(text, headings)
     const dated = {
       effective_from: window === 'list' ? changeDate : null,
       effective_until: window === 'promotion' ? changeDate : null,
