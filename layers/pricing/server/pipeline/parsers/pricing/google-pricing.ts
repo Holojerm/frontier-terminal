@@ -9,9 +9,16 @@ import { isoDate } from './md-table'
 
 // google-pricing — https://aistudio.google.com/docs/pricing.md
 //
-// Deterministic parse of two renderings of one page, told apart by their headings:
+// Deterministic parse of three renderings of one page, told apart by their headings:
 //
-//   Markdoc (from 2026-11-02): one `## Name {% id="<slug>" %}` per model, the API code(s) in
+//   Markdown (from 2026-12-15): one `## Name {#<slug>}` per model, the API code(s) as an
+//   italic line of backtick links under it (`*[`gemini-4-carbon`](/docs/models/…)*`, which
+//   can wrap over several lines), then one raw HTML `<table>` per tier, each tier named by a
+//   bare one-line paragraph (`Standard`, `Batch`, …) above it. Cell text is Markdown: a line
+//   ending in two or more spaces is a hard break, a blank line a paragraph, any other line
+//   break a soft wrap. The first body row prints `<th>` cells like the header does.
+//
+//   Markdoc (2026-11-02 to 2026-12-15): one `## Name {% id="<slug>" %}` per model, the API code(s) in
 //   backticks inside the `{% left-column %}` under it, then one `{% table %}` per tier inside
 //   a `{% tab title="Standard" %}`. Rows are separated by `---` lines and cells open with `* `;
 //   a line ending in two or more spaces is a hard break, the <br> of the HTML rendering.
@@ -30,7 +37,7 @@ import { isoDate } from './md-table'
 //
 // Honesty rules, in order of precedence:
 //   1. A slug is only ever the verbatim text of a <code> element (HTML) or a backtick span in
-//      the heading's left column (Markdoc), less the API's `models/` resource prefix: on
+//      the heading's left column (Markdoc) or its italic code line (Markdown), less the API's `models/` resource prefix: on
 //      2026-11-19 the page printed `models/genie-4` for a day, then `genie-4`, and the two
 //      spellings keyed two SKUs.
 //   2. A price is only ever a `$` amount printed in the cell; a cell that prints no per-token
@@ -72,6 +79,7 @@ const TOKEN_HEADER = 'Paid Tier, per 1M tokens in USD'
 const FIELD_BY_LABEL: Record<string, PriceField> = {
   'Input price': 'input_per_mtok',
   'Input price (text, image, video)': 'input_per_mtok',
+  'Input price (text, image, video, audio, PDF)': 'input_per_mtok',
   'Text input price': 'input_per_mtok',
   'Output price': 'output_per_mtok',
   'Output price (including thinking tokens)': 'output_per_mtok',
@@ -106,6 +114,18 @@ const MD_HARD_BREAK = /(?: {2,}|\\)$/
 const MD_SUP = /\{% sup %\}[\s\S]*?\{% \/sup %\}/g
 const MD_TAG = /\{%[\s\S]*?%\}/g
 const MD_LINK = /\[([^\]]*)\]\([^)]*\)/g
+
+const ANCHOR_H2 = /^## .*\{#([^}\s]+)\}[ \t]*$/gm
+const HTML_TABLE = /<table[\s\S]*?<\/table>/g
+const THEAD = /<thead[^>]*>([\s\S]*?)<\/thead>/
+const TBODY = /<tbody[^>]*>([\s\S]*?)<\/tbody>/
+const TH_OR_TD = /<t[hd](?:\s[^>]*)?>([\s\S]*?)<\/t[hd]>/g
+const PARAGRAPH_BREAK = /\n[ \t]*\n/
+// A tier label is a paragraph of one line of capitalised words: `Standard`, `Batch`,
+// `Contributor`. A description's last wrapped line is never a paragraph of its own.
+const TIER_LABEL = /^[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*$/
+// How many lines the italic code line may wrap over: three codes take three.
+const MAX_CODE_LINES = 6
 
 const ENTITIES: Record<string, string> = {
   '&nbsp;': ' ',
@@ -263,6 +283,45 @@ function htmlTable(tableHtml: string): Table {
   return { headers, rows }
 }
 
+/** A cell of the Markdown rendering's HTML tables as visible lines: a soft-wrapped line joins
+ * the one before it; a hard break (trailing spaces or backslash) or a blank line ends it. */
+function markdownCellLines(fragment: string): string[] {
+  const lines: string[] = []
+  let buffer: string[] = []
+  const flush = () => {
+    const line = mdText(buffer.join(' '))
+    if (line.length > 0) lines.push(line)
+    buffer = []
+  }
+  for (const raw of fragment.split('\n')) {
+    if (raw.trim().length === 0) {
+      flush()
+      continue
+    }
+    buffer.push(raw.replace(/\\+$/, '').trim())
+    if (MD_HARD_BREAK.test(raw)) flush()
+  }
+  flush()
+  return lines
+}
+
+/** An HTML table whose cells hold Markdown. Header and body come from `<thead>` and `<tbody>`,
+ * not from the cell element: the first body row prints `<th>` cells. A trailing `*` on a
+ * header is a footnote marker, the `<sup>` of the other renderings. */
+function markdownHtmlTable(tableHtml: string): Table {
+  const rowsOf = (html: string) =>
+    [...html.matchAll(TR)]
+      .map((tr) => [...tr[1]!.matchAll(TH_OR_TD)].map((m) => markdownCellLines(m[1]!)))
+      .filter((cells) => cells.length > 0)
+  const head = tableHtml.match(THEAD)?.[1]
+  const body = tableHtml.match(TBODY)?.[1]
+  const [headerRow = [], ...rest] =
+    head !== undefined && body !== undefined
+      ? [rowsOf(head).at(-1) ?? [], ...rowsOf(body)]
+      : rowsOf(tableHtml)
+  return { headers: headerRow.map((lines) => lines.join(' ').replace(/\*+$/, '')), rows: rest }
+}
+
 function markdownTable(body: string): Table {
   const [head = [], ...rows] = body
     .split(MD_ROW_RULE)
@@ -402,8 +461,65 @@ function markdownSections(md: string): Section[] {
   })
 }
 
+/** The codes under a `{#slug}` heading: the italic line of backtick links that is the
+ * section's first paragraph, read to its closing `*`. Never the body: a deprecation callout
+ * below it names other models in backticks too. Empty when the first paragraph is not that
+ * line (Gemma's model-card link, the tools and agents sections). */
+function anchorCodeBlock(body: string): string {
+  const lines = body.split('\n').slice(1)
+  const start = lines.findIndex((l) => l.trim().length > 0)
+  if (start === -1 || !/^\*\[?`/.test(lines[start]!.trim())) return ''
+  const block: string[] = []
+  for (const line of lines.slice(start, start + MAX_CODE_LINES)) {
+    if (line.trim().length === 0) break
+    block.push(line)
+    if (/\*[ \t]*$/.test(line)) return block.join('\n')
+  }
+  return ''
+}
+
+/** A Markdown section's tier labels and tables, in page order. Labels are read only from the
+ * text between tables, so a cell that prints `Standard` is never one. */
+function anchorParts(body: string): Part[] {
+  const parts: Part[] = []
+  const labels = (between: string) => {
+    for (const paragraph of between.split(PARAGRAPH_BREAK)) {
+      const line = paragraph.trim()
+      if (!line.includes('\n') && TIER_LABEL.test(line)) parts.push({ tier: line.toLowerCase() })
+    }
+  }
+  let cursor = 0
+  for (const m of body.matchAll(HTML_TABLE)) {
+    labels(body.slice(cursor, m.index!))
+    parts.push({ table: markdownHtmlTable(m[0]) })
+    cursor = m.index! + m[0].length
+  }
+  return parts
+}
+
+/** Each `## … {#slug}` section up to the next. */
+function anchorSections(md: string): Section[] {
+  const heads = [...md.matchAll(ANCHOR_H2)]
+  return heads.map((head, i): Section => {
+    const id = head[1]!
+    const body = md.slice(head.index!, heads[i + 1]?.index ?? md.length)
+    if (!body.includes('<table')) return { id, skip: 'no pricing table' }
+    const codes = anchorCodeBlock(body)
+    const slugs = [...new Set([...codes.matchAll(MD_CODE)].map((m) => apiModelId(m[1]!)))]
+    if (slugs.length === 0) return { id, skip: 'no `code` model id under the heading' }
+    return { id, slugs, parts: anchorParts(body) }
+  })
+}
+
+/** Which rendering a page is, by its model headings. */
+function pageSections(page: string): Section[] {
+  if (page.includes('{% id="')) return markdownSections(page)
+  const anchored = anchorSections(page)
+  return anchored.length > 0 ? anchored : htmlSections(page)
+}
+
 /**
- * Parse the Gemini API pricing page, in either rendering. `prov` is stamped verbatim onto
+ * Parse the Gemini API pricing page, in any of its three renderings. `prov` is stamped verbatim onto
  * every row. Rows come back in page order (model, then tier, a current-window row immediately
  * before its scheduled one); `skipped` lists every section or tier table that produced no
  * rows, with the reason.
@@ -412,10 +528,10 @@ function markdownSections(md: string): Section[] {
  * fails loudly instead of emitting an empty snapshot.
  */
 export function parseGooglePricingPage(page: string, prov: Provenance): GooglePricingResult {
-  const sections = page.includes('{% id="') ? markdownSections(page) : htmlSections(page)
+  const sections = pageSections(page)
   if (sections.length === 0) {
     throw new Error(
-      'google-pricing: no `## … {% id %}` or <h2 id="..."> model sections found — page structure changed',
+      'google-pricing: no `## … {#id}`, `## … {% id %}` or <h2 id="..."> model sections found — page structure changed',
     )
   }
 
