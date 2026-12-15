@@ -105,6 +105,9 @@ export function extractOpenAiLimits(md: string, slug: string, date: string): Obs
   for (const t of mdTables(md).filter((t) => t.section === 'Rate limits')) {
     if (t.header[0] !== 'Tier') throw new Error(`unexpected rate-limit header: ${t.header[0]}`)
     for (const row of t.rows) {
+      // A tier the model is not offered on (`| Free | Not supported |  |  |`, from 2026-12-15)
+      // publishes no limit; it is not a zero or a missing value.
+      if (/^not supported$/i.test(row[1] ?? '')) continue
       t.header.slice(1).forEach((h, j) => {
         obs.push(
           limit(slug, row[0]!, h, limitValue(row[j + 1] ?? ''), date, { variant: t.subsection }),
