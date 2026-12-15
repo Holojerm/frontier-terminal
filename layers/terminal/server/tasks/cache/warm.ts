@@ -3,8 +3,11 @@
 // (layers/core/server/utils/cache-warm.ts says why, and why not every page).
 //
 // Scheduled every five minutes from nuxt.config.ts (SCHEDULED_TASKS); a tick
-// whose (build, stamp) is already warm costs one D1 read and one KV read.
+// whose (build, stamp) is already warm costs one D1 read and one KV read. The
+// half-hour ticks leave the warm to the poll they start, which asks for it when
+// it ends (warmAfterPoll); if that poll dies, the next tick warms.
 
+import { isPollInstant } from '#layers/core/server/pipeline/scopes'
 import { THESES } from '../../../../theses/server/theses/registry'
 
 interface CloudflareTaskContext {
@@ -26,7 +29,7 @@ const task = defineTask({
     description:
       'Render the pages readers opened in the last hour once per (build, poll stamp) so they hit a warm KV cache',
   },
-  async run({ context }) {
+  async run({ payload, context }) {
     const config = useRuntimeConfig()
     const nitro = useNitroApp()
     const cloudflare = (context as CloudflareTaskContext).cloudflare
@@ -37,6 +40,7 @@ const task = defineTask({
         build: config.public.buildSha || 'dev',
         // The key stamp the pages are cached under, so a judge run is warmed too.
         stamp: async () => (await terminalStamps(db)).key,
+        pollDue: payload.afterPoll !== true && isPollInstant(new Date()),
         // A poll's own warm runs after it releases the lock. If KV still shows
         // the lock then, the next five-minute tick warms instead.
         pollRunning: async () => (await kv.getItem(POLL_LOCK_KEY)) !== null,

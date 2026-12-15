@@ -49,7 +49,8 @@ const task = defineTask({
           await recordOpsEvent(db, { kind: 'filed_facts_run_failed', detail: String(error) })
           return null
         })
-    await warmAfterPoll(context)
+    // On the hour this tick yields, and the survey warms when it ends.
+    if (result.status !== 'yielded') await warmAfterPoll(context)
     // The lane's changes and the documents its reviews read are the judge's input.
     await requestJudgeRun()
     return { result, filedFacts }
