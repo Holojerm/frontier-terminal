@@ -92,6 +92,14 @@ describe('published rate limits', () => {
     expect(value(obs, 'gpt-6-astra|Grow|Batch queue limit')).toBe(15_000_000_000)
   })
 
+  it('skips a tier OpenAI marks "Not supported" (Free, from 2026-12-15)', () => {
+    // The live page (fixture fetched 2026-12-15) prints `| Free | Not supported |  |  |`.
+    expect(limitsOpenai).toContain('| Free | Not supported |')
+    const obs = extractOpenAiLimits(limitsOpenai, 'gpt-6-astra', D)
+    expect(obs.some((o) => o.key.startsWith('gpt-6-astra|Free|'))).toBe(false)
+    expect(obs.map((o) => o.key)).toHaveLength(9)
+  })
+
   it('reads Anthropic per tier tab, with batch limits and spend caps', () => {
     const obs = extractAnthropicLimits(limitsAnthropic, D)
     expect(value(obs, 'Claude Opus 5.5|Start|RPM')).toBe(4_000)
