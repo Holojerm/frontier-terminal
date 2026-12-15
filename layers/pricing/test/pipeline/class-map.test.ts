@@ -425,7 +425,10 @@ describe('a judge re-mapping', () => {
 })
 
 describe('the cards on a page that does not name its models', () => {
-  const GOOGLE = fixtureText('fixtures/pricing/google-models.md')
+  // The 2026-11-13 Markdoc capture: one `{% card %}` tag per model.
+  const GOOGLE = fixtureText('fixtures/pricing/google-models.2026-11-13.md')
+  // The 2026-12-15 Markdown capture: one `Name — description` line per card.
+  const GOOGLE_MD = fixtureText('fixtures/pricing/google-models.md')
   const ALIBABA = fixtureText('fixtures/pricing/alibaba-models.html')
 
   it('reads each card’s description under the model the card itself names', () => {
@@ -452,9 +455,80 @@ describe('the cards on a page that does not name its models', () => {
     expect(cardDescriptions('anthropic-models-md', FIXTURE).size).toBe(0)
   })
 
+  it('reads the Markdown cards the same way: a headline card by its Model code, the rest by link', () => {
+    expect(GOOGLE_MD).not.toContain('{% card')
+    const google = cardDescriptions('google-models-md', GOOGLE_MD)
+    // A headline card: plain name, then the `*Model code* **gemini-4-carbon**` bullet.
+    expect([...google.get('gemini-4-carbon')!]).toEqual([
+      'Our strongest reasoning model, built for complex software engineering, multimodal knowledge work, scientific reasoning, and cybersecurity defense.',
+    ])
+    // A linked card: the status between the dashes ("Stable") is not the description.
+    expect([...google.get('gemini-3.5-flash-lite')!]).toEqual([
+      'Our fastest, most cost-effective 3.5 model for high-throughput execution.',
+    ])
+    // Two cards print one sentence; each is that card's own model's.
+    expect(
+      cardOwners(
+        google,
+        'Frontier-class performance rivaling larger models at a fraction of the cost.',
+      ),
+    ).toEqual(['gemini-3.1-flash-lite', 'gemini-3-flash-preview'])
+    // Argon is deprecated and has no card; its callout names it without one.
+    expect(google.has('gemini-4-argon')).toBe(false)
+    expect(google.size).toBe(27)
+  })
+
+  it('reads a card line only as a paragraph of its own, and a plain name only with a Model code', () => {
+    const read = (md: string) => [...cardDescriptions('google-models-md', md)]
+    const card = ['Gemini X — A sentence.', '', '*   *Model code* **gemini-x**', ''].join('\n')
+    expect(read(card)).toEqual([['gemini-x', new Set(['A sentence.'])]])
+    // Wrapped running text with a dash in its first line is not a card.
+    expect(
+      read(
+        ['Gemini X — wraps', 'onto a second line.', '', '*   *Model code* **gemini-x**'].join('\n'),
+      ),
+    ).toEqual([])
+    // A plain-name line whose body names a model only by link adds nothing.
+    expect(
+      read(
+        ['Gemini X — A sentence.', '', '[/docs/models/gemini-x](/docs/models/gemini-x)'].join('\n'),
+      ),
+    ).toEqual([])
+  })
+
+  it('the drift check reads the Markdown page: a sentence the card no longer prints is stale', () => {
+    // 2026-12-15 Google cut ", featuring a shared 1M context window and long decodes up to 1M
+    // tokens" from Hydrogen's card; the seed was re-quoted from this capture. The 2026-11-13
+    // wording, still mapped, reads as gone.
+    const prov = {
+      source_url: 'https://aistudio.google.com/docs/models.md',
+      fetched_at: NOW.toISOString(),
+    }
+    const present = (map: typeof MODEL_CLASS_MAP) =>
+      recommendationRows('google-models-md', GOOGLE_MD, prov, map).map((r) => [r.class, r.present])
+    expect(present(MODEL_CLASS_MAP)).toEqual([
+      ['flagship', true],
+      ['balanced', true],
+      ['economy', true],
+    ])
+    const before = MODEL_CLASS_MAP.map((e) =>
+      e.provider === 'google' && e.class === 'balanced'
+        ? {
+            ...e,
+            basis: `${e.basis.replace(/\.$/, '')}, featuring a shared 1M context window and long decodes up to 1M tokens.`,
+          }
+        : e,
+    )
+    expect(present(before)).toEqual([
+      ['flagship', true],
+      ['balanced', false],
+      ['economy', true],
+    ])
+  })
+
   it('holds every seed sentence for those pages under the seed’s own model', () => {
     const pages: Record<string, string> = {
-      'google-models-md': GOOGLE,
+      'google-models-md': GOOGLE_MD,
       'alibaba-models-html': ALIBABA,
     }
     const seeded = MODEL_CLASS_MAP.filter((e) => e.basis_source_id in pages)
