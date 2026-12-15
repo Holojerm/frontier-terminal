@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { checkLaunchCoverage } from '../../../models/server/pipeline/launch-watch'
 import { runRefresh } from '../../../core/server/pipeline/refresh'
-import { isPollInstant, runTripwire } from '../../../models/server/pipeline/tripwire'
+import { isPollInstant } from '../../../core/server/pipeline/scopes'
+import { runTripwire } from '../../../models/server/pipeline/tripwire'
 import { fixtureFetcher, fixtureText, manifest, raw } from '#layers/core/test/pipeline/fixtures'
 import { wipeStore } from '#layers/core/test/pipeline/harness'
 

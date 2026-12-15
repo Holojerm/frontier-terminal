@@ -113,6 +113,40 @@ describe('warmCaches backs off', () => {
     expect((await warmCaches(d, ['/'])).status).toBe('warmed')
   })
 
+  it('leaves the warm to the poll a tick is about to start', async () => {
+    const { d, map, rendered } = deps({ pollDue: true })
+    expect(await warmCaches(d, ['/'])).toEqual({
+      status: 'skipped',
+      reason: 'poll-due',
+      stamp: 's1',
+    })
+    expect(rendered).toEqual([])
+    // Unclaimed, so the poll's own warm is not turned away by the lease.
+    expect(map.size).toBe(0)
+  })
+
+  it('stops between pages when a poll starts mid-warm, and leaves the marker unset', async () => {
+    let polling = false
+    const rendered: string[] = []
+    const { d, map } = deps({
+      pollRunning: async () => polling,
+      render: async (path) => {
+        rendered.push(path)
+        polling = true
+        return 200
+      },
+    })
+    const paths = Array.from({ length: 20 }, (_, i) => `/p${i}`)
+    expect(await warmCaches(d, paths)).toEqual({
+      status: 'skipped',
+      reason: 'poll-running',
+      stamp: 's1',
+    })
+    // At most the pages already in hand when the poll took the lock.
+    expect(rendered.length).toBeLessThanOrEqual(WARM_CONCURRENCY)
+    expect(map.has(warmMarkerKey('abc', 's1'))).toBe(false)
+  })
+
   it('leaves a (build, stamp) to whichever isolate claimed it first', async () => {
     const { d, map, rendered } = deps()
     map.set(warmLeaseKey('abc', 's1'), true)

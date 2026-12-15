@@ -5,6 +5,7 @@ import { effectiveClassMap } from '#layers/pricing/server/pipeline/class-map'
 import { laneFor } from '#server/registries/lanes'
 import type { PollDeps } from '#layers/core/server/pipeline/poll'
 import { runRefresh, type RefreshReport } from '#layers/core/server/pipeline/refresh'
+import { isPollInstant } from '#layers/core/server/pipeline/scopes'
 
 // The launch tripwire, every five minutes: fetch each lab's model catalog, parse
 // it in memory, and compare the parsed rows with the stored ones. Only when they
@@ -49,9 +50,6 @@ export const TRIPWIRE_REFRESH: readonly string[] = [
   'alibaba-pricing-html',
 ]
 
-const TICK_MS = 5 * 60 * 1000
-const HALF_HOUR_MS = 30 * 60 * 1000
-
 /**
  * A source that tripped isn't checked again for this long. Otherwise, when the
  * poll it triggered can't store the change (the page fails refresh's own
@@ -62,16 +60,6 @@ const HALF_HOUR_MS = 30 * 60 * 1000
  */
 const TRIPWIRE_COOLDOWN_SECONDS = 25 * 60
 const cooldownKey = (sourceId: string) => `tripwire:cooldown:${sourceId}`
-
-/**
- * True on the half-hour ticks, when poll:edgar (and on the hour
- * poll:survey) runs. The tripwire yields rather than race them for the poll
- * lock: edgar does not retry, so losing the lock would cost it a whole tick.
- */
-export function isPollInstant(now: Date): boolean {
-  const nearestTick = Math.round(now.getTime() / TICK_MS) * TICK_MS
-  return nearestTick % HALF_HOUR_MS === 0
-}
 
 type TripwireOutcome =
   | { status: 'yielded' }
@@ -143,6 +131,7 @@ async function differs(
 export async function runTripwire(deps: PollDeps): Promise<TripwireOutcome> {
   const { lock, ...refreshDeps } = deps
   const now = (deps.now ?? (() => new Date()))()
+  // poll:edgar does not retry the lock, so losing it to the tripwire would cost it a whole tick.
   if (isPollInstant(now)) return { status: 'yielded' }
 
   const sources = includeSources(deps.sourcesYaml, manifestFixtures)
