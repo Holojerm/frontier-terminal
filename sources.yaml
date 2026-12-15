@@ -214,7 +214,7 @@ sources:
     axis: pricing-catalog
     provider: google
     url: https://aistudio.google.com/docs/models.md
-    format: Markdoc (model cards + endpoint tables)
+    format: Markdown (model card lines + HTML endpoint tables)
     diff_mechanism: recommendation rows (class-map sentences present / absent)
     verdict: include — class-map basis only
     terms: >-
@@ -233,9 +233,11 @@ sources:
       aistudio.google.com/docs/models.md.txt, which 404s, and the same page
       is served as Markdoc at the .md suffix, as google-pricing-html was
       the day before. Read only for the vendor sentences the class map
-      quotes; prices and the catalog come from google-pricing-html. Each
-      model card is a `{% card %}` tag whose description attribute is the
-      sentence, beside a title attribute naming the model.
+      quotes; prices and the catalog come from google-pricing-html. Since
+      2026-12-15 the page is plain Markdown and each model card is one
+      `Name — description` line, named by the `*Model code*` bullet under it
+      or by its /docs/models link; from 2026-11-03 it was a Markdoc
+      `{% card %}` tag whose description attribute is the sentence.
 
   meta-models-md:
     axis: pricing-catalog
