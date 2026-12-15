@@ -1,226 +1,814 @@
 > ## AI Agent Context
-> Get the complete documentation index at: https://aistudio.google.com/llms.txt
-> Use this file to discover all available pages.
-> For the full documentation in a single file, fetch: https://aistudio.google.com/llms-full.txt
+> - Full documentation index: https://aistudio.google.com/llms.txt
+> - Gemini Docs MCP server (consistent live info): https://gemini-api-docs-mcp.dev
+> - Coding agent skills & setup guide: https://aistudio.google.com/docs/coding-agents.md
+> - Step-by-step agent setup instructions: https://aistudio.google.com/docs/agent-setup-prompt.md
 
 # Gemini 4 Argon
 
-Gemini 4 Argon (`gemini-4-argon`) is our flagship reasoning model, built for complex software engineering, deep mathematical and scientific problem solving, autonomous multi-step agents, and long decode up to 1M tokens.
+> **Caution:**
+> 
+> Gemini 4 Argon (`gemini-4-argon`) is
+> [deprecated](/docs/deprecations#gemini-4-models). Effective December 15, 2026,
+> it will no longer be available to select in Google AI Studio. API requests to
+> `gemini-4-argon` will automatically route to
+> [Gemini 4 Carbon (`gemini-4-carbon`)](/docs/models/gemini-4-carbon) at
+> [Gemini 4 Carbon rates](/docs/pricing#gemini-4-carbon).
+> 
+> Both models share the same API schema, rate limits, and Standard, Batch, Flex,
+> and Priority rates. `gemini-4-carbon` can spend more thinking tokens. Review the
+> [Gemini 4 Carbon migration guide](/docs/whats-new-gemini-4-carbon#migrate-from-gemini-4-argon)
+> or the
+> [Gemini 4 Neon migration guide](/docs/whats-new-gemini-4-neon#migrate-from-gemini-4)
+> before December 15, 2026. Update your model string to `gemini-4-carbon`, or use
+> [Gemini 4 Neon (`gemini-4-neon`)](/docs/models/gemini-4-neon) for faster
+> responses.
 
-{% button href="https://aistudio.google.com/prompts/new_chat?model=gemini-4-argon" variant="ais" %}Try in Google AI Studio{% /button %}
+Gemini 4 Argon (`gemini-4-argon`) is a deprecated Gemini 4 frontier reasoning model. Starting December 15, 2026, API requests automatically route to [Gemini 4 Carbon](/docs/models/gemini-4-carbon). Like Carbon, it supports a unified 1M-token context window and [long decode](/docs/long-decode) up to 1M tokens.
 
-## Documentation  {% id="documentation" %}
+## Documentation {#documentation}
 
-Visit the [Latest model](/docs/latest-model) page for full coverage of features, API changes, and migration guidance.
+Visit [What's new in Gemini 4 Argon](/docs/whats-new-gemini-4-argon) for reference coverage of features and API details. For upgrade options, see the [Gemini 4 Carbon migration guide](/docs/whats-new-gemini-4-carbon#migrate-from-gemini-4-argon) or [Choosing a model](/docs/choosing-a-model).
 
-## gemini-4-argon  {% id="gemini-4-argon" %}
+## gemini-4-argon {#gemini-4-argon}
 
-{% table variant="model" %}
-  * Property
-  * Description
+<table>
+<thead>
+<tr>
+<th>
 
-  ---
+Property
 
-  *     {% section class="model-property" %}
-  {% icon name="id_card" /%}Model code
+</th>
+<th>
 
-    {% /section %}
+Description
 
-  * `gemini-4-argon`
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
 
-  ---
+Model code
 
-  *     {% section class="model-property" %}
-  {% icon name="save" /%}Supported data types
+</th>
+<th>
 
-    {% /section %}
+`gemini-4-argon`
 
-  *     **Inputs** Text, Image, Video, Audio, and PDF
+</th>
+</tr>
+<tr>
+<td>
 
-    **Output** Text
+Supported data types
 
+</td>
+<td>
 
-  ---
+**Inputs**
+Text, Image, Video, Audio, and [Documents](/docs/document-processing) (PDF, Office, OpenDocument)
 
-  *     {% section class="model-property" %}
-  {% icon name="token_auto" /%}Token limits{% sup %}[[*]](/docs/tokens){% /sup %}
+**Output**
+Text
 
-    {% /section %}
+</td>
+</tr>
+<tr>
+<td>
 
-  *     **Context window (unified input and output token limit)** 1,048,576
+Token limits[[*]](/docs/tokens)
 
-    **Max output** 65,536 (default synchronous) / up to 1,048,576 (with [long decode](/docs/long-decode))
+</td>
+<td>
 
+**Context window (unified input and output token limit)**
+1,048,576
 
-  ---
+**Max output**
+65,536 (default synchronous) / up to 1,048,576 (with [long decode](/docs/long-decode))
 
-  *     {% section class="model-property" %}
-  {% icon name="handyman" /%}Capabilities
+</td>
+</tr>
+<tr>
+<td>
 
-    {% /section %}
+Capabilities
 
-  *     {% section class="three-column-grid" %}
-  {% section %}
-  **Agentic video understanding**
+</td>
+<td>
 
-  {% badge label=Supported (defaults to static) type="supported" /%}
+[**Agentic video understanding**](/docs/video-understanding#agentic-video-understanding)
 
-  {% /section %}
+Supported (defaults to static)
 
-  {% section %}
-  **Audio generation**
+[**Audio generation**](/docs/speech-generation)
 
-  {% badge type="not-supported" /%}
+not-supported
 
-  {% /section %}
+[**Code execution**](/docs/code-execution)
 
-  {% section %}
-  **Batch API**
+supported
 
-  {% badge type="supported" /%}
+[**Computer use**](/docs/computer-use)
 
-  {% /section %}
+supported
 
-  {% section %}
-  **Caching**
+[**Context caching**](/docs/caching)
 
-  {% badge label=Supported (Implicit only) type="supported" /%}
+Supported (Implicit only)
 
-  Note: Explicit caching is not supported.
+Note: Explicit caching is not supported.
 
-  {% /section %}
+[**File search**](/docs/file-search)
 
-  {% section %}
-  **Code execution**
+supported
 
-  {% badge type="supported" /%}
+[**Function calling**](/docs/function-calling)
 
-  {% /section %}
+supported
 
-  {% section %}
-  **Computer use**
+[**Grounding with Google Maps**](/docs/maps-grounding)
 
-  {% badge type="supported" /%}
+supported
 
-  {% /section %}
+[**Grounding with Google Search**](/docs/google-search)
 
-  {% section %}
-  **File search**
+supported
 
-  {% badge type="supported" /%}
+[**Image generation**](/docs/image-generation)
 
-  {% /section %}
+not-supported
 
-  {% section %}
-  **Flex inference**
+[**Live API**](/docs/live-api)
 
-  {% badge type="supported" /%}
+not-supported
 
-  {% /section %}
+[**Structured outputs**](/docs/structured-output)
 
-  {% section %}
-  **Function calling**
+supported
 
-  {% badge type="supported" /%}
+[**Thinking**](/docs/thinking)
 
-  {% /section %}
+Supported (low, medium, high)
 
-  {% section %}
-  **Grounding with Google Maps**
+[**Tool retrieval**](/docs/tool-retrieval)
 
-  {% badge type="supported" /%}
+Supported (Preview)
 
-  {% /section %}
+[**URL context**](/docs/url-context)
 
-  {% section %}
-  **Image generation**
+supported
 
-  {% badge type="not-supported" /%}
+</td>
+</tr>
+<tr>
+<td>
 
-  {% /section %}
+Consumption options
 
-  {% section %}
-  **Live API**
+</td>
+<td>
 
-  {% badge type="not-supported" /%}
+[**Batch API**](/docs/batch-api)
 
-  {% /section %}
+supported
 
-  {% section %}
-  **Priority inference**
+[**Flex inference**](/docs/flex-inference)
 
-  {% badge type="supported" /%}
+supported
 
-  {% /section %}
+[**Priority inference**](/docs/priority-inference)
 
-  {% section %}
-  **Search grounding**
+supported
 
-  {% badge type="supported" /%}
+</td>
+</tr>
+<tr>
+<td>
 
-  {% /section %}
+Versions
 
-  {% section %}
-  **Structured outputs**
+</td>
+<td>
 
-  {% badge type="supported" /%}
+Read the [model version patterns](/docs/models#model-versions) for more details.
 
-  {% /section %}
+*   Deprecated: `gemini-4-argon` (effective December 15, 2026, automatically routed to `gemini-4-carbon`)
 
-  {% section %}
-  **Thinking**
+</td>
+</tr>
+<tr>
+<td>
 
-  {% badge label=Supported (low, medium, high) type="supported" /%}
+Latest update
 
-  {% /section %}
+</td>
+<td>
 
-  {% section %}
-  **URL context**
+October 2026
 
-  {% badge type="supported" /%}
+</td>
+</tr>
+<tr>
+<td>
 
-  {% /section %}
+Model card
 
-    {% /section %}
+</td>
+<td>
 
+[Model card](https://deepmind.google/models/model-cards/gemini-4-argon/)
 
-  ---
+</td>
+</tr>
+<tr>
+<td>
 
-  *     {% section class="model-property" %}
-  {% icon name="123" /%}Versions
+Pricing
 
-    {% /section %}
+</td>
+<td>
 
-  *     Read the [model version patterns](/docs/models#model-versions) for more details.
+See [Pricing](/docs/models/gemini-4-argon#pricing) below.
 
-    *   Stable: `gemini-4-argon`
+</td>
+</tr>
+</tbody>
+</table>
 
+## Pricing {#pricing}
 
-  ---
+> **Note:**
+> 
+> Gemini 4 Argon is not available on the Free tier. Every token the model processes is counted and billed, including thinking tokens and internal tool system instructions and function declarations when using grounding.
 
-  *     {% section class="model-property" %}
-  {% icon name="calendar_month" /%}Latest update
+Standard
 
-    {% /section %}
+<table>
+<thead>
+<tr>
+<th>
 
-  * October 2026
+Feature
 
-  ---
+</th>
+<th>
 
-  *     {% section class="model-property" %}
-  {% icon name="id_card" /%}Model card
+Free Tier
 
-    {% /section %}
+</th>
+<th>
 
-  * [Model card](https://deepmind.google/models/model-cards/gemini-4-argon/)
+Paid Tier, per 1M tokens in USD
 
-  ---
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
 
-  *     {% section class="model-property" %}
-  {% icon name="paid" /%}Pricing
+Input price
 
-    {% /section %}
+</th>
+<th>
 
-  * [Pricing](/docs/pricing#gemini-4-argon)
-{% /table %}
+Not available
+
+</th>
+<th>
+
+$4.00
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$20.00
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$0.20   
+Implicit caching only (explicit caching is not supported).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Grounding with Google Search*
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+5,000 free search requests per month (shared across all Gemini 3 and newer models),
+then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Grounding with Google Maps
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000
+search queries.
+
+</td>
+</tr>
+<tr>
+<td>
+
+Used to improve our products
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+[No](/docs/terms)
+
+</td>
+</tr>
+</tbody>
+</table>
+
+* A customer-submitted request to Gemini may result in one or
+more queries to Google Search. You will be charged for each individual search
+query performed.
+
+
+Batch
+
+<table>
+<thead>
+<tr>
+<th>
+
+Feature
+
+</th>
+<th>
+
+Free Tier
+
+</th>
+<th>
+
+Paid Tier, per 1M tokens in USD
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input price
+
+</th>
+<th>
+
+Not available
+
+</th>
+<th>
+
+$2.00
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$10.00
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$0.10   
+Implicit caching only (explicit caching is not supported).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Used to improve our products
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+[No](/docs/terms)
+
+</td>
+</tr>
+</tbody>
+</table>
+
+Flex
+
+<table>
+<thead>
+<tr>
+<th>
+
+Feature
+
+</th>
+<th>
+
+Free Tier
+
+</th>
+<th>
+
+Paid Tier, per 1M tokens in USD
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input price
+
+</th>
+<th>
+
+Not available
+
+</th>
+<th>
+
+$2.00
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$10.00
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$0.10   
+Implicit caching only (explicit caching is not supported).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Used to improve our products
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+[No](/docs/terms)
+
+</td>
+</tr>
+</tbody>
+</table>
+
+Priority
+
+<table>
+<thead>
+<tr>
+<th>
+
+Feature
+
+</th>
+<th>
+
+Free Tier
+
+</th>
+<th>
+
+Paid Tier, per 1M tokens in USD
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input price
+
+</th>
+<th>
+
+Not available
+
+</th>
+<th>
+
+$7.20
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$36.00
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$0.36   
+Implicit caching only (explicit caching is not supported).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Grounding with Google Search*
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+5,000 free search requests per month (shared across all Gemini 3 and newer models),
+then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Grounding with Google Maps
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000
+search queries.
+
+</td>
+</tr>
+<tr>
+<td>
+
+Used to improve our products
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+[No](/docs/terms)
+
+</td>
+</tr>
+</tbody>
+</table>
+
+* A customer-submitted request to Gemini may result in one or
+more queries to Google Search. You will be charged for each individual search
+query performed.
+
+
+Contributor
+
+> **Note:**
+> 
+> The Gemini API Contributor Tier is offered as a private preview on an
+> invite-only basis. Speed and reliability are equivalent to
+> [Standard Tier inference](/docs/optimization). Eligible users will be invited by
+> email and see a callout in AI Studio.
+
+<table>
+<thead>
+<tr>
+<th>
+
+Feature
+
+</th>
+<th>
+
+Free Tier
+
+</th>
+<th>
+
+Paid Tier, per 1M tokens in USD*
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input price
+
+</th>
+<th>
+
+Not available
+
+</th>
+<th>
+
+$2.00
+
+</th>
+</tr>
+<tr>
+<td>
+
+Output price (including thinking tokens)
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$10.00
+
+</td>
+</tr>
+<tr>
+<td>
+
+Context caching price
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+$0.10   
+Implicit caching only (explicit caching is not supported).
+
+</td>
+</tr>
+<tr>
+<td>
+
+Used to improve our products
+
+</td>
+<td>
+
+Not available
+
+</td>
+<td>
+
+[Yes](/docs/logs-policy#contributor-tier)
+
+</td>
+</tr>
+</tbody>
+</table>
+
+* Discounts and model availability are subject to change.
+
 
