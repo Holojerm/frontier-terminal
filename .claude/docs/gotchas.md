@@ -357,13 +357,14 @@ cf builds create <main-trigger-uuid> --body "{\"branch\":\"main\",\"commit_hash\
 cf builds logs get <build-uuid>
 ```
 
-## Production can break with CI green — three ways it has, and the guard for each
+## Production can break with CI green — four ways it has, and the guard for each
 
 Dev, vitest, typecheck and the build pass each one.
 
 | Failure | Cause | Guard |
 | --- | --- | --- |
 | A cron invocation runs out of memory | google-careers (~20 MB) joined the six-hourly survey; the tick died `exceededMemory` and lost every source it had not recorded | `layers/terminal/test/pipeline/payload-budget.test.ts`, in `bun run test` |
+| The `*/5` cron runs out of memory on the hour | a judge run or a deploy moved the cache key after the :54 warm, so the :00 tick re-rendered every page beside the survey; it surfaced as "Select from … failed" Workers issues, not as a memory error | `layers/core/test/cache-warm.test.ts` (the half-hour ticks leave the warm to their poll) |
 | A deploy is refused | `crypto.randomUUID()` called at module load, through a factory's default parameter; Cloudflare rejected the deploy (error 10021) and production stayed on the previous commit | `bun run globals:check`, in `bun run ci` |
 | The deploy lands broken, or never lands | nothing on GitHub turns red for a refused deploy | `.github/workflows/post-deploy-smoke.yml` runs `bun run smoke` after every push to main |
 
