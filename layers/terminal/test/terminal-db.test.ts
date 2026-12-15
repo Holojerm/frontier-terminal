@@ -270,19 +270,16 @@ describe('after a baseline poll of every source', () => {
     expect(openai.basis_current).toBe(true)
     expect(openai.gap).toBeNull()
 
-    // Google's sentences are on its models page (captured 2026-11-13), but its
-    // price list is the 2026-11-02 capture, from before Carbon and Hydrogen were
-    // listed: both cells are mapped, their sentences current, and unpriced. That
-    // is the middle state, as it reads when a models page moves before a price list.
-    for (const k of ['flagship', 'balanced']) {
-      expect(cell('google', k)).toMatchObject({
-        basis_source_id: 'google-models-md',
-        basis_current: true,
-        row: null,
-        priced: false,
-        gap: NO_ROW_GAP,
-      })
-    }
+    // Google's sentences are on its models page, and the 2026-12-15 price list prices both
+    // models they name.
+    const carbon = cell('google', 'flagship')
+    expect(carbon).toMatchObject({ basis_source_id: 'google-models-md', basis_current: true })
+    expect(carbon.priced).toBe(true)
+    expect(carbon.row!.model_slug).toBe('gemini-4-carbon')
+    expect(carbon.row!.input_per_mtok).toBe(4)
+    expect(carbon.row!.output_per_mtok).toBe(20)
+    expect(carbon.row!.source_url).toBe(urlOf('google-pricing-html'))
+    expect(cell('google', 'balanced').row!.model_slug).toBe('gemini-4-hydrogen')
 
     const googleEconomy = cell('google', 'economy')
     expect(googleEconomy.row!.model_slug).toBe('gemini-3.5-flash-lite')
@@ -290,27 +287,34 @@ describe('after a baseline poll of every source', () => {
     expect(googleEconomy.row!.source_url).toBe(urlOf('google-pricing-html'))
     expect(googleEconomy.gap).toBeNull()
 
-    // The price list prices the SKU a mapping names: the current row of a promo,
-    // not the scheduled one. Read with Argon mapped, as the matrix was until
-    // 2026-11-10, because this capture prices Argon and not Carbon.
     const prices = await queryPrices(db, await ctx())
-    const argonMap = MODEL_CLASS_MAP.map((e) =>
-      e.provider === 'google' && e.class === 'flagship'
-        ? { ...e, model_slug: 'gemini-4-argon' }
-        : e,
-    )
-    const argon = buildMatrix(
-      prices.rows,
-      new Map(),
-      argonMap,
-      (await ctx()).now().toISOString(),
-    ).cells.find((c) => c.provider === 'google' && c.class === 'flagship')!
-    expect(argon.priced).toBe(true)
-    expect(argon.row!.model_slug).toBe('gemini-4-argon')
-    expect(argon.row!.input_per_mtok).toBe(2)
-    expect(argon.row!.output_per_mtok).toBe(10)
-    expect(argon.row!.effective_until).toBe('2026-12-01')
-    expect(argon.gap).toBeNull()
+    const googleFlagship = (slug: string) =>
+      buildMatrix(
+        prices.rows,
+        new Map(),
+        MODEL_CLASS_MAP.map((e) =>
+          e.provider === 'google' && e.class === 'flagship' ? { ...e, model_slug: slug } : e,
+        ),
+        FIXED_NOW().toISOString(),
+      ).cells.find((c) => c.provider === 'google' && c.class === 'flagship')!
+
+    // Mapped but unpriced: the mapping names a model the price list no longer prints
+    // (2.5 Pro left the page by 2026-12-15). That is the middle state.
+    expect(googleFlagship('gemini-2.5-pro')).toMatchObject({
+      row: null,
+      priced: false,
+      gap: NO_ROW_GAP,
+    })
+
+    // The price list prices the SKU a mapping names: the current row of a promo,
+    // not the scheduled one. 3.8 Flash is priced through December 31, 2026.
+    const promo = googleFlagship('gemini-3.8-flash')
+    expect(promo.priced).toBe(true)
+    expect(promo.row!.model_slug).toBe('gemini-3.8-flash')
+    expect(promo.row!.input_per_mtok).toBe(0.75)
+    expect(promo.row!.output_per_mtok).toBe(3.75)
+    expect(promo.row!.effective_until).toBe('2027-01-01')
+    expect(promo.gap).toBeNull()
 
     const xaiEconomy = cell('xai', 'economy')
     expect(xaiEconomy.row).toBeNull()
