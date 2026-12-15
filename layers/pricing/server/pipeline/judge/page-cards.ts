@@ -7,7 +7,8 @@
 // rests on such sentences.
 //
 // A description belongs to a card only when the card says which model it is: Google's by its
-// `*Model code*` line or its `/docs/models/<slug>` link, Alibaba's by its `/detail/<slug>` link
+// `*Model code*` line or its `/docs/models/<slug>` link (in either rendering, Markdoc card tags or
+// Markdown card lines), Alibaba's by its `/detail/<slug>` link
 // or a doc link matching its title. A card that names no model adds nothing. The text is
 // returned as printed, so the gate keeps the verbatim rule basisOnPage applies.
 //
@@ -48,15 +49,15 @@ function markdocAttributes(tag: string): Map<string, string> {
 }
 
 const MD_SLUG = /\/docs\/models\/([A-Za-z0-9._-]+)/
+const MODEL_CODE = /\*Model code\*\s*\*\*`?([A-Za-z0-9._-]+)`?\*\*/
 
 /**
- * Google's models.md: a `{% card description="…" %}` tag per model. A
- * self-closing card names its model by `href`; a block card (the generation's
- * headline model) by the `*Model code* **slug**` line or the models link in
- * its body.
+ * Google's models.md as Markdoc (2026-11-03 to 2026-12-15): a `{% card description="…" %}`
+ * tag per model. A self-closing card names its model by `href`; a block card (the
+ * generation's headline model) by the `*Model code* **slug**` line or the models link in its
+ * body.
  */
-const googleCards: CardReader = (text) => {
-  const out: CardDescriptions = new Map()
+function googleMarkdocCards(text: string, out: CardDescriptions): void {
   const tag = /\{%\s*card\s((?:"(?:[^"\\]|\\.)*"|[^"%])*?)(\/)?%\}/g
   for (const match of text.matchAll(tag)) {
     const attrs = markdocAttributes(match[1]!)
@@ -67,12 +68,62 @@ const googleCards: CardReader = (text) => {
       const start = match.index! + match[0].length
       const end = text.indexOf('{% /card %}', start)
       const body = text.slice(start, end === -1 ? undefined : end)
-      slug =
-        body.match(/\*Model code\*\s*\*\*`?([A-Za-z0-9._-]+)`?\*\*/)?.[1] ??
-        body.match(MD_SLUG)?.[1]
+      slug = body.match(MODEL_CODE)?.[1] ?? body.match(MD_SLUG)?.[1]
     }
     if (slug) add(out, slug, description)
   }
+}
+
+// `[Gemini 3.5 Flash-Lite](/docs/models/gemini-3.5-flash-lite) — Stable — Our fastest, …`:
+// the link names the model; the status between the dashes is not the description.
+const LINK_CARD = /^\[[^\]\n]+\]\(([^)\s]+)\) — (?:[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)* — )?(.+)$/
+// `Gemini 4 Carbon — Our strongest reasoning model, …`, a paragraph of its own, then the
+// card's bullets. The name is plain text, so the card is named by its body.
+const BLOCK_CARD = /^([A-Z][^—[\]\n]{0,79}) — (.+)$/
+const HEADING = /^#{1,6} /
+const MD_LINK = /\[([^\]]+)\]\([^)]*\)/g
+
+/**
+ * Google's models.md as Markdown (from 2026-12-15): a card is one line, `Name — description`.
+ * A linked name is the self-closing card, named by its `/docs/models/<slug>` link; a plain
+ * name is a headline card, named only by the `*Model code* **slug**` bullet in its body (which
+ * runs to the next card or heading). A card line must be a paragraph of one line, so a
+ * sentence in running text with a dash in it is not one, and a plain-name line with no Model
+ * code under it adds nothing.
+ */
+function googleMarkdownCards(text: string, out: CardDescriptions): void {
+  const lines = text.split('\n')
+  const starts: { at: number; slug: string | null; description: string }[] = []
+  lines.forEach((line, i) => {
+    const alone = (i === 0 || lines[i - 1]!.trim() === '') && (lines[i + 1] ?? '').trim() === ''
+    if (!alone) return
+    const linked = line.match(LINK_CARD)
+    if (linked) {
+      const slug = linked[1]!.match(MD_SLUG)?.[1] ?? null
+      starts.push({ at: i, slug, description: linked[2]! })
+      return
+    }
+    const block = line.match(BLOCK_CARD)
+    if (block) starts.push({ at: i, slug: null, description: block[2]! })
+  })
+  starts.forEach((card, n) => {
+    let slug = card.slug
+    if (slug === null) {
+      const next = starts[n + 1]?.at ?? lines.length
+      const heading = lines.findIndex((l, i) => i > card.at && HEADING.test(l))
+      const end = heading === -1 ? next : Math.min(next, heading)
+      const body = lines.slice(card.at + 1, end).join('\n')
+      slug = body.match(MODEL_CODE)?.[1] ?? null
+    }
+    if (slug) add(out, slug, card.description.replace(MD_LINK, '$1'))
+  })
+}
+
+/** Google's models.md, in either rendering: Markdoc card tags, or Markdown card lines. */
+const googleCards: CardReader = (text) => {
+  const out: CardDescriptions = new Map()
+  if (text.includes('{% card')) googleMarkdocCards(text, out)
+  else googleMarkdownCards(text, out)
   return out
 }
 

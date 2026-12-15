@@ -183,7 +183,7 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     class: 'balanced',
     model_slug: 'gemini-4-hydrogen',
     basis:
-      'Brings cutting-edge intelligence to everyone, with speed and efficiency for everyday coding and agentic workflows, featuring a shared 1M context window and long decodes up to 1M tokens.',
+      'Brings cutting-edge intelligence to everyone, with speed and efficiency for everyday coding and agentic workflows.',
     basis_source_id: 'google-models-md',
   },
   {
