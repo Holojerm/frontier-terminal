@@ -62,30 +62,30 @@
       "path": "fixtures/pricing/google-pricing.md",
       "source_id": "google-pricing-html",
       "source_url": "https://aistudio.google.com/docs/pricing.md",
-      "fetched_at": "2026-11-02T17:44:38Z",
+      "fetched_at": "2026-12-15T12:38:38Z",
       "http_status": 200,
-      "raw_bytes": 101560,
-      "trim": "none — committed whole. Replaces the 2026-08-25 HTML fixture (still committed as the parser's hand-verified ground truth) after the HTML page moved to a client-rendered app."
+      "raw_bytes": 115866,
+      "trim": "none — committed whole. The page's third rendering: plain Markdown with `{#id}` headings and raw HTML tables, which replaced Markdoc on 2026-12-15. The 2026-11-02 Markdoc capture is kept as google-pricing.2026-11-02.md and the 2026-08-25 HTML fixture as the parser's hand-verified ground truth."
     },
     {
       "path": "fixtures/pricing/google-models.md",
       "source_id": "google-models-md",
       "source_url": "https://aistudio.google.com/docs/models.md",
-      "fetched_at": "2026-11-13T00:28:13Z",
+      "fetched_at": "2026-12-15T12:52:37Z",
       "http_status": 200,
-      "raw_bytes": 24274,
+      "raw_bytes": 29074,
       "trim": "none — committed whole",
-      "note": "Not in the audit: the models page as Markdoc at AI Studio's .md suffix. Replaces the 2026-11-01 capture of ai.google.dev/gemini-api/docs/models.md.txt, which 301s to aistudio.google.com/docs/models.md.txt and 404s from 2026-11-03. The source of Google's class-map sentences, each a card's description attribute; no prices are parsed from it. Re-captured 2026-11-13 after the Gemini 4 Hydrogen launch (the Carbon, Argon and Hydrogen cards the seed now quotes); the 2026-11-03 capture is kept beside it as google-models.2026-11-03.md, outside this manifest, for the tests that replay Google's 2026-11-10 rewrite onto it."
+      "note": "Not in the audit: the models page as Markdoc at AI Studio's .md suffix. Replaces the 2026-11-01 capture of ai.google.dev/gemini-api/docs/models.md.txt, which 301s to aistudio.google.com/docs/models.md.txt and 404s from 2026-11-03. The source of Google's class-map sentences, each a card's description attribute; no prices are parsed from it. Re-captured 2026-11-13 after the Gemini 4 Hydrogen launch (the Carbon, Argon and Hydrogen cards the seed now quotes); the 2026-11-03 capture is kept beside it as google-models.2026-11-03.md, outside this manifest, for the tests that replay Google's 2026-11-10 rewrite onto it. Re-captured 2026-12-15, when the page dropped Markdoc for plain Markdown: each card is now one `Name — description` line (a headline card named by its `*Model code*` bullet, the rest by their /docs/models link), and Hydrogen's card no longer prints the clause the balanced seed quotes. The 2026-11-13 Markdoc capture is kept as google-models.2026-11-13.md."
     },
     {
       "path": "fixtures/pricing/google-model-gemini-4-argon.md",
       "source_id": "google-model-md-gemini-4-argon",
       "source_url": "https://aistudio.google.com/docs/models/gemini-4-argon.md",
-      "fetched_at": "2026-11-03T16:24:36Z",
+      "fetched_at": "2026-12-15T12:44:07Z",
       "http_status": 200,
-      "raw_bytes": 4153,
-      "trim": "none — committed whole",
-      "note": "One representative per-model page for the derived google-model-md-<slug> sources (server/pipeline/derived.ts): the determinism gate runs the shared parser on this page. Carries the context window the pricing page omits (1,048,576) and the max output, in the newer 'Context window (unified input and output token limit)' wording; most cards print 'Input token limit' / 'Output token limit' instead. Markdoc since 2026-11-03, when the ai.google.dev .md.txt export began to 404."
+      "raw_bytes": 9386,
+      "trim": "none — committed whole. The 2026-11-03 Markdoc capture is kept as google-model-gemini-4-argon.2026-11-03.md.",
+      "note": "One representative per-model page for the derived google-model-md-<slug> sources (server/pipeline/derived.ts): the determinism gate runs the shared parser on this page. Carries the context window the pricing page omits (1,048,576) and the max output, in the newer 'Context window (unified input and output token limit)' wording; most cards print 'Input token limit' / 'Output token limit' instead. Markdoc from 2026-11-03, when the ai.google.dev .md.txt export began to 404; Markdown with raw HTML tables since 2026-12-15."
     },
     {
       "path": "fixtures/pricing/meta-models.md",

@@ -19,9 +19,14 @@ import { priceRow } from './price-row'
 // prices. One row, tier "standard", so it shares the pricing row's key; the catalog view lends
 // its window to every tier of the slug, citing this page.
 //
-// Two renderings of that table, both read:
+// Three renderings of that table, all read:
 //
-//   Markdoc (aistudio.google.com, from 2026-11-03): a `{% table %}` block (some carry
+//   HTML table in Markdown (aistudio.google.com, from 2026-12-15): a raw `<table>` whose
+//   `<thead>` row is "Property | Description" and whose body rows are `<th>`/`<td>` pairs
+//   (the "Model code" row prints `<th>` cells). Cell text is Markdown spread over several
+//   lines; "Token limits" carries the same `[[*]](/docs/tokens)` footnote.
+//
+//   Markdoc (aistudio.google.com, 2026-11-03 to 2026-12-15): a `{% table %}` block (some carry
 //   `variant="model"`) headed "Property | Description", rows separated by `---` lines, cells
 //   opening with `* ` at the table's own indent. A label cell wraps its text in
 //   `{% section %}` and `{% icon /%}` tags, and "Token limits" carries a `[[*]](/docs/tokens)`
@@ -43,6 +48,10 @@ const MD_ROW_RULE = /^[ \t]*---[ \t]*$/m
 const MD_SUP = /\{% sup %\}[\s\S]*?\{% \/sup %\}/g
 const MD_FOOTNOTE = /\[\[\*\]\]\([^)]*\)/g
 const MD_TAG = /\{%[\s\S]*?%\}/g
+
+const HTML_TABLE = /<table[\s\S]*?<\/table>/g
+const TR = /<tr[^>]*>([\s\S]*?)<\/tr>/g
+const TH_OR_TD = /<t[hd](?:\s[^>]*)?>([\s\S]*?)<\/t[hd]>/g
 
 /** Each pipe-table "Property | Description" table on the page, as label → value. */
 function pipeTables(text: string): Map<string, string>[] {
@@ -92,9 +101,24 @@ function markdocTables(text: string): Map<string, string>[] {
   return tables
 }
 
-/** Each "Property | Description" table on the page, in either rendering. */
+/** Each HTML "Property | Description" `<table>` on the page, as label → value. */
+function htmlTables(text: string): Map<string, string>[] {
+  const tables: Map<string, string>[] = []
+  for (const [tableHtml] of text.matchAll(HTML_TABLE)) {
+    const [header, ...data] = [...tableHtml.matchAll(TR)].map((tr) =>
+      [...tr[1]!.matchAll(TH_OR_TD)].map((m) => markdocCell(m[1]!)),
+    )
+    if (header?.[0] !== 'Property' || header[1] !== 'Description') continue
+    const table = new Map<string, string>()
+    for (const [label, value] of data) if (label) table.set(label, value ?? '')
+    tables.push(table)
+  }
+  return tables
+}
+
+/** Each "Property | Description" table on the page, in any rendering. */
 function propertyTables(text: string): Map<string, string>[] {
-  return [...markdocTables(text), ...pipeTables(text)]
+  return [...htmlTables(text), ...markdocTables(text), ...pipeTables(text)]
 }
 
 const codesIn = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]!)

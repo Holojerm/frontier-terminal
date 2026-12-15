@@ -143,6 +143,7 @@ describe('derived_sources', () => {
 
 describe('the Google model page parser', () => {
   it('reads the unified context window and keeps the whole token-limits cell as the note', () => {
+    // The 2026-12-15 capture: a raw HTML table whose cells hold Markdown over several lines.
     const text = fixtureText('fixtures/pricing/google-model-gemini-4-argon.md')
     const { rows } = parseGoogleModelPage(text, 'gemini-4-argon')
     expect(rows).toEqual([
@@ -160,9 +161,85 @@ describe('the Google model page parser', () => {
         notes:
           'Context window (unified input and output token limit) 1,048,576 Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)',
         source_url: 'https://aistudio.google.com/docs/models/gemini-4-argon.md',
-        fetched_at: '2026-11-03T16:24:36Z',
+        fetched_at: '2026-12-15T12:44:07Z',
       },
     ])
+  })
+
+  it('reads the 2026-11-03 Markdoc capture of the same page to the same window and note', () => {
+    const text = fixtureText('fixtures/pricing/google-model-gemini-4-argon.2026-11-03.md')
+    const [row] = parseGoogleModelPage(text, 'gemini-4-argon').rows
+    expect(row).toMatchObject({
+      context_window: '1,048,576',
+      notes:
+        'Context window (unified input and output token limit) 1,048,576 Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)',
+    })
+  })
+
+  // Excerpt of the live gemini-robotics-er-2-preview page (2026-12-15): one raw HTML table
+  // per model, the "Model code" row in `<th>` cells, every cell spread over blank lines.
+  const htmlCard = (code: string, input: string) =>
+    [
+      '<table>',
+      '<thead>',
+      '<tr>',
+      '<th>',
+      '',
+      'Property',
+      '',
+      '</th>',
+      '<th>',
+      '',
+      'Description',
+      '',
+      '</th>',
+      '</tr>',
+      '</thead>',
+      '<tbody>',
+      '<tr>',
+      '<th>',
+      '',
+      'Model code',
+      '',
+      '</th>',
+      '<th>',
+      '',
+      `\`${code}\``,
+      '',
+      '</th>',
+      '</tr>',
+      '<tr>',
+      '<td>',
+      '',
+      'Token limits[[*]](/docs/tokens)',
+      '',
+      '</td>',
+      '<td>',
+      '',
+      '**Input token limit**',
+      input,
+      '**Output token limit**',
+      '65,536',
+      '',
+      '</td>',
+      '</tr>',
+      '</tbody>',
+      '</table>',
+      '',
+    ].join('\n')
+
+  it('reads the HTML-table rendering table by model code', () => {
+    const page =
+      htmlCard('gemini-robotics-er-2-preview', '131,072') +
+      htmlCard('gemini-robotics-er-1.6-preview', '32,768')
+    const [row] = parseGoogleModelPage(page, 'gemini-robotics-er-1.6-preview').rows
+    expect(row).toMatchObject({
+      context_window: '32,768',
+      notes: 'Input token limit 32,768 Output token limit 65,536',
+    })
+    expect(() => parseGoogleModelPage(page, 'gemini-2.5-pro')).toThrow(
+      'model page is for gemini-robotics-er-2-preview, gemini-robotics-er-1.6-preview, derived for gemini-2.5-pro',
+    )
   })
 
   // Excerpt of the live gemini-robotics-er-2-preview page (2026-11-02): the
@@ -574,7 +651,7 @@ describe('Google model pages end to end', () => {
   it('the pricing page derives one page per priced Standard SKU; every tier of the slug shows its window, citing the page', async () => {
     await run(['google-pricing-html'], fetcher(), 'survey')
     const slugs = await googlePricedSlugs(db)
-    expect(slugs).toContain('gemini-2.5-pro')
+    expect(slugs).toContain('gemini-3.1-pro-preview')
     expect(slugs).toContain('gemini-embedding-001')
     // An untabbed table is the Standard tier: the Live and native-audio models get pages too.
     expect(slugs).toContain('gemini-2.5-flash-native-audio-preview-12-2025')
@@ -587,14 +664,14 @@ describe('Google model pages end to end', () => {
     )
     expect(derived[0]!.ext).toBe('md')
 
-    const pro = 'google-model-md-gemini-2.5-pro'
+    const pro = 'google-model-md-gemini-3.1-pro-preview'
     const report = await run([pro], fetcher(), 'survey')
     expect(report.sources.map((s) => [s.source_id, s.status])).toEqual([[pro, 'baseline']])
 
     const prices = await queryPrices(db, await ctx())
-    const url = 'https://aistudio.google.com/docs/models/gemini-2.5-pro.md'
+    const url = 'https://aistudio.google.com/docs/models/gemini-3.1-pro-preview.md'
     const standard = prices.rows.find(
-      (r) => r.entity_key === 'model:google:gemini-2.5-pro:standard',
+      (r) => r.entity_key === 'model:google:gemini-3.1-pro-preview:standard',
     )!
     // The pricing page keeps the row — it carries the prices — and the
     // window it does not print is the model page's, cited as such.
@@ -603,14 +680,16 @@ describe('Google model pages end to end', () => {
     expect(standard.also_listed_by).toEqual([pro])
     expect(standard.context_window).toBe('1,048,576')
     expect(standard.context_window_source).toMatchObject({ source_id: pro, source_url: url })
-    const batch = prices.rows.find((r) => r.entity_key === 'model:google:gemini-2.5-pro:batch')!
+    const batch = prices.rows.find(
+      (r) => r.entity_key === 'model:google:gemini-3.1-pro-preview:batch',
+    )!
     expect(batch.context_window_source).toMatchObject({ source_id: pro, source_url: url })
     // No page fetched for this slug yet, so no window and nothing cited.
-    const flash = prices.rows.find(
-      (r) => r.entity_key === 'model:google:gemini-2.5-flash:standard',
+    const lite = prices.rows.find(
+      (r) => r.entity_key === 'model:google:gemini-2.5-flash-lite:standard',
     )!
-    expect(flash.context_window).toBeNull()
-    expect(flash.context_window_source).toBeNull()
+    expect(lite.context_window).toBeNull()
+    expect(lite.context_window_source).toBeNull()
     // The model page never becomes its own catalog row.
     expect(prices.rows.filter((r) => r.source_id === pro)).toEqual([])
 

@@ -4,15 +4,17 @@
 // page: the 2026-08-25 HTML fixture (with hand-verified ground truth in
 // fixtures/pricing/google-pricing.expected.json), the 2026-09-07 HTML page,
 // which adds models and drops others — proof the parser reads structure rather
-// than one snapshot's bytes — and the 2026-11-02 Markdoc rendering the source
-// moved to when the HTML page became a client-rendered app.
+// than one snapshot's bytes — the 2026-11-02 Markdoc rendering the source
+// moved to when the HTML page became a client-rendered app, and the 2026-12-15
+// Markdown rendering (`{#id}` headings, raw HTML tables) that replaced Markdoc.
 
 import { describe, expect, it } from 'vitest'
 
 import live from '~/fixtures/pricing/google-pricing.2026-09-07.html?raw'
 import expected from '~/fixtures/pricing/google-pricing.expected.json'
 import fixture from '~/fixtures/pricing/google-pricing.html?raw'
-import markdoc from '~/fixtures/pricing/google-pricing.md?raw'
+import markdoc from '~/fixtures/pricing/google-pricing.2026-11-02.md?raw'
+import markdown from '~/fixtures/pricing/google-pricing.md?raw'
 import {
   GooglePricingOutput,
   parseGooglePricing,
@@ -26,6 +28,11 @@ const LIVE_PROV = { source_url: SOURCE_URL, fetched_at: '2026-09-07T00:00:00Z' }
 const MARKDOC_PROV = {
   source_url: 'https://aistudio.google.com/docs/pricing.md',
   fetched_at: '2026-11-02T17:44:38Z',
+}
+
+const MARKDOWN_PROV = {
+  source_url: 'https://aistudio.google.com/docs/pricing.md',
+  fetched_at: '2026-12-15T12:38:38Z',
 }
 
 const PRICE_FIELDS = ['input_per_mtok', 'cached_input_per_mtok', 'output_per_mtok'] as const
@@ -331,6 +338,124 @@ describe('parseGooglePricing on the 2026-11-02 Markdoc page', () => {
   })
 })
 
+describe('parseGooglePricing on the 2026-12-15 Markdown page', () => {
+  const { rows, skipped } = parseGooglePricingPage(markdown, MARKDOWN_PROV)
+  const byKey = new Map(rows.map((r) => [rowKey(r), r]))
+  const tiersOf = (slug: string) => rows.filter((r) => r.model_slug === slug).map((r) => r.tier)
+
+  it('parses every priced section and reports the same unpriced ones as the Markdoc page', () => {
+    expect(markdown).not.toContain('{%')
+    expect(rows).toHaveLength(116)
+    expect(GooglePricingOutput.safeParse({ rows }).success).toBe(true)
+    expect(skipped).toEqual([
+      {
+        slug: 'lyria-3-5',
+        reason:
+          'untiered table: not a per-1M-token table (header: Feature / Free Tier / Paid Tier, per request in USD)',
+      },
+      {
+        slug: 'lyria-3',
+        reason:
+          'untiered table: not a per-1M-token table (header: Feature / Free Tier / Paid Tier, per request in USD)',
+      },
+      { slug: 'gemma-4', reason: 'no `code` model id under the heading' },
+      { slug: 'pricing-for-tools', reason: 'no `code` model id under the heading' },
+      { slug: 'pricing-for-agents', reason: 'no `code` model id under the heading' },
+      { slug: 'notes', reason: 'no pricing table' },
+    ])
+  })
+
+  it('is grounded: every slug is a backtick span, every price is printed on the page', () => {
+    const spans = new Set([...markdown.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!.trim()))
+    const numbers = numericTokens(markdown)
+    for (const row of rows) {
+      expect(spans.has(row.model_slug), `slug ${row.model_slug} not in backticks`).toBe(true)
+      for (const field of PRICE_FIELDS) {
+        const value = row[field]
+        if (value !== null) expect(numbers.has(String(value))).toBe(true)
+      }
+    }
+  })
+
+  it('reads the first body row though it prints <th> cells, and names tiers by the line above', () => {
+    expect(byKey.get('gemini-4-carbon|standard|null|null')).toMatchObject({
+      input_per_mtok: 4,
+      cached_input_per_mtok: 0.2,
+      output_per_mtok: 20,
+    })
+    expect(tiersOf('gemini-4-carbon')).toEqual(['standard', 'batch', 'flex', 'priority'])
+    // Contributor's label sits above a callout, not the table, and its header ends in a
+    // footnote `*`.
+    expect(tiersOf('gemini-4-hydrogen')).toEqual([
+      'standard',
+      'batch',
+      'flex',
+      'priority',
+      'contributor',
+    ])
+    expect(byKey.get('gemini-4-hydrogen|contributor|null|null')?.input_per_mtok).toBe(0.75)
+  })
+
+  it('reads codes from the italic code line only, not a callout naming another model', () => {
+    // Argon's deprecation callout names `gemini-4-carbon` and `gemini-4-neon` in backticks.
+    expect(tiersOf('gemini-4-argon')).toEqual([
+      'standard',
+      'batch',
+      'flex',
+      'priority',
+      'contributor',
+    ])
+    expect(rows.filter((r) => r.model_slug === 'gemini-4-carbon')).toHaveLength(4)
+    expect(rows.filter((r) => r.model_slug === 'gemini-4-neon')).toHaveLength(4)
+  })
+
+  it('prices each code of a code line that wraps, as standard when no tier is named', () => {
+    for (const slug of [
+      'gemini-3.8-live',
+      'gemini-3.8-live-extended-thinking',
+      'gemini-3.1-flash-live-preview',
+    ]) {
+      expect(byKey.get(`${slug}|standard|null|null`)).toMatchObject({
+        input_per_mtok: 0.75,
+        output_per_mtok: 4.5,
+      })
+    }
+    expect(tiersOf('gemini-3.1-pro-preview-customtools')).toEqual(tiersOf('gemini-3.1-pro-preview'))
+  })
+
+  it('splits a promo cell on its trailing-space hard break', () => {
+    expect(byKey.get('gemini-3.8-flash|standard|null|2027-01-01')).toMatchObject({
+      input_per_mtok: 0.75,
+      cached_input_per_mtok: 0.075,
+      output_per_mtok: 3.75,
+    })
+    expect(byKey.get('gemini-3.8-flash|standard|2027-01-01|null')).toMatchObject({
+      input_per_mtok: 1.5,
+      cached_input_per_mtok: 0.15,
+      output_per_mtok: 7.5,
+    })
+  })
+
+  it('reads the Decision model, whose input row names every modality it takes', () => {
+    expect(byKey.get('gemini-decision-1|standard|null|null')).toMatchObject({
+      input_per_mtok: 0.1,
+      cached_input_per_mtok: null,
+      output_per_mtok: null,
+      notes: 'output: Not applicable (0 output tokens)',
+    })
+  })
+
+  it('prints notes as the other renderings did: soft wraps joined, no Markdown left', () => {
+    expect(byKey.get('gemini-3-flash-preview|batch|null|null')!.notes).toContain(
+      'cached_input: Same as Standard | $0.05 (text / image / video)',
+    )
+    expect(byKey.get('gemini-3.1-pro-preview|standard|null|null')!.notes).toContain(
+      'input: $2.00, prompts <= 200k tokens | $4.00, prompts > 200k tokens',
+    )
+    for (const row of rows) expect(row.notes ?? '').not.toMatch(/\]\(|\*\*|<\/?t[hdr]>/)
+  })
+})
+
 describe('parseGooglePricing structure guards', () => {
   it('reads a deprecated section with no left column from the line above the rule, not the callout', () => {
     // The live page dropped the two-column layout on 2.5 Pro and Flash after
@@ -416,7 +541,8 @@ describe('fixture hygiene', () => {
   it.each([
     ['google-pricing.html', fixture],
     ['google-pricing.2026-09-07.html', live],
-    ['google-pricing.md', markdoc],
+    ['google-pricing.2026-11-02.md', markdoc],
+    ['google-pricing.md', markdown],
   ])('%s carries no scripts and no key-shaped strings', (_name, html) => {
     expect(html).not.toMatch(/<script\b/i)
     expect(html).not.toMatch(/AIza[0-9A-Za-z_-]{35}/)

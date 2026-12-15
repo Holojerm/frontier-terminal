@@ -180,7 +180,7 @@ sources:
     axis: pricing-catalog
     provider: google
     url: https://aistudio.google.com/docs/pricing.md
-    format: Markdoc (86 tables, one tab per tier)
+    format: Markdown with raw HTML tables (96 tables, one per tier)
     diff_mechanism: body hash (no validators)
     verdict: include — hardest parse
     terms: >-
@@ -201,7 +201,11 @@ sources:
       ai.google.dev/gemini-api/docs/pricing; that URL now 301s to a
       client-rendered AI Studio page with no tables, and the same content is
       served as Markdoc at the .md suffix (live-checked 2026-11-02 against
-      the rendered page: same tiers, same prices). The id keeps its -html
+      the rendered page: same tiers, same prices). On 2026-12-15 the .md
+      page dropped Markdoc for plain Markdown: `## Name {#slug}` headings,
+      the model code as an italic line of backtick links, a bare tier line
+      (Standard, Batch, ...) above each raw HTML table, and Markdown inside
+      the cells. The id keeps its -html
       suffix because the stored entities are keyed on it. The ai.google.dev
       .md.txt export is not used: it flattens the line breaks the promo
       split relies on and still lists tiers the live page dropped.
@@ -210,7 +214,7 @@ sources:
     axis: pricing-catalog
     provider: google
     url: https://aistudio.google.com/docs/models.md
-    format: Markdoc (model cards + endpoint tables)
+    format: Markdown (model card lines + HTML endpoint tables)
     diff_mechanism: recommendation rows (class-map sentences present / absent)
     verdict: include — class-map basis only
     terms: >-
@@ -229,9 +233,11 @@ sources:
       aistudio.google.com/docs/models.md.txt, which 404s, and the same page
       is served as Markdoc at the .md suffix, as google-pricing-html was
       the day before. Read only for the vendor sentences the class map
-      quotes; prices and the catalog come from google-pricing-html. Each
-      model card is a `{% card %}` tag whose description attribute is the
-      sentence, beside a title attribute naming the model.
+      quotes; prices and the catalog come from google-pricing-html. Since
+      2026-12-15 the page is plain Markdown and each model card is one
+      `Name — description` line, named by the `*Model code*` bullet under it
+      or by its /docs/models link; from 2026-11-03 it was a Markdoc
+      `{% card %}` tag whose description attribute is the sentence.
 
   meta-models-md:
     axis: pricing-catalog
@@ -1459,9 +1465,10 @@ derived_sources:
     from: google-priced-model
     caveats: >-
       One page per priced Standard-tier SKU on google-pricing-html (about
-      30), served as Markdoc at AI Studio's .md suffix like
-      google-models-md (until 2026-11-03, markdown at ai.google.dev's
-      .md.txt suffix, which now 404s). Each carries the context window the pricing page
+      40), served at AI Studio's .md suffix: Markdown with one raw HTML
+      "Property | Description" table per model since 2026-12-15, Markdoc
+      from 2026-11-03, and before that markdown at ai.google.dev's .md.txt
+      suffix, which now 404s. Each carries the context window the pricing page
       omits, in a "Token limits" row printed either as an input token limit
       or, on newer cards, as a unified input-and-output context window; the
       first number is stored as printed and the whole cell, with the max
