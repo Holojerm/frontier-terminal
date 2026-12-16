@@ -35,7 +35,8 @@ const task = defineTask({
         }),
       )
     }
-    await warmAfterPoll(context)
+    // On the half hour this tick yields, and the poll it yields to warms when it ends.
+    if (result.status !== 'yielded') await warmAfterPoll(context)
     // A trip polled the catalogs off-cycle; judge their changes now.
     if (result.status === 'tripped') await requestJudgeRun()
     return { result }

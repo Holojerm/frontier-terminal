@@ -123,13 +123,20 @@ export interface WarmDeps {
    * True while a poll holds the poll lock. Every row it writes moves the stamp,
    * so a warm started mid-poll renders every page for a stamp that is gone by
    * the time it finishes. The poll asks for its own warm once the lock is free.
+   * Asked again before each page, so a warm that began first stops for the poll.
    */
   pollRunning?: () => Promise<boolean>
+  /**
+   * True on a tick that also starts a poll, before that poll holds the lock
+   * (it took 35s to on 2026-12-15). Both at once ran the Worker out of memory
+   * whenever a judge run or a deploy had moved the key since the last warm.
+   */
+  pollDue?: boolean
 }
 
 export type WarmResult =
   | { status: 'already-warm'; stamp: string | null }
-  | { status: 'skipped'; reason: 'poll-running' | 'leased'; stamp: string | null }
+  | { status: 'skipped'; reason: 'poll-due' | 'poll-running' | 'leased'; stamp: string | null }
   | { status: 'warmed'; stamp: string | null; pages: number; failed: string[] }
 
 /** Passes per run when polls keep moving the stamp; the next tick picks up the rest. */
@@ -163,6 +170,7 @@ async function warmOnce(
   const stamp = await deps.stamp()
   const marker = warmMarkerKey(deps.build, stamp)
   if (await deps.store.get(marker)) return { status: 'already-warm', stamp }
+  if (deps.pollDue) return { status: 'skipped', reason: 'poll-due', stamp }
   if (await deps.pollRunning?.()) return { status: 'skipped', reason: 'poll-running', stamp }
   const lease = warmLeaseKey(deps.build, stamp)
   if (await deps.store.get(lease)) return { status: 'skipped', reason: 'leased', stamp }
@@ -171,9 +179,14 @@ async function warmOnce(
   const paths = await list()
   const failed: string[] = []
   const queue = [...paths]
+  let pollStarted = false
   const worker = async () => {
     for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
       try {
+        if (pollStarted || (await deps.pollRunning?.())) {
+          pollStarted = true
+          return
+        }
         if ((await deps.render(path)) !== 200) failed.push(path)
       } catch {
         failed.push(path)
@@ -182,6 +195,7 @@ async function warmOnce(
   }
   await Promise.all(Array.from({ length: Math.min(WARM_CONCURRENCY, queue.length) }, worker))
 
+  if (pollStarted) return { status: 'skipped', reason: 'poll-running', stamp }
   if (failed.length === 0) {
     await deps.store.set(marker, true, { ttl: WARM_MARKER_TTL_SECONDS })
   }

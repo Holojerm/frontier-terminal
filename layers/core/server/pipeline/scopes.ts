@@ -137,6 +137,7 @@ export function statedIntervalMinutes(sourceId: string): number {
 
 const HOUR_MS = 60 * 60 * 1000
 const EDGAR_PERIOD_MS = HOUR_MS / 2
+const TICK_MS = 5 * 60 * 1000
 
 /** `now` rounded to the nearest edgar tick (30 min), as ms into its UTC day. */
 function nearestEdgarTick(now: Date): number {
@@ -157,6 +158,17 @@ function nearestEdgarTick(now: Date): number {
  */
 export function isSurveyInstant(now: Date): boolean {
   return nearestEdgarTick(now) % HOUR_MS === 0
+}
+
+/**
+ * True on the half-hour ticks, when poll:edgar (and on the hour poll:survey)
+ * runs. Rounded to the five-minute cron's own tick, so :25 and :35 are not. The
+ * tasks on that cron that would collide with those polls, poll:tripwire and
+ * cache:warm, stand aside on it.
+ */
+export function isPollInstant(now: Date): boolean {
+  const nearestTick = Math.round(now.getTime() / TICK_MS) * TICK_MS
+  return nearestTick % EDGAR_PERIOD_MS === 0
 }
 
 /** True at the survey instants that also carry its six-hourly share: 00:00, 06:00, 12:00, 18:00 UTC. */
