@@ -7,7 +7,7 @@ Bring the forks of **nuxt-cf-template** up to date with the template and open a 
 $ARGUMENTS
 
 A sync is a **layer bump**: re-pull the fork's vendored layers at one template commit. Template
-features live in `layers/<name>/` (billing, credentials, feedback, files, pwa, referral, social);
+features live in `layers/<name>/` (billing, credentials, demo, feedback, files, pwa, referral, social);
 the fork's `layers.lock.json` records which it vendors, at what commit and content hash, and
 `layers:check` (in `bun run ci`) enforces it. Only if non-layer template files also changed since
 the fork's `template.syncedSha` do you need "Core files". See `.claude/docs/patterns.md` › Vendored layers.
@@ -51,7 +51,8 @@ bun run layers:pull --all --sha <template sha>
   renumber by hand. The fork may already have ported the change: check its history first.
 - Set `fleet.json` › `template.syncedSha` to the commit you pulled at, not your checkout's `HEAD`.
   Fleet's drift and `template_layer_behind` rules read it and the lock.
-- Run `bun run ci` once, last, before pushing (`layers:check`, `fleet:check`, `crons:check` are in it).
+- Before pushing, run `bun run layers:check`, `fleet:check` and `crons:check`. The full `bun run ci`
+  runs on the pushed branch, not locally.
 
 ## Core files
 
