@@ -215,6 +215,21 @@ describe('tear sheet recipe sections', () => {
     })
   })
 
+  it('states the gap for an agent GitHub’s search no longer finds, not a week of 0', () => {
+    const silent = structuredClone(inputs)
+    const agent = silent.adoption!.agent_prs[0]!
+    // Last found PR on Nov 12, then current days of 0 through Nov 29.
+    agent.days = Array.from({ length: 20 }, (_, i) => ({
+      date: `2026-11-${String(10 + i).padStart(2, '0')}`,
+      value: i < 3 ? 250_000 : 0,
+    }))
+    agent.weekly = [week('2026-11-09', 750_000), week('2026-11-16', 0), week('2026-11-23', 0)]
+    const fig = buildTearSheet('anthropic', silent).adoption[1]!
+    expect(fig.value).toBeNull()
+    expect(fig.gap).toEqual(agentPrGap(agent, '2026-11-29'))
+    expect(fig.gap?.reason).toBe('GitHub’s search has found none of its PRs since Nov 12, 2026.')
+  })
+
   it('never compares a week with days missing', () => {
     const partial = structuredClone(inputs)
     partial.adoption!.agent_prs[0]!.weekly[1] = week('2026-11-16', 1_000_000, true)
