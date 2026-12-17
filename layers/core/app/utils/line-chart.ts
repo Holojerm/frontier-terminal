@@ -50,6 +50,14 @@ export function lonePoints(values: readonly (number | null)[]): number[] {
   return out
 }
 
+/** A y-axis top rounded up to 1, 2, 2.5 or 5 × a power of ten, so its quarter ticks are clean. */
+export function chartCeil(v: number): number {
+  if (v <= 0) return 1
+  const base = 10 ** Math.floor(Math.log10(v))
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * base) return m * base
+  return 10 * base
+}
+
 /** The left gutter: room for the widest y tick label, its 6px gap to the axis, and a margin. */
 export function yGutter(labels: readonly string[]): number {
   const widest = Math.max(0, ...labels.map(chartLabelWidth))
