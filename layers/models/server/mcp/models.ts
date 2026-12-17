@@ -42,7 +42,13 @@ export function registerCapabilityTools({ server, deps }: McpKit): void {
         'first (no earlier closed model). matched_by is the first closed model that scored at least as high and lag_days the days ' +
         'from it; lag_is_floor means the earliest closed model in the file already had the score. series is the best closed and ' +
         'open score to date on each release day. ECI measures benchmark capability, not use, and Epoch refits past scores, so ' +
-        'only the newest file is read. Optional lab cuts rows and labs; frontier and series stay whole. ' +
+        'only the newest file is read. price_key joins a row to get_prices: the entity_key of the standard-tier price row the lab ' +
+        'sells the model under, delisted rows included, matched within the lab by name and never across two version numbers. ' +
+        'price_match says how: name (a row spells the model or this snapshot), undated (a dated snapshot read from the undated ' +
+        'row, as the newest snapshot on the index), alias (the newest release of a line sold under an unversioned name) or ' +
+        'curated. Without a key, price_gap says why: no_price_list, unpriced, preview, earlier_release (a later release holds ' +
+        'the only row its name reaches), no_api, open_weights or unlisted. ' +
+        'Optional lab cuts rows and labs; frontier and series stay whole. ' +
         PROVENANCE,
       inputSchema: z.object({ lab: ProviderSchema.optional() }),
       annotations: READ_ONLY,

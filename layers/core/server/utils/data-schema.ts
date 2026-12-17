@@ -664,6 +664,15 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       },
     },
   },
+  {
+    version: '1.55.0',
+    date: '2026-12-17',
+    summary:
+      'Capability rows join to the price catalog. In /api/capability and get_capability, each row adds price_key (the entity_key of the standard-tier price row the lab sells the model under, delisted rows included, or null), price_match (name, undated, alias or curated: how the row was matched) and price_gap (why there is no key: no_price_list, unpriced, preview, earlier_release, no_api, open_weights or unlisted). The payload adds price_method. A row is matched within its lab by name and never across two version numbers; the lab’s undated or unversioned row goes only to the newest release on the index. capability_prices: the same join as a table, one row per model.',
+    tables: {
+      capability_prices: { note: 'New table.' },
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

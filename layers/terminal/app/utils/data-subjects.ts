@@ -24,6 +24,7 @@ export const DATA_SUBJECTS: readonly DataSubject[] = [
       'probe_days',
       'disclosures',
       'disclosure_timelines',
+      'capability_prices',
       'download_series',
       'token_claims',
       'filers',

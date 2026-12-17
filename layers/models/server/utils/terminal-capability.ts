@@ -6,13 +6,26 @@
 import { eq } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { DAY_MS } from '#layers/core/shared/utils/dates'
+import { LABS } from '#layers/core/shared/utils/lab-names'
+import { stampOf } from '#layers/core/server/utils/terminal-db'
+import { byString } from '#layers/core/server/utils/terminal-json'
 import { EPOCH_ECI, eciLab } from '../recipes/epoch-eci'
+import { capabilityPrices } from './capability-price'
+import { skuCatalog, type SkuPrice } from '#layers/pricing/server/utils/sku-match'
 
 export const CAPABILITY_METHOD =
   'The closed frontier on a day is the highest score among closed-weight models released before it, from any developer, ' +
   'counting models Epoch lists with API or hosted access and leaving out unreleased ones. A release is ahead when its whole ' +
   'credible interval sits above that score, behind when the whole interval sits below, and at it otherwise. The lag is the ' +
   'time since a closed model first scored at least as high.'
+
+export const CAPABILITY_PRICE_METHOD =
+  'price_key is the entity_key of the row in /api/prices the lab sells the model under, at the standard tier, delisted rows ' +
+  'included; join it to read the price. A row is matched within its lab by name, never across two version numbers. A dated ' +
+  'snapshot takes the row dated for it. The lab’s undated or unversioned row goes only to the newest release on the index ' +
+  '(price_match undated or alias), and an earlier one has no key. A preview never takes the released model’s row. ' +
+  'price_gap says why a row has no key.'
 
 export const CAPABILITY_CAVEAT =
   'ECI is fitted from benchmark scores. It measures capability on benchmarks, not use, cost or quality in production. ' +
@@ -57,6 +70,8 @@ const better = (a: Scored, b: Scored) =>
 /** Pure: the frontier read over every model in one file. */
 export function capabilityRead(
   models: readonly EciModel[],
+  /** The price catalog the rows are joined to; with none, every row says its lab has no price list. */
+  catalog: readonly SkuPrice[] = [],
 ): Pick<CapabilityData, 'coverage' | 'frontier' | 'series' | 'labs' | 'rows'> {
   const byRelease = models.toSorted(
     (a, b) => byString(a.released, b.released) || byString(a.model, b.model),
@@ -94,9 +109,14 @@ export function capabilityRead(
       matched_by: matched ? point(matched) : null,
       lag_days: matched ? daysBetween(matched.released, m.released) : null,
       lag_is_floor: matched !== null && matched.released === earliestClosed,
+      price_key: null,
+      price_match: null,
+      price_gap: null,
     })
   }
   rows.reverse()
+  const links = capabilityPrices(rows, catalog)
+  for (const row of rows) Object.assign(row, links.get(row.model))
 
   const labs: CapabilityLab[] = []
   for (const lab of LABS) {
@@ -146,7 +166,11 @@ export function capabilityRead(
 const bound = (v: unknown): number | null => (typeof v === 'number' ? v : null)
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
-export async function queryCapability(db: PipelineDb, ctx: QueryContext): Promise<CapabilityData> {
+/** The newest stored copy of Epoch's file, whole, and the read it came from. */
+export async function readEciFile(db: PipelineDb): Promise<{
+  models: EciModel[]
+  source: { source_url: string; fetched_at: string } | null
+}> {
   const stored = await db
     .select()
     .from(tables.recipeObservations)
@@ -172,18 +196,23 @@ export async function queryCapability(db: PipelineDb, ctx: QueryContext): Promis
     null,
   )
   return {
+    models,
+    source: newest ? { source_url: newest.source_url, fetched_at: newest.fetched_at } : null,
+  }
+}
+
+export async function queryCapability(db: PipelineDb, ctx: QueryContext): Promise<CapabilityData> {
+  // The rows /api/prices lists, delisted ones included, so every price_key is a row there.
+  const [{ models, source }, catalog] = await Promise.all([readEciFile(db), skuCatalog(db)])
+  return {
     ...stampOf(ctx),
-    source: newest
-      ? {
-          recipe_id: EPOCH_ECI.id,
-          label: 'Epoch AI, Epoch Capabilities Index',
-          source_url: newest.source_url,
-          fetched_at: newest.fetched_at,
-        }
+    source: source
+      ? { recipe_id: EPOCH_ECI.id, label: 'Epoch AI, Epoch Capabilities Index', ...source }
       : null,
     license: EPOCH_ECI.license!,
-    ...capabilityRead(models),
+    ...capabilityRead(models, catalog),
     method: CAPABILITY_METHOD,
+    price_method: CAPABILITY_PRICE_METHOD,
     caveat: CAPABILITY_CAVEAT,
   }
 }
