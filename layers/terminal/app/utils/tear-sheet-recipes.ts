@@ -107,10 +107,14 @@ function agentFigures(
   rows: AdoptionData['agent_prs'] | undefined,
   cite: Cite,
 ): SheetFigure[] {
+  const through = agentPrsThrough(rows ?? [])
   return (rows ?? [])
     .filter((a) => a.lab === lab)
     .map((a) => {
       const label = `Public PRs by ${a.agent}, a week`
+      // A stopped count prints its gap, as /rankings does, not its last week's 0.
+      const stopped = agentPrGap(a, through)
+      if (stopped) return gapFigure(label, stopped)
       const week = a.weekly.at(-1)
       if (!week) return gapFigure(label, absent('notReadable', 'No complete week on record yet.'))
       // Only two whole weeks compare: a week with days missing undercounts.
