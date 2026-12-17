@@ -262,7 +262,16 @@ const market5 = computed(() => {
       </template>
     </TerminalTable>
 
-    <div v-if="market5.series.length" class="space-y-1">
+    <TerminalCreditCurve :issuers="data.issuers" :lead="widest?.r.ticker" />
+
+    <!-- Folded on a phone: with the curve chart above it, the page ran past 12 phone
+         screens (DESIGN.md › Length). -->
+    <TerminalExpand
+      v-if="market5.series.length"
+      phone
+      show="Show the median spread by rating"
+      hide="Hide the median spread by rating"
+    >
       <TerminalLineChart
         :x="market5.months"
         :series="market5.series"
@@ -271,7 +280,7 @@ const market5 = computed(() => {
         heading="Median 5-year spread by rating"
         title="Median 5-year new-issue spread over Treasuries a month, by rating, every issuer’s term sheets"
       />
-    </div>
+    </TerminalExpand>
 
     <!-- The table above is each company's newest deal, so the full list opens on request:
          102 deals stacked ran 23 phone screens. -->

@@ -115,6 +115,7 @@ describe('the table registry', () => {
       'reported_figures',
       'recipe_observations',
       'download_series',
+      'capability_prices',
       'filed_facts',
       'filed_text_facts',
       'filed_guidance',

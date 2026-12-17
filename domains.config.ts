@@ -80,7 +80,8 @@ export const DOMAIN_LAYERS = {
     uses: ['core'],
     public: [
       // Its queries (prices, the class map, the archived price lists and limits), which the
-      // lab page, the tear sheet, the probes, the launch watch, the theses and the signals read.
+      // lab page, the tear sheet, the probes, the launch watch, the theses and the signals read,
+      // and the SKU matcher (sku-match.ts) the implied spend and the capability rows share.
       'server/utils/',
       // The class map in effect, which the probes, the tripwire, the launch watch, the social
       // posts, the theses and the judge runner read.

@@ -10,8 +10,6 @@
 // The month-to-date figures run the same join over the newest calendar month's days and
 // stretch them to the whole month at the daily average of the days present.
 
-import { eq } from 'drizzle-orm'
-
 import type { LabId, SourceRef } from '#layers/core/shared/types/common'
 import type { DateWindow } from '../../shared/types/rankings'
 import type {
@@ -21,12 +19,17 @@ import type {
   SpendProviderView,
 } from '../../shared/types/spend'
 
-import * as tables from '#server/db/schema'
 import { UNREADABLE_PRICE_PAGES } from '#layers/pricing/shared/utils/price-gaps'
 import { providerOfOpenRouterId } from '#layers/reliability/server/pipeline/parsers/openrouter'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { sourceReads, type QueryContext } from '#layers/core/server/utils/terminal-db'
-import { byString, num, parseJson, str } from '#layers/core/server/utils/terminal-json'
+import { byString } from '#layers/core/server/utils/terminal-json'
+import {
+  catalogRows,
+  isPricedSku,
+  matchSku,
+  type SkuPrice,
+} from '#layers/pricing/server/utils/sku-match'
 import {
   MONTH_READ_DAYS,
   SERIES_DAYS,
@@ -56,52 +59,6 @@ export const SPEND_CAVEAT =
   'The rankings report total tokens without splitting input from output, so each dollar figure is a range, from every token at the input price (low) to every token at the output price (high). ' +
   'Models the catalog doesn’t list, and OpenRouter free-tier variants, count in tokens but not in dollars. Coverage shows the share of each lab’s traffic we could price.'
 
-/** A stored price row as the join needs it. */
-export interface SkuPrice {
-  entity_key: string
-  provider: LabId
-  model_slug: string
-  tier: string | null
-  input_per_mtok: number | null
-  output_per_mtok: number | null
-  effective_from: string | null
-  source_url: string
-  fetched_at: string
-}
-
-/**
- * A slug's identity as a sorted bag of word/number tokens, so the two ways
- * the sides spell one model — OpenRouter's `claude-4.5-haiku-20251001`,
- * Anthropic's `claude-haiku-4-5` — compare equal: the trailing release date
- * is dropped, and `4.5` / `4-5` both read as the tokens 4 and 5.
- */
-export function slugTokens(slug: string): string {
-  return words(slug).sort().join(' ')
-}
-
-function words(slug: string): string[] {
-  const bare = slug
-    .toLowerCase()
-    .replace(/:free$/, '')
-    .replace(/-\d{4}-\d{2}-\d{2}$/, '')
-    .replace(/-\d{8}$/, '')
-  return bare.split(/[^a-z0-9]+/).filter(Boolean)
-}
-
-/**
- * The same bag with every version number dropped: `deepseek-v4.1-flash`
- * reads as `deepseek flash`, `qwen3.8-flash` as `flash qwen`. A bare number
- * or `v<n>` goes, and a number glued to the end of a word (`qwen3`) comes
- * off it; a size (`27b`, `a3b`) has a letter after its digits and stays,
- * because it names a different model, not a newer one.
- */
-export function unversionedTokens(slug: string): string {
-  return words(slug)
-    .flatMap((w) => (/^v?\d+$/.test(w) ? [] : [w.replace(/^([a-z]+)\d+$/, '$1')]))
-    .sort()
-    .join(' ')
-}
-
 /** Vendor and bare slug of a rankings permaslug, or null for a non-lab vendor or the `other` row. */
 export function splitPermaslug(
   permaslug: string,
@@ -112,43 +69,6 @@ export function splitPermaslug(
   if (provider === 'other') return null
   const slug = permaslug.slice(i + 1)
   return { provider, slug, free: slug.endsWith(':free') }
-}
-
-const priced = (r: SkuPrice) => r.input_per_mtok !== null || r.output_per_mtok !== null
-const isStandard = (r: SkuPrice) => r.tier === null || r.tier === 'standard'
-
-/** The catalog row a permaslug reads its price from: same lab, same token
- * bag, a current (no effective_from) standard-tier priced row first.
- *
- * When no row spells the model, a vendor that sells it under an unversioned
- * alias still prices it: DeepSeek lists `deepseek-flash`, which serves the
- * release OpenRouter names `deepseek-v4.1-flash-20261017`. Only a catalog
- * slug with no version number of its own qualifies, so `qwen3.8-flash`
- * never borrows `qwen3.7-flash`'s price. */
-export function matchSku(
-  provider: LabId,
-  slug: string,
-  catalog: readonly SkuPrice[],
-): SkuPrice | null {
-  const lab = catalog.filter((r) => r.provider === provider)
-  const want = slugTokens(slug)
-  const exact = lab.filter((r) => slugTokens(r.model_slug) === want)
-  if (exact.length) return best(exact)
-  // The unversioned bag holds no version number, so a row whose whole bag
-  // equals it carries none either.
-  const family = unversionedTokens(slug)
-  return best(lab.filter((r) => slugTokens(r.model_slug) === family))
-}
-
-function best(candidates: SkuPrice[]): SkuPrice | null {
-  candidates.sort(
-    (a, b) =>
-      Number(priced(b)) - Number(priced(a)) ||
-      Number(isStandard(b)) - Number(isStandard(a)) ||
-      Number(a.effective_from !== null) - Number(b.effective_from !== null) ||
-      byString(a.entity_key, b.entity_key),
-  )
-  return candidates[0] ?? null
 }
 
 const spend = (tokens: number, perMtok: number | null) =>
@@ -195,7 +115,7 @@ export function summarizeSpend(
   for (const [permaslug, tokens] of tokensByModel) {
     const split = splitPermaslug(permaslug)!
     const sku = split.free ? null : matchSku(split.provider, split.slug, catalog)
-    const usable = sku !== null && priced(sku)
+    const usable = sku !== null && isPricedSku(sku)
     byProvider.get(split.provider)!.push({
       model_permaslug: permaslug,
       tokens,
@@ -312,50 +232,6 @@ export function spendMonthToDate(
     },
     excluded: summary.excluded,
   }
-}
-
-/** An entity row as the join reads it. */
-type CatalogEntity = Pick<
-  typeof tables.entities.$inferSelect,
-  'entity_key' | 'provider' | 'payload' | 'source_url' | 'fetched_at'
->
-
-/** Pure: the price rows of the tracked labs among stored model entities. */
-export function skuPrices(rows: readonly CatalogEntity[]): SkuPrice[] {
-  const out: SkuPrice[] = []
-  for (const row of rows) {
-    if (!(PROVIDER_ORDER as readonly string[]).includes(row.provider)) continue
-    const p = parseJson(row.payload)
-    const slug = str(p?.model_slug)
-    if (!p || !slug) continue
-    out.push({
-      entity_key: row.entity_key,
-      provider: row.provider as LabId,
-      model_slug: slug,
-      tier: str(p.tier),
-      input_per_mtok: num(p.input_per_mtok),
-      output_per_mtok: num(p.output_per_mtok),
-      effective_from: str(p.effective_from),
-      source_url: row.source_url,
-      fetched_at: row.fetched_at,
-    })
-  }
-  return out
-}
-
-/** Every current price row, as the join reads it. */
-export async function catalogRows(db: PipelineDb): Promise<SkuPrice[]> {
-  const rows = await db
-    .select({
-      entity_key: tables.entities.entity_key,
-      provider: tables.entities.provider,
-      payload: tables.entities.payload,
-      source_url: tables.entities.source_url,
-      fetched_at: tables.entities.fetched_at,
-    })
-    .from(tables.entities)
-    .where(eq(tables.entities.entity_type, 'model'))
-  return skuPrices(rows)
 }
 
 export async function querySpend(db: PipelineDb, ctx: QueryContext): Promise<SpendData> {
