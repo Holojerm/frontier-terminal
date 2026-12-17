@@ -322,6 +322,12 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         how: 'Each model’s Epoch Capabilities Index (ECI) score against the closed frontier on its release day. The closed frontier is the highest score among closed-weight models released before it, from any developer. It counts models Epoch lists with API or hosted access.\n\nA release is ahead when its whole credible interval sits above that score, behind when it all sits below, and at it otherwise. The lag is the time since a closed model first scored at least as high, in days under 45 and in months after.',
         gaps: 'ECI is fitted from benchmark scores. It says nothing about use, cost or quality in production. Epoch refits the index when it adds benchmarks, so a past model’s score and lag can change.',
       },
+      {
+        id: 'cost',
+        figure: 'Best score at each price',
+        how: 'Each scored model is matched to the row its lab sells it under at the standard tier, by name within the lab and never across two version numbers. Its price is one number, 3 parts input to 1 part output, in dollars per million tokens.\n\nA model is on a line when it outscores every model at or under its price. Today’s line counts the models a lab still lists. The earlier line counts the models released by the same day a year before.',
+        gaps: 'Both lines use today’s list price, or the last one listed for a model since removed. What a model cost a year ago may have been different. A model with no price row, or with only an input price, is left out.',
+      },
     ],
   },
   {
