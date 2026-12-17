@@ -4272,6 +4272,16 @@
       "raw_bytes": 1798559,
       "trim": "cut to the passages within 4,500 characters of each mention of Richland Parish, Louisiana, joined by <hr/>",
       "note": "Meta Platforms 10-Q filed 2025-10-30 (accession 0001628280-25-047240): its subsequent-event note on the Richland Parish campus venture with a Blue Owl affiliate."
+    },
+    {
+      "path": "fixtures/pricing/catalog-skus.2026-12-17.json",
+      "source_id": "frontierterm-prices",
+      "source_url": "https://frontierterm.com/api/prices",
+      "fetched_at": "2026-12-17T12:56:00Z",
+      "http_status": 200,
+      "raw_bytes": 555115,
+      "trim": "rows only, the nine tracked labs', each cut to the fields a price join reads (entity_key, provider, model_slug, tier, input_per_mtok, output_per_mtok, effective_from, removed, source_url, fetched_at), sorted by entity_key",
+      "note": "Our own output (as_of 2026-12-17T12:54:42Z), captured as the catalog the capability rows are joined to: 595 price rows, delisted ones included."
     }
   ]
 }
