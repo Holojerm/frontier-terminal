@@ -19,15 +19,17 @@ const through = computed(() => agentPrsThrough(props.agents))
 
 const charts = computed(() =>
   shown.value.map((a) => {
-    const x = weekColumns(a.weekly[0]!.week, a.weekly.at(-1)!.week)
-    const firstDaily = a.weekly.find((w) => !w.retrospective)?.week ?? null
+    // A count gone silent ends at its last found PR: the weeks of 0 after it aren't drawn.
+    const weekly = agentWeeksCounted(a.weekly, a)
+    const x = weekColumns(weekly[0]!.week, weekly.at(-1)!.week)
+    const firstDaily = weekly.find((w) => !w.retrospective)?.week ?? null
     const handover = firstDaily
-      ? a.weekly.filter((w) => w.retrospective && w.week < firstDaily).at(-1)?.week
+      ? weekly.filter((w) => w.retrospective && w.week < firstDaily).at(-1)?.week
       : undefined
-    const live = weekValues(a.weekly, x, (w) => !w.retrospective || w.week === handover)
-    const later = weekValues(a.weekly, x, (w) => w.retrospective)
-    const anyLater = a.weekly.some((w) => w.retrospective)
-    const full = newestFullWeek(a.weekly)
+    const live = weekValues(weekly, x, (w) => !w.retrospective || w.week === handover)
+    const later = weekValues(weekly, x, (w) => w.retrospective)
+    const anyLater = weekly.some((w) => w.retrospective)
+    const full = newestFullWeek(weekly)
     // A stopped count heads its chart with the gap, not its last week's 0.
     const stopped = agentPrGap(a, through.value)
     const newest: Measured = stopped
@@ -37,6 +39,7 @@ const charts = computed(() =>
         : { value: null, gap: NO_FULL_WEEK_GAP }
     return {
       ...a,
+      weekly,
       x,
       newest,
       stopped,
