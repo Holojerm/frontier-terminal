@@ -23,6 +23,22 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.55.0 (2026-12-17)
+
+Capability rows join to the price catalog.
+
+- In `/api/capability` and `get_capability`, each row adds `price_key`: the
+  `entity_key` of the standard-tier price row the lab sells the model under,
+  delisted rows included, or null.
+- `price_match` says how the row was matched: `name`, `undated`, `alias` or
+  `curated`. `price_gap` says why a row has no key: `no_price_list`,
+  `unpriced`, `preview`, `earlier_release`, `no_api`, `open_weights` or
+  `unlisted`. The payload adds `price_method`.
+- A row is matched within its lab by name and never across two version
+  numbers. The lab's undated or unversioned row goes only to the newest release
+  on the index, and a preview never takes the released model's row.
+- `capability_prices`: the same join as a table, one row per model.
+
 ## 1.54.0 (2026-12-09)
 
 One deal counts once in `capital_raises`.

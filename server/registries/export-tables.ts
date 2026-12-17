@@ -40,6 +40,7 @@ import { CLAIM_TABLES } from '#layers/theses/server/export-tables/theses'
 import { PRESS_TABLES } from '#layers/press/server/export-tables/press'
 import { RECIPE_TABLES } from '#layers/core/server/export-tables/recipes'
 import { DOWNLOAD_TABLES } from '#layers/adoption/server/export-tables/downloads'
+import { CAPABILITY_TABLES } from '#layers/models/server/export-tables/capability'
 import { GRID_LOAD_TABLES } from '#layers/compute/server/export-tables/grid-load'
 import { LISTED_HIRING_TABLES } from '#layers/talent/server/export-tables/listed-hiring'
 import { EXPOSURE_TABLES } from '#layers/companies/server/export-tables/exposure'
@@ -69,6 +70,7 @@ export const EXPORT_TABLES: Readonly<Record<string, ExportTable>> = {
   ...PRESS_TABLES,
   ...RECIPE_TABLES,
   ...DOWNLOAD_TABLES,
+  ...CAPABILITY_TABLES,
   ...EXPOSURE_TABLES,
   ...RUN_TABLES,
   ...COMPANY_REFERENCE_TABLES,

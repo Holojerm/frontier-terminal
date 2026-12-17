@@ -17,12 +17,8 @@ import {
   rankingObservations,
   type RankingObservation,
 } from '#layers/adoption/server/utils/terminal-rankings'
-import {
-  splitPermaslug,
-  skuPrices,
-  summarizeSpend,
-  type SkuPrice,
-} from '#layers/adoption/server/utils/terminal-spend'
+import { splitPermaslug, summarizeSpend } from '#layers/adoption/server/utils/terminal-spend'
+import { skuPrices, type SkuPrice } from '#layers/pricing/server/utils/sku-match'
 import { entityRewinder } from '#layers/core/server/utils/terminal-asof'
 import { PROVIDER_ORDER } from '#layers/core/server/utils/terminal-sources'
 import { capexGuidanceShortfalls, gpuSpotToOnDemand, probePeakToOffpeak } from './capacity-signals'
