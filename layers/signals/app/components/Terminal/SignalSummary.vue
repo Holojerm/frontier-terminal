@@ -132,6 +132,8 @@ const forward = computed(() => {
       />
     </dl>
 
+    <TerminalSignalPValues :data="data" class="border-t border-default pt-3" />
+
     <div v-if="closest.length" class="space-y-2 border-t border-default pt-3">
       <h3 class="text-xs text-muted">Closest to clearing, held out</h3>
       <ol class="space-y-1 text-sm">
