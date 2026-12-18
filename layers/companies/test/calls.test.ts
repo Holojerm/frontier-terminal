@@ -1433,3 +1433,49 @@ describe('the lines flagged on 2026-12-09', () => {
     ])
   })
 })
+
+// HPE's 2026-11-23 call, flagged by guidance-one-figure-per-call on 2026-12-11 (#996): two
+// segments' growth guides stored as the company's FY2027 revenue beside its own.
+describe('the segment lines HPE guided on 2026-11-23', () => {
+  const said = (...texts: string[]) =>
+    texts.map((text): DocSentence => ({ text, page: null, at_ms: null, speaker: null }))
+  const hpe = (...texts: string[]) =>
+    extractStatements(said(...texts), {
+      fyEndMonth: callCompany('HPE').fy_end_month,
+      reported: reportedQuarter(callCompany('HPE').fy_end_month, '2026-11-23'),
+    }).map((s) => [s.metric, s.segment, s.unit, s.low, s.high])
+
+  it('reads a lowercase line that ends like a verb as the line', () => {
+    expect(
+      hpe(
+        'For fiscal 2027, we now expect consolidated revenue to grow 27% to 35%, with approximately 46% of revenue in the first half and 54% in the second half.',
+        'We expect networking revenue to grow 11% to 13%, with growth accelerating as the year progresses.',
+      ),
+    ).toEqual([
+      ['revenue', null, 'growth_yoy', 27, 35],
+      ['segment_revenue', 'networking', 'growth_yoy', 11, 13],
+    ])
+  })
+
+  it('finds the line a comma lead names when a page header runs into the sentence', () => {
+    // The stored quote starts "…In Cloud and AI": the PDF text put words before the lead.
+    // The header below stands in for them; the transcript host is not reachable from here.
+    expect(
+      hpe(
+        'For fiscal 2027, we now expect consolidated revenue to grow 27% to 35%.',
+        'Hewlett Packard Enterprise Earnings Conference Call 9 In Cloud and AI, we expect revenue to grow 68% to 78%, reflecting sustained demand, higher ASPs in traditional servers, and greater AI revenue conversion.',
+      ),
+    ).toEqual([
+      ['revenue', null, 'growth_yoy', 27, 35],
+      ['ai_revenue', 'Cloud and AI', 'growth_yoy', 68, 78],
+    ])
+  })
+
+  it('keeps a lead out of the next clause', () => {
+    expect(
+      hpe(
+        'For fiscal 2027, in our outlook. In Cloud and AI, demand stays strong; we now expect consolidated revenue to grow 27% to 35%.',
+      ),
+    ).toEqual([['revenue', null, 'growth_yoy', 27, 35]])
+  })
+})
