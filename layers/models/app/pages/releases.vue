@@ -3,7 +3,8 @@
 // after that page's baseline, newest first, one row per model with its tiers
 // folded under it and its Epoch score joined on. A baseline is a watcher's
 // first sight of a page, not a lab's announcement, so its rows are left out.
-// Below it, the closed and open frontier lines the scores are read against.
+// Below it, the closed and open frontier lines the scores are read against, and what a
+// score costs: each scored model at its list price.
 
 definePageMeta({
   publicPage: {
@@ -20,6 +21,23 @@ const [{ data: releases, error }, { data: capability }] = await Promise.all([
   useFetch<CapabilityData>('/api/capability'),
 ])
 
+// The price rows the scores join to (price_key), cut to what the cost chart reads: the whole
+// catalog is half a megabyte and the page needs about a hundred rows of it.
+const priceKeys = new Set(capability.value?.rows.flatMap((r) => r.price_key ?? []))
+const { data: prices } = await useFetch('/api/prices', {
+  transform: (d: PricesData): CostPrice[] =>
+    d.rows
+      .filter((r) => priceKeys.has(r.entity_key))
+      .map((r) => ({
+        entity_key: r.entity_key,
+        input_per_mtok: r.input_per_mtok,
+        output_per_mtok: r.output_per_mtok,
+        removed: r.removed,
+        source_url: r.source_url,
+        fetched_at: r.fetched_at,
+      })),
+})
+
 useSeo({
   title: 'Releases: new AI model SKUs and their launch prices',
   description:
@@ -35,6 +53,8 @@ const models = computed(() =>
     ? releaseModels(releases.value.rows, capability.value?.rows ?? [], stamps.day)
     : [],
 )
+
+const cost = computed(() => costPoints(capability.value?.rows ?? [], prices.value ?? []))
 
 const score = (v: number) => grouped(v)
 const frontierSeries = computed(() =>
@@ -133,6 +153,24 @@ const frontierSeries = computed(() =>
         </div>
       </template>
       <TerminalGap v-else title="No Epoch Capabilities Index file read yet." />
+      <template #foot>
+        <TerminalSources :sources="capability.source ? [capability.source] : []">
+          <span>CC BY 4.0, Epoch AI</span>
+        </TerminalSources>
+      </template>
+    </TerminalPanel>
+
+    <TerminalPanel
+      v-if="capability && cost.length >= COST_MIN_MODELS"
+      id="cost"
+      title="Best score at each price"
+      :note="`${cost.length} models with an Epoch score and a list price.`"
+      :more="{ label: 'How a price is matched', to: '/data#method-releases-cost' }"
+    >
+      <TerminalCapabilityCost
+        :points="cost"
+        :today="(capability.as_of ?? capability.computed_at).slice(0, 10)"
+      />
       <template #foot>
         <TerminalSources :sources="capability.source ? [capability.source] : []">
           <span>CC BY 4.0, Epoch AI</span>
