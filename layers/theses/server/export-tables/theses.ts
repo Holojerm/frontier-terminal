@@ -18,7 +18,7 @@ export const CLAIM_TABLES = {
       date: { type: 'date', key: true, meaning: 'The data date the reading is for.' },
       value: {
         type: 'number',
-        unit: 'the claim’s own: a 0..1 share, a ratio, a growth rate, a count, USD, or USD per million tokens',
+        unit: 'the claim’s own: a 0..1 share, a ratio, a growth rate, a count, tokens, USD, or USD per million tokens',
         meaning:
           'The measured value the claim’s kill condition is checked against. The thesis page gives the claim’s unit.',
       },

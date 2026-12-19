@@ -112,6 +112,19 @@ describe('measured values', () => {
       { label: 'Not disclosed', value: 'xAI, Mistral', reason: BELOW_CUT_REASON },
     ])
   })
+
+  it('prints a token volume at its scale, with every lab’s tokens beside it', () => {
+    expect(formatValue('tokens', 17_690_789_869_622)).toBe('17.7T tokens')
+    const rows = detailRows({
+      tokens: { anthropic: 17_690_789_869_622, deepseek: 167_786_834_146_497 },
+      below_cut: ['xai'],
+      compare: null,
+    })
+    expect(rows).toEqual([
+      { label: 'Each lab’s tokens', value: 'Anthropic 17.7T · DeepSeek 168T' },
+      { label: 'Not disclosed', value: 'xAI', reason: BELOW_CUT_REASON },
+    ])
+  })
 })
 
 describe('judged facts', () => {
