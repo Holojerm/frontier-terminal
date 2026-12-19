@@ -1,6 +1,8 @@
 // The payload behind the adoption panels (layers/adoption/server/utils/terminal-adoption.ts),
 // read from the thesis recipes. Every figure carries its source URL and fetch time.
 
+import type { AgentTrafficRole } from './agent-traffic'
+
 /** One ISO week (Monday to Sunday, UTC) of a daily count, summed. */
 export interface AdoptionWeek {
   /** The Monday, YYYY-MM-DD. */
@@ -80,12 +82,29 @@ export interface AdoptionData {
     weekly: AgentPrWeek[]
     source: RecipeCitation | null
   }[]
+  /** Cloudflare Radar's AI-assistant bots: each one's share of that category's requests, per week. */
+  agent_traffic: {
+    /** Mondays (UTC), YYYY-MM-DD, ascending: every finished week on record. */
+    weeks: string[]
+    /** The tracked labs' bots by their newest share, then `rest`: every other bot in the category, summed. */
+    series: {
+      key: string
+      label: string
+      lab: LabId | null
+      /** agent: acts for a user in its own browser. fetcher: loads a page a chat asked for. */
+      role: AgentTrafficRole | null
+      /** Percent of the category's requests; null where Radar lists no value for the week. */
+      values: (number | null)[]
+    }[]
+    source: RecipeCitation
+  } | null
   caveats: {
     ramp: string
     downloads: string
     normalized: string
     share: string
     agent_prs: string
+    agent_traffic: string
   }
 }
 

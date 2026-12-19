@@ -570,6 +570,11 @@ export default defineNuxtConfig({
     // token with no permissions is enough: public data only. Empty = those
     // recipes record 'skipped'; nothing is fetched anonymously.
     githubToken: '',
+    // Bearer for Cloudflare Radar's API, which the agent-traffic recipe reads
+    // (layers/adoption/server/recipes/radar-agent-traffic.ts). Radar has no
+    // anonymous tier; a token with only Radar read is enough. Empty = the
+    // recipe records 'skipped'. A Worker secret: NUXT_CLOUDFLARE_RADAR_TOKEN.
+    cloudflareRadarToken: '',
     // What the last-good payload pointers are keyed on (payloadEpoch above).
     payloadEpoch: payloadEpoch(),
     // Public vars (access via useRuntimeConfig().public.myVar)

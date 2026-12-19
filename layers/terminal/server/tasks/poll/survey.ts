@@ -32,6 +32,7 @@ const task = defineTask({
         secContactEmail: config.secContactEmail,
         openrouterApiKey: config.openrouterApiKey,
         githubToken: config.githubToken,
+        cloudflareRadarToken: config.cloudflareRadarToken,
         appUrl: config.public.appUrl,
       }),
     )

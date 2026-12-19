@@ -22,6 +22,10 @@ export const SOURCE_PAGES: ReadonlyArray<readonly [fetched: string, page: string
   ],
   ['https://api.ashbyhq.com/posting-api/job-board/openai', 'https://jobs.ashbyhq.com/openai'],
   [
+    'https://api.cloudflare.com/client/v4/radar/bots/timeseries_groups/BOT',
+    'https://radar.cloudflare.com/bots',
+  ],
+  [
     'https://api.eia.gov/v2/electricity/rto/daily-region-data/data/',
     'https://www.eia.gov/electricity/gridmonitor/',
   ],

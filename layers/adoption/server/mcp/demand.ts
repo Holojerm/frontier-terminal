@@ -58,9 +58,10 @@ export function registerAdoptionTools({ server, deps }: McpKit): void {
   server.registerTool(
     'get_adoption',
     {
-      title: 'Adoption: businesses paying, package downloads, coding-agent pull requests',
+      title:
+        'Adoption: businesses paying, package downloads, coding-agent pull requests, agent web traffic',
       description:
-        'Three reads on adoption outside the labs’ own numbers. ramp: the Ramp AI Index, the share of US businesses on Ramp that paid the vendor anything in the month by card or bill pay, ' +
+        'Four reads on adoption outside the labs’ own numbers. ramp: the Ramp AI Index, the share of US businesses on Ramp that paid the vendor anything in the month by card or bill pay, ' +
         'per month (months, ascending) for overall and each vendor Ramp reports (lab ties it to a tracked lab). It measures adoption, not spend, covers Ramp’s customers only, and Ramp restates past months, ' +
         'so this is the newest release (release_seen, data_version). Google and Meta aren’t in Ramp’s vendor series. downloads: each lab’s SDK and coding-agent packages on npm and PyPI, ' +
         'last_28d against prior_28d through a date. Every download counts, CI and bots included, so the trend carries the signal, not the level, and a download is not a user. ' +
@@ -68,6 +69,7 @@ export function registerAdoptionTools({ server, deps }: McpKit): void {
         'agent_prs: per coding agent, daily counts of public GitHub pull requests that carry its trace (the query says which). Each agent leaves a different trace, so the counts are not shares of one market. ' +
         'Both have weekly: per ISO week (Monday to Sunday, UTC; week is the Monday), oldest first, the total over the days on record (days), through the newest week whose Sunday is stored. partial is true when a day is missing, so its total covers fewer days. ' +
         'npm goes back to each package’s first release (openai and the controls to January 2022). PyPI goes back to each package’s first day (openai to January 2020). Its days before 2026-04-08 come from ClickPy, a second copy of the same PyPI dataset, and later days from pypistats. Where both have a day they differ by up to about 3%, and source_url says which one a row came from. An agent_prs week is retrospective when any day was counted later from the PRs that still existed (deleted or private PRs missing). ' +
+        'agent_traffic: Cloudflare Radar’s weekly share of the requests it classes as AI assistant traffic, on sites behind Cloudflare, for each tracked lab’s bots (weeks are Mondays, UTC, ascending; values are percent, aligned to weeks). role is agent (acts for a user in its own browser: ChatGPT agent, Muse, Grok Bot, Claude-Agent, Google-Agent) or fetcher (loads a page a chat asked for); rest sums every other bot in the category. It counts web requests, not users or tasks, Radar reclassifies bots so a jump can be a change of label, and the week in progress is left out. Claude Duet’s requests are inside Claude-Agent, and Radar lists no bot for OpenAI’s dots. Cloudflare’s data is CC BY-NC 4.0 at every age, whatever license names for our own rows, and it is not in /export. ' +
         'caveats has the full caveat for each. Not investment advice. ' +
         PROVENANCE,
       annotations: READ_ONLY,

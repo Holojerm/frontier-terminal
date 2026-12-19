@@ -23,6 +23,20 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.56.0 (2026-12-19)
+
+Agent web traffic.
+
+- `/api/adoption` and `get_adoption` add `agent_traffic`: Cloudflare Radar's
+  weekly share of the requests it classes as AI assistant traffic, for each
+  tracked lab's bots. `weeks` are Mondays (UTC), ascending; each series has
+  `key`, `label`, `lab`, `role` and `values` in percent. `rest` sums every
+  other bot in the category. `caveats.agent_traffic` has the caveat.
+- `role` is `agent` (ChatGPT agent, Muse, Grok Bot, Claude-Agent,
+  Google-Agent) or `fetcher` (a bot that loads a page a chat asked for).
+- Cloudflare's data is CC BY-NC 4.0 at every age, so the rows of its recipe,
+  `radar-agent-traffic`, are not in `/export`. No export column changed.
+
 ## 1.55.0 (2026-12-17)
 
 Capability rows join to the price catalog.

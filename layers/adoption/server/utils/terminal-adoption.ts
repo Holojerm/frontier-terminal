@@ -18,6 +18,7 @@ import {
 } from '../recipes/download-series'
 import { NPM_CONTROL_RECIPES, NPM_LAB_RECIPES } from '../recipes/npm-downloads'
 import { PYPI_LAB_RECIPES } from '../recipes/pypi-downloads'
+import { RADAR_AGENT_TRAFFIC } from '../recipes/radar-agent-traffic'
 import { RAMP_AI_INDEX } from '../recipes/ramp-ai-index'
 
 const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS
@@ -35,6 +36,8 @@ export const SHARE_CAVEAT =
   'Each lab’s main SDK against the other tracked labs’ main SDKs on the same registry. The openai package also calls other labs’ OpenAI-compatible APIs, so it overstates OpenAI.'
 export const AGENT_PRS_CAVEAT =
   'Public repositories only, one trend per agent. Each agent leaves a different trace (a default-on PR footer users can turn off, a bot author, a branch name), so the counts can’t be read as shares of one market. Days before we started counting were counted later, from the pull requests that still existed then. Those rows are marked retrospective.'
+export const AGENT_TRAFFIC_CAVEAT =
+  'Share of the requests Cloudflare Radar classes as AI assistant traffic, on sites behind Cloudflare. It counts web requests, not users or tasks, so an agent that works through app connectors barely shows. Radar reclassifies bots, so a jump between two weeks can be a change of label. The week in progress is left out.'
 
 const AGENT_PACKAGES = new Set(['@anthropic-ai/claude-code', '@openai/codex', '@google/gemini-cli'])
 
@@ -108,6 +111,7 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     ...pkgRecipes.map((p) => p.r.id),
     ...NPM_CONTROL_RECIPES.map((r) => r.id),
     ...GITHUB_AGENT_RECIPES.map((r) => r.id),
+    RADAR_AGENT_TRAFFIC.id,
   ]
   const rows = await recipeRows(db, ids)
   const of = (id: string) => rows.filter((r) => r.recipe_id === id)
@@ -217,6 +221,43 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     ]
   })
 
+  const trafficRows = of(RADAR_AGENT_TRAFFIC.id).filter((r) => r.value !== null)
+  let agent_traffic: AdoptionData['agent_traffic'] = null
+  const newestTraffic = newestRecipeRow(trafficRows)
+  if (newestTraffic) {
+    const weeks = [...new Set(trafficRows.map((r) => r.date))].sort()
+    const at = new Map(trafficRows.map((r) => [`${r.key}|${r.date}`, r.value!]))
+    const tied = [...new Set(trafficRows.map((r) => r.key))].filter((k) => k in RADAR_LAB_BOTS)
+    const newest = (k: string) => at.get(`${k}|${weeks.at(-1)}`) ?? -1
+    agent_traffic = {
+      weeks,
+      series: [
+        ...tied
+          .sort((a, b) => newest(b) - newest(a) || a.localeCompare(b))
+          .map((key) => ({
+            key,
+            label: key,
+            ...RADAR_LAB_BOTS[key]!,
+            values: weeks.map((w) => at.get(`${key}|${w}`) ?? null),
+          })),
+        {
+          key: AGENT_TRAFFIC_REST,
+          label: 'Every other bot',
+          lab: null,
+          role: null,
+          // Summed from the bots Radar lists, at Radar's six decimals.
+          values: weeks.map((w) => {
+            const others = trafficRows.filter((r) => r.date === w && !(r.key in RADAR_LAB_BOTS))
+            return others.length
+              ? Number(others.reduce((s, r) => s + r.value!, 0).toFixed(6))
+              : null
+          }),
+        },
+      ],
+      source: recipeCite(RADAR_AGENT_TRAFFIC.id, 'Cloudflare Radar', newestTraffic),
+    }
+  }
+
   const controls: AdoptionData['controls'] = {
     series_id: CONTROL_INDEX_ID,
     base: { ...CONTROL_BASE },
@@ -243,12 +284,14 @@ export async function queryAdoption(db: PipelineDb): Promise<AdoptionData> {
     downloads,
     controls,
     agent_prs,
+    agent_traffic,
     caveats: {
       ramp: RAMP_CAVEAT,
       downloads: DOWNLOADS_CAVEAT,
       normalized: NORMALIZED_CAVEAT,
       share: SHARE_CAVEAT,
       agent_prs: AGENT_PRS_CAVEAT,
+      agent_traffic: AGENT_TRAFFIC_CAVEAT,
     },
   }
 }
@@ -281,4 +324,5 @@ export const ADOPTION_RECIPE_IDS = [
   ...PYPI_LAB_RECIPES,
   ...NPM_CONTROL_RECIPES,
   ...GITHUB_AGENT_RECIPES,
+  RADAR_AGENT_TRAFFIC,
 ].map((r) => r.id)

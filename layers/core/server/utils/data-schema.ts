@@ -673,6 +673,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
       capability_prices: { note: 'New table.' },
     },
   },
+  {
+    version: '1.56.0',
+    date: '2026-12-19',
+    summary:
+      'Agent web traffic. /api/adoption and get_adoption add agent_traffic: Cloudflare Radar’s weekly share of the requests it classes as AI assistant traffic, for each tracked lab’s bots (weeks, and per series key, label, lab, role and values in percent), with rest summing every other bot, and caveats.agent_traffic. role is agent (ChatGPT agent, Muse, Grok Bot, Claude-Agent, Google-Agent) or fetcher. Cloudflare’s data is CC BY-NC 4.0 at every age, so the rows of its recipe, radar-agent-traffic, are not in /export. No export column changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version
