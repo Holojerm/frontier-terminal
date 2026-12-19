@@ -46,7 +46,7 @@ function pagesOf(spec: SignalSpec, company: string): [ClaimDataLink[], LabTab | 
   }
   switch (spec.signal) {
     case 'openrouter-spend-premium':
-    case 'openrouter-lab-token-share':
+    case 'openrouter-lab-tokens':
     case 'openrouter-labs-combined-share':
       return [[DEMAND], 'demand']
     case 'open-roles-in-departments':

@@ -10,6 +10,7 @@ import { companyName, gpuProviderName } from '../../../core/shared/utils/compani
 import { EMPTY } from '../../../core/shared/utils/empty-states'
 import {
   absoluteStamp,
+  compactTokens,
   compactUsd,
   count,
   dayStamp,
@@ -61,6 +62,7 @@ export type ValueKind =
   | 'ratio'
   | 'share'
   | 'count'
+  | 'tokens'
   | 'usd'
   | 'usd_per_mtok'
   | 'gpu_hours_per_mtok'
@@ -72,6 +74,7 @@ const KIND_OF: Record<ValueFormat, ValueKind> = {
   ratio: 'ratio',
   percent: 'share',
   count: 'count',
+  tokens: 'tokens',
   usd: 'usd',
   usd_per_mtok: 'usd_per_mtok',
   gpu_hours_per_mtok: 'gpu_hours_per_mtok',
@@ -99,6 +102,8 @@ export function formatValue(kind: ValueKind, v: number): string {
       return `${Number((v * 100).toFixed(1))}%`
     case 'count':
       return count(Math.round(v))
+    case 'tokens':
+      return `${compactTokens(v)} tokens`
     case 'usd':
       return `$${count(Math.round(v / 1e6))}M`
     case 'usd_per_mtok':
@@ -179,6 +184,14 @@ export function detailRows(detail: unknown): DetailRow[] {
     })
   }
   byCompany(d.shares, 'share', 'Each lab')
+  const tokens = asRecord(d.tokens)
+  if (tokens) {
+    const parts = Object.entries(tokens).flatMap(([id, v]) => {
+      const n = num(v)
+      return n === null ? [] : [`${companyName(id)} ${compactTokens(n)}`]
+    })
+    if (parts.length) rows.push({ label: 'Each lab’s tokens', value: parts.join(' · ') })
+  }
   byCompany(d.rivals, 'share', 'Rivals, same period')
   const breakdown = (record: unknown, label: string) => {
     const by = asRecord(record)

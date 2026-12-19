@@ -35,11 +35,13 @@ export const ANTHROPIC_THESIS: ThesisDef = {
       n: 2,
       text: 'Developer demand is growing, not only price',
       signal_label:
-        "Anthropic's share of the nine tracked labs' OpenRouter tokens (not of all OpenRouter tokens), trailing 7 days",
+        "Anthropic's OpenRouter tokens, trailing 7 days (a volume on one aggregator, not a share)",
       kill_condition: 'More than 20% below its trailing 13-week average',
+      // A volume since 2026-12-19, after the share broke on a rival's surge:
+      // see docs/theses/anthropic.md › Revisions.
       spec: {
         kind: 'measured',
-        signal: 'openrouter-lab-token-share',
+        signal: 'openrouter-lab-tokens',
         rule: {
           rule: 'below-trailing-average',
           margin: 0.2,

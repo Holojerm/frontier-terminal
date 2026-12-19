@@ -120,7 +120,7 @@ describe('evaluateTheses', () => {
 
     // Spend premium: every day with a full 7-day window, each at that day's prices.
     expect(by['anthropic-spend-premium']!.readings_written).toBe(34)
-    // Lab token share: every day with a full 7-day window behind it.
+    // Lab tokens: every day with a full 7-day window behind it.
     expect(by['anthropic-demand-growth']!.readings_written).toBe(34)
     // Open roles: one per day since the board's first snapshot.
     expect(by['anthropic-hiring-scale']!.readings_written).toBeGreaterThan(40)
@@ -151,11 +151,16 @@ describe('evaluateTheses', () => {
     expect(runs.every((r) => r.changed)).toBe(true)
 
     const readings = await db.select().from(schema.claimReadings)
-    const share = readings.find(
+    const demand = readings.find(
       (r) => r.claim_id === 'anthropic-demand-growth' && r.date === NEWEST,
     )!
-    expect(share.value).toBe(0.25)
-    expect(share.source_url).toBe(RANKINGS_URL)
+    // Anthropic's own 7 days of tokens, not its 25% of the labs': a rival's surge can't move it.
+    expect(demand.value).toBe(7 * 250_000_000)
+    expect(JSON.parse(demand.detail).tokens).toMatchObject({
+      anthropic: 7 * 250_000_000,
+      openai: 7 * 500_000_000,
+    })
+    expect(demand.source_url).toBe(RANKINGS_URL)
     const roles = readings.filter((r) => r.claim_id === 'anthropic-hiring-scale').at(-1)!
     expect(roles.value).toBe(17)
     expect(JSON.parse(roles.detail).by_department).toEqual({ Sales: 12, Compute: 5 })
