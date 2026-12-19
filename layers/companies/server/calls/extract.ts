@@ -436,12 +436,14 @@ function revenueKind(
     const w = raw.replace(/[;:()“”"™®]/g, '')
     if (raw.endsWith(',') && kept.length + 1 < words.length - i) break
     if (raw.endsWith(',') || !w || STOP.has(w.toLowerCase()) || /\d|%|\$/.test(w)) break
-    if (/ing$/i.test(w) || (/ed$/.test(w) && !/^[A-Z]/.test(w))) break
+    // "networking revenue", "licensing revenue": a business line that ends like a verb.
+    const line = SEGMENT_WORDS.has(w.toLowerCase())
+    if (!line && (/ing$/i.test(w) || (/ed$/.test(w) && !/^[A-Z]/.test(w)))) break
     // A heading in capitals ("OUTLOOK", "ACCELERATING"); segment acronyms are short (QCT, DCAI).
     if (/^[A-Z-]{6,}$/.test(w)) break
     if (GENERIC.has(w.toLowerCase())) break
     // A business line is a name (Data Center, QCT, ISG) or one of the common lowercase ones.
-    if (!/[A-Z]/.test(w) && !SEGMENT_WORDS.has(w.toLowerCase())) break
+    if (!/[A-Z]/.test(w) && !line) break
     kept.unshift(w)
   }
   const phrase = kept.join(' ').replace(/\s+segment$/i, '')
@@ -476,7 +478,12 @@ function revenueKind(
   // "In cloud and AI, we expect revenue to grow 60% to 72%"
   // A comma lead names what follows ("In devices and consumer, ..."); one
   // without a comma must be a name ("In Productivity and Business Processes we ...").
-  const comma = /^(?:In|For|At|Within)\s+([A-Za-z][\w&\s-]{1,40}?),\s/.exec(text)
+  // A PDF can run a page's header into the sentence that opens the page, so the comma lead
+  // is the last capitalised one before the metric, in the same clause, not only the text's start.
+  const comma =
+    [...text.slice(0, at).matchAll(/(?:^|\s)(?:In|For|At|Within)\s+([A-Za-z][\w&\s-]{1,40}?),\s/g)]
+      .filter((m) => !/[.;:!?]/.test(text.slice(m.index + m[0].length, at)))
+      .at(-1) ?? null
   const bare =
     /^(?:In|For|At|Within)\s+([A-Z][\w&-]*(?:\s+(?:[A-Z][\w&-]*|and))*?)\s+(?=we\b|our\b)/.exec(
       text,
@@ -484,7 +491,7 @@ function revenueKind(
   const lead = comma ?? bare
   if (
     lead &&
-    at > lead[0].length &&
+    at > lead.index + lead[0].length &&
     !/\b(?:quarter|year|fiscal|total|summary|addition|Q[1-4]|guidance|outlook|light of|terms of|order to|short|particular|general|example|instance|context|closing|aggregate|other words|turn|sum|the)\b|^\d/i.test(
       lead[1]!,
     ) &&
