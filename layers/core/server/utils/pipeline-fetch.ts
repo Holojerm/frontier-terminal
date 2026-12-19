@@ -36,6 +36,13 @@ export const SEC_CONTACT_UNSET = 'NUXT_SEC_CONTACT_EMAIL unset'
 
 export const OPENROUTER_KEY_UNSET = 'NUXT_OPENROUTER_API_KEY not set'
 export const GITHUB_TOKEN_UNSET = 'NUXT_GITHUB_TOKEN not set'
+export const CLOUDFLARE_RADAR_TOKEN_UNSET = 'NUXT_CLOUDFLARE_RADAR_TOKEN not set'
+
+/** Cloudflare Radar's API answers only with a bearer token; it has no anonymous tier. */
+export function needsCloudflareRadarToken(url: string): boolean {
+  const u = new URL(url)
+  return u.hostname === 'api.cloudflare.com' && u.pathname.startsWith('/client/v4/radar/')
+}
 
 /** GitHub's search API: anonymous calls share a per-IP limit a Worker's egress cannot own. */
 export function needsGithubToken(url: string): boolean {
@@ -80,6 +87,8 @@ export interface FetcherOptions extends UserAgentOptions {
   openrouterApiKey?: string
   /** NUXT_GITHUB_TOKEN: sent only to api.github.com/search/*. Never logged. */
   githubToken?: string
+  /** NUXT_CLOUDFLARE_RADAR_TOKEN: sent only to api.cloudflare.com/client/v4/radar/*. Never logged. */
+  cloudflareRadarToken?: string
   fetch?: typeof globalThis.fetch
   sleep?: (ms: number) => Promise<void>
   /** The clock GitHub search pacing reads; Date.now by default. */
@@ -286,7 +295,8 @@ export function createFetcher(options: FetcherOptions): SourceFetcher {
     // for a secret.
     const openrouter = needsOpenRouterKey(source.url)
     const github = needsGithubToken(source.url)
-    const credentialed = openrouter || github
+    const radar = needsCloudflareRadarToken(source.url)
+    const credentialed = openrouter || github || radar
     if (openrouter) {
       const key = options.openrouterApiKey?.trim() ?? ''
       if (!key) return { ok: false, status: null, detail: OPENROUTER_KEY_UNSET, skipped: true }
@@ -298,6 +308,12 @@ export function createFetcher(options: FetcherOptions): SourceFetcher {
       headers.Authorization = `Bearer ${token}`
       headers.Accept = 'application/vnd.github+json'
       await paceGithubSearch()
+    }
+    if (radar) {
+      const token = options.cloudflareRadarToken?.trim() ?? ''
+      if (!token)
+        return { ok: false, status: null, detail: CLOUDFLARE_RADAR_TOKEN_UNSET, skipped: true }
+      headers.Authorization = `Bearer ${token}`
     }
 
     let last: FetchOutcome = { ok: false, status: null, detail: 'no attempt made' }

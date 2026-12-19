@@ -25,6 +25,7 @@ import {
 } from '#layers/adoption/server/recipes/npm-downloads'
 import { PAY_RECIPES } from '#layers/talent/server/recipes/pay-bands'
 import { PYPI_LAB_RECIPES } from '#layers/adoption/server/recipes/pypi-downloads'
+import { RADAR_AGENT_TRAFFIC } from '#layers/adoption/server/recipes/radar-agent-traffic'
 import { RAMP_AI_INDEX } from '#layers/adoption/server/recipes/ramp-ai-index'
 import { RATE_LIMIT_RECIPES } from '#layers/pricing/server/recipes/rate-limits'
 import {
@@ -50,6 +51,7 @@ export const RECIPES: readonly Recipe[] = [
   ...NPM_CONTROL_RECIPES,
   ...PYPI_LAB_RECIPES,
   ...GITHUB_AGENT_RECIPES,
+  RADAR_AGENT_TRAFFIC,
   EPOCH_DATA_CENTERS,
   EPOCH_DATA_CENTER_TIMELINES,
   // Parents' filings, rate limits and posted pay.

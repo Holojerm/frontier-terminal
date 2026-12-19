@@ -215,6 +215,7 @@ describe('registry', () => {
       'npm-claude-code',
       'pypi-xai-sdk',
       'github-prs-jules',
+      'radar-agent-traffic',
       'epoch-data-center-timelines',
     ]) {
       expect(ids).toContain(id)

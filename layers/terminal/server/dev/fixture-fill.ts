@@ -116,11 +116,22 @@ export interface FixtureFillReport {
   theses: Awaited<ReturnType<typeof evaluateTheses>>
 }
 
+/**
+ * A source whose query carries the run's dates (Radar's trailing year) never asks for the URL
+ * its fixture was captured at: the capture under its own id on the same path answers.
+ */
+function datedCapture(source: FetchSource): ManifestFixture[] {
+  const path = (url: string) => url.split('?')[0]
+  return manifestFixtures.filter(
+    (f) => f.source_id === source.source_id && path(f.source_url) === path(source.url),
+  )
+}
+
 function fixtureFetcher(read: FixtureFillDeps['read'], pick: Choose): SourceFetcher {
   const byUrl = new Map<string, ManifestFixture[]>()
   for (const f of manifestFixtures) byUrl.set(f.source_url, [...(byUrl.get(f.source_url) ?? []), f])
   return async (source) => {
-    const fixture = pick(byUrl.get(source.url) ?? [], source)
+    const fixture = pick(byUrl.get(source.url) ?? datedCapture(source), source)
     if (!fixture) return NO_FIXTURE
     const text = await read(fixture.path)
     return { ok: true, status: 200, text, bytes: text.length }

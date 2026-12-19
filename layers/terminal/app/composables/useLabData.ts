@@ -125,6 +125,10 @@ export async function useLabData(lab: LabId) {
       },
       downloads: d.downloads.filter((x) => x.lab === lab),
       agent_prs: d.agent_prs.filter((x) => x.lab === lab),
+      agent_traffic: d.agent_traffic && {
+        ...d.agent_traffic,
+        series: d.agent_traffic.series.filter((s) => s.lab === lab),
+      },
     }),
   })
   const limits = useFetch<LimitsData>('/api/limits', {

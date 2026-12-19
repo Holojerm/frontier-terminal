@@ -1776,6 +1776,15 @@
       "trim": "none — committed whole"
     },
     {
+      "path": "fixtures/recipes/radar-agent-traffic.json",
+      "source_id": "radar-agent-traffic",
+      "source_url": "https://api.cloudflare.com/client/v4/radar/bots/timeseries_groups/BOT?aggInterval=1w&botCategory=AI_ASSISTANT&limitPerGroup=100&dateStart=2025-12-15T00:00:00Z&dateEnd=2026-12-14T00:00:00Z&format=json",
+      "fetched_at": "2026-12-19T16:46:32Z",
+      "http_status": 200,
+      "raw_bytes": 26040,
+      "trim": "none — committed whole"
+    },
+    {
       "path": "fixtures/guidance/meta-2024-10-30-ex99-1.htm",
       "source_id": "guidance-meta-2024-10-30",
       "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680124000077/meta-09302024xexhibit991.htm",
