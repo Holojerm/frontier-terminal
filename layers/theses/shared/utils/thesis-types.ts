@@ -49,6 +49,8 @@ export type ValueFormat =
   | 'ratio'
   | 'percent'
   | 'count'
+  /** A token count, printed at its scale ('17.7T tokens'). */
+  | 'tokens'
   | 'usd'
   /** A token price, USD per million tokens. */
   | 'usd_per_mtok'
@@ -64,7 +66,8 @@ export type ValueFormat =
 
 export type SignalSpec =
   | { kind: 'measured'; signal: 'openrouter-spend-premium'; rule: MeasuredRule }
-  | { kind: 'measured'; signal: 'openrouter-lab-token-share'; rule: MeasuredRule }
+  /** The company's own OpenRouter tokens, trailing 7 days: a volume, not a share. */
+  | { kind: 'measured'; signal: 'openrouter-lab-tokens'; rule: MeasuredRule }
   | {
       kind: 'measured'
       signal: 'open-roles-in-departments'

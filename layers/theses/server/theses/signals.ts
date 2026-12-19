@@ -7,6 +7,7 @@
 // too, joining each day to the price catalog rewound to that day.
 
 import { companyName, type CompanyId } from '#layers/core/shared/utils/companies'
+import { compactTokens } from '#layers/core/shared/utils/terminal-format'
 import type { HiringHistoryData } from '../../../talent/shared/types/hiring'
 import type { LabId } from '../../../core/shared/types/common'
 import type { ClaimDef, SignalSpec, ValueFormat } from '../../shared/utils/thesis-types'
@@ -29,7 +30,6 @@ import {
   flagshipBlendedPrice,
   flagshipPriceToGpu,
   labsCombinedShare,
-  labShares,
 } from './compute-signals'
 import { belowCut } from '#layers/adoption/shared/utils/below-cut'
 import { readNormalizedTrailing } from './download-signals'
@@ -162,12 +162,13 @@ async function spendPremium(
   )
 }
 
-/** The company's share of the tracked labs' tokens over each trailing 7 days present. */
-async function labTokenShare(
-  db: PipelineDb,
-  company: LabId,
-  days: number,
-): Promise<SignalReading[]> {
+/**
+ * The company's own tokens over each trailing 7 days present. A volume, not a
+ * share of the tracked labs' tokens: one rival's surge moves a share without
+ * the company's demand changing (docs/theses/anthropic.md › Revisions,
+ * 2026-12-19). Every lab's tokens ride beside it as context.
+ */
+async function labTokens(db: PipelineDb, company: LabId, days: number): Promise<SignalReading[]> {
   const rows = (await rankingObservations(db, days)).filter((r) =>
     splitPermaslug(r.model_permaslug),
   )
@@ -178,16 +179,17 @@ async function labTokenShare(
     const inWindow = rows.filter((r) => window.has(r.date))
     const tokens = Object.fromEntries(PROVIDER_ORDER.map((p) => [p, 0])) as Record<LabId, number>
     for (const r of inWindow) tokens[r.provider as LabId] += r.total_tokens
-    const lab = PROVIDER_ORDER.reduce((n, p) => n + tokens[p], 0)
-    // Below OpenRouter's top-50 cut the company's tokens are unmeasured: no reading, not 0%.
-    if (lab === 0 || belowCut(company, tokens[company])) continue
+    // Below OpenRouter's top-50 cut the company's tokens are unmeasured: no reading, not 0.
+    if (belowCut(company, tokens[company])) continue
+    const listed = PROVIDER_ORDER.filter((p) => !belowCut(p, tokens[p]))
     const prov = newestProv(inWindow)
     out.push({
       date: dates[i]!,
-      value: round(tokens[company] / lab),
+      value: tokens[company],
       detail: {
         window: { from: dates[i - 6], to: dates[i] },
-        ...labShares(tokens, lab),
+        tokens: Object.fromEntries(listed.map((p) => [p, tokens[p]])),
+        below_cut: PROVIDER_ORDER.filter((p) => belowCut(p, tokens[p])),
         compare: null,
       },
       source_url: prov.source_url,
@@ -242,9 +244,9 @@ export async function readSignal(
         spec.rule.rule === 'sustained-floor' ? spec.rule.comparator : null,
         historyDays,
       )
-    case 'openrouter-lab-token-share':
+    case 'openrouter-lab-tokens':
       if (!isLab(company)) return []
-      return labTokenShare(db, company, historyDays)
+      return labTokens(db, company, historyDays)
     case 'open-roles-in-departments':
       if (!isLab(company)) return []
       return openRolesIn(db, company, spec.departments, deps)
@@ -289,6 +291,7 @@ const BY_FORMAT: Record<ValueFormat, Formatter> = {
   ratio: (v) => `${v.toFixed(2)}×`,
   percent: (v) => `${(v * 100).toFixed(1)}%`,
   count: (v) => Math.round(v).toLocaleString('en-US'),
+  tokens: (v) => `${compactTokens(v)} tokens`,
   usd: (v) => `$${(v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 })}M`,
   usd_per_mtok: (v) => `$${v.toFixed(2)}/MTok`,
   gpu_hours_per_mtok: (v) => `${v.toFixed(2)} GPU-h/MTok`,
@@ -314,10 +317,11 @@ function valueFormatOfSpec(spec: Measured): ValueFormat {
     case 'probe-peak-to-offpeak':
       return 'ratio'
     case 'gpu-spot-to-on-demand':
-    case 'openrouter-lab-token-share':
     case 'openrouter-labs-combined-share':
     case 'sec-revenue-yoy-growth':
       return 'percent'
+    case 'openrouter-lab-tokens':
+      return 'tokens'
     case 'open-roles-in-departments':
     case 'cluster-roles-across-labs':
     case 'capex-guidance-shortfalls':
