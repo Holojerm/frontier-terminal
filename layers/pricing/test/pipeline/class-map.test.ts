@@ -478,6 +478,28 @@ describe('the cards on a page that does not name its models', () => {
     expect(google.size).toBe(27)
   })
 
+  it('reads a headline card whose Model code is code-formatted, not bold (2026-12-19)', () => {
+    // Google re-rendered the bullet `*Model code* **gemini-4-carbon**` as
+    // `*Model code* `gemini-4-carbon`` and renamed the card "Gemini 4 Carbon" to "Gemini Carbon",
+    // which names no slug: without the bullet, the judge could not tie Carbon's own description
+    // to Carbon, and the flagship cell stayed under review.
+    const page = fixtureText('fixtures/pricing/google-models.2026-12-19.md')
+    expect(page).toContain('*   *Model code* `gemini-4-carbon`')
+    const google = cardDescriptions('google-models-md', page)
+    expect([...google.get('gemini-4-carbon')!]).toEqual([
+      'Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.',
+    ])
+    expect([...google.get('gemini-helium')!]).toEqual([
+      'Best-in-class intelligence with speed and efficiency for high-volume workloads, parallel subagents, and complex everyday tasks.',
+    ])
+    expect(
+      cardOwners(
+        google,
+        'Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.',
+      ),
+    ).toEqual(['gemini-4-carbon'])
+  })
+
   it('reads a card line only as a paragraph of its own, and a plain name only with a Model code', () => {
     const read = (md: string) => [...cardDescriptions('google-models-md', md)]
     const card = ['Gemini X — A sentence.', '', '*   *Model code* **gemini-x**', ''].join('\n')
