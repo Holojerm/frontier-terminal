@@ -49,7 +49,13 @@ function markdocAttributes(tag: string): Map<string, string> {
 }
 
 const MD_SLUG = /\/docs\/models\/([A-Za-z0-9._-]+)/
-const MODEL_CODE = /\*Model code\*\s*\*\*`?([A-Za-z0-9._-]+)`?\*\*/
+// The slug bold (`**gemini-4-carbon**`, to 2026-12-18) or code-formatted (`` `gemini-4-carbon` ``,
+// from 2026-12-19), never bare text.
+const MODEL_CODE = /\*Model code\*\s*(?:\*\*`?([A-Za-z0-9._-]+)`?\*\*|`([A-Za-z0-9._-]+)`)/
+const modelCode = (body: string) => {
+  const match = body.match(MODEL_CODE)
+  return match ? (match[1] ?? match[2]!) : undefined
+}
 
 /**
  * Google's models.md as Markdoc (2026-11-03 to 2026-12-15): a `{% card description="…" %}`
@@ -68,7 +74,7 @@ function googleMarkdocCards(text: string, out: CardDescriptions): void {
       const start = match.index! + match[0].length
       const end = text.indexOf('{% /card %}', start)
       const body = text.slice(start, end === -1 ? undefined : end)
-      slug = body.match(MODEL_CODE)?.[1] ?? body.match(MD_SLUG)?.[1]
+      slug = modelCode(body) ?? body.match(MD_SLUG)?.[1]
     }
     if (slug) add(out, slug, description)
   }
@@ -86,7 +92,7 @@ const MD_LINK = /\[([^\]]+)\]\([^)]*\)/g
 /**
  * Google's models.md as Markdown (from 2026-12-15): a card is one line, `Name — description`.
  * A linked name is the self-closing card, named by its `/docs/models/<slug>` link; a plain
- * name is a headline card, named only by the `*Model code* **slug**` bullet in its body (which
+ * name is a headline card, named only by the `*Model code*` bullet in its body (which
  * runs to the next card or heading). A card line must be a paragraph of one line, so a
  * sentence in running text with a dash in it is not one, and a plain-name line with no Model
  * code under it adds nothing.
@@ -113,7 +119,7 @@ function googleMarkdownCards(text: string, out: CardDescriptions): void {
       const heading = lines.findIndex((l, i) => i > card.at && HEADING.test(l))
       const end = heading === -1 ? next : Math.min(next, heading)
       const body = lines.slice(card.at + 1, end).join('\n')
-      slug = body.match(MODEL_CODE)?.[1] ?? null
+      slug = modelCode(body) ?? null
     }
     if (slug) add(out, slug, card.description.replace(MD_LINK, '$1'))
   })
