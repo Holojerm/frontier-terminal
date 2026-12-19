@@ -14,6 +14,7 @@ import type { ClaimDef, SignalSpec, ValueFormat } from '../../shared/utils/thesi
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import {
   SHARE_WINDOW_DAYS,
+  daysBefore,
   rankingObservations,
   type RankingObservation,
 } from '#layers/adoption/server/utils/terminal-rankings'
@@ -75,12 +76,18 @@ const newestProv = (rows: readonly RankingObservation[]) =>
  * day's reading (DeepSeek and Alibaba before Nov 4, 2026, when they were first
  * tracked). The reading where the priced set changes records it in
  * lab_set_changed, so the step is marked on the chart rather than read as demand.
+ *
+ * Readings dated before `from` are computed only to learn the priced set the
+ * first returned reading follows. Without that seed the oldest reading a run
+ * rewrites always says its set did not change: on Dec 12, 2026 that reading was
+ * Nov 4, the day DeepSeek and Alibaba joined, and its note was wiped (#1086).
  */
 export function spendPremiumReadings(
   rows: readonly RankingObservation[],
   catalogAt: (at: string) => readonly SkuPrice[],
   company: LabId,
   comparator: LabId | null,
+  from: string | null = null,
 ): SignalReading[] {
   const dates = [...new Set(rows.map((r) => r.date))].sort()
   const out: SignalReading[] = []
@@ -109,6 +116,7 @@ export function spendPremiumReadings(
     const added = pricedBefore ? priced.filter((l) => !pricedBefore!.includes(l)) : []
     const removed = pricedBefore ? pricedBefore.filter((l) => !priced.includes(l)) : []
     pricedBefore = priced
+    if (from && to < from) continue
     out.push({
       date: to,
       value,
@@ -137,12 +145,21 @@ async function spendPremium(
   comparator: LabId | null,
   days: number,
 ): Promise<SignalReading[]> {
-  // The first reading needs its window's six earlier days.
+  // The first reading needs its window's six earlier days, and the reading the
+  // day before it, to say whether its priced set changed.
   const [rows, rewind] = await Promise.all([
-    rankingObservations(db, days + SHARE_WINDOW_DAYS - 1),
+    rankingObservations(db, days + SHARE_WINDOW_DAYS),
     entityRewinder(db, 'model'),
   ])
-  return spendPremiumReadings(rows, (at) => skuPrices(rewind(at).rows), company, comparator)
+  const newest = rows.reduce((d, r) => (r.date > d ? r.date : d), '')
+  if (!newest) return []
+  return spendPremiumReadings(
+    rows,
+    (at) => skuPrices(rewind(at).rows),
+    company,
+    comparator,
+    daysBefore(newest, days - 1),
+  )
 }
 
 /** The company's share of the tracked labs' tokens over each trailing 7 days present. */

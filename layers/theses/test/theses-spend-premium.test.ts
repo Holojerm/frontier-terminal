@@ -66,6 +66,26 @@ describe('spendPremiumReadings', () => {
     expect(readings[2]!.detail.lab_set_changed).toBeNull()
   })
 
+  // #1086: the daily run rewrites only its newest readings. On Dec 12, 2026 the
+  // oldest one it rewrote was Nov 4, the day DeepSeek and Alibaba joined, so it
+  // stored that day with no note under Nov 3's older reading (1.98 to 4.28).
+  it('marks a priced-set change on the oldest reading a run returns', () => {
+    const catalogAt = (at: string) => (at >= '2026-12-08' ? [...base, deepseek] : base)
+    const unseeded = spendPremiumReadings(
+      rows.filter((r) => r.date >= '2026-12-02'),
+      catalogAt,
+      'anthropic',
+      'openai',
+    )
+    expect(unseeded[0]!.date).toBe('2026-12-08')
+    expect(unseeded[0]!.detail.lab_set_changed).toBeNull()
+
+    const readings = spendPremiumReadings(rows, catalogAt, 'anthropic', 'openai', '2026-12-08')
+    expect(readings.map((r) => r.date)).toEqual(['2026-12-08', '2026-12-09'])
+    expect(readings[0]!.detail.lab_set_changed).toEqual({ added: ['deepseek'], removed: [] })
+    expect(readings[1]!.detail.lab_set_changed).toBeNull()
+  })
+
   it('divides by the priced tokens, never by every lab’s tokens', () => {
     const [r] = spendPremiumReadings(rows, () => base, 'anthropic', 'openai')
     // DeepSeek unpriced: its 80% of tokens stays out of both shares.
