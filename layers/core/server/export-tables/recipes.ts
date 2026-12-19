@@ -2,14 +2,24 @@
 // (server/registries/export-tables.ts), which fixes the order; the adoption
 // layer's download_series follows it (layers/adoption/server/export-tables/downloads.ts).
 
+import { ne } from 'drizzle-orm'
+
 import * as tables from '#server/db/schema'
 import { countedRows } from '#layers/core/server/utils/row-counts'
 import { plainTable, type ExportTable } from '#layers/core/server/utils/terminal-export-views'
 
+/**
+ * The recipe whose rows /export never serves: Cloudflare Radar's, under CC
+ * BY-NC 4.0. The export labels each row with our own license, and a
+ * licensee's key relabels the older ones for commercial use; neither is ours
+ * to say of this data. /api/adoption serves it, naming its license.
+ */
+export const EXPORT_WITHHELD_RECIPE = 'radar-agent-traffic'
+
 export const RECIPE_TABLES = {
   recipe_observations: plainTable(
     'recipe_observations',
-    'What each thesis recipe read from its public source (server/registries/recipes.ts). One row per recipe, key, and date, with the value, the fields kept beside it, and the R2 key of the raw bytes.',
+    'What each thesis recipe read from its public source (server/registries/recipes.ts). One row per recipe, key, and date, with the value, the fields kept beside it, and the R2 key of the raw bytes. Cloudflare Radar’s rows (radar-agent-traffic, CC BY-NC 4.0) are left out. /api/adoption serves them.',
     tables.recipeObservations,
     {
       id: {
@@ -72,7 +82,8 @@ export const RECIPE_TABLES = {
       tables.recipeObservations.id,
     ],
     'a recipe observation is rewritten in place when a re-read gives a different value, and the value it replaced is not kept.',
-    (db) => countedRows(db, 'recipe_observations'),
+    (db) => countedRows(db, 'recipe_observations', EXPORT_WITHHELD_RECIPE),
     { recipe_id: tables.recipeObservations.recipe_id },
+    ne(tables.recipeObservations.recipe_id, EXPORT_WITHHELD_RECIPE),
   ),
 } satisfies Record<string, ExportTable>

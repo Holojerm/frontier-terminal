@@ -9,7 +9,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Demand',
     summary:
-      'Each frontier lab’s share of tokens routed through OpenRouter over the newest seven days, the implied spend share at list price, weekly share and top models. Also Ramp’s share of US businesses paying each lab, SDK and coding-agent downloads, and coding-agent pull requests. None of it is market share.',
+      'Each frontier lab’s share of tokens routed through OpenRouter over the newest seven days, the implied spend share at list price, weekly share and top models. Ramp’s share of US businesses paying each lab, SDK and coding-agent downloads, agent pull requests and web traffic. None of it is market share.',
   },
 })
 
@@ -46,8 +46,9 @@ useSeo({
   ],
 })
 
-// Three windows on demand, one tab each: what OpenRouter routes, which
-// businesses pay, and what developers install. A window with no payload gets
+// Four windows on demand, one tab each: what OpenRouter routes, which
+// businesses pay, what developers install, and what the labs' agents request
+// on the web. A window with no payload gets
 // no tab. OpenRouter's whole history by week is a tab of its own: with it the
 // first tab ran past the length budget on a phone.
 const tabs = computed(() => [
@@ -55,6 +56,7 @@ const tabs = computed(() => [
   ...(rankings.value?.status === 'ok' ? [{ value: 'weekly', label: 'OpenRouter by week' }] : []),
   ...(adoption.value?.ramp ? [{ value: 'enterprise', label: 'Enterprise' }] : []),
   ...(adoption.value ? [{ value: 'developers', label: 'Developers' }] : []),
+  ...(adoption.value?.agent_traffic ? [{ value: 'web-agents', label: 'Web agents' }] : []),
   ...(claims.value?.rows.length ? [{ value: 'stated', label: 'Stated volumes' }] : []),
 ])
 </script>
@@ -64,7 +66,7 @@ const tabs = computed(() => [
     range
     title="Demand"
     method="rankings"
-    lede="OpenRouter tokens per lab, enterprise adoption, SDK downloads, and coding-agent activity. None of them is market share."
+    lede="OpenRouter tokens per lab, enterprise adoption, SDK downloads, coding-agent activity, and agent web traffic. None of them is market share."
     :as-of="rankings?.as_of"
     :error="Boolean(error)"
     error-title="Rankings didn’t load"
@@ -249,6 +251,20 @@ const tabs = computed(() => [
             </div>
           </TerminalPanel>
         </template>
+      </template>
+
+      <template #web-agents>
+        <TerminalPanel
+          v-if="adoption?.agent_traffic"
+          id="web-agents"
+          title="Agent web traffic"
+          note="Each lab bot’s share of the AI-assistant requests Cloudflare sees, weekly."
+        >
+          <TerminalAgentTraffic
+            :traffic="adoption.agent_traffic"
+            :caveat="adoption.caveats.agent_traffic"
+          />
+        </TerminalPanel>
       </template>
 
       <template #stated>

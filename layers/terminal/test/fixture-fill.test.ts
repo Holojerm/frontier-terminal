@@ -366,6 +366,9 @@ describe('one gap per figure', () => {
       queryReleases(db, ctx()),
       queryListedHiring(db),
     ])
+    // Radar's query carries the run's dates, so its capture answers by path
+    // (datedCapture): without it the browser suites never draw the panel.
+    expect(adoption.agent_traffic?.weeks.at(-1)).toBe('2026-12-07')
     const seen = { downloads: 0, releases: 0, boards: 0, gaps: 0 }
     const same = (what: string, mine: Gap | null | undefined, theirs: Gap | null) => {
       expect(stated(mine), what).toEqual(stated(theirs))

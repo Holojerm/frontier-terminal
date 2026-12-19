@@ -2361,6 +2361,34 @@ recipe_sources:
       pull requests that still exist. A PR deleted or made private since is
       missing, and one in a repository made public since is counted. Their
       rows carry `retrospective: true`.
+  radar-agent-traffic:
+    company: frontier-labs
+    url: https://api.cloudflare.com/client/v4/radar/bots/timeseries_groups/BOT?aggInterval=1w&botCategory=AI_ASSISTANT&limitPerGroup=100&dateStart={monday 52 weeks back}&dateEnd={this monday}&format=json
+    page: https://radar.cloudflare.com/bots
+    format: JSON, Cloudflare Radar API time series grouped by bot; each bot's percent of the AI_ASSISTANT category's requests per week (Monday to Sunday, UTC), 52 weeks a request
+    verdict: include
+    terms: >-
+      "Data available via Radar API endpoints is made available under the CC
+      BY-NC 4.0 license" (developers.cloudflare.com/radar). The API is the
+      documented way to read Radar and has no anonymous tier, so it needs
+      NUXT_CLOUDFLARE_RADAR_TOKEN. No robots.txt on api.cloudflare.com (404).
+      Read 2026-12-19.
+    rights: upstream
+    caveats: >-
+      A share of the requests Radar classes as AI assistant traffic, on sites
+      behind Cloudflare: web requests, not users or tasks, so an agent that
+      works through app connectors barely shows. Radar reclassifies bots, and
+      a past week can change: in the week of 2026-09-28 ChatGPT-User fell
+      from 60.5% to 8.1% as ChatGPT agent went from 0 to 64.1%, with no
+      annotation saying whether traffic or a label moved. Each run rewrites
+      the weeks it returns. The answer carries the week in progress, which is
+      left out until Radar's lastUpdated is past its end. A range of 374 days
+      or more is refused, so the series starts 52 weeks before the first
+      run. Which bot belongs to which lab is our reading of Radar's bot
+      directory (layers/adoption/shared/utils/agent-traffic.ts): Claude Duet's
+      requests are inside Claude-Agent, and Radar lists no bot for OpenAI's
+      dots. The rows are not in /export, whose license labels are ours:
+      /api/adoption serves them under Cloudflare's license.
   epoch-data-centers:
     company: frontier-labs
     url: https://epoch.ai/data/data_centers/data_centers.csv

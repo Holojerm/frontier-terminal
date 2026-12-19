@@ -1498,3 +1498,24 @@ The personal-use and no-republishing clauses are the ones the 2026-11-21 verdict
 **Not verified.** Whether these hosts answer Workers' egress as they answered the Mac mini: the first production runs show it (a refusal is kept on the `call-discover` read row and named in the flag). Whether each parent company's terms bind its IR subdomain, which none of the IR pages links in its static HTML.
 
 **Verdict.** Include, unchanged (`call-transcripts-company`, `call-audio-company`).
+
+## Addendum, 2026-12-19: agent web traffic (Cloudflare Radar)
+
+**The question.** The labs shipped always-on agents in 2026 (xAI's Grok Bot, Meta's Muse, OpenAI's dots, Anthropic's Claude Duet), and none publishes usage for them. What outside source counts them?
+
+**What was read, 2026-12-19.**
+
+| Source | Finding |
+| --- | --- |
+| Cloudflare Radar API, `radar/bots/timeseries_groups/BOT` | Each bot's share of a bot category's requests, weekly. Lists `Grok Bot`, `Muse`, `ChatGPT agent`, `Claude-Agent` (its directory entry: "includes Claude Duet requests") and `Google-Agent`. No entry for dots. License: "Data available via Radar API endpoints is made available under the CC BY-NC 4.0 license" (developers.cloudflare.com/radar). Needs a token |
+| status.x.ai | Grok Bot is a component with its own incidents; the feed we already read carries them |
+| status.openai.com | Dots is a component with an uptime chart; its incidents are in the feed we already read |
+| status.claude.com, metastatus.com | No component for Duet or Muse |
+| Ramp AI Index | Vendor level only |
+| App stores, Similarweb, Appfigures | The agents live inside their parent apps; the per-product estimates are paid |
+
+**Verdict.** Include Radar as `radar-agent-traffic`, `rights: upstream`. The site is free and sells nothing, which is the non-commercial use the license allows. The rows keep Cloudflare's license at every age, so they stay out of `/export`, where each row is labeled with our license and a licensee's key relabels older rows for commercial use. `/api/adoption` and `get_adoption` serve them and name the license.
+
+**How it runs.** One request every six hours for the 52 weeks before the current one (Radar refuses 374 days or more). The week in progress is in the answer and is dropped until Radar's `lastUpdated` passes its end. Every bot in the category is stored; `/api/adoption` shows the tracked labs' bots and sums the rest.
+
+**Not verified.** Whether dots' requests are what Radar counts as `ChatGPT agent`. Whether the move from `ChatGPT-User` to `ChatGPT agent` in the week of 2026-09-28 was traffic or a relabel; Radar annotates neither.
