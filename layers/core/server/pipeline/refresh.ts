@@ -356,6 +356,7 @@ async function parseAndStore(
   // was there before we read it, so its rows land as a baseline's would.
   const widened = stored !== null && stored.scope !== lane.scope
 
+  const held = lane.readsStored ? await currentEntities(deps.db, source.source_id) : undefined
   const parsed = lane.parse(body.text, {
     prov: { source_url: source.url, fetched_at },
     snapshotId: snapshot.id,
@@ -363,6 +364,7 @@ async function parseAndStore(
     ...blocks,
     derivedKey: derivedKeyOf(source.source_id),
     ...inputs,
+    ...(held ? { stored: held } : {}),
   })
   const note = parsed.note ?? null
   const problems = parsed.problems ?? []
@@ -384,11 +386,13 @@ async function parseAndStore(
     first_seen_at: row.fetched_at,
   })
 
-  const before = await currentEntities(
-    deps.db,
-    source.source_id,
-    lane.removals === 'append-only' ? parsed.entities.map((e) => e.entity_key) : undefined,
-  )
+  const before =
+    held ??
+    (await currentEntities(
+      deps.db,
+      source.source_id,
+      lane.removals === 'append-only' ? parsed.entities.map((e) => e.entity_key) : undefined,
+    ))
   const { changes: all, upserts } = diff(before, parsed.entities, fetched_at, source.url)
   const kept = lane.removals === 'set' ? all : all.filter((c) => c.change_type !== 'removed')
   const added = kept.filter((c) => c.change_type === 'added')
