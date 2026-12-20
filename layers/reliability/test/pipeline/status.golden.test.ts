@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { diff } from '#layers/core/server/pipeline/diff'
+import type { IncidentRow } from '#layers/core/server/utils/contracts'
 import { normalizeIncidents } from '../../server/pipeline/normalize'
 import { parseAnthropicStatus } from '../../server/pipeline/parsers/status/anthropic-status'
 import {
@@ -8,6 +9,7 @@ import {
   parseGoogleCloudStatus,
 } from '../../server/pipeline/parsers/status/google-cloud-status'
 import { parseMistralStatus } from '../../server/pipeline/parsers/status/mistral-status'
+import { incidentioItems } from '../../server/pipeline/parsers/status/incidentio-rss'
 import { parseOpenaiStatus } from '../../server/pipeline/parsers/status/openai-status'
 import { statuspageIncidentUrl, utcStamp } from '../../server/pipeline/parsers/status/statuspage'
 import { parseXaiStatus, rfc822ToIso } from '../../server/pipeline/parsers/status/xai-status'
@@ -121,6 +123,66 @@ describe('status lane', () => {
     expect(() => parseOpenaiStatus(JSON.stringify(feed), '<html>challenge</html>')).toThrow(
       'openai-status: the RSS side: not an RSS document',
     )
+  })
+
+  test('openai: a stored incident the JSON feed has dropped takes its components from the RSS feed', () => {
+    const prov = provenanceOf('openai-status')
+    // The RSS fixture's 101 incidents as the store would hold them from
+    // earlier reads of the JSON feed: impact stated, no components.
+    const ids = incidentioItems(openaiFeed).map((i) => i.id)
+    expect(ids).toHaveLength(101)
+    const held = (id: string): IncidentRow => ({
+      provider: 'openai',
+      incident_id: id,
+      title: `Stored ${id}`,
+      impact: 'minor',
+      status: 'resolved',
+      started_at: '2026-10-01T00:00:00Z',
+      resolved_at: '2026-10-01T01:00:00Z',
+      components: [],
+      incident_url: `https://status.openai.com/incidents/${id}`,
+      source_url: prov.source_url,
+      fetched_at: '2026-10-01T02:00:00Z',
+    })
+    // The JSON feed on that day: the newest 25 of them.
+    const feed = JSON.stringify({
+      page: { url: 'https://status.openai.com/' },
+      incidents: ids.slice(0, 25).map((id) => ({
+        id,
+        name: `Listed ${id}`,
+        status: 'resolved',
+        impact: 'major',
+        created_at: '2026-12-10T00:00:00Z',
+        resolved_at: '2026-12-10T01:00:00Z',
+      })),
+    })
+    const withComponents = (rows: readonly IncidentRow[]) =>
+      rows.filter((r) => r.components.length > 0).length
+
+    const alone = parseOpenaiStatus(feed, openaiFeed, prov)
+    expect([alone.rows.length, withComponents(alone.rows), alone.refilled]).toEqual([25, 20, 0])
+
+    // One stored incident older than the RSS feed: no item, so no row.
+    const gone = held('01M20QBACYZMK2PRCJQCBSWTYJ')
+    const out = parseOpenaiStatus(feed, openaiFeed, prov, [...ids.map(held), gone])
+    expect(StatuspageIncidentsOutput.safeParse({ rows: out.rows }).success).toBe(true)
+    expect([out.rows.length, withComponents(out.rows), out.refilled]).toEqual([101, 86, 76])
+    expect(out.unlisted).toBe(0)
+    expect(out.rows.map((r) => r.incident_id)).toEqual(ids.toSorted())
+
+    // The feed's oldest incident: everything as stored but the components and the read.
+    const oldest = out.rows.find((r) => r.incident_id === '01M348TX2DX7KPM9X857N4APNV')!
+    expect(oldest).toEqual({
+      ...held('01M348TX2DX7KPM9X857N4APNV'),
+      // Printed twice in the item ("Conversations (Operational)"), kept once.
+      components: ['Conversations'],
+      fetched_at: prov.fetched_at,
+    })
+    // An incident in both is the JSON feed's row, not the stored one.
+    expect(out.rows.find((r) => r.incident_id === ids[0])).toMatchObject({
+      title: `Listed ${ids[0]}`,
+      impact: 'major',
+    })
   })
 
   test('anthropic: 25 Atom entries, ids from the incident link, impact null, every field read from the feed', () => {

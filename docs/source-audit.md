@@ -1559,3 +1559,20 @@ The personal-use and no-republishing clauses are the ones the 2026-11-21 verdict
 
 **Keeping the map current.** The invariant `incident-components-grouped` runs daily and lists any component of these three labs that the map does not place. Until it is added, that component's incidents count under `none`. To fix one: read the vendor's status page for the group it sits in and add the name to that group's pattern.
 
+## Addendum, 2026-12-20: OpenAI's components back to the RSS feed's oldest incident
+
+**The question.** The first addendum of this day left incidents that had dropped out of the JSON feed without components, though the RSS feed still lists them. Can they take theirs without a field being invented?
+
+**What was read, 2026-12-20.**
+
+| Source | Finding |
+| --- | --- |
+| `status.openai.com/api/v2/incidents.json` (`openai-status`) | The newest 25 incidents, the oldest started 2026-12-01 |
+| `status.openai.com/feed.rss` (`openai-status-feed`) | 101 incidents (2026-09-22 to 2026-12-20), 86 with at least one component. The newest 25 are the JSON feed's, and 20 of those name a component |
+| Our store | Every incident the JSON feed has listed since the first read on 2026-09-09, each with the impact, status and times it had when last listed. Of the 101 the RSS feed lists, the 76 that left the JSON feed before the join carry no components |
+
+**Verdict.** No new source. The `openai-status` parse reads its own stored incidents, and one the RSS feed lists and the JSON feed no longer does is written again as stored with the RSS item's components. Nothing else on it is read from the RSS item. An RSS item with no stored incident yields no row, since the feed prints no impact.
+
+**How it runs.** The first parse rewrites those incidents in place and logs no change, as the join did. On the fixture, incidents with a component go from 20 of 101 to 86 of 101. After that an old incident is written only if OpenAI edits its components, which logs as a change.
+
+**Limits.** Incidents that started before the RSS feed's oldest item on the day of that first parse keep an empty list, and `coverage_from` states where components begin. An incident that left the JSON feed while still open keeps the status it had then: the RSS item's status is not read into a stored row.

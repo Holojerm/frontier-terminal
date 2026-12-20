@@ -691,6 +691,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'API and app incidents. /api/incidents and get_incidents add surfaces: each lab’s incidents by the product group its status page files them under, for the three labs whose feeds name components. OpenAI: API, ChatGPT, Codex. xAI: API, Grok, Grok Build, Grok Bot. DeepSeek: API, Chat app. A row has the fields of a products row plus surface (api, app or none) and group, the vendor’s label. An incident counts in every group it names, and each lab’s none row holds those that name no group. No export column changed.',
   },
+  {
+    version: '1.58.1',
+    date: '2026-12-20',
+    summary:
+      'OpenAI’s incident components go back further. Its status page’s RSS feed lists about three months of incidents where the JSON feed holds 25, so an incident stored from an earlier read now takes its components from the RSS item of the same id. Its impact, status and times stay as stored. components is filled on OpenAI’s incidents back to late September 2026, where it began at 2026-12-01, in /api/incidents, get_incidents and the payload of the incidents export, and coverage_from on OpenAI’s products and surfaces rows moves back with it. No columns changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

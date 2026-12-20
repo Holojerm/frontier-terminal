@@ -23,6 +23,20 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.58.1 (2026-12-20)
+
+OpenAI's incident components go back further.
+
+- OpenAI's status page lists about three months of incidents in its RSS feed
+  where its JSON feed holds 25. An incident stored from an earlier read now
+  takes its `components` from the RSS item of the same id. Its impact, status
+  and times stay as stored.
+- `components` is filled on OpenAI's incidents back to late September 2026,
+  where it began at 2026-12-01, in `/api/incidents`, `get_incidents` and the
+  payload of the incidents export. `coverage_from` on OpenAI's `products` and
+  `surfaces` rows moves back with it.
+- No columns changed.
+
 ## 1.58.0 (2026-12-20)
 
 API and app incidents.
