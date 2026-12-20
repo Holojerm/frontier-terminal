@@ -18,7 +18,9 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
         'clock, so a feed that stopped answering shows an earlier window_to rather than a quiet stretch. Not an SLA and not comparable across vendors: OpenAI’s feed mixes ChatGPT with API incidents (read components, ' +
         'joined from its RSS feed since 2026-12-20; earlier incidents carry none); xAI’s RSS history covers Cursor’s products alongside Grok and the API (read components). DeepSeek’s titles are Chinese with the English in parentheses. ' +
         'products counts the same windows for the agent products a status page names as a component: OpenAI’s Dots and xAI’s Grok Bot (components lists the names matched). A count is incidents filed under the component, ' +
-        'most of which name others too; coverage_from is where the lab’s incidents first carry components, so a window that starts before it is partial. Meta’s Muse and Anthropic’s Duet have no status component. Meta, ' +
+        'most of which name others too; coverage_from is where the lab’s incidents first carry components, so a window that starts before it is partial. Meta’s Muse and Anthropic’s Duet have no status component. ' +
+        'surfaces splits the three labs whose feeds name components by the vendor’s own product groups, with surface api or app: OpenAI (API, ChatGPT, Codex), xAI (API, Grok, Grok Build, Grok Bot) and DeepSeek (API, Chat app). ' +
+        'Use the api rows to compare API incidents; an incident counts in every group it names, and each lab’s none row holds those that name no group (no component, or only one in both groups such as OpenAI’s Login). Meta, ' +
         'Alibaba and Moonshot AI have NO incident history we can read and are reported as no_public_feed with the reason, never as zero incidents. ' +
         'monthly is the whole history as one series: incidents per lab per month, from the Internet Archive’s copies of each feed before our first read of it (live_from; ' +
         'basis archived, source_id wayback:<era>) and from our own reads since, an incident in both counted once by the feed’s incident id. covered is the share of each month ' +
@@ -41,6 +43,7 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
         ...incidents,
         providers: incidents.providers.filter((p) => p.provider === provider),
         products: incidents.products.filter((p) => p.provider === provider),
+        surfaces: incidents.surfaces.filter((s) => s.provider === provider),
         incidents: incidents.incidents.filter((i) => i.provider === provider),
         monthly: monthly && {
           ...monthly,

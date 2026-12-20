@@ -556,7 +556,39 @@ describe('after a baseline poll of every source', () => {
       last_window: 0,
       coverage_from: null,
     })
+    // API and app groups: the three labs whose fixtures name components, each
+    // with its none row, every fixture component placed by the map.
+    expect(incidents.surfaces.map((s) => s.key)).toEqual([
+      'openai-api',
+      'openai-chatgpt',
+      'openai-codex',
+      'openai-none',
+      'xai-api',
+      'xai-grok',
+      'xai-grok-build',
+      'xai-grok-bot',
+      'xai-none',
+      'deepseek-api',
+      'deepseek-apps',
+      'deepseek-none',
+    ])
+    const surfaces = Object.fromEntries(incidents.surfaces.map((s) => [s.key, s]))
+    expect(surfaces['xai-api']).toMatchObject({ surface: 'api', group: 'Grok API', display: 'API' })
+    // The 2026-11-04 fixture predates the feed's group prefixes: the older names are placed too.
+    expect(surfaces['xai-api']!.components).toEqual(['Global (api.x.ai)', 'US (us.api.x.ai)'])
+    expect(surfaces['xai-grok-build']!.components).toContain('Cloud Agents')
+    expect(surfaces['xai-grok']!.components).toContain('grok.com')
+    expect(surfaces['xai-grok-bot']).toMatchObject({
+      last_window: products['grok-bot']!.last_window,
+      prior_window: products['grok-bot']!.prior_window,
+    })
+    expect(surfaces['deepseek-api']!.components.every((c) => c.endsWith('(API Service)'))).toBe(
+      true,
+    )
+    expect(surfaces['deepseek-apps']!.components.length).toBeGreaterThan(0)
+    expect(surfaces['openai-none']).toMatchObject({ surface: 'none', group: null, last_window: 0 })
     expect(miscountedProducts(incidents)).toEqual([])
+    expect(ungroupedComponents(incidents)).toEqual([])
   })
 
   it('incidents: each lab counts back from its own feed’s last read, never a failed fetch', async () => {

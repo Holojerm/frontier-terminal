@@ -1539,3 +1539,23 @@ The personal-use and no-republishing clauses are the ones the 2026-11-21 verdict
 
 **Limits.** Incidents that had left the JSON feed by 2026-12-20 (started before 2026-12-01) carry no components, though the RSS feed lists them back to 2026-09-22: a row needs the JSON feed's impact, and the two are not merged for incidents only one holds. Dots' count therefore begins 2026-12-01, and `coverage_from` says so. Most incidents name several components, so a product's count is incidents filed under it, not incidents it alone had. Meta's Muse and Anthropic's Duet have no status component.
 
+## Addendum, 2026-12-20: API and app groups on the status pages
+
+**The question.** A lab's incident count mixes its API with its apps. Do the status pages say which is which?
+
+**What was read, 2026-12-20.**
+
+| Source | Finding |
+| --- | --- |
+| `status.openai.com` (the page's embedded data) | Five groups: APIs ("All OpenAI API services at api.openai.com", 14 components), ChatGPT (15), Codex (4), FedRAMP (1), Ads Platform (2). `Login` is in both APIs and ChatGPT. Neither feed prints the group |
+| `status.x.ai/feed.xml` | Each component carries its group as a prefix: `Grok API:`, `Grok:`, `Grok Build:`, `Grok Bot`. `Origin` and `Third-party Model Providers` stand alone. The feed as read on 2026-11-04 printed the part alone (`Cloud Agents`, `Global (api.x.ai)`); 50 incidents are in both reads, which gives the group each older name moved to. `Voice` and `Imagine` moved to more than one, so they count in none |
+| `status.deepseek.com/history.rss` | API components end "(API Service)"; the others are the chat and search services |
+| Anthropic, Mistral | No component names in the feeds we may read |
+| Google | Already filtered to Gemini and Vertex AI products |
+
+**Verdict.** No new source. `STATUS_SURFACES` (`layers/reliability/shared/utils/status-products.ts`) places each component in the vendor's own group and classes the group `api` or `app`. xAI's and DeepSeek's are read from the component's own text. OpenAI's is transcribed from the page, since its feeds print only the component.
+
+**Limits.** OpenAI's `Login` counts in neither group: the feed prints the name alone. Of the 101 incidents in OpenAI's RSS feed that day, 15 name no component and 4 name only `Login`; they are the lab's `none` row. An incident counts in every group it names, so a lab's rows add to more than its total.
+
+**Keeping the map current.** The invariant `incident-components-grouped` runs daily and lists any component of these three labs that the map does not place. Until it is added, that component's incidents count under `none`. To fix one: read the vendor's status page for the group it sits in and add the name to that group's pattern.
+
