@@ -2,17 +2,26 @@
 // pure functions over the served payload, one line per row that breaks the rule.
 
 import type { IncidentsData } from '../types/incidents'
-import { STATUS_PRODUCTS, filedUnder } from './status-products'
+import {
+  STATUS_PRODUCTS,
+  STATUS_SURFACES,
+  filedUnder,
+  inNoSurface,
+  unmappedComponents,
+} from './status-products'
+
+type ComponentRow = Pick<
+  IncidentsData['products'][number],
+  'key' | 'provider' | 'window_to' | 'last_window' | 'prior_window' | 'coverage_from'
+>
 
 type Counted = Pick<IncidentsData, 'window_days' | 'history_days'> & {
   providers: readonly Pick<
     IncidentsData['providers'][number],
     'provider' | 'feed' | 'reason' | 'window_to' | 'last_window' | 'prior_window'
   >[]
-  products: readonly Pick<
-    IncidentsData['products'][number],
-    'key' | 'provider' | 'window_to' | 'last_window' | 'prior_window'
-  >[]
+  products: readonly ComponentRow[]
+  surfaces: readonly (ComponentRow & Pick<IncidentsData['surfaces'][number], 'surface'>)[]
   incidents: readonly Pick<
     IncidentsData['incidents'][number],
     'provider' | 'started_at' | 'components'
@@ -62,17 +71,19 @@ export function miscountedIncidents(d: Counted): string[] {
 }
 
 /**
- * Product counts that aren't a count of the listed incidents naming the product's
- * components, and a product counted for a lab whose feed is not read.
+ * Product and group counts that aren't a count of the listed incidents naming their
+ * components, and one counted for a lab whose feed is not read. A lab's `none` row
+ * recounts its incidents since coverage_from that name no group.
  */
 export function miscountedProducts(d: Counted): string[] {
   const out: string[] = []
   const window = d.window_days * DAY_MS
   const recountable = d.history_days >= 2 * d.window_days
-  for (const p of d.products) {
-    const product = STATUS_PRODUCTS.find((s) => s.key === p.key)
-    if (!product || product.provider !== p.provider) {
-      out.push(`${p.key}: not a tracked product of ${p.provider}`)
+  for (const p of [...d.products, ...d.surfaces]) {
+    const none = 'surface' in p && p.surface === 'none'
+    const def = [...STATUS_PRODUCTS, ...STATUS_SURFACES].find((s) => s.key === p.key)
+    if (none ? p.key !== `${p.provider}-none` : !def || def.provider !== p.provider) {
+      out.push(`${p.key}: not a tracked product or group of ${p.provider}`)
       continue
     }
     const lab = d.providers.find((l) => l.provider === p.provider)
@@ -88,8 +99,13 @@ export function miscountedProducts(d: Counted): string[] {
     }
     if (!recountable || p.window_to === null) continue
     const to = Date.parse(p.window_to)
+    const from = p.coverage_from
     const started = d.incidents
-      .filter((i) => filedUnder(product, i))
+      .filter((i) =>
+        def
+          ? filedUnder(def, i)
+          : i.provider === p.provider && from !== null && i.started_at >= from && inNoSurface(i),
+      )
       .map((i) => Date.parse(i.started_at))
     const last = started.filter((t) => t > to - window && t <= to).length
     const prior = started.filter((t) => t > to - 2 * window && t <= to - window).length
@@ -101,3 +117,11 @@ export function miscountedProducts(d: Counted): string[] {
   }
   return out
 }
+
+/**
+ * Component names a grouped lab's feed prints that STATUS_SURFACES and STATUS_UNGROUPED
+ * do not place: the vendor added or renamed a component, and until the map names it,
+ * its incidents count under "No group named".
+ */
+export const ungroupedComponents = (d: Pick<Counted, 'incidents'>): string[] =>
+  unmappedComponents(d.incidents).map((c) => `${c}: in no group of the status-page map`)
