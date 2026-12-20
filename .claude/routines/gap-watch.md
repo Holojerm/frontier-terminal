@@ -25,6 +25,9 @@ audit swept once, and later sources each arrived because one task needed it. So 
 scouting for up to three sources the terminal does not know about, starting from the thesis
 claims that have no measured number behind them.
 
+Last, it watches the always-on personal agents, which no lab publishes a series for: a new
+status component, a stated usage count, or a new bot in Cloudflare Radar.
+
 This routine only reports. Closing a gap or adding a source needs the audit
 `docs/source-audit.md` describes (a live fetch, a committed fixture, a parser or a
 transcription), so it never edits the repository, never opens a PR, and never writes to the
@@ -155,10 +158,44 @@ there is no API), never on the shared one.
    When nothing passes, journal `- scout: none` and the claims you searched for. Never lower
    a test to fill the three.
 
+8. **Watched products.** The always-on personal agents are OpenAI's Dots, Meta's Muse,
+   Anthropic's Claude Duet, xAI's Grok Bot and Google's Gemini Spark. No lab publishes a
+   usage or uptime series for its agent, so the terminal holds only what a source happens
+   to name. Every run, look for three things. Spend at most 10 fetches here, apart from
+   step 7's.
+
+   - **A status component.** `STATUS_PRODUCTS` in
+     `layers/reliability/shared/utils/status-products.ts` lists the agents a status page
+     files incidents under. For each agent not in it, read its lab's status page and feed
+     (the lab's status source in `sources.yaml`; search the lab's own domain when it has
+     none) for a component or incident that names the agent.
+   - **A stated count.** A dated number of users, tasks or purchases for the agent in the
+     lab's own words: its own domain, an SEC filing, or its own published call remarks.
+     Press coverage of a number does not count, but it tells you where to look. Journal
+     each one you have not journalled before (`- agent-claim <agent> <date>: "<quote>"
+     <url>`).
+   - **A bot in Cloudflare Radar.** `RADAR_LAB_BOTS` in
+     `layers/adoption/shared/utils/agent-traffic.ts` lists the Radar bots tied to a lab.
+     Read `radar.cloudflare.com/bots/directory` for an AI-assistant bot a tracked lab runs
+     that the list lacks. A JavaScript shell is not readable: journal it as not checked.
+
+   File one issue per finding, titled `gap-watch: agent <agent> <kind>` (`status`, `claims`
+   or `radar`) and labelled `needs-owner`, in step 7's issue form. Search for an open or
+   closed issue of that title first, as step 7 does. A status component or a Radar bot is a
+   finding on its own. Stated counts are a finding only once three labs have one, or one
+   lab has three dated ones: one number is not a dataset.
+
+   At the 2026-12-20 scan, press coverage attributed a count to Meta's Q3 2026 call for
+   Muse and to SpaceX's Q3 2026 call for Grok Bot, and none to OpenAI, Anthropic or Google.
+   None was read at its source. Dots and Grok Bot had a status component; Muse, Duet and
+   Spark had none.
+
+   When nothing is new, journal `- agents: none`.
+
 ## Hard limits for this routine
 
 - Never modify, commit, or push anything in the repository except the ops journal entry
   `_shared.md` requires.
-- The only GitHub writes are the issues (or comments) in steps 6 and 7.
+- The only GitHub writes are the issues (or comments) in steps 6, 7 and 8.
 - Read-only fetches of public pages only; no forms, no sign-ins, no accounts.
 - One pass per run.

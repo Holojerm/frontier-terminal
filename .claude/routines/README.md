@@ -1,8 +1,8 @@
 # Cloud Routines
 
 Repo-shipped definitions for the cloud agents ("routines") that run on a schedule against this
-repo. Fork-owned: `gap-watch.md` (a weekly re-check of every stated gap, then a scout for new
-public datasets). The judge is not a routine: the Worker's `judge:run` task judges hourly on
+repo. Fork-owned: `gap-watch.md` (a weekly re-check of every stated gap, a scout for new
+public datasets, and a watch on the always-on personal agents). The judge is not a routine: the Worker's `judge:run` task judges hourly on
 the Claude API (`layers/core/server/tasks/judge/run.ts`). From the template: `ops-triage.md`, `issue-triage.md`, `bug-fix.md`,
 `dependency-merge.md`, `pr-shepherd.md` and `template-sync.md`. Each file's `## Purpose` says
 what it does. `_shared.md` and `routines.config.md` are the scaffolding every routine reads
