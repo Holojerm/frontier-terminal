@@ -4,7 +4,7 @@ import { parseAnthropicStatus } from './parsers/status/anthropic-status'
 import { DEEPSEEK_ATOM, parseDeepseekStatus } from './parsers/status/deepseek-status'
 import { parseGoogleCloudStatus } from './parsers/status/google-cloud-status'
 import { parseMistralStatus } from './parsers/status/mistral-status'
-import { parseOpenaiStatus } from './parsers/status/openai-status'
+import { OPENAI_STATUS_FEED, parseOpenaiStatus } from './parsers/status/openai-status'
 import { parseXaiStatus } from './parsers/status/xai-status'
 
 // The status feeds' lanes. Registered in server/registries/lanes.ts.
@@ -13,12 +13,21 @@ export const RELIABILITY_LANES: Readonly<Record<string, Lane>> = {
   // Status feeds are rolling windows (Statuspage caps at 50; OpenAI's page
   // holds about a month), so an incident scrolling out was not un-posted.
   // An incident that resolves diffs as 'modified' (resolved_at null → set).
+  // The JSON feed names no component; the page's RSS feed, fetched in the same
+  // tick, does. The scope marks the parse that first joins them: incidents
+  // already stored gain their components in place, not as 25 changes.
   'openai-status': {
-    sides: [],
+    sides: [OPENAI_STATUS_FEED],
     removals: 'append-only',
-    parse: (text, { prov, snapshotId }) => ({
-      entities: normalizeIncidents(parseOpenaiStatus(text, prov).rows, snapshotId),
-    }),
+    scope: 'incidents with the RSS feed’s components',
+    scopeRewrites: true,
+    parse: (text, { prov, snapshotId, side }) => {
+      const { rows, unlisted } = parseOpenaiStatus(text, side(OPENAI_STATUS_FEED), prov)
+      return {
+        entities: normalizeIncidents(rows, snapshotId),
+        note: unlisted ? `${unlisted} incidents not in the RSS feed yet: no components` : undefined,
+      }
+    },
   },
   'anthropic-status': {
     sides: [],

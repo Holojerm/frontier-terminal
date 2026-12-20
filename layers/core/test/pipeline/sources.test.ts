@@ -52,6 +52,7 @@ describe('includeSources', () => {
       'edgar-submissions-baba',
       'edgar-companyfacts-spcx',
       'openai-status',
+      'openai-status-feed',
       'anthropic-status',
       'google-cloud-status',
       'mistral-status',

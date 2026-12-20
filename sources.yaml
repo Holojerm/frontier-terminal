@@ -1060,7 +1060,8 @@ sources:
       cover "associated software applications and websites" and bar users who
       "Automatically or programmatically extract data or Output".
       status.openai.com has no robots.txt (404). Taken: incident id, title,
-      impact, status, start and resolution, every 15 minutes. Restricted: our license
+      impact, status, start and resolution, every 15 minutes, with each
+      incident's components from openai-status-feed. Restricted: our license
       covers our compilation of these rows with this terms reading
       disclosed, never the saved pages. Verdict set 2026-11-11. Read
       2026-11-04.
@@ -1072,9 +1073,35 @@ sources:
       (2026-08-05 to 2026-09-08), so the feed itself covers roughly one
       month and older history is only what this pipeline accumulates
       (append-only lane — an incident scrolling out of the feed is kept).
-      No components on this page; the incident URL is composed from the
-      feed's own page.url + /incidents/{id} (verified to resolve), not read
-      from a field.
+      No components on this page: since 2026-12-20 each incident's are read
+      from openai-status-feed, joined by incident id. Incidents that had left
+      this feed by then (started before 2026-12-01) carry none. The incident
+      URL is composed from the feed's own page.url + /incidents/{id}
+      (verified to resolve), not read from a field.
+
+  openai-status-feed:
+    axis: status
+    provider: openai
+    url: https://status.openai.com/feed.rss
+    page: https://status.openai.com/history
+    format: RSS 2.0 (incident.io), one <item> per incident
+    diff_mechanism: incident ids
+    verdict: include (join table for openai-status)
+    terms: >-
+      Same terms and robots.txt as openai-status. Taken: the component names
+      each incident is filed under, every 15 minutes. Read 2026-12-20.
+    rights: restricted
+    fixture: fixtures/status/openai-status-feed.xml
+    caveats: >-
+      The same incidents as the JSON feed, by the same id, with an "Affected
+      components" list and no impact. Live-fetched 2026-12-20: 101 items
+      (2026-09-22 to 2026-12-20) over 35 component names; 14 name Dots, 7
+      Agent (ChatGPT agent). An item lists each component with its state at
+      the newest update ("Dots (Operational)" once resolved): the name is
+      kept and the state dropped. Most incidents name several components,
+      so a component's count is "incidents filed under it", not incidents
+      it alone had. The fixture was captured after openai-status's, so no
+      incident is in both; the join is tested on ids this feed holds.
 
   anthropic-status:
     axis: status

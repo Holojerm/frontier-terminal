@@ -68,6 +68,13 @@ export interface Lane {
    */
   scope?: string
   /**
+   * True when a change of `scope` adds a field to rows already stored (a
+   * status feed's component names) and no new rows: on that parse the
+   * 'modified' rows are rewritten in place without change rows too. Whatever
+   * else changed on those rows in the same tick is stored and not logged.
+   */
+  scopeRewrites?: boolean
+  /**
    * The sources.yaml-derived blocks parse() reads. They go into the context
    * fingerprint (contextFingerprint), so an unchanged page is parsed again
    * when one of them changes (a filer retagged, a CIK whitelisted).

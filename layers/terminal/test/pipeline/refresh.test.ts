@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test'
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { MAX_UNJOINED_JOBS } from '../../../talent/server/pipeline/parsers/hiring/common'
@@ -41,6 +41,9 @@ function deps(fetcher: SourceFetcher): RefreshDeps {
 
 const run = (scope: PollScope, ids: readonly string[], fetcher = fixtureFetcher()) =>
   runRefresh(deps(fetcher), scope, ids)
+
+/** OpenAI's JSON incident feed and the RSS side its lane joins. */
+const OPENAI_STATUS = ['openai-status', 'openai-status-feed'] as const
 
 const rows = {
   snapshots: () => db.select().from(schema.snapshots),
@@ -149,6 +152,7 @@ describe('scopes', () => {
     const fast = sourceIdsForScope('fast', ALL)
     expect(fast).toEqual([
       'openai-status',
+      'openai-status-feed',
       'anthropic-status',
       'google-cloud-status',
       'mistral-status',
@@ -172,7 +176,7 @@ describe('baseline', () => {
   it('stores entities for every parser source, zero changes, one snapshot and one raw object each', async () => {
     const report = await run('survey', ALL_IDS)
 
-    expect(report.sources).toHaveLength(46)
+    expect(report.sources).toHaveLength(47)
     expect(report.failed).toBe(0)
     const byId = Object.fromEntries(report.sources.map((s) => [s.source_id, s]))
     // Sides and the cross-check are fetched and snapshotted but yield no entities.
@@ -180,6 +184,7 @@ describe('baseline', () => {
       'anthropic-greenhouse-departments',
       'xai-spacex-greenhouse-departments',
       'deepseek-status-atom',
+      'openai-status-feed',
       'openrouter-models',
     ]) {
       expect(byId[id]).toMatchObject({ status: 'ok', added: 0 })
@@ -193,8 +198,8 @@ describe('baseline', () => {
 
     expect(await rows.changes()).toHaveLength(0)
     expect(await rows.alerts()).toHaveLength(0)
-    expect(await rows.snapshots()).toHaveLength(46)
-    expect(await rows.runs()).toHaveLength(46)
+    expect(await rows.snapshots()).toHaveLength(47)
+    expect(await rows.runs()).toHaveLength(47)
     expect(await rows.ops()).toHaveLength(0)
 
     const entities = await rows.entities()
@@ -270,7 +275,7 @@ describe('baseline', () => {
     ])
 
     const keys = await rawKeys()
-    expect(keys).toHaveLength(46)
+    expect(keys).toHaveLength(47)
     expect(keys).toContain(
       (await rows.snapshots()).find((s) => s.source_id === 'xai-models-md')!.raw_key,
     )
@@ -490,7 +495,7 @@ describe('second run', () => {
   })
 
   it('an incident that resolves is one modified change; the rest of the feed is untouched', async () => {
-    await run('survey', ['openai-status'])
+    await run('survey', OPENAI_STATUS)
     const feed = JSON.parse(fixtureText('fixtures/status/openai-status.json')) as {
       incidents: { id: string; status: string; resolved_at?: string }[]
     }
@@ -501,7 +506,7 @@ describe('second run', () => {
 
     const report = await run(
       'survey',
-      ['openai-status'],
+      OPENAI_STATUS,
       fixtureFetcher({ 'openai-status': JSON.stringify(feed) }),
     )
     expect(report.sources[0]).toMatchObject({ status: 'ok', added: 0, removed: 0, modified: 1 })
@@ -513,6 +518,56 @@ describe('second run', () => {
     })
     expect(JSON.parse(change!.before_json!).resolved_at).toBeNull()
     expect(JSON.parse(change!.after_json!).resolved_at).toBe('2026-09-08T22:30:00Z')
+  })
+
+  it('a lane whose scope adds a field rewrites stored rows in place; the next change logs', async () => {
+    // One incident under an id the RSS fixture lists, read first as openai-status
+    // read before 2026-12-20: no components, and a basis with no scope.
+    const ID = '01MA5BNV2RZZF6BR4WXDGV5ECD'
+    const json = fixtureText('fixtures/status/openai-status.json').replaceAll(
+      '01M20QBACYZMK2PRCJQCBSWTYJ',
+      ID,
+    )
+    const noItems = '<rss version="2.0"><channel></channel></rss>'
+    await run(
+      'survey',
+      OPENAI_STATUS,
+      fixtureFetcher({ 'openai-status': json, 'openai-status-feed': noItems }),
+    )
+    const first = (await rows.runs()).find((r) => r.source_id === 'openai-status')!
+    const { scope: _scope, ...unscoped } = JSON.parse(first.parse_basis!) as { scope?: string }
+    await db
+      .update(schema.sourceRuns)
+      .set({ parse_basis: JSON.stringify(unscoped) })
+      .where(eq(schema.sourceRuns.source_id, 'openai-status'))
+
+    const joined = await run('survey', OPENAI_STATUS, fixtureFetcher({ 'openai-status': json }))
+    expect(joined.sources[0]).toMatchObject({
+      status: 'ok',
+      added: 0,
+      modified: 0,
+      alerts: 0,
+      detail:
+        'scope widened to incidents with the RSS feed’s components: 1 row rewritten in place, not logged as changes; 24 incidents not in the RSS feed yet: no components',
+    })
+    expect(await rows.changes()).toHaveLength(0)
+    const stored = (await rows.entities()).find((e) => e.entity_key === `incident:openai:${ID}`)!
+    expect((JSON.parse(stored.payload) as { components: string[] }).components).toContain('Dots')
+
+    // Once joined, an incident that resolves is an ordinary modified row.
+    const feed = JSON.parse(json) as {
+      incidents: { id: string; status: string; resolved_at?: string }[]
+    }
+    const open = feed.incidents.find((i) => i.id === '01M20PYYYGRT9303VHAPA7YNT2')!
+    open.status = 'resolved'
+    open.resolved_at = '2026-09-08T22:30:00Z'
+    const resolved = await run(
+      'survey',
+      OPENAI_STATUS,
+      fixtureFetcher({ 'openai-status': JSON.stringify(feed) }),
+    )
+    expect(resolved.sources[0]).toMatchObject({ status: 'ok', modified: 1 })
+    expect(await rows.changes()).toHaveLength(1)
   })
 
   it('a source that moved URL rewrites known rows in place; only a new key is logged', async () => {

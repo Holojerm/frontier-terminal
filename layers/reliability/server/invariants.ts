@@ -12,4 +12,15 @@ export const reliabilityInvariants = (): RunnableInvariant[] => [
       ),
     broken: (p) => miscountedIncidents(p),
   }),
+  invariant({
+    id: 'incident-product-counts-from-list',
+    rule: 'A status component’s incident counts are a count of the listed incidents that name it, over its lab’s own window.',
+    read: () =>
+      terminalPayload(
+        'incidents',
+        (ctx) => queryIncidents(terminalDb, ctx),
+        () => incidentArchiveStamp(terminalDb),
+      ),
+    broken: (p) => miscountedProducts(p),
+  }),
 ]

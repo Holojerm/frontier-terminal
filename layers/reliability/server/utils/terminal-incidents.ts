@@ -66,6 +66,24 @@ const newestFirst = (a: IncidentView, b: IncidentView) =>
       ? 1
       : -1
 
+/** One set of incidents' two windows back from `windowTo`, what is open, and where they begin. */
+function windowsOf(rows: readonly IncidentView[], windowTo: string) {
+  const startedMs = (i: IncidentView) => Date.parse(i.started_at)
+  const toMs = Date.parse(windowTo)
+  const lastFrom = toMs - INCIDENT_WINDOW_DAYS * DAY_MS
+  const priorFrom = toMs - 2 * INCIDENT_WINDOW_DAYS * DAY_MS
+  const inLast = rows.filter((i) => startedMs(i) > lastFrom && startedMs(i) <= toMs)
+  return {
+    last_window: inLast.length,
+    prior_window: rows.filter((i) => startedMs(i) > priorFrom && startedMs(i) <= lastFrom).length,
+    // Every incident overlapping the window counts its time inside it, not just those started in it.
+    minutes_open_last_window: minutesWithIncidentOpen(rows, lastFrom, toMs),
+    median_minutes_last_window: medianIncidentMinutes(inLast),
+    open: rows.filter(isIncidentOpen),
+    coverage_from: rows.map((i) => i.started_at).sort(byString)[0] ?? null,
+  }
+}
+
 /**
  * Incident counts are windows over the vendor's `started_at`, anchored to each lab's own
  * feed (its last successful read), not the reader's clock: with one shared anchor, a feed
@@ -125,14 +143,9 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     }
     const sourceId = backing.source_id
     const rows = all.filter((i) => i.provider === provider)
-    const startedMs = (i: IncidentView) => Date.parse(i.started_at)
     const stamp = stamps.get(sourceId)
     if (stamp) lastRead.set(provider, stamp.fetched_at)
     const ownTo = stamp?.fetched_at ?? windowTo
-    const toMs = Date.parse(ownTo)
-    const lastFrom = toMs - INCIDENT_WINDOW_DAYS * DAY_MS
-    const priorFrom = toMs - 2 * INCIDENT_WINDOW_DAYS * DAY_MS
-    const inLast = rows.filter((i) => startedMs(i) > lastFrom && startedMs(i) <= toMs)
     const sources: SourceRef[] = stamp
       ? [{ source_id: sourceId, label: labelOf(sourceId).label, ...stamp }]
       : []
@@ -143,16 +156,32 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
       reason: null,
       caveat: ctx.registry.sources.find((s) => s.source_id === sourceId)?.caveat ?? null,
       window_to: ownTo,
-      last_window: inLast.length,
-      prior_window: rows.filter((i) => startedMs(i) > priorFrom && startedMs(i) <= lastFrom).length,
-      // Every incident overlapping the window counts its time inside it, not just those started in it.
-      minutes_open_last_window: minutesWithIncidentOpen(rows, lastFrom, toMs),
-      median_minutes_last_window: medianIncidentMinutes(inLast),
-      open: rows.filter(isIncidentOpen),
-      coverage_from: rows.map((i) => i.started_at).sort(byString)[0] ?? null,
+      ...windowsOf(rows, ownTo),
       sources,
     })
   }
+
+  // A product counts back from its lab's anchor, over the lab's incidents that name it.
+  const products: IncidentProductView[] = STATUS_PRODUCTS.map((product) => {
+    const lab = providers.find((p) => p.provider === product.provider)
+    const mine = all.filter((i) => i.provider === product.provider)
+    const rows = mine.filter((i) => filedUnder(product, i))
+    const names = new Set(rows.flatMap((i) => i.components.filter((c) => product.pattern.test(c))))
+    return {
+      key: product.key,
+      provider: product.provider,
+      display: product.display,
+      components: [...names].sort(byString),
+      window_to: lab?.window_to ?? null,
+      ...windowsOf(rows, lab?.window_to ?? windowTo),
+      coverage_from:
+        mine
+          .filter((i) => i.components.length > 0)
+          .map((i) => i.started_at)
+          .sort(byString)[0] ?? null,
+      sources: lab?.sources ?? [],
+    }
+  })
 
   return {
     ...stampOf(ctx),
@@ -160,6 +189,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     window_days: INCIDENT_WINDOW_DAYS,
     history_days: INCIDENT_HISTORY_DAYS,
     providers,
+    products,
     incidents: all.filter((i) => Date.parse(i.started_at) > historyFrom),
     monthly: incidentMonthlyView(
       archive,
