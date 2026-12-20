@@ -1572,6 +1572,14 @@
       "produced_by": "S&P Global"
     },
     {
+      "ticker": "CIEN",
+      "call_date": "2026-12-10",
+      "kind": "transcript",
+      "url": "https://s25.q4cdn.com/550667411/files/doc_financials/2026/q4/Ciena-Fiscal-Q4-2026-and-Year-End-Financial-Results-Call.pdf",
+      "page_url": "https://investor.ciena.com/",
+      "produced_by": "S&P Global"
+    },
+    {
       "ticker": "CORZ",
       "call_date": "2026-05-06",
       "kind": "remarks",

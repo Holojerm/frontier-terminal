@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, gt } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { callCompany, curatedCalls } from '../server/calls/curated'
@@ -336,7 +336,8 @@ describe('the hosted-document step', () => {
   })
 
   it('flags a quarter long over with neither a filing nor a document held', async () => {
-    // On the hand list as of 2026-12-10, these four have no file for the quarter that ended by October.
+    // Without the files added since 2026-11-21, these four have none for the quarter that ended by October.
+    await db.delete(schema.callDocuments).where(gt(schema.callDocuments.call_date, '2026-11-21'))
     const { deps, asked } = depsAt('2027-01-20T14:07:00Z', {})
     expect(await discoverHosted(db, deps, 4)).toEqual({ found: 0, missing: 4 })
     expect(asked).toEqual([])
