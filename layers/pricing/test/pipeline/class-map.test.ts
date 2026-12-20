@@ -498,6 +498,20 @@ describe('the cards on a page that does not name its models', () => {
         'Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.',
       ),
     ).toEqual(['gemini-4-carbon'])
+    // The whole card line, name included, is the card's too, though "Gemini Carbon" names no
+    // slug (issue #1123). A line under another name is not.
+    expect(
+      cardOwners(
+        google,
+        'Gemini Carbon — Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.',
+      ),
+    ).toEqual(['gemini-4-carbon'])
+    expect(
+      cardOwners(
+        google,
+        'Gemini Helium — Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.',
+      ),
+    ).toEqual([])
   })
 
   it('reads a card line only as a paragraph of its own, and a plain name only with a Model code', () => {
@@ -683,6 +697,21 @@ describe('a judge re-mapping onto a Google card (issue #360)', () => {
     const map = await effectiveClassMap(db)
     const flagship = map.find((e) => e.provider === 'google' && e.class === 'flagship')
     expect(flagship).toMatchObject({ model_slug: 'gemini-4-carbon', basis: CARBON })
+  })
+
+  it('accepts the whole card line once the card’s name stops naming the model (issue #1123)', async () => {
+    // Google renamed "Gemini 4 Carbon" to "Gemini Carbon" on 2026-12-19. The judge quotes the
+    // line with the name, which folds to gemini-carbon, so only the card can tie it to Carbon.
+    const page = fixtureText('fixtures/pricing/google-models.2026-12-19.md')
+    const line =
+      'Gemini Carbon — Our strongest reasoning model for complex software engineering, multimodal knowledge work, science, and cybersecurity defense.'
+    expect(page).toContain(`\n${line}\n`)
+    await pollGoogle(page)
+    const report = await submit([google({ basis: line })])
+    expect(report.class_map).toEqual({ accepted: 1, rejected: [] })
+    const map = await effectiveClassMap(db)
+    const flagship = map.find((e) => e.provider === 'google' && e.class === 'flagship')
+    expect(flagship).toMatchObject({ model_slug: 'gemini-4-carbon', basis: line })
   })
 
   it('rejects one model’s card sentence proposed for another', async () => {

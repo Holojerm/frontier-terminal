@@ -26,17 +26,30 @@ export function foldQuotes(text: string): string {
     .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
 }
 
-/** slug -> the descriptions printed on that model's cards. */
-export type CardDescriptions = Map<string, Set<string>>
+/**
+ * slug -> the descriptions printed on that model's cards. `lines` holds, per slug, the whole
+ * `Name — description` line of a Markdown card, links flattened: a basis may quote the card
+ * name with its description, and once the name stopped naming the slug ("Gemini Carbon" for
+ * gemini-4-carbon, 2026-12-19) that line could only pass as the card's own (issue #1123).
+ */
+export class CardDescriptions extends Map<string, Set<string>> {
+  readonly lines = new Map<string, Set<string>>()
+}
 
 type CardReader = (text: string) => CardDescriptions
 
-function add(out: CardDescriptions, slug: string, description: string): void {
-  const trimmed = description.trim()
+function put(out: Map<string, Set<string>>, slug: string, text: string): void {
+  const trimmed = text.trim()
   if (!slug || !trimmed) return
   const set = out.get(slug) ?? new Set<string>()
   set.add(trimmed)
   out.set(slug, set)
+}
+
+function add(out: CardDescriptions, slug: string, description: string, line?: string): void {
+  if (!description.trim()) return
+  put(out, slug, description)
+  if (line) put(out.lines, slug, line)
 }
 
 /** A Markdoc tag's `name="value"` attributes, `\"` escapes undone. */
@@ -99,18 +112,18 @@ const MD_LINK = /\[([^\]]+)\]\([^)]*\)/g
  */
 function googleMarkdownCards(text: string, out: CardDescriptions): void {
   const lines = text.split('\n')
-  const starts: { at: number; slug: string | null; description: string }[] = []
+  const starts: { at: number; slug: string | null; description: string; line: string }[] = []
   lines.forEach((line, i) => {
     const alone = (i === 0 || lines[i - 1]!.trim() === '') && (lines[i + 1] ?? '').trim() === ''
     if (!alone) return
     const linked = line.match(LINK_CARD)
     if (linked) {
       const slug = linked[1]!.match(MD_SLUG)?.[1] ?? null
-      starts.push({ at: i, slug, description: linked[2]! })
+      starts.push({ at: i, slug, description: linked[2]!, line })
       return
     }
     const block = line.match(BLOCK_CARD)
-    if (block) starts.push({ at: i, slug: null, description: block[2]! })
+    if (block) starts.push({ at: i, slug: null, description: block[2]!, line })
   })
   starts.forEach((card, n) => {
     let slug = card.slug
@@ -121,13 +134,15 @@ function googleMarkdownCards(text: string, out: CardDescriptions): void {
       const body = lines.slice(card.at + 1, end).join('\n')
       slug = modelCode(body) ?? null
     }
-    if (slug) add(out, slug, card.description.replace(MD_LINK, '$1'))
+    if (slug) {
+      add(out, slug, card.description.replace(MD_LINK, '$1'), card.line.replace(MD_LINK, '$1'))
+    }
   })
 }
 
 /** Google's models.md, in either rendering: Markdoc card tags, or Markdown card lines. */
 const googleCards: CardReader = (text) => {
-  const out: CardDescriptions = new Map()
+  const out = new CardDescriptions()
   if (text.includes('{% card')) googleMarkdocCards(text, out)
   else googleMarkdownCards(text, out)
   return out
@@ -141,7 +156,7 @@ const googleCards: CardReader = (text) => {
  * that are not models.
  */
 const alibabaCards: CardReader = (html) => {
-  const out: CardDescriptions = new Map()
+  const out = new CardDescriptions()
   const card = /<a\s[^>]*class="adoc-help-center-card"[^>]*>([\s\S]*?)<\/a>/g
   for (const match of html.matchAll(card)) {
     const title = match[1]!.match(/adoc-help-center-card-title"[^>]*>([^<]*)<\/strong>/)?.[1]
@@ -162,13 +177,16 @@ const READERS: Readonly<Record<string, CardReader>> = {
 
 /** The card descriptions on a class-map page; empty for a source with no reader. */
 export function cardDescriptions(sourceId: string, text: string): CardDescriptions {
-  return READERS[sourceId]?.(text) ?? new Map()
+  return READERS[sourceId]?.(text) ?? new CardDescriptions()
 }
 
-/** The models whose own card prints this sentence, quote typography aside. */
+/** The models whose own card prints this sentence, alone or as its whole card line, quote
+ * typography aside. */
 export function cardOwners(cards: CardDescriptions, basis: string): string[] {
   const wanted = foldQuotes(basis.trim())
-  return [...cards]
-    .filter(([, descriptions]) => [...descriptions].some((d) => foldQuotes(d) === wanted))
-    .map(([slug]) => slug)
+  const prints = (texts: Set<string> | undefined) =>
+    [...(texts ?? [])].some((d) => foldQuotes(d) === wanted)
+  return [...cards.keys()].filter(
+    (slug) => prints(cards.get(slug)) || prints(cards.lines.get(slug)),
+  )
 }
