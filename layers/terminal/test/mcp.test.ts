@@ -636,7 +636,7 @@ describe('tools/call', () => {
       exports: { name: string }[]
     }
     // 46 polled, plus xAI's two retired boards.
-    expect(coverage.sources).toHaveLength(48)
+    expect(coverage.sources).toHaveLength(49)
     expect(coverage.sources.find((s) => s.source_id === 'openrouter-models')!.caveat).toContain(
       'never source of record',
     )

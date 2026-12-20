@@ -23,6 +23,7 @@ import { fixtureText, provenanceOf } from '#layers/core/test/pipeline/fixtures'
 // Atom feed: 2026-11-04).
 
 const openaiText = fixtureText('fixtures/status/openai-status.json')
+const openaiFeed = fixtureText('fixtures/status/openai-status-feed.xml')
 const anthropicText = fixtureText('fixtures/status/anthropic-status.xml')
 const googleText = fixtureText('fixtures/status/google-cloud-status.json')
 const mistralText = fixtureText('fixtures/status/mistral-status.json')
@@ -32,8 +33,9 @@ const DETECTED_AT = '2026-09-08T22:00:00Z'
 
 describe('status lane', () => {
   test('openai: 25 incidents, impacts verbatim, the one open incident has resolved_at null', () => {
-    const out = parseOpenaiStatus(openaiText)
-    expect(StatuspageIncidentsOutput.safeParse(out).success).toBe(true)
+    const out = parseOpenaiStatus(openaiText, openaiFeed)
+    expect(StatuspageIncidentsOutput.safeParse({ rows: out.rows }).success).toBe(true)
+    expect(out.unlisted).toBe(25)
     expect(out.rows).toHaveLength(25)
 
     const prov = provenanceOf('openai-status')
@@ -41,7 +43,8 @@ describe('status lane', () => {
       expect(row.provider).toBe('openai')
       expect(row.source_url).toBe(prov.source_url)
       expect(row.fetched_at).toBe(prov.fetched_at)
-      // This page carries no components — an empty list, never invented.
+      // The JSON feed carries no components, and the RSS fixture was captured
+      // after it and shares no incident: an empty list, never invented.
       expect(row.components).toEqual([])
       expect(row.incident_url).toBe(`https://status.openai.com/incidents/${row.incident_id}`)
     }
@@ -65,6 +68,59 @@ describe('status lane', () => {
     })
     // Sorted by incident id — stable output order for the determinism gate.
     expect(out.rows[0]?.incident_id).toBe('01KZ9DMQD2GJ8JJWDN7572RH78')
+  })
+
+  test('openai: an incident takes its components from the RSS feed’s item of the same id', () => {
+    // Three incidents as the JSON feed printed them on 2026-12-20, when the RSS fixture was captured.
+    const feed = {
+      page: { url: 'https://status.openai.com/' },
+      incidents: [
+        {
+          id: '01MA8FJX2WRMQ34T4AB3ATABZZ',
+          name: 'Elevated errors and latency across several APIs',
+          status: 'monitoring',
+          impact: 'major',
+          created_at: '2026-12-20T01:03:17Z',
+        },
+        {
+          id: '01MA5BNV2RZZF6BR4WXDGV5ECD',
+          name: 'Issues with Codex reviews, ChatGPT Automations, and API webhooks',
+          status: 'resolved',
+          impact: 'minor',
+          created_at: '2026-12-18T19:57:15Z',
+          resolved_at: '2026-12-18T20:47:26Z',
+        },
+        {
+          id: '01ZZZZZZZZZZZZZZZZZZZZZZZZ',
+          name: 'Posted between the two fetches',
+          status: 'investigating',
+          impact: 'minor',
+          created_at: '2026-12-20T02:15:50Z',
+        },
+      ],
+    }
+    const out = parseOpenaiStatus(JSON.stringify(feed), openaiFeed, provenanceOf('openai-status'))
+    expect(out.rows.map((r) => [r.incident_id, r.impact, r.components])).toEqual([
+      [
+        '01MA5BNV2RZZF6BR4WXDGV5ECD',
+        'minor',
+        // "Dots (Operational)" in the feed: the name, without the state.
+        ['Batch', 'Codex on Web', 'Compliance API', 'Dots', 'Responses'],
+      ],
+      [
+        '01MA8FJX2WRMQ34T4AB3ATABZZ',
+        'major',
+        ['Chat Completions', 'Live', 'Moderations', 'Realtime'],
+      ],
+      ['01ZZZZZZZZZZZZZZZZZZZZZZZZ', 'minor', []],
+    ])
+    expect(out.unlisted).toBe(1)
+    // The row's provenance stays the JSON feed's.
+    expect(out.rows[0]!.source_url).toBe('https://status.openai.com/api/v2/incidents.json')
+
+    expect(() => parseOpenaiStatus(JSON.stringify(feed), '<html>challenge</html>')).toThrow(
+      'openai-status: the RSS side: not an RSS document',
+    )
   })
 
   test('anthropic: 25 Atom entries, ids from the incident link, impact null, every field read from the feed', () => {
@@ -314,7 +370,11 @@ describe('status lane', () => {
 
   test('stable keys: incidentKey(provider, id) is unique per row and identical across two runs', () => {
     const runs = [
-      { parse: () => parseOpenaiStatus(openaiText), provider: 'openai' as const, count: 25 },
+      {
+        parse: () => parseOpenaiStatus(openaiText, openaiFeed),
+        provider: 'openai' as const,
+        count: 25,
+      },
       {
         parse: () => parseAnthropicStatus(anthropicText),
         provider: 'anthropic' as const,
@@ -334,7 +394,7 @@ describe('status lane', () => {
   })
 
   test('an incident that resolves diffs as one modified change; the backlog is not re-added', () => {
-    const before = normalizeIncidents(parseOpenaiStatus(openaiText).rows, 'snap:a')
+    const before = normalizeIncidents(parseOpenaiStatus(openaiText, openaiFeed).rows, 'snap:a')
 
     const feed = JSON.parse(openaiText) as {
       incidents: { id: string; status: string; resolved_at?: string }[]
@@ -343,7 +403,7 @@ describe('status lane', () => {
     open.status = 'resolved'
     open.resolved_at = '2026-09-08T22:30:00Z'
     const after = normalizeIncidents(
-      parseOpenaiStatus(JSON.stringify(feed), provenanceOf('openai-status')).rows,
+      parseOpenaiStatus(JSON.stringify(feed), openaiFeed, provenanceOf('openai-status')).rows,
       'snap:b',
     )
 

@@ -87,6 +87,10 @@ export const SOURCE_LABELS: Readonly<Record<string, SourceLabel>> = {
     role: 'sec',
   },
   'openai-status': { label: 'OpenAI status page incidents', role: 'status' },
+  'openai-status-feed': {
+    label: 'OpenAI status page incident history (RSS, for component names)',
+    role: 'join',
+  },
   'anthropic-status': { label: 'Anthropic (Claude) status page incidents', role: 'status' },
   'google-cloud-status': {
     label: 'Google Cloud status incidents (Gemini / Vertex AI only)',

@@ -461,11 +461,14 @@ async function parseAndStore(
   // loses impact and components on every incident still in the window. Those
   // rows are rewritten in place without a change row, as a baseline would; an
   // added or removed key still logs. A re-read of the same bytes logs nothing.
+  // A scope that adds a field to stored rows (Lane.scopeRewrites) rewrites them the same way.
+  const rewrites = widened && lane.scopeRewrites === true
   const logged = reread
     ? []
     : kept.filter(
         (c) =>
-          !(movedFrom && c.change_type === 'modified') && !(widened && c.change_type === 'added'),
+          !((movedFrom || rewrites) && c.change_type === 'modified') &&
+          !(widened && c.change_type === 'added'),
       )
   // A transition this entity made before and has since left is a new event,
   // and needs an id of its own (diff.ts › repeatChangeId).
@@ -502,13 +505,17 @@ async function parseAndStore(
     widened && !reread && added.length
       ? `scope widened to ${lane.scope ?? '(none)'}: ${rows(added.length)} added without change rows`
       : null
+  const rescoped =
+    rewrites && !reread && !movedFrom && modified.length
+      ? `scope widened to ${lane.scope ?? '(none)'}: ${rows(modified.length)} rewritten in place, not logged as changes`
+      : null
   return {
     status: 'ok',
-    detail: [massRemoval, unlogged, unscoped, note].filter(Boolean).join('; ') || null,
+    detail: [massRemoval, unlogged, unscoped, rescoped, note].filter(Boolean).join('; ') || null,
     snapshot_id: snapshot.id,
     added: reread || widened ? 0 : added.length,
     removed: reread ? 0 : removed.length,
-    modified: reread || movedFrom ? 0 : modified.length,
+    modified: reread || movedFrom || rewrites ? 0 : modified.length,
     alerts: alerts.length,
     basis: readBasis,
   }

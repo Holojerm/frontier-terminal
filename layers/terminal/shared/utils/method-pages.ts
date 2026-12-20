@@ -346,6 +346,13 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         gaps: `Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic and DeepSeek publish no impact, so theirs reads “${EMPTY.notDisclosed}”. DeepSeek’s feed calls some incidents resolved without a resolution time, which add nothing to time open.\n\nGoogle’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.`,
       },
       {
+        id: 'products',
+        figure: 'Agent products',
+        how: 'The incidents a lab filed under its always-on agent’s own status component: OpenAI’s Dots, and xAI’s Grok Bot with its parts, over the lab’s own windows. Most incidents name several components, so a count includes those the product shares with others.\n\nxAI’s feed names components on every incident. OpenAI’s JSON feed names none, so each incident takes its components from the page’s RSS feed by incident id.',
+        window: 'The lab’s own two 30-day windows.',
+        gaps: 'OpenAI’s incidents that started before 2026-12-01 carry no components, so a window that opens earlier is marked partial. Meta’s Muse and Anthropic’s Duet have no status component.',
+      },
+      {
         id: 'limits',
         figure: 'Published rate limits',
         how: 'The limits each lab publishes in its docs. We store a new reading only when a limit changes. They reflect tier design and abuse control as much as capacity, and they change in announced steps.',

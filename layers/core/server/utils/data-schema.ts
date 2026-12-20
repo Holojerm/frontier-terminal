@@ -679,6 +679,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Agent web traffic. /api/adoption and get_adoption add agent_traffic: Cloudflare Radar’s weekly share of the requests it classes as AI assistant traffic, for each tracked lab’s bots (weeks, and per series key, label, lab, role and values in percent), with rest summing every other bot, and caveats.agent_traffic. role is agent (ChatGPT agent, Muse, Grok Bot, Claude-Agent, Google-Agent) or fetcher. Cloudflare’s data is CC BY-NC 4.0 at every age, so the rows of its recipe, radar-agent-traffic, are not in /export. No export column changed.',
   },
+  {
+    version: '1.57.0',
+    date: '2026-12-20',
+    summary:
+      'Agent products on the status pages. /api/incidents and get_incidents add products: the incidents OpenAI filed under its Dots component and xAI under Grok Bot, counted over the same windows as each lab (key, provider, display, components, window_to, last_window, prior_window, minutes_open_last_window, median_minutes_last_window, open, coverage_from, sources). OpenAI’s incidents now carry components, read from its status page’s RSS feed and joined by incident id, in the payload of the incidents export too. Incidents that started before 2026-12-01 had left the feed by then and carry none, so coverage_from says where a product’s count begins. No export column changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

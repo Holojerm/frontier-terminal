@@ -1519,3 +1519,23 @@ The personal-use and no-republishing clauses are the ones the 2026-11-21 verdict
 **How it runs.** One request every six hours for the 52 weeks before the current one (Radar refuses 374 days or more). The week in progress is in the answer and is dropped until Radar's `lastUpdated` passes its end. Every bot in the category is stored; `/api/adoption` shows the tracked labs' bots and sums the rest.
 
 **Not verified.** Whether dots' requests are what Radar counts as `ChatGPT agent`. Whether the move from `ChatGPT-User` to `ChatGPT agent` in the week of 2026-09-28 was traffic or a relabel; Radar annotates neither.
+
+## Addendum, 2026-12-20: Dots and Grok Bot as status components
+
+**The question.** The 2026-12-19 addendum said the status feeds we read already carry Dots' and Grok Bot's incidents. Do they say which incidents those are?
+
+**What was read, 2026-12-20.**
+
+| Source | Finding |
+| --- | --- |
+| `status.x.ai/feed.xml` (`xai-status`) | One item per component per incident, so every stored incident already lists its components. 36 items name `Grok Bot`, one each `Grok Bot: Imagine` and `Grok Bot: Bot computer` |
+| `status.openai.com/api/v2/incidents.json` (`openai-status`) | 25 incidents with impact, status, start and end. No component on any |
+| `status.openai.com/feed.rss` | 101 incidents by the same ids (2026-09-22 to 2026-12-20), each with an "Affected components" list and no impact. 14 name `Dots`, 7 `Agent`. Same host, terms and robots.txt (404) as the JSON feed |
+| `status.openai.com/api/v2/components.json` | 36 components, Dots among them, with no incidents attached |
+
+**Verdict.** Include `openai-status-feed` as a join table for `openai-status`, `rights: restricted` as its parent. An incident stays the JSON feed's row and takes its component names from the RSS item of the same id. No new source for xAI.
+
+**How it runs.** Both feeds are fetched in the same 15-minute tick. An incident the RSS feed does not list yet keeps an empty list until the next tick. The first joined read rewrites the stored incidents in place and logs no change, since the vendor changed nothing. `/api/incidents` counts each tracked product over its lab's own windows (`products`).
+
+**Limits.** Incidents that had left the JSON feed by 2026-12-20 (started before 2026-12-01) carry no components, though the RSS feed lists them back to 2026-09-22: a row needs the JSON feed's impact, and the two are not merged for incidents only one holds. Dots' count therefore begins 2026-12-01, and `coverage_from` says so. Most incidents name several components, so a product's count is incidents filed under it, not incidents it alone had. Meta's Muse and Anthropic's Duet have no status component.
+

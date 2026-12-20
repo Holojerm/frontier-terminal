@@ -206,6 +206,7 @@ export const SOURCE_PAGES: ReadonlyArray<readonly [fetched: string, page: string
   ['https://status.deepseek.com/history.rss', 'https://status.deepseek.com/history'],
   ['https://status.mistral.ai/api/v2/incidents.json', 'https://status.mistral.ai/'],
   ['https://status.openai.com/api/v2/incidents.json', 'https://status.openai.com/history'],
+  ['https://status.openai.com/feed.rss', 'https://status.openai.com/history'],
   ['https://status.x.ai/feed.xml', 'https://status.x.ai/'],
   ['https://web.archive.org/cdx/search/cdx', 'https://web.archive.org/'],
   ['https://www.amazon.jobs/en/search.json', 'https://www.amazon.jobs/en/search'],

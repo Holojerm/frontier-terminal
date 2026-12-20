@@ -52,12 +52,41 @@ export interface IncidentProviderView {
   sources: SourceRef[]
 }
 
+/**
+ * One product a lab's status page files incidents under by name (STATUS_PRODUCTS):
+ * the lab's windows, counted over the incidents that name the product's components.
+ */
+export interface IncidentProductView {
+  key: string
+  provider: LabId
+  display: string
+  /** The vendor's component names counted here, as its feed prints them; empty with none seen yet. */
+  components: string[]
+  /** The lab's own anchor (IncidentProviderView.window_to); null before its feed's first read. */
+  window_to: string | null
+  last_window: number
+  prior_window: number
+  minutes_open_last_window: number
+  median_minutes_last_window: number | null
+  /** Currently open, newest first. */
+  open: IncidentView[]
+  /**
+   * Earliest start among the lab's incidents that name any component: where this
+   * count's history begins. Later than the lab's own coverage_from where the feed's
+   * components were first read later (OpenAI's, 2026-12-20). Null with none.
+   */
+  coverage_from: string | null
+  sources: SourceRef[]
+}
+
 export interface IncidentsData extends Stamp {
   /** The freshest lab's window_to, or computed_at before any read: where the incident list counts back from. Each lab's counts use its own. */
   window_to: string
   window_days: number
   history_days: number
   providers: IncidentProviderView[]
+  /** The agent products the status pages name as components, in STATUS_PRODUCTS order. */
+  products: IncidentProductView[]
   /** Every incident started inside history_days, all providers, newest first. */
   incidents: IncidentView[]
   /** Null while neither our reads nor the backfill (scripts/wayback-backfill.ts --axis status) hold anything. */
