@@ -548,7 +548,7 @@ describe('second run', () => {
       modified: 0,
       alerts: 0,
       detail:
-        'scope widened to incidents with the RSS feed’s components: 1 row rewritten in place, not logged as changes; 24 incidents not in the RSS feed yet: no components',
+        'scope widened to the RSS feed’s components on every stored incident it lists: 1 row rewritten in place, not logged as changes; 24 incidents not in the RSS feed yet: no components',
     })
     expect(await rows.changes()).toHaveLength(0)
     const stored = (await rows.entities()).find((e) => e.entity_key === `incident:openai:${ID}`)!
@@ -568,6 +568,60 @@ describe('second run', () => {
     )
     expect(resolved.sources[0]).toMatchObject({ status: 'ok', modified: 1 })
     expect(await rows.changes()).toHaveLength(1)
+  })
+
+  it('an incident the JSON feed has dropped gains the RSS feed’s components in place, the rest as stored', async () => {
+    // An incident under an id the RSS fixture lists, stored by a read from
+    // before the lane filled stored rows: no components.
+    const ID = '01M348TX2DX7KPM9X857N4APNV'
+    const json = fixtureText('fixtures/status/openai-status.json').replaceAll(
+      '01M20QBACYZMK2PRCJQCBSWTYJ',
+      ID,
+    )
+    const noItems = '<rss version="2.0"><channel></channel></rss>'
+    await run(
+      'survey',
+      OPENAI_STATUS,
+      fixtureFetcher({ 'openai-status': json, 'openai-status-feed': noItems }),
+    )
+    const first = (await rows.runs()).find((r) => r.source_id === 'openai-status')!
+    await db
+      .update(schema.sourceRuns)
+      .set({
+        parse_basis: JSON.stringify({
+          ...(JSON.parse(first.parse_basis!) as object),
+          scope: 'incidents with the RSS feed’s components',
+        }),
+      })
+      .where(eq(schema.sourceRuns.source_id, 'openai-status'))
+    const key = `incident:openai:${ID}`
+    const before = (await rows.entities()).find((e) => e.entity_key === key)!
+
+    // The JSON feed has moved on: the incident is gone from it.
+    const feed = JSON.parse(json) as { incidents: { id: string }[] }
+    feed.incidents = feed.incidents.filter((i) => i.id !== ID)
+    const moved = fixtureFetcher({ 'openai-status': JSON.stringify(feed) })
+    const filled = await run('survey', OPENAI_STATUS, moved)
+    expect(filled.sources[0]).toMatchObject({
+      status: 'ok',
+      added: 0,
+      modified: 0,
+      alerts: 0,
+      detail:
+        'scope widened to the RSS feed’s components on every stored incident it lists: 1 row rewritten in place, not logged as changes; 24 incidents not in the RSS feed yet: no components',
+    })
+    expect(await rows.changes()).toHaveLength(0)
+    const after = (await rows.entities()).find((e) => e.entity_key === key)!
+    expect(JSON.parse(after.payload)).toEqual({
+      ...(JSON.parse(before.payload) as object),
+      components: ['Conversations'],
+    })
+    expect(after.first_seen_at).toBe(before.first_seen_at)
+    expect((await rows.entities()).filter((e) => e.source_id === 'openai-status')).toHaveLength(25)
+
+    // The same feeds again: nothing to read, and nothing rewritten.
+    const again = await run('survey', OPENAI_STATUS, moved)
+    expect(again.sources[0]).toMatchObject({ status: 'unchanged' })
   })
 
   it('a source that moved URL rewrites known rows in place; only a new key is logged', async () => {

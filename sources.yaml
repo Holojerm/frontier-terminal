@@ -1074,8 +1074,11 @@ sources:
       month and older history is only what this pipeline accumulates
       (append-only lane — an incident scrolling out of the feed is kept).
       No components on this page: since 2026-12-20 each incident's are read
-      from openai-status-feed, joined by incident id. Incidents that had left
-      this feed by then (started before 2026-12-01) carry none. The incident
+      from openai-status-feed, joined by incident id. That feed lists about
+      three months where this one holds 25, so a stored incident that has
+      left this feed takes its components from there too, and nothing else:
+      on 2026-12-20 that feed reached back to 2026-09-22, and incidents that
+      started before its oldest item carry none. The incident
       URL is composed from the feed's own page.url + /incidents/{id}
       (verified to resolve), not read from a field.
 
@@ -1100,7 +1103,8 @@ sources:
       the newest update ("Dots (Operational)" once resolved): the name is
       kept and the state dropped. Most incidents name several components,
       so a component's count is "incidents filed under it", not incidents
-      it alone had. The fixture was captured after openai-status's, so no
+      it alone had. An item with no stored incident yields no row: the feed
+      prints no impact. The fixture was captured after openai-status's, so no
       incident is in both; the join is tested on ids this feed holds.
 
   anthropic-status:

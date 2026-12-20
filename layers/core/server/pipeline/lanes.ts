@@ -22,6 +22,8 @@ export interface ParseContext extends LaneBlocks, Partial<TickInputs> {
   side: (sourceId: string) => string
   /** For a derived source, the key it was derived for (a CIK or a slug); null for a registered one. */
   derivedKey: string | null
+  /** The source's current entities, for a lane that asks (Lane.readsStored). */
+  stored?: readonly EntityRow[]
 }
 
 export interface ParseResult {
@@ -74,6 +76,14 @@ export interface Lane {
    * else changed on those rows in the same tick is stored and not logged.
    */
   scopeRewrites?: boolean
+  /**
+   * True when parse() reads the source's own stored entities (ParseContext.stored):
+   * a rolling feed whose side lists more incidents than the page, so a field
+   * the side states can reach rows the page has dropped. The stored rows are
+   * not hashed into the parse's input. The lane is their only writer, so the
+   * same page and sides yield the same rows whatever is stored.
+   */
+  readsStored?: boolean
   /**
    * The sources.yaml-derived blocks parse() reads. They go into the context
    * fingerprint (contextFingerprint), so an unchanged page is parsed again

@@ -355,9 +355,9 @@ export const METHOD_PAGES: readonly MethodPage[] = [
       {
         id: 'products',
         figure: 'Agent products',
-        how: 'The incidents a lab filed under its always-on agent’s own status component: OpenAI’s Dots, and xAI’s Grok Bot with its parts, over the lab’s own windows. Most incidents name several components, so a count includes those the product shares with others.\n\nxAI’s feed names components on every incident. OpenAI’s JSON feed names none, so each incident takes its components from the page’s RSS feed by incident id.',
+        how: 'The incidents a lab filed under its always-on agent’s own status component: OpenAI’s Dots, and xAI’s Grok Bot with its parts, over the lab’s own windows. Most incidents name several components, so a count includes those the product shares with others.\n\nxAI’s feed names components on every incident. OpenAI’s JSON feed names none, so each incident takes its components from the page’s RSS feed by incident id. The RSS feed lists about three months of incidents where the JSON feed holds 25, so an incident we stored earlier keeps its impact and times and takes only its components from there.',
         window: 'The lab’s own two 30-day windows.',
-        gaps: 'OpenAI’s incidents that started before 2026-12-01 carry no components, so a window that opens earlier is marked partial. Meta’s Muse and Anthropic’s Duet have no status component.',
+        gaps: 'OpenAI’s incidents that started before late September 2026 carry no components: its RSS feed reached no further back when we first read it. A window that opens earlier is marked partial. Meta’s Muse and Anthropic’s Duet have no status component.',
       },
       {
         id: 'limits',
