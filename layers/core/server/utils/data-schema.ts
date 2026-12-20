@@ -685,6 +685,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'Agent products on the status pages. /api/incidents and get_incidents add products: the incidents OpenAI filed under its Dots component and xAI under Grok Bot, counted over the same windows as each lab (key, provider, display, components, window_to, last_window, prior_window, minutes_open_last_window, median_minutes_last_window, open, coverage_from, sources). OpenAI’s incidents now carry components, read from its status page’s RSS feed and joined by incident id, in the payload of the incidents export too. Incidents that started before 2026-12-01 had left the feed by then and carry none, so coverage_from says where a product’s count begins. No export column changed.',
   },
+  {
+    version: '1.58.0',
+    date: '2026-12-20',
+    summary:
+      'API and app incidents. /api/incidents and get_incidents add surfaces: each lab’s incidents by the product group its status page files them under, for the three labs whose feeds name components. OpenAI: API, ChatGPT, Codex. xAI: API, Grok, Grok Build, Grok Bot. DeepSeek: API, Chat app. A row has the fields of a products row plus surface (api, app or none) and group, the vendor’s label. An incident counts in every group it names, and each lab’s none row holds those that name no group. No export column changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

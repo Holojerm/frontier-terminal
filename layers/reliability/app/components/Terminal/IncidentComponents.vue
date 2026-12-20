@@ -1,13 +1,20 @@
 <script setup lang="ts">
-// The agent products a status page names as a component, one row each: the
+// Incident counts for the parts of a lab a status page names: its API and app
+// groups and its agent products, under one heading per lab. One row each: the
 // incidents filed under it in the newest window against the prior one, the time
-// one was open, and what is open now. A count is "incidents that name this
-// component", and most name others too. A window that opens before the lab's
-// incidents first carried components is marked partial, not low.
+// one was open, and what is open now. An incident counts in every row it names. A
+// window that opens before the lab's incidents first carried components is
+// marked partial, not low.
 
 import type { IncidentProductView, IncidentsData } from '../../../shared/types/incidents'
 
-const props = defineProps<{ incidents: Omit<IncidentsData, 'incidents'> }>()
+const props = defineProps<{
+  incidents: Pick<IncidentsData, 'window_to' | 'window_days'>
+  rows: (IncidentProductView & { group?: string | null })[]
+  caption: string
+  /** The first column's label: "Product", "Group". */
+  label: string
+}>()
 
 const stamps = useStamps()
 
@@ -28,7 +35,7 @@ const minutes = (m: number) =>
   m < 60 ? `${m}m` : m >= 600 ? `${Math.round(m / 60)}h` : `${Math.floor(m / 60)}h ${m % 60}m`
 
 const columns = computed<TableColumn[]>(() => [
-  { key: 'display', label: 'Product', class: 'whitespace-nowrap' },
+  { key: 'display', label: props.label, class: 'whitespace-nowrap' },
   { key: 'last', label: `Last ${props.incidents.window_days}d`, numeric: true, stack: 'inline' },
   { key: 'prior', label: `Prior ${props.incidents.window_days}d`, numeric: true, stack: 'inline' },
   {
@@ -39,22 +46,27 @@ const columns = computed<TableColumn[]>(() => [
     stack: 'inline',
   },
   { key: 'open', label: 'Open', numeric: true, stack: 'inline' },
-  { key: 'source', label: 'Source', keep: true, stack: 'inline' },
+  // Every row of a lab has the lab's one feed as its source, which the By lab table
+  // above links on a phone too.
+  { key: 'source', label: 'Source', keep: true, stack: 'hide' },
 ])
 </script>
 
 <template>
   <TerminalTable
-    caption="Status-page incidents filed under each agent product’s component: newest window, prior window, time open, and open now"
+    :caption="caption"
     :columns="columns"
-    :rows="incidents.products"
+    :rows="rows"
     :row-key="(p) => p.key"
     :gap="(p) => p.coverage_from === null"
+    :group="(p) => labName(p.provider)"
     stack
   >
     <template #cell-display="{ row: p }">
       {{ p.display }}
-      <span class="block text-xs text-muted">{{ labName(p.provider) }}</span>
+      <span v-if="p.group && p.group !== p.display" class="block text-xs text-muted max-sm:hidden">
+        “{{ p.group }}” on the status page
+      </span>
     </template>
     <template #cell-last="{ row: p }">
       <span class="text-xs text-muted sm:hidden">Last {{ incidents.window_days }}d </span>

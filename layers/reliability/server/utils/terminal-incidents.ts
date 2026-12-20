@@ -161,26 +161,61 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     })
   }
 
-  // A product counts back from its lab's anchor, over the lab's incidents that name it.
-  const products: IncidentProductView[] = STATUS_PRODUCTS.map((product) => {
-    const lab = providers.find((p) => p.provider === product.provider)
-    const mine = all.filter((i) => i.provider === product.provider)
-    const rows = mine.filter((i) => filedUnder(product, i))
-    const names = new Set(rows.flatMap((i) => i.components.filter((c) => product.pattern.test(c))))
+  /** Per lab, the earliest start among its incidents that name any component. */
+  const componentsFrom = new Map<LabId, string>()
+  for (const i of all) {
+    if (i.components.length === 0) continue
+    const first = componentsFrom.get(i.provider)
+    if (first === undefined || i.started_at < first) componentsFrom.set(i.provider, i.started_at)
+  }
+  // A component row counts back from its lab's anchor, over the lab's incidents it is given.
+  const componentRow = (
+    def: { key: string; provider: LabId; display: string },
+    rows: readonly IncidentView[],
+    names: readonly string[],
+  ): IncidentProductView => {
+    const lab = providers.find((p) => p.provider === def.provider)
     return {
-      key: product.key,
-      provider: product.provider,
-      display: product.display,
-      components: [...names].sort(byString),
+      key: def.key,
+      provider: def.provider,
+      display: def.display,
+      components: [...new Set(names)].sort(byString),
       window_to: lab?.window_to ?? null,
       ...windowsOf(rows, lab?.window_to ?? windowTo),
-      coverage_from:
-        mine
-          .filter((i) => i.components.length > 0)
-          .map((i) => i.started_at)
-          .sort(byString)[0] ?? null,
+      coverage_from: componentsFrom.get(def.provider) ?? null,
       sources: lab?.sources ?? [],
     }
+  }
+  const named = (def: StatusProduct) => {
+    const rows = all.filter((i) => filedUnder(def, i))
+    return [rows, rows.flatMap((i) => i.components.filter((c) => def.pattern.test(c)))] as const
+  }
+  const products = STATUS_PRODUCTS.map((p) => componentRow(p, ...named(p)))
+  const surfaces: IncidentSurfaceView[] = SURFACE_LABS.flatMap((provider) => {
+    const from = componentsFrom.get(provider)
+    return [
+      ...STATUS_SURFACES.filter((s) => s.provider === provider).map((s) => ({
+        ...componentRow(s, ...named(s)),
+        surface: s.surface,
+        group: s.group,
+      })),
+      {
+        ...componentRow(
+          { key: `${provider}-none`, provider, display: 'No group named' },
+          // Before the lab's incidents carried components, none could name a group.
+          all.filter(
+            (i) =>
+              i.provider === provider &&
+              from !== undefined &&
+              i.started_at >= from &&
+              inNoSurface(i),
+          ),
+          [],
+        ),
+        surface: 'none' as const,
+        group: null,
+      },
+    ]
   })
 
   return {
@@ -190,6 +225,7 @@ export async function queryIncidents(db: PipelineDb, ctx: QueryContext): Promise
     history_days: INCIDENT_HISTORY_DAYS,
     providers,
     products,
+    surfaces,
     incidents: all.filter((i) => Date.parse(i.started_at) > historyFrom),
     monthly: incidentMonthlyView(
       archive,

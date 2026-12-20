@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Status-page incidents: the per-lab counts first, the agent products a status page
-// names as a component, the monthly history the range control drives, then the
+// Status-page incidents: the per-lab counts first, each lab's API and app groups with
+// the agent products a status page names as a component, the monthly history the range control drives, then the
 // 90-day list a page at a time with a lab filter, and below them our own hourly
 // latency probes and the published rate limits.
 
@@ -88,6 +88,18 @@ const pageLink = (n: number) => ({
 })
 
 /** The monthly history's first year: the chart's title says how far back it reaches. */
+// One table: each lab's groups, then any agent product that is not itself a group
+// (Dots sits inside ChatGPT; Grok Bot is a group already), then the lab's none row.
+const surfaceRows = computed(() => {
+  const { surfaces = [], products = [] } = incidents.value ?? {}
+  const extra = products.filter(
+    (p) => !surfaces.some((s) => s.provider === p.provider && s.display === p.display),
+  )
+  return surfaces.flatMap((s) =>
+    s.surface === 'none' ? [...extra.filter((p) => p.provider === s.provider), s] : [s],
+  )
+})
+
 const monthlySince = computed(() => incidents.value?.monthly?.months[0]?.slice(0, 4) ?? null)
 </script>
 
@@ -112,12 +124,17 @@ const monthlySince = computed(() => incidents.value?.monthly?.months[0]?.slice(0
       </TerminalPanel>
 
       <TerminalPanel
-        id="products"
-        title="Agent products"
-        note="Incidents each lab filed under its always-on agent’s own status component. Most name other components too."
+        id="surfaces"
+        title="API and apps"
+        note="Each lab’s incidents by the product group its status page files them under. One that names two groups counts in both, and Dots also counts under ChatGPT."
         flush
       >
-        <TerminalIncidentProducts :incidents="incidents" />
+        <TerminalIncidentComponents
+          :incidents="incidents"
+          :rows="surfaceRows"
+          label="Group"
+          caption="Status-page incidents per lab by API and app group, with the agent products a lab files separately: newest window, prior window, time open, and open now"
+        />
       </TerminalPanel>
 
       <TerminalPanel

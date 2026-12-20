@@ -346,6 +346,13 @@ export const METHOD_PAGES: readonly MethodPage[] = [
         gaps: `Meta, Alibaba and Moonshot AI publish no feed we can read. Anthropic and DeepSeek publish no impact, so theirs reads “${EMPTY.notDisclosed}”. DeepSeek’s feed calls some incidents resolved without a resolution time, which add nothing to time open.\n\nGoogle’s feed is filtered to Gemini and Vertex AI. Mistral’s, DeepSeek’s and xAI’s feeds cover their other products too (Le Chat, DeepSeek’s chat app, Cursor under SpaceX’s status page). The prior window is partial until our checks cover all of it.`,
       },
       {
+        id: 'surfaces',
+        figure: 'API and apps',
+        how: 'A lab’s incidents by the product group its status page files them under, for the three labs whose feeds name components.\n\nOpenAI’s page groups its components into APIs, ChatGPT and Codex. xAI prefixes each component with its group: Grok API, Grok, Grok Build or Grok Bot. DeepSeek names its API components “API Service”.\n\nAn incident counts in every group it names, so the rows add to more than the lab’s total. “No group named” holds the rest: incidents with no component, or only one in no group.',
+        window: 'The lab’s own two 30-day windows.',
+        gaps: 'Anthropic’s and Mistral’s feeds name no components, and Google’s is already filtered to Gemini and Vertex AI.\n\nOpenAI lists Login under both APIs and ChatGPT and its feed prints the name alone, so Login counts in neither. OpenAI’s groups are transcribed from its status page (2026-12-20), and a daily check flags a component the map lacks.',
+      },
+      {
         id: 'products',
         figure: 'Agent products',
         how: 'The incidents a lab filed under its always-on agent’s own status component: OpenAI’s Dots, and xAI’s Grok Bot with its parts, over the lab’s own windows. Most incidents name several components, so a count includes those the product shares with others.\n\nxAI’s feed names components on every incident. OpenAI’s JSON feed names none, so each incident takes its components from the page’s RSS feed by incident id.',

@@ -79,6 +79,18 @@ export interface IncidentProductView {
   sources: SourceRef[]
 }
 
+/**
+ * One product group of a lab's status page (STATUS_SURFACES), counted as a product is.
+ * An incident counts in every group it names. The `none` row is the lab's incidents
+ * since coverage_from that name no component in any group.
+ */
+export interface IncidentSurfaceView extends IncidentProductView {
+  /** api: the developer API. app: the lab's own apps and tools. none: no group named. */
+  surface: 'api' | 'app' | 'none'
+  /** The group as the vendor's status page labels it; null for the `none` row. */
+  group: string | null
+}
+
 export interface IncidentsData extends Stamp {
   /** The freshest lab's window_to, or computed_at before any read: where the incident list counts back from. Each lab's counts use its own. */
   window_to: string
@@ -87,6 +99,8 @@ export interface IncidentsData extends Stamp {
   providers: IncidentProviderView[]
   /** The agent products the status pages name as components, in STATUS_PRODUCTS order. */
   products: IncidentProductView[]
+  /** Each grouped lab's incidents by API and app group, then its `none` row, in STATUS_SURFACES order. */
+  surfaces: IncidentSurfaceView[]
   /** Every incident started inside history_days, all providers, newest first. */
   incidents: IncidentView[]
   /** Null while neither our reads nor the backfill (scripts/wayback-backfill.ts --axis status) hold anything. */

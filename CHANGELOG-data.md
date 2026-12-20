@@ -23,6 +23,19 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.58.0 (2026-12-20)
+
+API and app incidents.
+
+- `/api/incidents` and `get_incidents` add `surfaces`: each lab's incidents by
+  the product group its status page files them under, for the three labs whose
+  feeds name components. OpenAI: API, ChatGPT, Codex. xAI: API, Grok, Grok
+  Build, Grok Bot. DeepSeek: API, Chat app.
+- A row has the fields of a `products` row plus `surface` (`api`, `app` or
+  `none`) and `group`, the vendor's label. An incident counts in every group it
+  names, and each lab's `none` row holds those that name no group.
+- No export column changed.
+
 ## 1.57.0 (2026-12-20)
 
 Agent products on the status pages.
