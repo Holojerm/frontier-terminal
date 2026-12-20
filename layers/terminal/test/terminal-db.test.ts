@@ -175,10 +175,10 @@ describe('after a baseline poll of every source', () => {
     expect(as_of).toMatch(/^2026-09-07T10:0\d:/)
     expect(movement.total_changes).toBe(0)
     expect(movement.latest_detected_at).toBeNull()
-    expect(movement.sources_total).toBe(46)
+    expect(movement.sources_total).toBe(47)
     // Every source has exactly one snapshot => nothing could have been
     // diffed. That is a different sentence from "nothing changed".
-    expect(movement.sources_not_yet_compared).toBe(46)
+    expect(movement.sources_not_yet_compared).toBe(47)
     expect(latest_fetched_at).toMatch(/^2026-09-07T10:0\d:/)
   })
 
@@ -432,7 +432,7 @@ describe('after a baseline poll of every source', () => {
 
   it('coverage: every source has a snapshot, a run, and the audit caveat', async () => {
     const coverage = await queryCoverage(db, await ctx())
-    expect(coverage.sources).toHaveLength(48)
+    expect(coverage.sources).toHaveLength(49)
     for (const id of RETIRED) {
       const retired = coverage.sources.find((s) => s.source_id === id)!
       expect(retired.label).toContain('retired board')
@@ -454,7 +454,7 @@ describe('after a baseline poll of every source', () => {
     expect(byId['anthropic-greenhouse-departments']!.role).toBe('join')
     // The resolved CIK URL from the manifest, not the sources.yaml template.
     expect(byId['edgar-submissions-spcx']!.url).toBe(urlOf('edgar-submissions-spcx'))
-    expect(coverage.totals.snapshots).toBe(46)
+    expect(coverage.totals.snapshots).toBe(47)
     expect(coverage.exports.find((e) => e.name === 'jobs_open')!.rows).toBe(65 + 59 + 42 + 19 + 27)
     expect(coverage.exports.find((e) => e.name === 'incidents')!.rows).toBe(
       25 + 25 + 1 + 50 + 97 + 28,
@@ -530,12 +530,39 @@ describe('after a baseline poll of every source', () => {
     expect(byProvider.xai!.feed).toBe('ok')
     expect(byProvider.xai!.coverage_from).toBe('2026-08-06T19:59:13Z')
     expect(byProvider.xai!.caveat).toContain('Cursor')
+
+    // The agent products: xAI's feed names Grok Bot and its parts. OpenAI's RSS
+    // fixture shares no incident with its JSON one, so Dots states no count yet.
+    const products = Object.fromEntries(incidents.products.map((p) => [p.key, p]))
+    expect(Object.keys(products)).toEqual(['dots', 'grok-bot'])
+    expect(products['grok-bot']).toMatchObject({
+      provider: 'xai',
+      display: 'Grok Bot',
+      components: ['Grok Bot'],
+      window_to: byProvider.xai!.window_to,
+      coverage_from: byProvider.xai!.coverage_from,
+      sources: byProvider.xai!.sources,
+    })
+    const grokBot = incidents.incidents.filter(
+      (i) => i.provider === 'xai' && i.components.includes('Grok Bot'),
+    )
+    expect(grokBot.length).toBeGreaterThan(0)
+    expect(
+      products['grok-bot']!.last_window + products['grok-bot']!.prior_window,
+    ).toBeLessThanOrEqual(grokBot.length)
+    expect(products.dots).toMatchObject({
+      provider: 'openai',
+      components: [],
+      last_window: 0,
+      coverage_from: null,
+    })
+    expect(miscountedProducts(incidents)).toEqual([])
   })
 
   it('incidents: each lab counts back from its own feed’s last read, never a failed fetch', async () => {
     const baseline = await queryIncidents(db, await ctx())
     const xaiRead = baseline.providers.find((p) => p.provider === 'xai')!.window_to!
-    await run(['openai-status'])
+    await run(['openai-status', 'openai-status-feed'])
     await run(['xai-status'], fixtureFetcher({ 'xai-status': 'not a feed' }))
     const failed = (await sourceReads(db)).stamps.get('xai-status')!.newest.fetched_at
     expect(Date.parse(failed)).toBeGreaterThan(Date.parse(xaiRead))
@@ -686,8 +713,8 @@ describe('after a second poll that moves prices, closes a role, and files an S-1
     expect(Date.parse(movement.latest_detected_at!) - Date.parse(movement.window_from!)).toBe(
       24 * 3_600_000,
     )
-    expect(movement.sources_total).toBe(46)
-    expect(movement.sources_not_yet_compared).toBe(46 - 4) // xai md, xai jobs + its join, edgar-fts
+    expect(movement.sources_total).toBe(47)
+    expect(movement.sources_not_yet_compared).toBe(47 - 4) // xai md, xai jobs + its join, edgar-fts
 
     expect(alert_count).toBe(1)
     expect(alerts).toHaveLength(1)

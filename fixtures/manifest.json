@@ -463,6 +463,16 @@
       "note": "Statuspage v2 shape: {page, incidents[]}. 25 incidents (2026-08-05 → 2026-09-08); no `components`, `started_at` or `shortlink` on this page, and one open incident (status monitoring) has no `resolved_at` key at all rather than null."
     },
     {
+      "path": "fixtures/status/openai-status-feed.xml",
+      "source_id": "openai-status-feed",
+      "source_url": "https://status.openai.com/feed.rss",
+      "fetched_at": "2026-12-20T02:15:58Z",
+      "http_status": 200,
+      "raw_bytes": 105742,
+      "trim": "none — committed whole",
+      "note": "RSS 2.0 from incident.io: 101 incidents, 2026-09-22 to 2026-12-20, one open (monitoring); each item's description lists its newest status and the components it is filed under. Captured after openai-status.json, so the two share no incident."
+    },
+    {
       "path": "fixtures/status/anthropic-status.xml",
       "source_id": "anthropic-status",
       "source_url": "https://status.claude.com/history.atom",

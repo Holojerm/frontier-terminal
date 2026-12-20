@@ -23,6 +23,22 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.57.0 (2026-12-20)
+
+Agent products on the status pages.
+
+- `/api/incidents` and `get_incidents` add `products`: the incidents OpenAI
+  filed under its Dots component and xAI under Grok Bot, counted over the same
+  windows as each lab (`key`, `provider`, `display`, `components`,
+  `window_to`, `last_window`, `prior_window`, `minutes_open_last_window`,
+  `median_minutes_last_window`, `open`, `coverage_from`, `sources`). A count
+  is incidents that name the component, and most name others too.
+- OpenAI's incidents now carry `components`, read from its status page's RSS
+  feed and joined by incident id. Incidents that started before 2026-12-01
+  had left the feed by then and carry none, so `coverage_from` says where a
+  product's count begins.
+- No export column changed.
+
 ## 1.56.0 (2026-12-19)
 
 Agent web traffic.

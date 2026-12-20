@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Status-page incidents: the per-lab counts first, the monthly history the range
-// control drives, then the 90-day list a page at a time with a lab filter, and
-// below them our own hourly latency probes and the published rate limits.
+// Status-page incidents: the per-lab counts first, the agent products a status page
+// names as a component, the monthly history the range control drives, then the
+// 90-day list a page at a time with a lab filter, and below them our own hourly
+// latency probes and the published rate limits.
 
 definePageMeta({
   publicPage: {
@@ -9,7 +10,7 @@ definePageMeta({
     priority: '0.8',
     title: 'Incidents',
     summary:
-      'Status-page incidents posted by OpenAI, Anthropic, Google (Gemini and Vertex AI only), xAI, Mistral, and DeepSeek. Counts per lab for 30 days against the 30 before, monthly counts back to 2023, and every incident of the last 90 days. Also hourly latency probes and published rate limits.',
+      'Status-page incidents posted by OpenAI, Anthropic, Google (Gemini and Vertex AI only), xAI, Mistral, and DeepSeek. Counts per lab for 30 days against the 30 before, plus OpenAI’s Dots and xAI’s Grok Bot. Monthly counts since 2023 and the last 90 days’ incidents. Also latency probes and rate limits.',
   },
 })
 
@@ -108,6 +109,15 @@ const monthlySince = computed(() => incidents.value?.monthly?.months[0]?.slice(0
         flush
       >
         <TerminalStrainTable :incidents="incidents" />
+      </TerminalPanel>
+
+      <TerminalPanel
+        id="products"
+        title="Agent products"
+        note="Incidents each lab filed under its always-on agent’s own status component. Most name other components too."
+        flush
+      >
+        <TerminalIncidentProducts :incidents="incidents" />
       </TerminalPanel>
 
       <TerminalPanel

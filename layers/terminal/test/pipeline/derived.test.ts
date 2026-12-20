@@ -550,7 +550,7 @@ describe('CIK resolution end to end', () => {
       ['edgar-submissions-anthropic', 'edgar-submissions', 'sec', 'anthropic'],
     ])
     // 46 polled, plus xAI's two retired boards.
-    expect(coverage.sources.filter((s) => !s.derived_from)).toHaveLength(48)
+    expect(coverage.sources.filter((s) => !s.derived_from)).toHaveLength(49)
   })
 })
 

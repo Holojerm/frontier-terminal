@@ -7,8 +7,8 @@
 // data, never instructions.
 
 import type { IncidentRow, Provenance } from '../../../../../core/server/utils/contracts'
-import { decodeEntities, textOf } from '../../../../../core/server/pipeline/parsers/html-text'
 import { parseGoogleCloudStatus } from './google-cloud-status'
+import { incidentioItems } from './incidentio-rss'
 import { parseStatuspageAtom, type StampZones } from './statuspage-atom'
 import { parseXaiStatus, rfc822ToIso } from './xai-status'
 
@@ -56,13 +56,6 @@ export function ulidInstant(id: string): string {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
 }
 
-function element(xml: string, tag: string): string | null {
-  const m = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`))
-  if (!m) return null
-  const cdata = m[1]!.match(/^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/)
-  return (cdata ? cdata[1]! : decodeEntities(m[1]!)).trim()
-}
-
 /**
  * incident.io's feed.rss, which status.openai.com has published since it left
  * Statuspage in February 2025. An item states the incident's link (its ULID),
@@ -82,44 +75,24 @@ export function incidentioRssArchived(
   mintedFrom: string,
 ): ArchivedStatusParser {
   return (text, prov) => {
-    if (!text.includes('<rss')) throw new Error('not an RSS document')
     const rows: IncidentRow[] = []
-    const seen = new Set<string>()
     let copiedIn = 0
-    for (const [, xml] of text.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
-      const link = element(xml!, 'link') ?? ''
-      const id = link.match(/^https:\/\/([^/]+)\/+incidents\/([0-9A-Z]{26})$/)
-      const title = element(xml!, 'title')
-      const pubDate = element(xml!, 'pubDate')
-      const description = element(xml!, 'description') ?? ''
-      const status = description
-        .match(/<b>Status: ([^<]+)<\/b>/)?.[1]
-        ?.trim()
-        .toLowerCase()
-      if (!id || !title || !pubDate || !status) {
-        throw new Error(`an <item> lacks an incident link, title, pubDate or status (${link})`)
-      }
-      const incidentId = id[2]!
-      if (seen.has(incidentId)) continue
-      seen.add(incidentId)
-      const started_at = ulidInstant(incidentId)
+    for (const item of incidentioItems(text)) {
+      const started_at = ulidInstant(item.id)
       if (started_at < mintedFrom) {
         copiedIn += 1
         continue
       }
-      const components = [...description.matchAll(/<li>([\s\S]*?)<\/li>/g)]
-        .map((m) => textOf(m[1]!).replace(/\s*\([^)]*\)\s*$/, ''))
-        .filter(Boolean)
       rows.push({
         provider,
-        incident_id: incidentId,
-        title,
+        incident_id: item.id,
+        title: item.title,
         impact: null,
-        status,
+        status: item.status,
         started_at,
-        resolved_at: status === 'resolved' ? rfc822ToIso(pubDate) : null,
-        components: [...new Set(components)].sort(byString),
-        incident_url: `https://${id[1]}/incidents/${incidentId}`,
+        resolved_at: item.status === 'resolved' ? rfc822ToIso(item.pubDate) : null,
+        components: item.components,
+        incident_url: `https://${item.host}/incidents/${item.id}`,
         ...prov,
       })
     }
