@@ -42,12 +42,15 @@ function withServerTiming(response: Response, event: H3Event): Response {
 async function refuseColdRender(event: H3Event): Promise<Response | undefined> {
   const ip = clientIp(event)
   if (ip === undefined || isLocalClient(ip)) return undefined
+  // Not while D1 is overloaded: the count is a write, and the render reads KV.
+  if (isD1Paused()) return undefined
   const { name, limit, windowSeconds } = COLD_RENDER_LIMITER
   const verdict = await checkRateLimit(
     { store: d1RateLimitStore(db) },
     { key: `${name}:${ip}`, limit, windowSeconds },
   )
   if (verdict.backend === 'unavailable') {
+    pauseOnOverload(new Error(verdict.error))
     logEvent('warn', 'rate_limit_unavailable', { name, error: verdict.error })
     return undefined
   }
@@ -78,7 +81,9 @@ async function readCache(event: H3Event, cache: Cache): Promise<CacheLookup | un
   try {
     // The same composite stamp the KV payloads key on, so a judge run
     // rotates the HTML too rather than waiting for the next poll.
-    const stamp = await timed(timings, 'stamp', () => sharedTerminalStamp(() => terminalStamps(db)))
+    const stamp = await timed(timings, 'stamp', () =>
+      sharedTerminalStamp(withDatabaseFault(() => terminalStamps(db))),
+    )
     // Keyed by build as well as poll, so a deploy never serves the last build's HTML.
     const build = useRuntimeConfig().public.buildSha || 'dev'
     const key = htmlCacheKey(`/${build}${event.path}`, stamp.key, new Date().getUTCFullYear())

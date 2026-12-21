@@ -1,6 +1,8 @@
 // A D1 failure inside a route's query answers 503, not a bare 500.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+
+afterEach(resumeD1ForTest)
 
 const failedQuery = (ids: number) =>
   Object.assign(
@@ -34,45 +36,32 @@ describe('d1 fault mapping', () => {
       cause: new Error(`D1_ERROR: D1 DB is overloaded. ${why}`),
     })
 
-  it('retries a read once after an overload, after a jittered wait', async () => {
-    const waits: number[] = []
+  it('sends nothing more for D1_PAUSE_MS once D1 is overloaded, and nothing twice', async () => {
     let reads = 0
-    const value = await retryOnOverload(
-      async () => {
-        if (reads++ === 0) throw overloaded('Requests queued for too long.')
-        return 'rows'
-      },
-      async (ms) => {
-        waits.push(ms)
-      },
-    )
-    expect(value).toBe('rows')
-    expect(reads).toBe(2)
-    expect(waits).toHaveLength(1)
-    expect(waits[0]).toBeGreaterThanOrEqual(OVERLOAD_RETRY_MS.min)
-    expect(waits[0]).toBeLessThanOrEqual(OVERLOAD_RETRY_MS.max)
+    const read = withDatabaseFault(async () => {
+      reads++
+      throw overloaded('Too many resources consumed within a 10 second window.')
+    })
+    await expect(read()).rejects.toMatchObject({ statusCode: 503 })
+    expect(reads).toBe(1)
+    expect(isD1Paused()).toBe(true)
+
+    // Refused here, as a D1 fault, so a route still falls back to its last good payload.
+    const refused = await read().catch((e: unknown) => e)
+    expect(reads).toBe(1)
+    expect(isDatabaseFault(refused)).toBe(true)
+
+    expect(isD1Paused(Date.now() + D1_PAUSE_MS)).toBe(false)
   })
 
-  it('gives up after one retry, and never retries other faults', async () => {
-    let reads = 0
-    const noWait = async () => {}
+  it('does not pause for a fault that is not an overload', async () => {
     await expect(
-      retryOnOverload(async () => {
-        reads++
-        throw overloaded('Too many resources consumed within a 10 second window.')
-      }, noWait),
-    ).rejects.toThrow('Failed query')
-    expect(reads).toBe(2)
-
-    reads = 0
-    await expect(
-      retryOnOverload(async () => {
-        reads++
+      withDatabaseFault(async () => {
         throw failedQuery(3)
-      }, noWait),
-    ).rejects.toThrow('Failed query')
-    expect(reads).toBe(1)
+      })(),
+    ).rejects.toMatchObject({ statusCode: 503 })
     expect(isD1Overload(failedQuery(3))).toBe(false)
+    expect(isD1Paused()).toBe(false)
   })
 
   it('passes other errors and results through unchanged', async () => {

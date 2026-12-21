@@ -77,8 +77,9 @@ function boardNote(changed: Readonly<Record<string, { from: string; to: string }
 }
 
 export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<ThesesData> {
-  const theses = []
-  for (const def of THESES) {
+  // Side by side: one after another the claims are 80 round trips to D1, and the payload
+  // holds a compute slot for all of them (compute-gate.ts).
+  const viewOf = async (def: (typeof THESES)[number]) => {
     const { claims, ...thesis } = def
     const views: ClaimView[] = []
     for (const claim of claims) {
@@ -137,15 +138,16 @@ export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<Th
         data: claimDataLinks(spec, def.company),
       })
     }
-    theses.push({
+    return {
       ...thesis,
       title: thesis.title ?? companyName(thesis.company),
       company_name: companyName(thesis.company),
       ticker: COMPANIES[thesis.company].ticker,
       comparison_names: thesis.comparison_set.map(companyName),
       claims: views,
-    })
+    }
   }
+  const theses = await Promise.all(THESES.map(viewOf))
   return {
     as_of: ctx.as_of,
     computed_at: ctx.now().toISOString(),

@@ -4,12 +4,19 @@
 // /api/call-guidance?lab= narrow to these tickers, so a lab's listed table, its listed
 // hiring and its call guidance always name the same companies.
 
+import type { H3Event } from 'nitro/h3'
+
 /** The listed table's own stamp, as a read, so every reader shares one KV entry and one last-good pointer. */
 export const listedVariant = (): Promise<string> => listedStamp(terminalDb)
 
 /** The tickers tied to `lab`, read from the cached listed table, sorted. */
-export async function listedTickersFor(lab: LabId): Promise<string[]> {
-  const data = await terminalPayload('listed', (ctx) => queryListed(terminalDb, ctx), listedVariant)
+export async function listedTickersFor(event: H3Event, lab: LabId): Promise<string[]> {
+  const data = await terminalPayload(
+    'listed',
+    (ctx) => queryListed(terminalDb, ctx),
+    listedVariant,
+    requestOptions(event),
+  )
   return listedForLab(data, lab)
     .companies.map((c) => c.ticker)
     .sort()

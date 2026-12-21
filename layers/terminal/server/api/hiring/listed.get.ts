@@ -12,5 +12,5 @@ export default defineEventHandler(async (event) => {
   const data = await serveTerminal(event, 'hiring-listed', () => queryListedHiring(terminalDb), {
     variant,
   })
-  return lab ? listedHiringForTickers(data, await listedTickersFor(lab)) : data
+  return lab ? listedHiringForTickers(data, await listedTickersFor(event, lab)) : data
 })

@@ -14,7 +14,9 @@ const query = labQuerySchema
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'call-guidance', limit: 60, windowSeconds: 60 })
   const { ticker, lab } = await getValidatedQuery(event, query.parse)
-  const tickers = lab ? (await listedTickersFor(lab)).filter((t) => CALL_COMPANIES.has(t)) : []
+  const tickers = lab
+    ? (await listedTickersFor(event, lab)).filter((t) => CALL_COMPANIES.has(t))
+    : []
   const scope: CallScope = lab ? { lab, tickers } : ticker ? { ticker } : null
   // The tie set is in the key: a lab's companies can change within one poll tick.
   const input = lab ? `lab=${lab}:${tickers.join(',')}` : (ticker ?? '')
