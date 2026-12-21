@@ -15,7 +15,7 @@
 // The budgets are about three times what the run measured when they were set, and a third
 // or less of what the path did before it was bounded.
 
-import { rmSync, writeFileSync } from 'node:fs'
+import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 
 import type { Statement } from '../test/server/counting-worker'
@@ -26,6 +26,9 @@ const SERVER = resolve(ROOT, '.output/server')
 const STORE = resolve(ROOT, '.data/load-check')
 const ISOLATES = 3
 const BURST_MS = 3_000
+/** No single answer takes this long, and the whole run is well under RUN_MS on CI. */
+const ANSWER_MS = 45_000
+const RUN_MS = 5 * 60_000
 
 const STATEMENTS_PER_PAGE = 45
 const STATEMENTS_AT_ONCE = 500
@@ -168,6 +171,7 @@ const isolates = Array.from({ length: ISOLATES }, (_, i) => `app-${i}`)
 const ask = (path: string, isolate: string, init: RequestInit = {}) =>
   fetch(`http://127.0.0.1:${port}${path}`, {
     redirect: 'manual',
+    signal: AbortSignal.timeout(ANSWER_MS),
     ...init,
     headers: { accept: 'text/html,application/json', 'x-isolate': isolate },
   })
@@ -279,45 +283,95 @@ const MOVE_STAMP = `insert into source_runs
 
 // ---- run --------------------------------------------------------------------
 
-await freshStore(STORE)
-const files = await configs()
-const server = Bun.spawn(
-  [
-    'bunx',
-    'wrangler',
-    'dev',
-    ...files.flatMap((f) => ['-c', relative(ROOT, f)]),
-    ...['--port', String(port), '--inspector-port', '0', '--persist-to', STORE],
-    '--show-interactive-dev-session=false',
-  ],
-  { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' },
-)
-const log = Promise.all([new Response(server.stdout).text(), new Response(server.stderr).text()])
+const step = (name: string) =>
+  console.info(`${((performance.now() - started) / 1000).toFixed(0)}s ${name}`)
+const started = performance.now()
+
+// To a file, not a pipe: wrangler's children inherit it, and a pipe one of them still holds
+// never ends, so reading it would hang the build. Outside .output/server, which wrangler
+// watches: a log in there reloads the Workers on every line it writes.
+const LOG = resolve(ROOT, '.data/load-check.log')
+let server: ReturnType<typeof Bun.spawn> | undefined
+
+/** Stops wrangler and everything it started: signalling bunx alone can leave workerd running. */
+function stop() {
+  if (server) {
+    try {
+      process.kill(-server.pid, 'SIGKILL')
+    } catch {
+      // Already gone.
+    }
+  }
+  for (const file of written) rmSync(file, { force: true })
+}
+
+function showLog() {
+  try {
+    console.error(`\nwrangler dev said:\n${readFileSync(LOG, 'utf8').slice(-4000)}`)
+  } catch {
+    // It never started.
+  }
+}
+
+const watchdog = setTimeout(() => {
+  console.error(`load:check did not finish in ${RUN_MS / 60_000} minutes`)
+  showLog()
+  stop()
+  process.exit(1)
+}, RUN_MS)
+
+// The server is in its own process group, so a Ctrl-C or a timeout has to be passed on.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+  process.on(signal, () => {
+    stop()
+    process.exit(1)
+  })
+}
+
 try {
-  const deadline = Date.now() + 60_000
-  while (
-    !(await ask('/__stats', 'app-0').then(
+  await freshStore(STORE)
+  step('store filled')
+  const files = await configs()
+  written.push(LOG)
+  const out = openSync(LOG, 'w')
+  server = Bun.spawn(
+    [
+      'bunx',
+      'wrangler',
+      'dev',
+      ...files.flatMap((f) => ['-c', relative(ROOT, f)]),
+      ...['--ip', '127.0.0.1', '--port', String(port), '--inspector-port', '0'],
+      ...['--persist-to', STORE, '--show-interactive-dev-session=false'],
+    ],
+    { cwd: ROOT, stdin: 'ignore', stdout: out, stderr: out, detached: true },
+  )
+  closeSync(out)
+  const deadline = Date.now() + 90_000
+  const ready = () =>
+    fetch(`http://127.0.0.1:${port}/__stats`, { signal: AbortSignal.timeout(5_000) }).then(
       (r) => r.ok,
       () => false,
-    ))
-  ) {
+    )
+  while (!(await ready())) {
     if (Date.now() > deadline || server.exitCode !== null) {
-      server.kill()
-      console.error((await log).join('\n').slice(-4000))
       throw new Error('the built Worker did not start')
     }
     await Bun.sleep(250)
   }
+  step('Worker started')
   await aroundTheGate()
   await burst('cold burst')
   const moved = await ask('/__sql', 'app-0', { method: 'POST', body: MOVE_STAMP })
   if (!moved.ok) throw new Error(`could not move the stamp: ${await moved.text()}`)
   await Bun.sleep(5_500)
   await burst('burst after a poll')
+  step('done')
+} catch (error) {
+  fail(`stopped early: ${error instanceof Error ? error.message : String(error)}`)
+  showLog()
 } finally {
-  server.kill()
-  await server.exited
-  for (const file of written) rmSync(file, { force: true })
+  clearTimeout(watchdog)
+  stop()
 }
 
 if (failures.length > 0) {
