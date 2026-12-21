@@ -219,8 +219,8 @@ describe('baseline', () => {
     // 6 priced ids: Muse Wonder, three Muse Spark versions, two Contributor ids.
     expect(perSource.get('meta-pricing-md')).toBe(6)
     // 21 current first-party models with an API name (third-party and no-API rows skipped)
-    // + the balanced and economy class-map checks.
-    expect(perSource.get('mistral-models-md')).toBe(23)
+    // + the three class-map checks.
+    expect(perSource.get('mistral-models-md')).toBe(24)
     // 10 token-priced ids; OCR, audio-only and TTS rows print other units.
     expect(perSource.get('mistral-pricing-md')).toBe(10)
     expect(perSource.get('mistral-ashby')).toBe(19)
