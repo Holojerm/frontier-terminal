@@ -287,6 +287,15 @@ max_retries = 5
 name = "PROBES"
 class_name = "$DurableObject"
 
+# ─── Compute gate ────────────────────────────────────────────────────────────
+# One object that every isolate asks before it computes a payload from D1
+# (layers/core/server/utils/compute-gate.ts), so a burst of cold pages does a
+# few computes at a time for the whole site, and each payload once. The same
+# class as the probes, under another object name, so it needs no migration.
+[[durable_objects.bindings]]
+name = "COMPUTE_GATE"
+class_name = "$DurableObject"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["$DurableObject"]

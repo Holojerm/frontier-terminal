@@ -39,7 +39,11 @@ const task = defineTask({
         store: kv,
         build: config.public.buildSha || 'dev',
         // The key stamp the pages are cached under, so a judge run is warmed too.
-        stamp: async () => (await terminalStamps(db)).key,
+        // Read now, and by the renders again: this isolate may have just run the poll.
+        stamp: async () => {
+          forgetStamps()
+          return (await terminalStamps(db)).key
+        },
         pollDue: payload.afterPoll !== true && isPollInstant(new Date()),
         // A poll's own warm runs after it releases the lock. If KV still shows
         // the lock then, the next five-minute tick warms instead.

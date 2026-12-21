@@ -17,11 +17,16 @@
 // documents — would throw inside the error handler and take the log line with
 // the exception it was trying to record.
 import { db } from '@nuxthub/db'
+import { kv } from '@nuxthub/kv'
 
+import { isD1Fault, isD1Paused, isDatabaseFault } from '#layers/core/server/utils/d1-fault'
 import { errorDetail } from '#layers/core/server/utils/error-detail'
+import { faultThrottle, spoolOpsEvent } from '#layers/core/server/utils/ops-spool'
 
 import { pathForLog, logEvent } from '../utils/log'
 import { recordOpsEvent } from '../utils/ops'
+
+const reportFault = faultThrottle()
 
 export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook('error', async (error, { event }) => {
@@ -42,6 +47,17 @@ export default defineNitroPlugin((nitro) => {
       path,
       method: event?.req.method,
     })
+
+    // While D1 is failing, a row per failed request is more of the load that broke it, and
+    // the insert fails too. One per path and minute goes to KV instead, and ops:watch
+    // moves it into the spool.
+    if (isD1Paused() || isDatabaseFault(error) || isD1Fault(error)) {
+      const due = reportFault(path ?? '')
+      if (!due) return
+      const held = due.held ? ` (and ${due.held} more since the last report)` : ''
+      await spoolOpsEvent(kv, { kind: 'server_error', detail: `${status} ${detail}${held}`, path })
+      return
+    }
 
     await recordOpsEvent(db, {
       kind: 'server_error',

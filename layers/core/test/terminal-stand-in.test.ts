@@ -236,32 +236,3 @@ describe('the compute behind the response', () => {
     expect(map.get(terminalCacheKey(NAME, t2))).toBe('new')
   })
 })
-
-describe('withBackgroundSlot', () => {
-  const clock = () => {
-    let t = 0
-    return {
-      now: () => t,
-      sleep: async (ms: number) => {
-        t += ms
-        await new Promise((r) => setTimeout(r, 0))
-      },
-    }
-  }
-
-  it('runs while fewer than BACKGROUND_SLOTS computes hold a slot, and gives up otherwise', async () => {
-    const gates = Array.from({ length: BACKGROUND_SLOTS }, () => {
-      let open!: () => void
-      const opened = new Promise<void>((resolve) => (open = resolve))
-      return { opened, open }
-    })
-    // Readers' computes hold the slots a background compute may use.
-    const readers = gates.map((g) => withComputeSlot(() => g.opened))
-    await expect(withBackgroundSlot(async () => 'ran', clock())).rejects.toMatchObject({
-      skipped: true,
-    })
-    gates.forEach((g) => g.open())
-    await Promise.all(readers)
-    expect(await withBackgroundSlot(async () => 'ran', clock())).toBe('ran')
-  })
-})

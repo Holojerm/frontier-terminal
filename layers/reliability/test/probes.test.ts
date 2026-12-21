@@ -22,8 +22,6 @@ import {
   PROBE_PLACEMENT_FAILED_KIND,
   PROBE_RUN_PATH,
   PROBE_UNPINNED_KIND,
-  adoptDurableEnv,
-  insideDurableObject,
   probeObjectName,
   type ProbeNamespace,
 } from '../server/pipeline/probes/placement'

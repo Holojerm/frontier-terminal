@@ -8,12 +8,12 @@
 // and it is the runtime and the header set that ship.
 //
 //   1. `nuxt build`, alone, before anything else is running.
-//   2. A fresh store (BROWSER_SUITE_STORE): the real migrations, applied by wrangler.
-//   3. The fixture fill (fill.ts), in its own process so its memory is gone before 4.
-//   4. `wrangler dev` on the build, on the same store. It never fires the crons.
+//   2. A fresh store (BROWSER_SUITE_STORE): the real migrations and the fixtures' rows (store.ts).
+//   3. `wrangler dev` on the build, on the same store. It never fires the crons.
 
-import { rmSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+import { freshStore } from './store'
 
 const port = process.env.BROWSER_SUITE_PORT
 const storeDir = process.env.BROWSER_SUITE_STORE
@@ -31,27 +31,16 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   })
 }
 
-/** Runs a step to completion. `quiet` keeps its log out of the run unless it fails. */
-async function run(
-  cmd: string[],
-  opts: { cwd?: string; env?: Record<string, string>; quiet?: boolean } = {},
-) {
-  const output = opts.quiet ? 'pipe' : 'inherit'
+/** Runs a step to completion. */
+async function run(cmd: string[], opts: { cwd?: string; env?: Record<string, string> } = {}) {
   child = Bun.spawn(cmd, {
     cwd: opts.cwd,
     env: { ...process.env, ...opts.env },
-    stdout: output,
-    stderr: output,
+    stdout: 'inherit',
+    stderr: 'inherit',
   })
-  const [code, out, err] = await Promise.all([
-    child.exited,
-    opts.quiet ? new Response(child.stdout as ReadableStream).text() : '',
-    opts.quiet ? new Response(child.stderr as ReadableStream).text() : '',
-  ])
-  if (code !== 0) {
-    console.error(`${out}${err}`.slice(-4000))
-    throw new Error(`${cmd.join(' ')} exited ${code}`)
-  }
+  const code = await child.exited
+  if (code !== 0) throw new Error(`${cmd.join(' ')} exited ${code}`)
 }
 
 // BROWSER_SUITE_BUILD skips the server minify (nuxt.config.ts › nitro.minify), which took
@@ -62,16 +51,7 @@ await run(['bunx', 'nuxt', 'build'], {
   env: { BROWSER_SUITE_BUILD: '1', NODE_OPTIONS: '--max-old-space-size=2048' },
 })
 
-rmSync(store, { recursive: true, force: true })
-// From .output, as `deploy:ci` runs wrangler, so it reads the build's own wrangler.json.
-await run(
-  ['bunx', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', store],
-  { cwd: '.output', quiet: true },
-)
-await run(
-  ['bun', '--tsconfig-override=.nuxt/tsconfig.server.json', 'run', 'test/server/fill.ts', store],
-  { quiet: true },
-)
+await freshStore(store)
 console.info('store filled from fixtures/')
 
 await run(

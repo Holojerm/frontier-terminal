@@ -8,12 +8,6 @@ export const STALE_PAYLOAD_KIND = 'stale_payload_served'
 export const STALE_REPORT_INTERVAL_MS = 10 * 60_000
 
 /**
- * How long the write waits after the response. D1 refuses for a ten-second
- * window; an insert sent inside it is refused too.
- */
-export const STALE_REPORT_DELAY_MS = 12_000
-
-/**
  * Counts stale answers and hands back a write when one is due: the first in a
  * window, carrying how many were answered since the last write.
  */

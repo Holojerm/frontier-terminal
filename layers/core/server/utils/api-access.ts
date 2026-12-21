@@ -71,12 +71,16 @@ const keyedLimit = (tier: ApiKeyTier, budget: Budget): number => REQUEST_BUDGETS
  * tier's `budget` per key. The `read` budget passes `exact: false`, so where a
  * native limiter matches (READ_PATH_LIMITER, KEYED_READ_LIMITERS) it decides
  * alone with no D1 write per read; `export` walks whole tables and stays exact.
+ *
+ * A page render's own API calls spend nothing: the render paid COLD_RENDER_LIMITER, and
+ * counting its calls too let the front pages of one address 429 their own panels.
  */
 export async function rateLimitTerminal(
   event: H3Event,
   opts: { name: string; limit: number; windowSeconds: number; budget?: Budget },
 ): Promise<ApiKey | null> {
   const key = await requestApiKey(event)
+  if (!key && isInProcess(event)) return null
   const budget = opts.budget ?? 'read'
   const exact = budget !== 'read'
   if (!key) {

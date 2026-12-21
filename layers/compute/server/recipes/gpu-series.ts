@@ -71,6 +71,13 @@ interface GpuState {
   failed: Record<string, string>
 }
 
+/** The reads finish in any order, and the payload lists the failures. */
+function inRecipeOrder(failed: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    GPU_RECIPES.flatMap(({ company }) => (company in failed ? [[company, failed[company]!]] : [])),
+  )
+}
+
 /**
  * Today's prices: for each GPU recipe whose newest run succeeded (fetched, or
  * fetched and unchanged), the observations of its newest stored date. A key
@@ -82,9 +89,10 @@ interface GpuState {
  * page as it was. Runs are not consulted: what was stored is the read.
  */
 export async function gpuState(db: PipelineDb, opts: { through?: string } = {}): Promise<GpuState> {
-  const observations: GpuObservation[] = []
   const failed: Record<string, string> = {}
-  for (const recipe of GPU_RECIPES) {
+  // The recipes side by side: one after another they are 75 round trips to D1, and the
+  // payload holds a compute slot for all of them (compute-gate.ts).
+  const pricesOf = async (recipe: (typeof GPU_RECIPES)[number]): Promise<GpuObservation[]> => {
     if (!opts.through) {
       const [run] = await db
         .select({ status: tables.recipeRuns.status, detail: tables.recipeRuns.detail })
@@ -92,10 +100,10 @@ export async function gpuState(db: PipelineDb, opts: { through?: string } = {}):
         .where(eq(tables.recipeRuns.recipe_id, recipe.id))
         .orderBy(desc(tables.recipeRuns.started_at))
         .limit(1)
-      if (!run) continue
+      if (!run) return []
       if (run.status === 'failed') {
         failed[recipe.company] = run.detail ?? 'failed'
-        continue
+        return []
       }
     }
     const [newestDate] = await db
@@ -107,7 +115,7 @@ export async function gpuState(db: PipelineDb, opts: { through?: string } = {}):
           opts.through ? lte(tables.recipeObservations.date, opts.through) : undefined,
         ),
       )
-    if (!newestDate?.at) continue
+    if (!newestDate?.at) return []
     const rows = await db
       .select()
       .from(tables.recipeObservations)
@@ -117,6 +125,7 @@ export async function gpuState(db: PipelineDb, opts: { through?: string } = {}):
           eq(tables.recipeObservations.date, newestDate.at),
         ),
       )
+    const observations: GpuObservation[] = []
     for (const r of rows) {
       const payload = gpuPricePayload.parse(JSON.parse(r.payload))
       if (r.value === null) continue
@@ -133,6 +142,8 @@ export async function gpuState(db: PipelineDb, opts: { through?: string } = {}):
         fetched_at: r.fetched_at,
       })
     }
+    return observations
   }
-  return { observations, failed }
+  const observations = (await Promise.all(GPU_RECIPES.map(pricesOf))).flat()
+  return { observations, failed: inRecipeOrder(failed) }
 }
