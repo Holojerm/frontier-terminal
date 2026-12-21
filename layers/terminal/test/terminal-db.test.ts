@@ -345,16 +345,15 @@ describe('after a baseline poll of every source', () => {
     expect(cell('meta', 'balanced').row!.model_slug).toBe('muse-spark-1.3')
     expect(cell('meta', 'balanced').row!.source_url).toBe(urlOf('meta-pricing-md'))
 
-    // Mistral names no flagship: a stated gap. Its other two cells rest on Mistral 5's cards.
-    expect(cell('mistral', 'flagship')).toMatchObject({ row: null, priced: false })
+    // Mistral's three sentences are the summaries on its models page's own cards.
     for (const [k, slug] of [
+      ['flagship', 'mistral-large-4'],
       ['balanced', 'mistral-5-flash'],
       ['economy', 'mistral-5-nano'],
     ] as const) {
       expect(cell('mistral', k)).toMatchObject({ priced: true, basis_current: true, gap: null })
       expect(cell('mistral', k).row!.model_slug).toBe(slug)
     }
-    expect(cell('mistral', 'flagship').gap).toContain('name no flagship')
 
     // DeepSeek prints prices and no tier sentence: three stated gaps.
     for (const k of ['flagship', 'balanced', 'economy']) {

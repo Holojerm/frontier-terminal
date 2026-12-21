@@ -227,7 +227,16 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     basis: "Kimi's most capable flagship to date",
     basis_source_id: 'moonshot-models-md',
   },
-  // The summaries on Mistral 5's two model cards (both in public preview since 2026-12-17).
+  // Each sentence is the summary on that model's own card. The flagship cell reads "our most
+  // capable model for agentic coding" as the answer for hard work, as Meta's "most capable
+  // model" sentence does. Mistral 5 Flash and Nano are in public preview (since 2026-12-17).
+  {
+    provider: 'mistral',
+    class: 'flagship',
+    model_slug: 'mistral-large-4',
+    basis: 'Our most capable model for agentic coding and cybersecurity.',
+    basis_source_id: 'mistral-models-md',
+  },
   {
     provider: 'mistral',
     class: 'balanced',
@@ -259,16 +268,6 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
     class: 'economy',
     reason:
       'xAI prices grok-4.3 and the grok-4.20 models below Grok 4.7 (full catalog). No xAI page says which one to use for cost-sensitive work.',
-  },
-  // Checked across models.md, the model selection guide and each model's own page. Mistral
-  // Large 4 is the printed replacement for the one model called "frontier-class" (Medium 3.5,
-  // deprecated 2026-10-31), but a replacement column is not a sentence, so no cell is mapped
-  // from it.
-  {
-    provider: 'mistral',
-    class: 'flagship',
-    reason:
-      'Mistral’s docs name no flagship or start-here text model. Mistral Large 4 is “Our most capable model for agentic coding and cybersecurity.” The “frontier-class” sentences are about deprecated models such as Medium 3.5. The only models labeled “Flagship” are transcription models (Voxtral Small Transcribe). Every Mistral SKU is in the full catalog.',
   },
   // DeepSeek's one catalog page is its price list.
   {

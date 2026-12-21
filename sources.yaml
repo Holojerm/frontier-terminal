@@ -382,10 +382,9 @@ sources:
       Mistral resells and are never stored as Mistral SKUs; a third-party model
       from a maker the parser does not know fails the parse so a person
       decides. The context window is stored in the page's shorthand
-      ("1M", "256k"). The balanced and economy class-map cells rest on the
-      Mistral 5 Flash and Nano card summaries, checked on every poll. No
-      sentence names a flagship, so that cell is a stated gap
-      (terminal-classes.ts CLASS_GAPS).
+      ("1M", "256k"). Mistral's three class-map cells
+      (terminal-classes.ts) rest on the card summaries of Mistral Large 4,
+      Mistral 5 Flash and Mistral 5 Nano, checked on every poll.
 
   mistral-pricing-md:
     axis: pricing-catalog
