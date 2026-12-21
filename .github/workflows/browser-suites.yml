@@ -76,7 +76,7 @@ jobs:
           # Not `latest`: the toolchain that runs the suite should be the one
           # `packageManager` in package.json names, or a green run here says
           # nothing about the bun that built the deploy.
-          bun-version: 1.4.0
+          bun-version-file: package.json
 
       # `.node-version` is the single source of truth for the Node that runs
       # `nuxt build`, so this cannot drift from Workers Builds.
