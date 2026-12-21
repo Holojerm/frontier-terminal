@@ -2,8 +2,10 @@
 // page streams its model records as React Server Components payload in
 // `self.__next_f.push([1,"…"])` scripts: the HTML tables carry no API names, the records do.
 // Both Mistral parsers read those records. A model is listed (on the price list and the catalog
-// alike) when it has a catalogPosition and is GA or in public preview; the records nested under
-// relatedModels and replacedBy are links to other models, not rows.
+// alike) when it is GA or in public preview and either has a catalogPosition or is a dated
+// release with an API name: Mistral 5 Flash and Nano launched (2026-12-17) with no position. What
+// is left out is the undated family stubs ("Ministral 3") and research models. The records nested
+// under relatedModels and replacedBy are links to other models, not rows.
 
 export interface MistralPrice {
   label: string
@@ -20,6 +22,8 @@ export interface MistralModel {
   modelIds: string[]
   contextWindow: number | null
   shortDescription: string | null
+  releasedAt: string | null
+  tags?: string[]
   isFree: boolean
   pricing: MistralPrice[]
 }
@@ -71,25 +75,31 @@ export function mistralModels(html: string): MistralModel[] {
   return [...bySlug.values()]
 }
 
-/** The models the page lists as current, in page order (family, then position). */
+const isListed = (m: MistralModel): boolean =>
+  LISTED_STATUS.has(m.status) &&
+  (m.catalogPosition !== null || (m.modelIds.length > 0 && Boolean(m.releasedAt)))
+
+/** The models the page lists as current, by family, then position (unplaced ones first). */
 export function listedModels(html: string): MistralModel[] {
   const listed: MistralModel[] = []
   for (const m of mistralModels(html)) {
     if (!LISTED_STATUS.has(m.status) && !UNLISTED_STATUS.has(m.status)) {
       throw new Error(`${m.name}: unrecognized status ${m.status}`)
     }
-    if (LISTED_STATUS.has(m.status) && m.catalogPosition !== null) listed.push(m)
+    if (isListed(m)) listed.push(m)
   }
   if (listed.length === 0) throw new Error('no listed model found')
   return listed.sort(
     (a, b) =>
-      a.catalogGroup.localeCompare(b.catalogGroup) || a.catalogPosition! - b.catalogPosition!,
+      a.catalogGroup.localeCompare(b.catalogGroup) ||
+      (a.catalogPosition ?? 0) - (b.catalogPosition ?? 0),
   )
 }
 
 // Mistral resells other labs' models. Each one's summary reads "A third-party … model from
-// <maker>"; those are never Mistral SKUs. A third-party record from a maker not listed here, or
-// an id from a listed maker without the label, fails the parse so a person decides.
+// <maker>", or it has no summary and a "third-party" tag (GLM-5.4); those are never Mistral SKUs.
+// A third-party record from a maker not listed here, or an id from a listed maker without either
+// label, fails the parse so a person decides.
 export const THIRD_PARTY_MAKERS = ['Z.ai', 'DeepSeek'] as const
 const THIRD_PARTY = /\bthird-party\b.*?\bfrom ([\w.]+)/i
 const MAKER_ID = /^(?:zai|deepseek)-/
@@ -102,6 +112,10 @@ export function isThirdParty(m: MistralModel): boolean {
     if (!THIRD_PARTY_MAKERS.some((k) => k.toLowerCase() === maker.toLowerCase())) {
       throw new Error(`${m.name}: labelled third-party from ${maker}, not in THIRD_PARTY_MAKERS`)
     }
+    return true
+  }
+  if (m.tags?.includes('third-party')) {
+    if (!MAKER_ID.test(id)) throw new Error(`${m.name}: tagged third-party from an unknown maker`)
     return true
   }
   if (MAKER_ID.test(id)) throw new Error(`${m.name}: a third-party maker's id, but not labelled`)

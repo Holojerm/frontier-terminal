@@ -218,10 +218,11 @@ describe('baseline', () => {
     expect(perSource.get('meta-models-md')).toBe(11)
     // 6 priced ids: Muse Wonder, three Muse Spark versions, two Contributor ids.
     expect(perSource.get('meta-pricing-md')).toBe(6)
-    // 16 current first-party models with an API name; third-party and no-API rows skipped.
-    expect(perSource.get('mistral-models-md')).toBe(16)
-    // 9 token-priced ids; OCR, audio-only and TTS rows print other units.
-    expect(perSource.get('mistral-pricing-md')).toBe(9)
+    // 21 current first-party models with an API name (third-party and no-API rows skipped)
+    // + the balanced and economy class-map checks.
+    expect(perSource.get('mistral-models-md')).toBe(23)
+    // 10 token-priced ids; OCR, audio-only and TTS rows print other units.
+    expect(perSource.get('mistral-pricing-md')).toBe(10)
     expect(perSource.get('mistral-ashby')).toBe(19)
     // Two models at peak and off-peak; the page prints no tier sentence.
     expect(perSource.get('deepseek-pricing-md')).toBe(4)

@@ -1,7 +1,10 @@
+import { apiName, mistralModels, type MistralModel } from '../parsers/pricing/mistral-catalog'
+
 // The descriptions a class-map page prints on each model's own card, for providers whose
 // stored model rows do not carry them. Anthropic's, OpenAI's, xAI's and Moonshot's models pages
 // parse into catalog rows whose notes ARE the description, so the gate in class-map.ts reads
-// those. Google's and Alibaba's models pages are polled only for class-map sentences
+// those. Mistral's rows carry the model's name and status, not its description. Google's and
+// Alibaba's models pages are polled only for class-map sentences
 // (lanes.ts), and their catalog rows come from pricing pages whose notes are tier text: without
 // this, a re-mapping onto a Google or Alibaba card sentence could never pass, though the seed
 // rests on such sentences.
@@ -170,9 +173,29 @@ const alibabaCards: CardReader = (html) => {
   return out
 }
 
+/**
+ * Mistral's models page: each model record carries its card's summary beside its API name. A page
+ * with no records has no cards here; the catalog parser is what fails on it.
+ */
+const mistralCards: CardReader = (html) => {
+  const out = new CardDescriptions()
+  let models: MistralModel[]
+  try {
+    models = mistralModels(html)
+  } catch {
+    return out
+  }
+  for (const m of models) {
+    const slug = apiName(m)
+    if (slug && m.shortDescription) add(out, slug, m.shortDescription)
+  }
+  return out
+}
+
 const READERS: Readonly<Record<string, CardReader>> = {
   'google-models-md': googleCards,
   'alibaba-models-html': alibabaCards,
+  'mistral-models-md': mistralCards,
 }
 
 /** The card descriptions on a class-map page; empty for a source with no reader. */

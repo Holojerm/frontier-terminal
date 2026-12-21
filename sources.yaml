@@ -373,16 +373,18 @@ sources:
       index of headings with no tables (issue #746): the docs moved to a
       Next.js site whose cards print no API names. The id keeps its .md
       name. Parsed from the model records in the RSC payload
-      (parsers/pricing/mistral-catalog.ts): a model is current when it has
-      a catalog position and is GA or in public preview; the deprecated
-      and retired list is not read. Only models with an API name are
-      stored: Shieldstral and the Timestral models have none. Models whose
-      summary says "third-party" (Z.ai GLM, DeepSeek) are ones Mistral
-      resells and are never stored as Mistral SKUs; a third-party model
+      (parsers/pricing/mistral-catalog.ts): a model is current when it is
+      GA or in public preview and has a catalog position, or a release date
+      and an API name (Mistral 5 Flash and Nano have no position); the
+      deprecated and retired list is not read. Only models with an API name
+      are stored: Shieldstral and the Timestral models have none. Models
+      whose summary or tags say "third-party" (Z.ai GLM, DeepSeek) are ones
+      Mistral resells and are never stored as Mistral SKUs; a third-party model
       from a maker the parser does not know fails the parse so a person
       decides. The context window is stored in the page's shorthand
-      ("1M", "256k"). No sentence names a flagship, middle or cost tier,
-      so all three of Mistral's class-map cells are stated gaps
+      ("1M", "256k"). The balanced and economy class-map cells rest on the
+      Mistral 5 Flash and Nano card summaries, checked on every poll. No
+      sentence names a flagship, so that cell is a stated gap
       (terminal-classes.ts CLASS_GAPS).
 
   mistral-pricing-md:
@@ -409,9 +411,9 @@ sources:
       Only the per-million-token lines are parsed (Input, Cached input,
       Output). OCR is priced per 1,000 pages, audio per minute and TTS per
       million characters, so those models are skipped, and Voxtral Small
-      keeps only its token lines. The free moderation model and the three
-      third-party models Mistral resells (Z.ai GLM 5.3, GLM 5.3 Flash,
-      DeepSeek V4.1 Flash) are skipped. At 469 KB the page is over the
+      keeps only its token lines. The free moderation model and the
+      third-party models Mistral resells (Z.ai's GLM models, DeepSeek V4.1
+      Flash) are skipped. At 522 KB the page is over the
       price-review judge's limit, so a failing parse waits for a fix.
 
   deepseek-pricing-md:
@@ -4630,9 +4632,11 @@ cut:
   gpu-vultr:
     verdict: cut (GPU prices not stored)
     reason: >-
-      api.vultr.com/robots.txt is "Disallow: /" for every agent. The plans API
-      lists its HGX H100 and B200 plans with no locations, so you can't order
-      them on demand. Checked 2026-11-02.
+      The plans API lists its HGX H100 and B200 plans with no locations, so
+      you can't order them on demand. api.vultr.com/robots.txt was
+      "Disallow: /" for every agent on 2026-11-02 and now answers 403
+      "Access denied.", and the terms page answers 403 to us, so the terms
+      are unread. Checked 2026-12-21.
   gpu-jarvislabs:
     verdict: cut (GPU prices not stored)
     reason: >-
