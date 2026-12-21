@@ -707,19 +707,27 @@ describe('vendor-md + sec lane', () => {
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
     const by = Object.fromEntries(out.rows.map((r) => [r.model_slug, r]))
     // OCR (per page), Voxtral transcribe (per minute), TTS (per character),
-    // the free moderation model and the three Z.ai / DeepSeek rows are absent.
+    // the free moderation model and the four Z.ai / DeepSeek rows are absent.
     expect(Object.keys(by)).toEqual([
-      'codestral-2508',
       'codestral-embed-2505',
       'ministral-14b-2512',
       'ministral-3b-2512',
       'ministral-8b-2512',
+      'mistral-5-flash',
+      'mistral-5-nano',
       'mistral-embed-2312',
       'mistral-large-4',
       'mistral-small-2603',
       'voxtral-small-2507',
     ])
     expect(out.rows.every((r) => r.provider === 'mistral' && r.tier === null)).toBe(true)
+    // Launched with no catalogPosition; both are on the page's price table.
+    expect(by['mistral-5-nano']).toMatchObject({
+      input_per_mtok: 0.105,
+      cached_input_per_mtok: 0.0125,
+      output_per_mtok: 0.3,
+    })
+    expect(by['mistral-5-flash']).toMatchObject({ input_per_mtok: 0.21, output_per_mtok: 0.6 })
     expect(by['mistral-large-4']).toMatchObject({
       input_per_mtok: 0.7,
       cached_input_per_mtok: 0.07,
@@ -767,11 +775,24 @@ describe('vendor-md + sec lane', () => {
     const out = parseMistralModelsMd(fixtureText('fixtures/pricing/mistral-models.html'))
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
     const slugs = out.rows.map((r) => r.model_slug)
-    expect(slugs).toHaveLength(16)
-    // Third-party resold models, no-API rows and the deprecated list are not catalog rows.
-    for (const absent of ['zai-glm-5-3', 'deepseek-v4-1-flash-1017', 'mistral-medium-3-5']) {
+    expect(slugs).toHaveLength(21)
+    // Third-party resold models (GLM-5.4 has only a tag to say so), undated research models,
+    // no-API rows and the deprecated list are not catalog rows.
+    for (const absent of [
+      'zai-glm-5-3',
+      'zai-glm-5-4',
+      'deepseek-v4-1-flash-1017',
+      'mistral-crash-dynamics-0-1',
+      'codestral-2508',
+      'mistral-medium-3-5',
+    ]) {
       expect(slugs).not.toContain(absent)
     }
+    // Mistral 5 launched with no catalogPosition.
+    expect(out.rows.find((r) => r.model_slug === 'mistral-5-flash')).toMatchObject({
+      context_window: '1M',
+      notes: 'Mistral 5 Flash; Public Preview',
+    })
     expect(out.rows.find((r) => r.model_slug === 'mistral-large-4')).toMatchObject({
       provider: 'mistral',
       context_window: '1M',
@@ -799,11 +820,18 @@ describe('vendor-md + sec lane', () => {
   })
 
   test('mistral: a resold maker’s id without the third-party label fails the catalog parse', () => {
-    const text = fixtureText('fixtures/pricing/mistral-models.html').replaceAll(
-      'A third-party open weight text model from Z.ai',
-      'An open weight text model',
-    )
+    const text = fixtureText('fixtures/pricing/mistral-models.html')
+      .replaceAll('A third-party open weight text model from Z.ai', 'An open weight text model')
+      .replaceAll('\\"tags\\":[\\"third-party\\"]', '\\"tags\\":[]')
     expect(() => parseMistralModelsMd(text)).toThrow('not labelled')
+  })
+
+  test('mistral: a third-party tag on an unknown maker’s id fails the catalog parse', () => {
+    const text = fixtureText('fixtures/pricing/mistral-models.html').replaceAll(
+      '\\"zai-glm-5-4\\"',
+      '\\"qwen-4\\"',
+    )
+    expect(() => parseMistralModelsMd(text)).toThrow('tagged third-party')
   })
 
   test('edgar: FTS hits filtered against sources.yaml cik_whitelist; whitelist_cik null on non-matches', () => {

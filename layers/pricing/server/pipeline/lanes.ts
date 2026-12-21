@@ -107,9 +107,11 @@ export const PRICE_LANES: Readonly<Record<string, Lane>> = {
   'meta-pricing-md': set((text, { prov, snapshotId }) => ({
     entities: normalizePrices(parseMetaPricingMd(text, prov).rows, snapshotId),
   })),
-  // No class-map check: Mistral's pages print no tier sentence to watch.
-  'mistral-models-md': set((text, { prov, snapshotId }) => ({
-    entities: normalizePrices(parseMistralModelsMd(text, prov).rows, snapshotId),
+  'mistral-models-md': checkedSet((text, ctx) => ({
+    entities: [
+      ...normalizePrices(parseMistralModelsMd(text, ctx.prov).rows, ctx.snapshotId),
+      ...checked('mistral-models-md', text, ctx),
+    ],
   })),
   'mistral-pricing-md': set((text, { prov, snapshotId }) => ({
     entities: normalizePrices(parseMistralPricingMd(text, prov).rows, snapshotId),

@@ -566,6 +566,7 @@ describe('the cards on a page that does not name its models', () => {
     const pages: Record<string, string> = {
       'google-models-md': GOOGLE_MD,
       'alibaba-models-html': ALIBABA,
+      'mistral-models-md': fixtureText('fixtures/pricing/mistral-models.html'),
     }
     const seeded = MODEL_CLASS_MAP.filter((e) => e.basis_source_id in pages)
     expect(seeded.length).toBeGreaterThan(0)
