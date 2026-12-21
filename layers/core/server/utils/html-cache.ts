@@ -4,8 +4,8 @@
 // Stale-while-revalidate serves a document up to its window behind the `as_of`
 // stamp printed on that same document. On a site whose whole claim is that
 // every datum carries its source and its fetch time, a page that says 13:00 and
-// renders 12:30's numbers is not a cache hit, it is a wrong answer. So this
-// cache carries NO staleness window at all.
+// renders 12:30's numbers is not a cache hit, it is a wrong answer. So a stored
+// document is only ever served under the stamp it was rendered from.
 //
 // ── How it avoids one ──────────────────────────────────────────────────────
 // The same construction layers/core/server/utils/terminal-cache.ts already uses for the
@@ -13,9 +13,9 @@
 // source_runs row, the stamp moves, every key rotates, and the next request
 // misses and re-renders.
 //
-// The cost of that guarantee is one D1 read per page request, to learn the
-// stamp before the key can be built. That is ~90ms against ~900ms to render,
-// and `sharedTerminalStamp` collapses it to one read per render.
+// The cost is a D1 read to learn the stamp before the key can be built. An
+// isolate keeps the answer for five seconds (STAMP_KEEP_MS), so a page can
+// trail a poll by that much, always with its own as_of printed on it.
 //
 // ── What makes the HTML safe to share between readers ──────────────────────
 // There are no accounts, no cookies and no personalisation, and colour mode is

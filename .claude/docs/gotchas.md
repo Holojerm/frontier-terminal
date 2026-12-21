@@ -161,8 +161,10 @@ cache warm keeps it. The page's amber notice is fed by the render's context on t
 by that header in the browser (`layers/core/app/plugins/stale-payloads.client.ts` wraps
 `globalThis.fetch`, since a plugin cannot replace the `$fetch` that `useFetch` calls). There is no 5xx, so the error plugin spools nothing; `terminalPayload` spools
 `stale_payload_served` itself, at most one row per isolate per ten minutes with the count since
-the last (`layers/core/server/utils/stale-report.ts`), written 12 seconds after the response so
-the insert misses D1's refusal window. Every stale answer is also logged under that name (with
+the last (`layers/core/server/utils/stale-report.ts`). Anything reported while D1 is failing,
+this and a D1-caused 5xx, goes to KV first (`ops-spool.ts`) and reaches `ops_events` at the next
+half-hourly `ops:watch`, dated when it happened: an insert sent then would be refused too. Every
+stale answer is also logged under that name (with
 the route) in Workers logs. Its usual cause is a query that scans a table on every request:
 `bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d` ranks them, and
 a cache stamp over a whole table reads `row_counts` through `countedStamp`, never `count(*)`. A route with no entry left still
@@ -172,8 +174,8 @@ The same payload also answers a plain cache miss in the 90 seconds after an isol
 new stamp (`STAND_IN_WINDOW_MS`), when one stored in the last 20 minutes exists: a poll orphans
 every entry at once, and until 2026-12-09 every reader in those seconds was a recompute. The
 response is marked the same way (`no-store`, `x-payload-stale`, the page's notice, a render the
-HTML cache does not keep) and this stamp's payload is computed behind the response, once per
-isolate, two at a time (`withBackgroundSlot`). It logs `previous_payload_served` and spools
+HTML cache does not keep) and this stamp's payload is computed behind the response, two at a time
+(`BACKGROUND_SLOTS`). It logs `previous_payload_served` and spools
 nothing. The cache warm's renders send `x-cache-warm` and always compute. So a page that shows
 the notice right after a poll is not a fault; `stale_payload_served` in the spool is.
 
@@ -182,6 +184,34 @@ file outside `app/`, the tests, the docs and `public/` (`nuxt.config.ts` › `pa
 survives a deploy that changed none of them. A server file must never import from an `app/`
 directory, or two builds with one epoch could compute different payloads
 (`layers/core/test/payload-epoch.test.ts`).
+
+## The D1 read path is bounded, and `load:check` fails what goes around it
+
+D1 runs one query at a time and answers "overloaded" to everyone once a burst has used too much of
+it in ten seconds (#744). Four things keep a burst of page loads small, whatever its size:
+
+- **The compute gate** (`compute-gate.ts`): a payload is computed only with a lease from one
+  Durable Object (`COMPUTE_GATE`), six at a time for the whole site and one per cache key. A caller
+  that waits 8 seconds is refused and serves its last good payload. After an overload the gate
+  refuses everything for 5 seconds; nothing is retried.
+- **Kept stamps** (`terminal-cache.ts` › `STAMP_KEEP_MS`): an isolate reads each cache stamp from
+  D1 at most every 5 seconds, so a page can trail a poll by that much. Code that has just written
+  and must see it calls `forgetStamps()`, as the cache warm does.
+- **In-process calls keep the platform** (`in-process.ts`): Nuxt builds a page's own API requests
+  with no `runtime` and no `waitUntil`. Without the plugin the rate limiter silently falls back to
+  a D1 write per call, and every `event.waitUntil(…)` in a render is dropped.
+- **Failure reports go to KV** (previous section).
+
+A new route gets all of it from `serveTerminal()`, or from `terminalPayload()` with
+`requestOptions(event)`. Never query D1 in a handler outside them. `bun run load:check` (in
+`bun run ci`, after the build) runs the built Worker in several isolates, asks every GET route with
+the gate shut, and fails on any that still reads D1; then it replays a cold burst and a burst after
+a poll against a budget of statements. A route that has to read D1 itself goes in its `EXEMPT`
+list with the reason.
+
+If it regresses in production: `stale_payload_served` in the spool, `compute_gate_unreachable` or
+`rate_limit_unavailable` in Workers logs, or `insert into "rate_limits"` back at the top of
+`bunx wrangler d1 insights frontier-terminal-db --sort-by=count --time-period=1d`.
 
 ## The dev server caches its DB connection — external writes need a restart
 

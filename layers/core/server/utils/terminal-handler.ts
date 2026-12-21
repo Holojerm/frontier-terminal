@@ -3,10 +3,11 @@
 //
 // Freshness differs by door: a JSON response may trail the newest stamp by up to
 // five minutes at the edge (TERMINAL_CACHE_CONTROL), while the HTML cache
-// (renderer/html-cache.ts) is keyed on the stamp and never serves a page rendered
-// from an older one.
+// (renderer/html-cache.ts) is keyed on the stamp and trails it by the five seconds
+// an isolate keeps one (terminal-cache.ts › STAMP_KEEP_MS).
 //
-// While D1 refuses reads a live payload is the route's last good one, with its
+// A miss reaches D1 only through the compute gate (compute-gate.ts). While it or D1
+// refuses, a live payload is the route's last good one, with its
 // own older `as_of` (shared/utils/stale-payload.ts). So is one read in the
 // seconds after the stamp moved, while this stamp's is computed behind the
 // response (terminal-cache.ts › STAND_IN_WINDOW_MS). A point-in-time payload
@@ -32,13 +33,9 @@ export type AsOfMode = 'none' | 'snapshot' | 'pricing' | 'hiring' | 'filed'
 
 function resolveVariant(name: string, variant: Variant, timings?: ServerTimings): Promise<string> {
   // A stamp read is shared per isolate under the payload's name
-  // (sharedVariantStamp), retried once on a D1 overload and thrown as a 503.
+  // (sharedVariantStamp), and a D1 fault in it is a 503.
   return variantKey(variant, (read) =>
-    timed(
-      timings,
-      'variant',
-      withDatabaseFault(() => sharedVariantStamp(name, read)),
-    ),
+    timed(timings, 'variant', () => sharedVariantStamp(name, withDatabaseFault(read))),
   )
 }
 export type RebuiltAsOf = Exclude<AsOfMode, 'none'>
@@ -57,9 +54,10 @@ export interface PayloadOptions extends CacheOptions {
 /**
  * The payload for `name` in the current tick, computed with `query` on a cache
  * miss. An empty database gets an honest empty shape, never a 500. An
- * unreachable one answers with the last payload a compute stored for the route
- * (freshOrLastGood), logged as `stale_payload_served` and spooled as an ops
- * event at most once per isolate per ten minutes. With none stored it
+ * unreachable one, or one that is busy (compute-gate.ts), answers with the last
+ * payload a compute stored for the route (freshOrLastGood), logged as
+ * `stale_payload_served` and spooled as an ops event at most once per isolate
+ * per ten minutes. With none stored it
  * throws, which Nitro turns into a 503 and the error plugin spools as an ops
  * event.
  *
@@ -89,16 +87,21 @@ export async function terminalPayload<T>(
       resolveVariant(name, variant, options.timings),
     ])
     const context = queryContext(sourcesYaml, stamp.poll)
-    const compute = (slot: typeof withComputeSlot) =>
+    const entry = cacheName(name, key)
+    const compute = (background: boolean) =>
       withDatabaseFault(() =>
-        slot(async () => markFailing(await query(context), await failingNow(stamp, context))),
+        gatedCompute(
+          terminalCacheKey(entry, stamp.key),
+          async () => markFailing(await query(context), await failingNow(stamp, context)),
+          { background, defer: options.defer },
+        ),
       )
-    return cachedTerminal(kv, cacheName(name, key), stamp.key, compute(withComputeSlot), {
+    return cachedTerminal(kv, entry, stamp.key, compute(false), {
       ...cache,
       lastGood,
       standIn: freshOnly
         ? undefined
-        : { compute: compute(withBackgroundSlot), onServed: () => void (stoodIn = true) },
+        : { compute: compute(true), onServed: () => void (stoodIn = true) },
     })
   })
   if (stoodIn) {
@@ -114,27 +117,31 @@ export async function terminalPayload<T>(
       error: errorDetail(fault),
     })
     options.onStale?.(asOf)
+    // To KV, not D1, which is refusing (ops-spool.ts).
     const report = staleReports.note(name, errorDetail(fault))
-    if (report) {
-      if (options.defer) {
-        options.defer(
-          new Promise((resolve) => setTimeout(resolve, STALE_REPORT_DELAY_MS)).then(report),
-        )
-      } else await report()
-    }
+    if (report && options.defer) options.defer(report())
+    else await report?.()
   }
   return served(value)
 }
 
 const staleReports = staleReporter((detail) =>
-  recordOpsEvent(db, { kind: STALE_PAYLOAD_KIND, detail }),
+  spoolOpsEvent(kv, { kind: STALE_PAYLOAD_KIND, detail }),
 )
 
-/** The failing sources for this tick, read once and shared by every payload computed in it. */
-function failingNow(stamp: TerminalStamps, context: QueryContext): Promise<Record<string, string>> {
-  return cachedTerminal(kv, cacheName('failing-sources', ''), stamp.key, () =>
+let failing: { stamp: string | null; sources: Record<string, string> } | undefined
+
+/** The failing sources for this tick, read once and shared by every payload computed in it. Runs inside a payload's own compute, so the gate already counts it. */
+async function failingNow(
+  stamp: TerminalStamps,
+  context: QueryContext,
+): Promise<Record<string, string>> {
+  if (failing?.stamp === stamp.key) return failing.sources
+  const sources = await cachedTerminal(kv, cacheName('failing-sources', ''), stamp.key, () =>
     failingSources(db, stamp.poll, retiredSourceIds(context.registry)),
   )
+  failing = { stamp: stamp.key, sources }
+  return sources
 }
 
 /**
@@ -156,30 +163,34 @@ export async function terminalPayloadAt<T extends object | null>(
     timed(options.timings, 'stamp', liveStamp),
     resolveVariant(name, variant, options.timings),
   ])
-  try {
-    if (asOf === 'snapshot') await assertKnowable(db, at)
-    else if (asOf !== 'filed') await assertArchiveKnowable(db, at, asOf)
-  } catch (error) {
-    if (error instanceof PointInTimeError) {
-      throw createError({ statusCode: 400, message: error.message })
-    }
-    throw error
-  }
-  const context = queryContext(sourcesYaml, await pollStampAt(db, at), undefined, at)
   // eventTime rides beside the payload: on a hit the query does not run, so
   // ctx.notes is empty and the entry has to remember it.
   type Entry = { data: T & { point_in_time: PointInTimeMeta }; eventTime: boolean } | null
+  const cached = cacheName(name, `${key}|${AS_OF_PARAM}=${at}`)
+  const compute = async (): Promise<Entry> => {
+    try {
+      if (asOf === 'snapshot') await assertKnowable(db, at)
+      else if (asOf !== 'filed') await assertArchiveKnowable(db, at, asOf)
+    } catch (error) {
+      if (error instanceof PointInTimeError) {
+        throw createError({ statusCode: 400, message: error.message })
+      }
+      throw error
+    }
+    const context = queryContext(sourcesYaml, await pollStampAt(db, at), undefined, at)
+    const data = await query(context)
+    // null is "not known at T" (an unknown SKU), which the route turns into its 404.
+    if (data === null) return null
+    const point_in_time = pointInTimeMeta(at, context.notes)
+    return { data: { ...data, point_in_time }, eventTime: context.notes.eventTime }
+  }
   const entry = await cachedTerminal<Entry>(
     kv,
-    cacheName(name, `${key}|${AS_OF_PARAM}=${at}`),
+    cached,
     stamp.key,
-    async () => {
-      const data = await withDatabaseFault(() => withComputeSlot(() => query(context)))()
-      // null is "not known at T" (an unknown SKU), which the route turns into its 404.
-      if (data === null) return null
-      const point_in_time = pointInTimeMeta(at, context.notes)
-      return { data: { ...data, point_in_time }, eventTime: context.notes.eventTime }
-    },
+    withDatabaseFault(() =>
+      gatedCompute(terminalCacheKey(cached, stamp.key), compute, { defer: options.defer }),
+    ),
     options,
   )
   if (entry === null) return null as AsOfPayload<T>
@@ -201,12 +212,8 @@ export async function terminalPayloadAt<T extends object | null>(
  */
 const EVENT_TIME_PUBLISHED = LICENSE_SPLIT_EFFECTIVE
 
-async function liveStamp(): Promise<TerminalStamps> {
-  try {
-    return await sharedTerminalStamp(() => retryOnOverload(() => terminalStamps(db)))
-  } catch (error) {
-    throw createError({ statusCode: 503, message: 'Database unavailable', cause: error })
-  }
+function liveStamp(): Promise<TerminalStamps> {
+  return sharedTerminalStamp(withDatabaseFault(() => terminalStamps(db)))
 }
 
 // The build is part of the key: a deploy that changes what a query returns
@@ -278,6 +285,16 @@ function markStale(event: H3Event, asOf: string | null): void {
   rendering?.push(asOf)
 }
 
+/** What a payload read for `event` may do behind its response, and whom it tells about an older payload. Every terminalPayload call in a request handler passes them. */
+export function requestOptions(event: H3Event): PayloadOptions {
+  return {
+    // The KV write on a miss runs after the response is sent.
+    defer: (promise) => event.waitUntil(promise),
+    onStale: (asOf) => markStale(event, asOf),
+    freshOnly: getRequestHeader(event, WARM_RENDER_HEADER) !== undefined,
+  }
+}
+
 interface ServeOptions {
   /** Anything besides the stamps that changes the payload. */
   variant?: Variant
@@ -312,13 +329,7 @@ export async function serveTerminal(
   if (asOf === 'none') refuseAsOf(event, name)
   else at = (await getValidatedQuery(event, parseAsOfQuery)).as_of
   setResponseHeader(event, 'Cache-Control', cacheControlFor(event, TERMINAL_CACHE_CONTROL))
-  const options: PayloadOptions & { timings: ServerTiming[] } = {
-    timings: [],
-    // The KV write on a miss runs after the response is sent.
-    defer: (promise) => event.waitUntil(promise),
-    onStale: (asOf) => markStale(event, asOf),
-    freshOnly: getRequestHeader(event, WARM_RENDER_HEADER) !== undefined,
-  }
+  const options = { ...requestOptions(event), timings: [] as ServerTiming[] }
   const payload =
     at === undefined || asOf === 'none'
       ? await terminalPayload(name, query, variant, options)

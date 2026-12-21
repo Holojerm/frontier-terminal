@@ -157,7 +157,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   stale_payload_served: {
     severity: 'warning',
     action:
-      'D1 refused reads and readers got each route’s last good payload. Run `bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d`: a query near the top whose average rows read equals its table’s size is scanning it and needs an index or a counter (row_counts).',
+      'D1 refused reads, or the compute gate was busy or paused (the detail says which), and readers got each route’s last good payload. Run `bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d`: a query near the top whose average rows read equals its table’s size is scanning it and needs an index or a counter (row_counts).',
   },
   // The daily number invariants (number-invariants.ts).
   number_invariant_broken: {

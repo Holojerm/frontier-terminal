@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 
-import { PROBE_PLACEMENTS, insideDurableObject } from '../../pipeline/probes/placement'
+import { PROBE_PLACEMENTS } from '../../pipeline/probes/placement'
 import { probeOrigin } from '../../pipeline/probes/run'
 
 const query = z.object({ placement: z.enum(PROBE_PLACEMENTS) })

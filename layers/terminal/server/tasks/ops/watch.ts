@@ -1,5 +1,6 @@
 // Cron task, every 30 minutes: run the watchdogs that spool their own ops events, then
-// prune the spool and the finished rate-limit windows. This app sends no ops mail: the
+// move in what was spooled to KV while D1 was failing (ops-spool.ts), and prune the spool and
+// the finished rate-limit windows. This app sends no ops mail: the
 // fleet dashboard reads the spool through GET /api/fleet (`ops.kinds`) and is the only
 // alert sender.
 //
@@ -45,6 +46,7 @@ const task = defineTask({
       unstorageLockStore(kv),
       numberInvariants(),
     )
+    const unspooled = await drainOpsSpool(kv, db)
     const pruned = await pruneOpsEvents(db)
     const rateLimitsPruned = await pruneRateLimits(db)
     return {
@@ -52,6 +54,7 @@ const task = defineTask({
         freshness,
         stale_cells: launch.stale_cells.length,
         invariants,
+        unspooled,
         pruned,
         rateLimitsPruned,
       },

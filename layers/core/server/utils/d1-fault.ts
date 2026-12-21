@@ -47,43 +47,51 @@ export function isD1Overload(error: unknown): boolean {
 }
 
 /**
- * How long a read waits before its one retry after an overload, jittered so
- * the reads that failed together don't all return at the same instant.
- *
- * Long enough for "Requests queued for too long" to pass. Not for "Too many
- * resources consumed within a 10 second window": that clears only once the
- * window has rolled past the burst, so this retry often fails too. It stays
- * short on purpose. A wait that outlasts the window would hold a page's 19
- * requests for most of ten seconds, on a render that took ten on 2026-12-09,
- * and a second try inside the window adds reads to the overload. A route that
- * still fails answers with its last good payload
- * (terminal-cache.ts › freshOrLastGood).
+ * How long an isolate, and the compute gate for all of them, leaves D1 alone once it has
+ * said it is overloaded. Asking again inside its ten-second window adds to what it is
+ * refusing, so nothing is retried: a route answers with its last good payload
+ * (terminal-cache.ts › freshOrLastGood) and D1 gets the time to recover. Half the window,
+ * because the compute gate lets only a few reads back in at the end of it.
  */
-export const OVERLOAD_RETRY_MS = { min: 500, max: 1500 } as const
+export const D1_PAUSE_MS = 5_000
 
-/** `read`, run again once after a jittered wait if D1 says it is overloaded. Only for reads: a write may have landed. */
-export async function retryOnOverload<T>(
-  read: () => Promise<T>,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
-): Promise<T> {
-  try {
-    return await read()
-  } catch (error) {
-    if (!isD1Overload(error)) throw error
-    const { min, max } = OVERLOAD_RETRY_MS
-    await wait(min + Math.random() * (max - min))
-    return await read()
+let pausedUntil = 0
+
+/** Whether this isolate is leaving D1 alone after an overload. */
+export function isD1Paused(now: number = Date.now()): boolean {
+  return now < pausedUntil
+}
+
+/** Starts the pause if `error` is D1 saying it is overloaded. */
+export function pauseOnOverload(error: unknown, now: number = Date.now()): void {
+  if (isD1Overload(error)) pausedUntil = now + D1_PAUSE_MS
+}
+
+/** Test-only. */
+export function resumeD1ForTest(): void {
+  pausedUntil = 0
+}
+
+/** A read this app declined to send, to protect D1. Its message makes it a D1 fault like D1's own. */
+export class D1Refused extends Error {
+  constructor(why: string) {
+    super(`D1_NOT_ASKED: ${why}`)
   }
 }
 
-/** `query` (a read), retried once after a D1 overload, with a D1 fault in it thrown as a 503. */
+/**
+ * `query` (a read) with a D1 fault in it thrown as a 503, and not sent at all while D1 is
+ * being left alone.
+ */
 export function withDatabaseFault<A extends unknown[], T>(
   query: (...args: A) => Promise<T>,
 ): (...args: A) => Promise<T> {
   return async (...args) => {
     try {
-      return await retryOnOverload(() => query(...args))
+      if (isD1Paused()) throw new D1Refused('reads are paused after an overload')
+      return await query(...args)
     } catch (error) {
+      pauseOnOverload(error)
       throw asDatabaseFault(error)
     }
   }

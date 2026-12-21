@@ -27,6 +27,7 @@ import { db } from '@nuxthub/db'
 
 import { crawlerPages, labScopedPages } from '#server/registries/crawler-pages'
 import { queryDataFreshness } from '#layers/core/server/utils/terminal-db'
+import { requestOptions, terminalPayload } from '#layers/core/server/utils/terminal-handler'
 import { collectPublicPages } from '../utils/public-pages'
 import { dataLastmods, sitemapResponse } from '../utils/seo'
 
@@ -38,7 +39,14 @@ export default defineEventHandler(async (event) => {
   let lastmods: Record<string, string> = {}
   let complete = true
   try {
-    lastmods = dataLastmods(await queryDataFreshness(db), labScopedPages())
+    // Cached per data stamp: it groups every change row.
+    const freshness = await terminalPayload(
+      'data-freshness',
+      () => queryDataFreshness(db),
+      '',
+      requestOptions(event),
+    )
+    lastmods = dataLastmods(freshness, labScopedPages())
   } catch (error) {
     console.warn(JSON.stringify({ kind: 'sitemap_dynamic_failed', error: String(error) }))
     complete = false

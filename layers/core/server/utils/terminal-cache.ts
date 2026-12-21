@@ -90,40 +90,76 @@ const WRITERS = [
 /** The stamp reads in flight, by key. Module scope, so they are shared per isolate, not per request. */
 const inFlight = new Map<string, { promise: Promise<unknown>; startedAt: number }>()
 
+/** The last value each stamp read returned in this isolate, and when that read began. */
+const lastRead = new Map<string, { value: unknown; at: number }>()
+
 /**
- * `read`, de-duplicated across concurrent callers with the same `key`.
+ * How long an isolate goes on using a stamp it has read.
  *
- * Not a cache: the promise is dropped when it settles, so the next caller reads
- * D1 again. Only reads that overlap in time share, a tighter window than D1's
- * own read consistency. A rejection is shared too (one 503, not eight), and the
- * cleared slot lets the next request retry.
+ * Every payload lookup needs the poll stamp and most need the route's own, so a lab page
+ * that finds all its payloads in KV still read 25 to 38 stamps from D1, and a burst of
+ * pages read thousands. A payload may already be a minute old at the edge
+ * (TERMINAL_CACHE_CONTROL), so a stamp five seconds old changes nothing a reader sees,
+ * and it holds an isolate to one read of each stamp per five seconds. A stamp that lags
+ * is safe: a payload is stored under the older key it was asked for, never the reverse.
  */
-function sharedRead<T>(
+export const STAMP_KEEP_MS = 5_000
+
+/** How long the last stamp still serves when D1 will not give a new one: its payloads are in KV. */
+export const STAMP_GRACE_MS = 60_000
+
+/** Reads every stamp again on the next request. The cache warm calls it: it runs in the isolate whose poll just moved them. */
+export function forgetStamps(): void {
+  lastRead.clear()
+}
+
+/**
+ * `read`, at most once per STAMP_KEEP_MS for one `key`, and once for all the callers
+ * waiting on it. A rejection is shared too (one 503, not eight) unless the last value is
+ * young enough to stand for it, and the cleared slot lets the next request try again.
+ */
+async function sharedRead<T>(
   key: string,
   read: () => Promise<T>,
   waitMs: number,
   now: () => number,
 ): Promise<T> {
+  // One key is always one read function, so a kept value and a joined slot are a T.
+  const kept = lastRead.get(key) as { value: T; at: number } | undefined
+  if (kept && now() - kept.at < STAMP_KEEP_MS) return kept.value
+  const spare = kept && now() - kept.at < STAMP_GRACE_MS ? kept : undefined
+
   const slot = inFlight.get(key)
   if (slot && now() - slot.startedAt < waitMs) {
-    // One key is always one read function, so a joined slot is a T.
-    return joinOrReadOwn(key, slot.promise as Promise<T>, read, waitMs - (now() - slot.startedAt))
+    const joined = await joinRead(slot.promise as Promise<T>, waitMs - (now() - slot.startedAt))
+    if (joined.settled) return joined.value
+    if (spare) return spare.value
+    // The read this one waited on is lost. Whoever comes back first starts another, and
+    // the rest wait on that: each reading for itself would be the burst again.
+    if (inFlight.get(key) === slot) inFlight.delete(key)
+    return sharedRead(key, read, waitMs, now)
   }
-  const tracked = read().finally(() => {
-    if (inFlight.get(key)?.promise === tracked) inFlight.delete(key)
-  })
-  inFlight.set(key, { promise: tracked, startedAt: now() })
+
+  const startedAt = now()
+  const tracked = read()
+    .then(
+      (value) => {
+        lastRead.set(key, { value, at: startedAt })
+        return value
+      },
+      (error: unknown) => {
+        if (spare && isDatabaseFault(error)) return spare.value
+        throw error
+      },
+    )
+    .finally(() => {
+      if (inFlight.get(key)?.promise === tracked) inFlight.delete(key)
+    })
+  inFlight.set(key, { promise: tracked, startedAt })
   return tracked
 }
 
-/**
- * `terminalStamps`, de-duplicated across concurrent callers. The front page fans
- * out to eight endpoints that start within milliseconds of each other, so
- * sharing the first one's promise turns eight identical D1 queries into one.
- *
- * `terminalStamps` itself stays unmemoized: callers that drive it across writes
- * to the same database must see each new value.
- */
+/** `terminalStamps`, read once for every caller in the isolate for STAMP_KEEP_MS. */
 export function sharedTerminalStamp<T>(
   read: () => Promise<T>,
   waitMs = STAMP_SHARE_WAIT_MS,
@@ -152,7 +188,7 @@ export function sharedVariantStamp(
 }
 
 /**
- * How long a caller waits on another caller's stamp read before issuing its own.
+ * How long a caller waits on another caller's stamp read before giving up on it.
  *
  * The slot is per isolate, so concurrent requests share it. Workers ties a D1
  * read to the request that started it: if that request is cancelled (a reader
@@ -172,30 +208,26 @@ export const STAMP_SHARE_WAIT_MS = 1000
  */
 const ENDED_REQUEST = /request that has since ended/
 
-/** The shared read if it lands within `budgetMs`, else this caller's own read. The timer lives in the caller's context, so it always fires. */
-async function joinOrReadOwn<T>(
-  key: string,
+/** The shared read if it lands within `budgetMs`. The timer lives in the caller's context, so it always fires. */
+async function joinRead<T>(
   shared: Promise<T>,
-  read: () => Promise<T>,
   budgetMs: number,
-): Promise<T> {
+): Promise<{ settled: true; value: T } | { settled: false }> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<{ late: true }>((resolve) => {
-    timer = setTimeout(() => resolve({ late: true }), Math.max(0, budgetMs))
+  const late = new Promise<{ settled: false }>((resolve) => {
+    timer = setTimeout(() => resolve({ settled: false }), Math.max(0, budgetMs))
   })
   try {
-    const first = await Promise.race([
+    return await Promise.race([
       shared.then(
-        (value) => ({ late: false as const, value }),
+        (value) => ({ settled: true as const, value }),
         (error: unknown) => {
           if (!(error instanceof Error && ENDED_REQUEST.test(error.message))) throw error
-          if (inFlight.get(key)?.promise === shared) inFlight.delete(key)
-          return { late: true as const }
+          return { settled: false as const }
         },
       ),
       late,
     ])
-    return first.late ? await read() : first.value
   } finally {
     clearTimeout(timer)
   }
@@ -247,6 +279,9 @@ export interface CacheOptions {
   now?: () => number
 }
 
+/** A payload, computed here or handed over by the request that did (compute-gate-client.ts), which stored it. */
+type Compute<T> = () => Promise<T | ComputedElsewhere<T>>
+
 /**
  * Lets the route's previous payload answer a miss while this one is computed
  * behind the response. Needs `lastGood` and `defer`; without either the miss is
@@ -258,7 +293,7 @@ export interface StandIn<T> {
    * `skipped: true` to decline (no slot free): nothing is stored, and the next
    * request tries again.
    */
-  compute: () => Promise<T>
+  compute: Compute<T>
   /** Called when the answer is the previous payload, not this stamp's. */
   onServed: () => void
 }
@@ -272,8 +307,8 @@ export interface StandIn<T> {
  * poll:fast moved it while one client walked the lab pages and a crawler read
  * alert permalinks, and nine seconds later D1 refused every query in flight.
  * Inside the window those readers get the payload the route served a moment
- * ago, with its own `as_of`, and each missing entry is computed once per
- * isolate behind the response. The cache warm fills the pages readers open in
+ * ago, with its own `as_of`, and each missing entry is computed once behind the
+ * response (compute-gate.ts). The cache warm fills the pages readers open in
  * the same seconds. After it a miss is computed in the request again, so a
  * route nobody read during the window never keeps serving its last payload.
  */
@@ -330,7 +365,7 @@ type Read<T> = { found: true; value: T } | { found: false }
  *
  * With `standIn`, a miss inside STAND_IN_WINDOW_MS is answered with the route's
  * previous payload when one recent enough is stored, and this stamp's is
- * computed after the response, once per isolate. A slow read is then raced
+ * computed after the response, once (compute-gate.ts). A slow read is then raced
  * against that payload, not against a recompute: in the window after a poll a
  * recompute per cold data center is the load D1 refused.
  */
@@ -338,7 +373,7 @@ export async function cachedTerminal<T>(
   store: CacheStore,
   name: string,
   stamp: string | null,
-  compute: () => Promise<T>,
+  computeOrTake: Compute<T>,
   {
     timings,
     defer,
@@ -363,7 +398,17 @@ export async function cachedTerminal<T>(
   )
   const mark = (desc: string) => timings?.push({ name: 'kv', dur: Date.now() - startedAt, desc })
 
+  let stored = false
+  const taking = async (from: Compute<T>): Promise<T> => {
+    const payload = await from()
+    if (!(payload instanceof ComputedElsewhere)) return payload
+    stored = true
+    return payload.value
+  }
+  const compute = () => taking(computeOrTake)
+
   const write = async (value: T) => {
+    if (stored) return
     try {
       await store.set(key, value, { ttl: TERMINAL_CACHE_TTL_SECONDS })
       // After the entry, so the pointer never names one that was not stored.
@@ -421,7 +466,7 @@ export async function cachedTerminal<T>(
           // A read still in flight when the previous payload answered may yet be a hit.
           if ((await read).found || !claimRevalidation(key, now())) return
           try {
-            await write(await standIn.compute())
+            await write(await taking(standIn.compute))
           } catch (error) {
             if ((error as { skipped?: unknown } | null)?.skipped !== true) {
               console.warn(

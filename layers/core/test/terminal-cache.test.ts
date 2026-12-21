@@ -193,8 +193,8 @@ describe('cachedTerminal', () => {
 
 describe('sharedTerminalStamp', () => {
   // Rendering the front page fans out to eight endpoints that each need the
-  // poll stamp. Sharing one in-flight read collapses eight identical D1
-  // queries into one — and must not turn into a cache while doing it.
+  // poll stamp. One read answers them all, and every caller for STAMP_KEEP_MS.
+  beforeEach(forgetStamps)
 
   it('collapses concurrent callers onto one read', async () => {
     let reads = 0
@@ -215,17 +215,42 @@ describe('sharedTerminalStamp', () => {
     expect(reads).toBe(1)
   })
 
-  it('reads again once the previous read has settled, so it is not a cache', async () => {
-    // The whole point: no TTL, no retained value, therefore no window in which
-    // a stale stamp can be served. A caller that arrives after the last read
-    // finished sees whatever D1 says now.
+  it('keeps a stamp for STAMP_KEEP_MS from when its read began, and no longer', async () => {
     const stamps = ['t1', 't2']
     let reads = 0
-    const read = async () => stamps[reads++]!
+    let clock = 0
+    const now = () => clock
+    const read = async () => {
+      clock += 100
+      return stamps[reads++]!
+    }
 
-    expect(await sharedTerminalStamp(read)).toBe('t1')
-    expect(await sharedTerminalStamp(read)).toBe('t2')
+    expect(await sharedTerminalStamp(read, 1000, now)).toBe('t1')
+    clock = STAMP_KEEP_MS - 1
+    expect(await sharedTerminalStamp(read, 1000, now)).toBe('t1')
+    clock = STAMP_KEEP_MS
+    expect(await sharedTerminalStamp(read, 1000, now)).toBe('t2')
     expect(reads).toBe(2)
+  })
+
+  it('reads again at once after forgetStamps, as the warm behind a poll must', async () => {
+    expect(await sharedTerminalStamp(async () => 't1')).toBe('t1')
+    forgetStamps()
+    expect(await sharedTerminalStamp(async () => 't2')).toBe('t2')
+  })
+
+  it('goes on serving the last stamp while D1 refuses, for STAMP_GRACE_MS', async () => {
+    let clock = 0
+    const now = () => clock
+    const refuse = withDatabaseFault(async (): Promise<string> => {
+      throw new Error('D1_ERROR: Network connection lost')
+    })
+    await sharedTerminalStamp(async () => 't1', 1000, now)
+
+    clock = STAMP_GRACE_MS - 1
+    expect(await sharedTerminalStamp(refuse, 1000, now)).toBe('t1')
+    clock = STAMP_GRACE_MS
+    await expect(sharedTerminalStamp(refuse, 1000, now)).rejects.toMatchObject({ statusCode: 503 })
   })
 
   it('shares a rejection, and still retries on the next call', async () => {
@@ -271,24 +296,18 @@ describe('sharedTerminalStamp', () => {
     expect(reads).toBe(1)
   })
 
-  it('does not hang on a read that never settles: waiters time out and read for themselves', async () => {
-    // A read owned by a cancelled request never settles in Workers. A caller
-    // that joined it must still get a stamp, and the dead slot must not trap
-    // the callers that come after it.
-    let clock = 0
-    const now = () => clock
-    const never = () => new Promise<string | null>(() => {})
-    void sharedTerminalStamp(never, 20, now)
+  it('replaces a read that never settles with one other, however many were waiting on it', async () => {
+    // A read owned by a cancelled request never settles in Workers. The callers that
+    // joined it must still get a stamp, without each sending its own.
+    void sharedTerminalStamp(() => new Promise<string>(() => {}), 20)
 
-    expect(await sharedTerminalStamp(async () => 'own', 20, now)).toBe('own')
-
-    clock = 50
     let reads = 0
-    const fresh = async () => {
+    const read = async () => {
       reads += 1
-      return 'fresh'
+      return 'own'
     }
-    expect(await sharedTerminalStamp(fresh, 20, now)).toBe('fresh')
+    const waiting = Array.from({ length: 8 }, () => sharedTerminalStamp(read, 20))
+    expect(await Promise.all(waiting)).toEqual(Array.from({ length: 8 }, () => 'own'))
     expect(reads).toBe(1)
   })
 })
@@ -296,6 +315,7 @@ describe('sharedTerminalStamp', () => {
 describe('sharedVariantStamp', () => {
   // Every lab page calls the same routes with a different ?lab=, so each route's
   // own stamp read is shared under its payload name, the same way.
+  beforeEach(forgetStamps)
 
   it('collapses concurrent reads of one route, and keeps routes apart', async () => {
     let reads = 0
@@ -319,7 +339,7 @@ describe('sharedVariantStamp', () => {
     expect(reads).toBe(2)
   })
 
-  it('does not share with the poll stamp, and reads again once settled', async () => {
+  it('does not share with the poll stamp', async () => {
     let reads = 0
     const read = async () => `v${++reads}`
 
@@ -328,6 +348,5 @@ describe('sharedVariantStamp', () => {
       sharedTerminalStamp(async () => 'tick'),
     ])
     expect([variant, stamp]).toEqual(['v1', 'tick'])
-    expect(await sharedVariantStamp('terminal', read)).toBe('v2')
   })
 })

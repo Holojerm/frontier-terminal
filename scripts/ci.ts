@@ -13,11 +13,14 @@
 // It runs before anything reads the files it rewrites, beside `email:build`, which compiles the
 // gitignored server/emails/generated.ts that the tests and the build import.
 //
+// `load:check` runs last, on the Worker the build made: it counts what a burst of page loads puts
+// on D1 (scripts/check-read-load.ts).
+//
 // The phases run in order because `nuxt typecheck` and `nuxt build` both regenerate `.nuxt/`
 // and `node_modules/@nuxthub`. They must not overlap each other. Vitest runs in workerd and
 // touches neither, so it runs alongside every phase.
 //
-//   bun run ci              # every gate, then the build
+//   bun run ci              # every gate, then the build and its load check
 //   bun run ci:fast         # iterate: cheap gates + typecheck + tests touched since origin/main
 //   CI_SERIAL=1 bun run ci  # one gate at a time, if a small machine runs out of memory
 
@@ -54,7 +57,7 @@ const cheap = [
 const background = fast ? run('test', '--changed', 'origin/main', '--passWithNoTests') : run('test')
 const phases: Gate[][] = fast
   ? [[...cheap, run('typecheck')]]
-  : [[...cheap], [run('typecheck')], [run('build')]]
+  : [[...cheap], [run('typecheck')], [run('build')], [run('load:check')]]
 
 type Result = { gate: Gate; ok: boolean; seconds: number; output: string }
 
