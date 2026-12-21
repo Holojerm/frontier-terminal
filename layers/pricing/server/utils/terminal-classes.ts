@@ -77,6 +77,7 @@ export const CLASS_MAP_SOURCES: Readonly<Partial<Record<LabId, readonly string[]
   google: ['google-models-md'],
   alibaba: ['alibaba-models-html'],
   moonshot: ['moonshot-models-md'],
+  mistral: ['mistral-models-md'],
 }
 
 // Verbatim transcriptions from the committed fixtures. The rule is "the vendor's start-here
@@ -226,6 +227,23 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     basis: "Kimi's most capable flagship to date",
     basis_source_id: 'moonshot-models-md',
   },
+  // The summaries on Mistral 5's two model cards (both in public preview since 2026-12-17).
+  {
+    provider: 'mistral',
+    class: 'balanced',
+    model_slug: 'mistral-5-flash',
+    basis:
+      'Open-weight MoE model balancing frontier intelligence, speed, and cost for agentic and coding workloads.',
+    basis_source_id: 'mistral-models-md',
+  },
+  {
+    provider: 'mistral',
+    class: 'economy',
+    model_slug: 'mistral-5-nano',
+    basis:
+      'Compact open-weight MoE model built for high-volume, latency- and cost-sensitive reasoning and agentic tasks.',
+    basis_source_id: 'mistral-models-md',
+  },
 ]
 
 /** Why a (provider, class) cell has no mapping. Displayed instead of a number. */
@@ -240,7 +258,7 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
     provider: 'xai',
     class: 'economy',
     reason:
-      'xAI prices grok-4.3, the grok-4.20 models, and grok-build-0.1 below Grok 4.7 (full catalog). No xAI page says which one to use for cost-sensitive work.',
+      'xAI prices grok-4.3 and the grok-4.20 models below Grok 4.7 (full catalog). No xAI page says which one to use for cost-sensitive work.',
   },
   // Checked across models.md, the model selection guide and each model's own page. Mistral
   // Large 4 is the printed replacement for the one model called "frontier-class" (Medium 3.5,
@@ -250,19 +268,7 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
     provider: 'mistral',
     class: 'flagship',
     reason:
-      'Mistral’s docs name no flagship or start-here text model. Mistral Large 4 is “a state-of-the-art, open-weight, general-purpose multimodal model.” The one “frontier-class” sentence is about the deprecated Medium 3.5. The one model labeled “Flagship” is a transcription model (Voxtral Small Transcribe 3). Every Mistral SKU is in the full catalog.',
-  },
-  {
-    provider: 'mistral',
-    class: 'balanced',
-    reason:
-      'No Mistral page names a middle tier. The model selection guide rates speed and performance from 0 to 5 and says nothing about cost.',
-  },
-  {
-    provider: 'mistral',
-    class: 'economy',
-    reason:
-      'Mistral rates its models on speed and performance but never says which to use for cost-sensitive work. Its cheapest general-purpose models don’t say what they’re for.',
+      'Mistral’s docs name no flagship or start-here text model. Mistral Large 4 is “Our most capable model for agentic coding and cybersecurity.” The “frontier-class” sentences are about deprecated models such as Medium 3.5. The only models labeled “Flagship” are transcription models (Voxtral Small Transcribe). Every Mistral SKU is in the full catalog.',
   },
   // DeepSeek's one catalog page is its price list.
   {
