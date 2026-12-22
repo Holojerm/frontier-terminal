@@ -15,6 +15,8 @@ const META: McpRequestMeta = {
   vendorClient: 'claude-ai',
   protocolVersion: '2025-06-18',
   country: 'US',
+  addressTag: null,
+  httpStatus: 200,
   serverName: 'frontier-terminal',
   serverVersion: 'abc123',
   toolNames: new Set(['get_prices', 'get_alert']),
@@ -151,5 +153,35 @@ describe('buildMcpEvents', () => {
     })
     expect(event!.distinct_id).toBe('session-1')
     expect(event!.properties).toMatchObject({ $mcp_is_error: true, $mcp_error_type: 'no_response' })
+  })
+
+  it('labels the caller and the address, and names the lists a filter left empty', () => {
+    const payload = { rows: [], reach: [1], license: {} }
+    const [event] = buildMcpEvents(
+      rpc(1, 'tools/call', { name: 'get_prices', arguments: { provider: 'mistral' } }),
+      { id: 1, result: { content: [], structuredContent: payload } },
+      { ...META, vendorClient: null, userAgent: 'claude-code/2.1', addressTag: 'site' },
+    )
+    expect(event!.properties).toMatchObject({
+      mcp_caller_group: 'unknown',
+      mcp_address_tag: 'site',
+      mcp_http_status: 200,
+      mcp_result_chars: JSON.stringify(payload).length,
+      mcp_result_empty_lists: ['rows'],
+    })
+  })
+
+  it('records a request the transport refused as an error, though the refusal names no id', () => {
+    const [event] = buildMcpEvents(
+      rpc(1, 'tools/list'),
+      { jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Unsupported version' } },
+      { ...META, httpStatus: 400 },
+    )
+    expect(event!.properties).toMatchObject({
+      $mcp_is_error: true,
+      $mcp_error_type: 'http_400',
+      $mcp_error_message: 'Unsupported version',
+      mcp_http_status: 400,
+    })
   })
 })

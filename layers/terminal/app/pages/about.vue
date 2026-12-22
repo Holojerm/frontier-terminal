@@ -174,8 +174,9 @@ useSeo({
           your screen, and there’s no account or email to tie any of it to you.
         </p>
         <p>
-          Calls to the MCP server go to PostHog too: which tool, its arguments, the optional
-          <span class="font-mono">context</span> an agent gives for the call, and the client’s name.
+          Calls to the MCP server go to PostHog too: which tool, its arguments, and the client’s
+          name. So do the optional <span class="font-mono">context</span> an agent gives for the
+          call, and which of our pages its address was copied from.
         </p>
         <p>
           A direct caller is counted with the same daily hash. A call relayed through Claude arrives
