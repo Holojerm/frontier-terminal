@@ -116,7 +116,8 @@ const jumpLinks = [
   { label: 'Schema versions', to: '#schema' },
 ]
 
-const mcpUrl = `${site.appUrl}/mcp`
+// Tagged, so usage can tell who copied the address here (layers/core/server/utils/mcp-caller.ts).
+const mcpUrl = `${site.appUrl}/mcp?from=site`
 
 // Three questions: how to take the data, how each figure is worked out, and where it comes
 // from and how well we read it. Downloads come first: the coverage table runs to every
@@ -271,7 +272,7 @@ const stamps = useStamps()
             ><code>{{ mcpUrl }}</code></pre>
             <pre
               class="overflow-x-auto rounded-md border border-default bg-muted p-3 font-mono text-xs text-default"
-            ><code>claude mcp add --transport http frontier-terminal {{ mcpUrl }}</code></pre>
+            ><code>claude mcp add --transport http frontier-terminal "{{ mcpUrl }}"</code></pre>
             <p class="text-muted">
               Start with <span class="font-mono">describe</span> (the site map) or
               <span class="font-mono">get_overview</span> (what moved). Your client lists the rest

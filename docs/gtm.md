@@ -85,10 +85,25 @@ emailed, or signed up for.
 | Indexed pages and query impressions | Google Search Console (verified; the owner's login) | Whether the query-shaped titles are working |
 | Referrals from chatgpt.com, perplexity.ai, claude.ai, gemini.google.com | Cloudflare Web Analytics (site tag on frontierterm.com) | Answer-engine citations that a reader clicked |
 | AI crawler fetches by user agent | Cloudflare zone analytics, or the AI Crawl Control dashboard | Whether OAI-SearchBot, Claude-SearchBot, and PerplexityBot are reading the pages |
-| MCP requests per day | Worker logs (`/mcp` is rate-limited per IP; count requests) | Tool-using analysts |
+| MCP tool calls by `mcp_caller_group` and `mcp_address_tag` | PostHog, `$mcp_tool_call` (query below) | Tool-using analysts. Read `unknown` and `relayed`; `crawler` and `ours` are not demand |
 | Export downloads and feed fetches | Worker logs on `/export/*` and `/alerts.xml` | Spreadsheet, research and feed readers |
 | Digest subscribers | The subscriber count | Retail readers who came back |
 | Inbound links | Search Console links report | Whether writers cite the tables |
+
+The MCP calls worth reading, newest first. `unknown` and `relayed` are the only groups a person
+could be in (`layers/core/server/utils/mcp-caller.ts`):
+
+```sql
+SELECT timestamp, properties.mcp_caller_group, properties.mcp_address_tag,
+  properties.$mcp_client_user_agent, properties.$mcp_tool_name, properties.$mcp_intent,
+  properties.$mcp_is_error, properties.mcp_result_empty_lists
+FROM events
+WHERE event = '$mcp_tool_call' AND properties.mcp_caller_group IN ('unknown', 'relayed')
+ORDER BY timestamp DESC
+```
+
+Our own agents connect at `https://frontierterm.com/mcp?from=ours`, so their calls stay out.
+Caller ids reset daily, and a relayed call has none, so none of this counts returning users.
 
 Check monthly. The first question is whether an answer engine cites the revenue page. If it
 doesn't, fix the titles and the page before adding channels.

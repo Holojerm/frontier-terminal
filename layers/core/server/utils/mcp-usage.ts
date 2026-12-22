@@ -6,7 +6,8 @@
 // The event and property names are PostHog's own (posthog.com/docs/mcp-analytics/events),
 // so its MCP reports read these with no setup. The tools are read-only over
 // public data, so arguments are kept whole up to a size cap. The caller is a
-// daily hash, never an IP.
+// daily hash, never an IP. Our own properties carry no $: mcp_caller_group and
+// mcp_address_tag (mcp-caller.ts), mcp_http_status, and what the answer held.
 
 /** The JSON-RPC methods worth an event. Everything else (ping, notifications) is protocol noise. */
 const TRACKED = new Set(['initialize', 'tools/list', 'tools/call'])
@@ -29,6 +30,9 @@ export interface McpRequestMeta {
   vendorClient: string | null
   protocolVersion: string | null
   country: string | null
+  /** The `from` tag on the address the caller used (mcp-caller.ts). */
+  addressTag: McpAddressTag | null
+  httpStatus: number
   serverName: string
   serverVersion: string
   /** Names the server registered: a tools/call naming anything else is not recorded. */
@@ -52,6 +56,10 @@ interface RpcOutcome {
   isError: boolean
   errorType?: string
   errorMessage?: string
+  /** Length of the answer as JSON text: what it costs the agent to read. */
+  chars?: number
+  /** Top-level lists that came back empty, by name: a filter that matched nothing. */
+  emptyLists?: string[]
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -96,10 +104,34 @@ export function parseRpcOutcomes(body: unknown): Map<string | number, RpcOutcome
         errorMessage: firstText(message.result.content),
       })
     } else {
-      outcomes.set(id, { isError: false })
+      outcomes.set(id, { isError: false, ...answerShape(message.result) })
     }
   }
   return outcomes
+}
+
+function answerShape(result: unknown): Pick<RpcOutcome, 'chars' | 'emptyLists'> {
+  if (!isRecord(result) || !isRecord(result.structuredContent)) return {}
+  const payload = result.structuredContent
+  return {
+    chars: JSON.stringify(payload).length,
+    emptyLists: Object.keys(payload).filter((key) => {
+      const value = payload[key]
+      return Array.isArray(value) && value.length === 0
+    }),
+  }
+}
+
+/** The transport's refusal of a whole request, which names no request id to match an outcome by. */
+function refusal(status: number, body: unknown): RpcOutcome | undefined {
+  if (status < 400) return undefined
+  const error = isRecord(body) && isRecord(body.error) ? body.error : {}
+  return {
+    isError: true,
+    errorType: `http_${status}`,
+    errorMessage:
+      typeof error.message === 'string' ? cut(error.message, MAX_ERROR_CHARS) : undefined,
+  }
 }
 
 function firstText(content: unknown): string | undefined {
@@ -152,6 +184,7 @@ export function buildMcpEvents(
   const messages = parseRpcRequests(requestBody)
   if (!messages.length) return []
   const outcomes = parseRpcOutcomes(responseBody)
+  const refused = refusal(meta.httpStatus, responseBody)
   const client = clientInfo(messages)
 
   const common: Record<string, unknown> = {
@@ -166,6 +199,14 @@ export function buildMcpEvents(
     $mcp_vendor_client: meta.vendorClient ?? undefined,
     $mcp_protocol_version: meta.protocolVersion ?? undefined,
     country: meta.country ?? undefined,
+    mcp_caller_group: mcpCallerGroup({
+      tag: meta.addressTag,
+      vendorClient: meta.vendorClient,
+      userAgent: meta.userAgent,
+      clientName: client.name,
+    }),
+    mcp_address_tag: meta.addressTag ?? undefined,
+    mcp_http_status: meta.httpStatus,
     // Anonymous callers: no person profile, and no geo lookup on the Worker's own IP.
     $process_person_profile: false,
     $geoip_disable: true,
@@ -174,7 +215,11 @@ export function buildMcpEvents(
   const timestamp = new Date(meta.startedAt).toISOString()
 
   return messages.flatMap((message): PostHogEvent[] => {
-    const outcome = message.id === null ? undefined : outcomes.get(message.id)
+    const outcome = (message.id === null ? undefined : outcomes.get(message.id)) ?? refused
+    const errorDetail = (fallback?: string) => ({
+      $mcp_error_type: outcome?.errorType ?? fallback,
+      $mcp_error_message: outcome?.errorMessage,
+    })
     const base = { distinct_id: distinctId, timestamp }
 
     if (message.method === 'tools/call') {
@@ -193,18 +238,25 @@ export function buildMcpEvents(
             $mcp_input_keys: keys,
             ...(intent ? { $mcp_intent: intent, $mcp_intent_source: 'context_parameter' } : {}),
             $mcp_is_error: outcome?.isError ?? true,
-            ...(outcome?.isError !== false
-              ? {
-                  $mcp_error_type: outcome?.errorType ?? 'no_response',
-                  $mcp_error_message: outcome?.errorMessage,
-                }
-              : {}),
+            ...(outcome?.isError === false
+              ? { mcp_result_chars: outcome.chars, mcp_result_empty_lists: outcome.emptyLists }
+              : errorDetail('no_response')),
           },
         },
       ]
     }
 
     const event = message.method === 'initialize' ? '$mcp_initialize' : '$mcp_tools_list'
-    return [{ ...base, event, properties: { ...common, $mcp_is_error: outcome?.isError ?? false } }]
+    return [
+      {
+        ...base,
+        event,
+        properties: {
+          ...common,
+          $mcp_is_error: outcome?.isError ?? false,
+          ...(outcome?.isError ? errorDetail() : {}),
+        },
+      },
+    ]
   })
 }
