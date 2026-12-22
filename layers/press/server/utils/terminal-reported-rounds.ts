@@ -20,7 +20,13 @@ import { and, inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
-import { joinFigures, reportedStamp, standingAt, type StoredHeadline } from './terminal-reported'
+import {
+  articlesOf,
+  joinFigures,
+  reportedStamp,
+  standingAt,
+  type StoredHeadline,
+} from './terminal-reported'
 
 /** A headline joins a round whose median is within this factor of its amount. */
 export const ROUND_FACTOR = 1.25
@@ -230,16 +236,7 @@ export async function queryReportedRounds(
         standingAt(null),
       ),
     )
-  const keys = [...new Set(figures.map((f) => f.title_key))]
-  const articles: (typeof tables.reportedArticles.$inferSelect)[] = []
-  for (let i = 0; i < keys.length; i += D1_MAX_BOUND_PARAMS) {
-    articles.push(
-      ...(await db
-        .select()
-        .from(tables.reportedArticles)
-        .where(inArray(tables.reportedArticles.title_key, keys.slice(i, i + D1_MAX_BOUND_PARAMS)))),
-    )
-  }
+  const articles = await articlesOf(db, figures)
   const { rounds, singles } = roundsOf(joinFigures(figures, articles).headlines)
   return { rounds: scoreRounds(rounds, await sales, TOLERANCE_PCT), singles }
 }

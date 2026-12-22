@@ -87,6 +87,20 @@ export function parseDerivedSourcesBlock(
 export const derivedSourceId = (template: string, key: string) => `${template}-${key}`
 
 /**
+ * The other key whose document a derived url was redirected to, or null: `movedTo` is `url`
+ * with only `key` replaced. The vendor took this key's page down and sends its readers to
+ * another's (Google does when a model's successor ships), so there is none for `key`.
+ */
+export function redirectedKey(url: string, key: string, movedTo: string): string | null {
+  const at = url.lastIndexOf(key)
+  if (at === -1) return null
+  const [before, after] = [url.slice(0, at), url.slice(at + key.length)]
+  if (!movedTo.startsWith(before) || !movedTo.endsWith(after)) return null
+  const other = movedTo.slice(before.length, movedTo.length - after.length)
+  return other === '' || other === key || other.includes('/') ? null : other
+}
+
+/**
  * Every source the templates derive right now, in template order. Every kind
  * reads its keys at once, whether or not a template uses it.
  */

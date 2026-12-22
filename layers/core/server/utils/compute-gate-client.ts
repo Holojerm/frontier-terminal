@@ -45,7 +45,7 @@ export function remoteGate(namespace: GateNamespace): Gate {
       const kind = response.headers.get(GRANT_HEADER)
       if (kind === 'lease') return { lease: text }
       if (kind === 'result') return { result: text }
-      return { refused: kind === 'paused' ? 'paused' : 'busy' }
+      return { refused: kind === 'paused' || kind === 'computing' ? kind : 'busy' }
     },
     async release(lease, { result, overloaded }) {
       await call('/release', { lease, overloaded: overloaded ? '1' : '0' }, result)
@@ -69,6 +69,16 @@ export class SlotUnavailable extends Error {
     super('No compute slot came free')
   }
 }
+
+/** Each refusal as the ops event words it: a slow query and a full gate have different fixes. */
+const REFUSALS: Readonly<Record<Refusal, string>> = {
+  busy: 'every compute slot was busy',
+  computing: 'its compute was still running',
+  paused: 'reads are paused after an overload',
+}
+
+/** A compute this long is logged: past COMPUTE_WAIT_MS everyone else who asks for its key is refused. */
+export const SLOW_COMPUTE_MS = COMPUTE_WAIT_MS / 2
 
 /** A payload another request computed, which it also stored. */
 export class ComputedElsewhere<T> {
@@ -105,11 +115,7 @@ export async function gatedCompute<T>(
   if ('result' in grant) return new ComputedElsewhere(JSON.parse(grant.result) as T)
   if ('refused' in grant) {
     if (background) throw new SlotUnavailable()
-    throw new D1Refused(
-      grant.refused === 'paused'
-        ? 'reads are paused after an overload'
-        : 'every compute slot was busy',
-    )
+    throw new D1Refused(REFUSALS[grant.refused])
   }
   const { lease } = grant
   const release = async (outcome: Release): Promise<void> => {
@@ -120,6 +126,7 @@ export async function gatedCompute<T>(
     if (defer) defer(told)
     else await told
   }
+  const startedAt = Date.now()
   let value: T
   try {
     value = await run()
@@ -127,6 +134,9 @@ export async function gatedCompute<T>(
     await release({ overloaded: isD1Overload(error) })
     throw error
   }
+  const ms = Date.now() - startedAt
+  // The route's name only: the rest of the key is its build, input and stamps.
+  if (ms >= SLOW_COMPUTE_MS) logEvent('warn', 'compute_slow', { key: key.split(/[@#]/)[0], ms })
   await release({ result: JSON.stringify(value) })
   return value
 }

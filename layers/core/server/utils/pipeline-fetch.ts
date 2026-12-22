@@ -15,7 +15,14 @@ import type { FetchSource } from './pipeline-sources'
 // body over MAX_BODY_BYTES is abandoned mid-stream.
 
 export type FetchOutcome =
-  | { ok: true; status: number; text: string; bytes: number }
+  | {
+      ok: true
+      status: number
+      text: string
+      bytes: number
+      /** The URL that answered, when redirects led away from the one asked for. */
+      moved_to?: string
+    }
   | {
       ok: false
       status: number | null
@@ -335,7 +342,13 @@ export function createFetcher(options: FetcherOptions): SourceFetcher {
           // and three attempts at it is three times the bandwidth for the same
           // answer. It lands in source_runs and the ops digest as a failure.
           if (!body) return { ok: false, status: response.status, detail: BODY_TOO_LARGE }
-          return { ok: true, status: response.status, text: body.text, bytes: body.bytes }
+          return {
+            ok: true,
+            status: response.status,
+            text: body.text,
+            bytes: body.bytes,
+            ...(response.redirected ? { moved_to: response.url } : {}),
+          }
         }
         if (credentialed && response.status >= 300 && response.status < 400) {
           return { ok: false, status: response.status, detail: REDIRECT_REFUSED }

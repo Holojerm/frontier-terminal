@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, gte, inArray, like, sql } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, gte, inArray, like, sql, type SQL } from 'drizzle-orm'
 import type { drizzle } from 'drizzle-orm/d1'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
@@ -32,6 +32,18 @@ export type PipelineDb = ReturnType<typeof drizzle<typeof tables>>
  * https://developers.cloudflare.com/d1/platform/limits/
  */
 export const D1_MAX_BOUND_PARAMS = 100
+
+/**
+ * `column in (ids)` for a list of any length, as one bound parameter.
+ *
+ * A payload's query uses this rather than inArray over chunks: every chunk is another
+ * round trip to D1 (60 to 130 ms from a Worker, more when it is busy), and a list that
+ * grows with the store grows the compute with it. 78 chunks held /api/reported's compute
+ * for 15 seconds, past the 8 a reader waits for it (compute-gate.ts).
+ */
+export function inIds(column: SQLiteColumn, ids: Iterable<string>): SQL {
+  return sql`${column} in (select value from json_each(${JSON.stringify([...new Set(ids)])}))`
+}
 
 /** Statements per db.batch() call. Not a documented D1 limit; keeps one
  * request's SQL well under the 100 KB statement ceiling for wide rows. */

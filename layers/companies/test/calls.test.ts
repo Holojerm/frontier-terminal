@@ -53,7 +53,12 @@ import {
   upsertListed,
 } from '../server/calls/ingest'
 import { fiscalPeriod, nextQuarter, periodLabel, reportedQuarter } from '../server/calls/periods'
-import { applyGuidanceReadings, checkStatement, guidanceReview } from '../server/calls/review'
+import {
+  applyGuidanceReadings,
+  checkStatement,
+  guidanceReview,
+  JudgeGuidanceReading,
+} from '../server/calls/review'
 import {
   docxSentences,
   htmlSentences,
@@ -1182,6 +1187,26 @@ describe('the judge’s guidance review', () => {
       reason: 'figure-not-in-quote',
     })
     expect(check({ unit: 'growth_yoy', low: 19, high: 20 })).toMatchObject({
+      reason: 'figure-not-in-quote',
+    })
+  })
+
+  it('turns away a zero or negative figure as one statement, not the whole body', () => {
+    const quote = 'We expect revenue to be flat to up 2% in the first quarter.'
+    const statement = {
+      metric: 'revenue',
+      segment: null,
+      unit: 'growth_yoy',
+      bound: 'range',
+      low: 0,
+      high: 0,
+      fiscal_year: 2025,
+      fiscal_quarter: 1,
+      quote,
+    } as const
+    const reading = { document_id: 'doc', statements: [statement] }
+    expect(JudgeGuidanceReading.safeParse(reading).success).toBe(true)
+    expect(checkStatement(statement, quote, 6, '2024-06-30')).toMatchObject({
       reason: 'figure-not-in-quote',
     })
   })

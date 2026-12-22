@@ -15,7 +15,22 @@
 // `as_of` is a cut on found_at, judged_at and figures_at, and a figure withdrawn
 // after as_of still counts.
 
-import { and, count, gt, inArray, isNotNull, isNull, lte, max, eq, or, type SQL } from 'drizzle-orm'
+import {
+  and,
+  count,
+  countDistinct,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  max,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import { GKG_FROM } from '../pipeline/track-record/gkg'
@@ -277,10 +292,10 @@ export function asWritten(headlines: readonly StoredHeadline[]): StoredHeadline[
 
 /**
  * Every figure the judge kept, at its headline's earliest copy, newest first,
- * and the headline keys read. Deal sizes are kept apart in `deals`.
+ * with each headline's title. Deal sizes are kept apart in `deals`.
  *
  * With `lab`, only that lab's figures and their headlines' copies are read, in
- * one join, so `keys` and `titles` cover that lab's headlines alone. A lab page
+ * one join, so `titles` covers that lab's headlines alone. A lab page
  * computes its own entry for every lab on every poll, and reading the whole of
  * both tables for each one drove D1 into "overloaded" under cold renders. The
  * join reads each figure once, where a separate figures query reads them twice.
@@ -297,7 +312,6 @@ export async function storedHeadlines(
 ): Promise<{
   headlines: StoredHeadline[]
   deals: StoredDeal[]
-  keys: string[]
   /** Each headline key's title, at its earliest copy. */
   titles: Map<string, string>
 }> {
@@ -313,7 +327,6 @@ export async function storedHeadlines(
   return {
     headlines,
     deals,
-    keys: [...earliest.keys()],
     titles: new Map([...earliest].map(([key, a]) => [key, a.title])),
   }
 }
@@ -393,23 +406,24 @@ export async function storedRevenueHeadlines(db: PipelineDb): Promise<JudgedHead
 }
 
 /** Every stored copy of the figures' headlines. */
-async function articlesOf(db: PipelineDb, figures: readonly FigureRow[]): Promise<ArticleRow[]> {
-  const keys = [...new Set(figures.map((f) => f.title_key))]
-  const articles: ArticleRow[] = []
-  for (const group of chunk(keys, D1_MAX_BOUND_PARAMS)) {
-    articles.push(
-      ...(await db
-        .select()
-        .from(tables.reportedArticles)
-        .where(inArray(tables.reportedArticles.title_key, group))),
+export async function articlesOf(
+  db: PipelineDb,
+  figures: readonly FigureRow[],
+): Promise<ArticleRow[]> {
+  return db
+    .select()
+    .from(tables.reportedArticles)
+    .where(
+      inIds(
+        tables.reportedArticles.title_key,
+        figures.map((f) => f.title_key),
+      ),
     )
-  }
-  return articles
 }
 
 export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<ReportedData> {
   const at = ctx.at
-  const [stored, [read], [waiting], sales] = await Promise.all([
+  const [stored, [read], [waiting], [unread], sales] = await Promise.all([
     storedHeadlines(db, at),
     db
       .select({ n: count() })
@@ -423,25 +437,29 @@ export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<
       .select({ n: count() })
       .from(tables.gdeltFiles)
       .where(and(eq(tables.gdeltFiles.status, 'ok'), isNull(tables.gdeltFiles.figures_at))),
+    // Headlines stored by `at` and not yet read by the judge then.
+    db
+      .select({ n: countDistinct(tables.reportedArticles.title_key) })
+      .from(tables.reportedArticles)
+      .where(
+        and(
+          at ? lte(tables.reportedArticles.found_at, at) : undefined,
+          notExists(
+            db
+              .select({ one: sql`1` })
+              .from(tables.reportedReviews)
+              .where(
+                and(
+                  eq(tables.reportedReviews.title_key, tables.reportedArticles.title_key),
+                  at ? lte(tables.reportedReviews.judged_at, at) : undefined,
+                ),
+              ),
+          ),
+        ),
+      ),
     labEquitySales(db, at),
   ])
   const headlines = stored.headlines.map(({ found_at: _found, ...h }): ReportedHeadline => h)
-
-  const reviewed = new Set<string>()
-  for (const group of chunk(stored.keys, D1_MAX_BOUND_PARAMS - 1)) {
-    const rows = await db
-      .select({ title_key: tables.reportedReviews.title_key })
-      .from(tables.reportedReviews)
-      .where(
-        at
-          ? and(
-              inArray(tables.reportedReviews.title_key, group),
-              lte(tables.reportedReviews.judged_at, at),
-            )
-          : inArray(tables.reportedReviews.title_key, group),
-      )
-    for (const r of rows) reviewed.add(r.title_key)
-  }
 
   return {
     series: seriesOf(headlines),
@@ -452,7 +470,7 @@ export async function queryReported(db: PipelineDb, ctx: QueryContext): Promise<
       files_read: read?.n ?? 0,
       // A point-in-time payload can't rewind a file that was waiting then; it reports today's.
       files_waiting: waiting?.n ?? 0,
-      unread: stored.keys.filter((k) => !reviewed.has(k)).length,
+      unread: unread?.n ?? 0,
     },
     as_of: ctx.as_of,
     computed_at: ctx.now().toISOString(),
