@@ -202,6 +202,12 @@ it in ten seconds (#744). Four things keep a burst of page loads small, whatever
   a D1 write per call, and every `event.waitUntil(…)` in a render is dropped.
 - **Failure reports go to KV** (previous section).
 
+A compute is only as quick as its round trips to D1: 60 to 130 ms each from a Worker, whatever the
+query costs. Never loop over chunks of ids in a payload's query, which grows with the store: use
+`inIds()` (`pipeline-store.ts`) or a join. `/api/reported` made 78 calls in turn, held its key for
+15 seconds and had every other page that needed it refused (#1151). `compute_slow` in Workers logs
+names a route whose compute passes 4 seconds.
+
 A new route gets all of it from `serveTerminal()`, or from `terminalPayload()` with
 `requestOptions(event)`. Never query D1 in a handler outside them. `bun run load:check` (in
 `bun run ci`, after the build) runs the built Worker in several isolates, asks every GET route with

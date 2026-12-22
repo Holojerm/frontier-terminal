@@ -50,13 +50,15 @@ const realClock: GateClock = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }
 
+export type Refusal = 'busy' | 'computing' | 'paused'
+
 export type Grant =
   /** Compute it, then release the lease with the result. */
   | { lease: string }
   /** Somebody else just did: the payload, as JSON. */
   | { result: string }
-  /** No slot in time, or D1 is being left alone after an overload. */
-  | { refused: 'busy' | 'paused' }
+  /** No slot in time, this key's own compute still running, or D1 being left alone after an overload. */
+  | { refused: Refusal }
 
 export interface Release {
   /** The payload as JSON, or undefined when the compute failed. */
@@ -97,7 +99,7 @@ export class ComputeGate implements Gate {
         this.running.set(key, { lease, startedAt: now })
         return { lease }
       }
-      if (now >= giveUpAt) return { refused: 'busy' }
+      if (now >= giveUpAt) return { refused: this.running.has(key) ? 'computing' : 'busy' }
       await this.clock.sleep(POLL_MS)
     }
   }

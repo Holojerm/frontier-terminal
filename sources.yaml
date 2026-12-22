@@ -1507,7 +1507,8 @@ derived_sources:
       output, is the row's note. No prices. The window is shown on every
       tier of the slug, citing this page. A priced id Google wrote no page
       for (a -customtools variant, a live-only endpoint) 404s and reads as
-      absent. A page can carry several model tables; the one read must name
+      absent, as does one whose page now redirects to its successor's
+      (gemini-3.5-transcribe-live, since 2026-12-22). A page can carry several model tables; the one read must name
       the slug it was derived for, or the source fails. Fetched on the
       survey's six-hourly ticks.
   openai-misalignment-report:

@@ -10,6 +10,7 @@
 import { and, asc, gte, inArray, lte } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
+import { inIds } from '#layers/core/server/utils/pipeline-store'
 import { MATERIAL_SEVERITIES, searchedInPart } from '../pipeline/track-record/search'
 import {
   TRACK_RECORD_FROM,
@@ -107,16 +108,6 @@ function pressSide(
   return { ...side, searched_from: ok.window_start }
 }
 
-async function inChunks<T>(
-  ids: readonly string[],
-  read: (group: string[]) => Promise<T[]>,
-): Promise<T[]> {
-  const out: T[] = []
-  for (const group of chunk([...new Set(ids)], D1_MAX_BOUND_PARAMS - 5))
-    out.push(...(await read(group)))
-  return out
-}
-
 export async function queryTrackRecord(
   db: PipelineDb,
   ctx: QueryContext,
@@ -141,52 +132,44 @@ export async function queryTrackRecord(
   const [changes, searches, candidates, verdicts] = await Promise.all([
     // Never before_json / after_json: a snapshot-sized row there makes D1 fail the whole
     // read with SQLITE_TOOBIG, and nothing below reads them.
-    inChunks(changeIds, (g) =>
-      db
-        .select({
-          id: tables.changes.id,
-          provider: tables.changes.provider,
-          change_type: tables.changes.change_type,
-          detected_at: tables.changes.detected_at,
-          source_url: tables.changes.source_url,
-          fetched_at: tables.changes.fetched_at,
-        })
-        .from(tables.changes)
-        .where(inArray(tables.changes.id, g)),
-    ),
-    inChunks(alertIds, (g) =>
-      db
-        .select()
-        .from(tables.trackRecordSearches)
-        .where(
-          and(
-            inArray(tables.trackRecordSearches.alert_id, g),
-            at ? lte(tables.trackRecordSearches.searched_at, at) : undefined,
-          ),
+    db
+      .select({
+        id: tables.changes.id,
+        provider: tables.changes.provider,
+        change_type: tables.changes.change_type,
+        detected_at: tables.changes.detected_at,
+        source_url: tables.changes.source_url,
+        fetched_at: tables.changes.fetched_at,
+      })
+      .from(tables.changes)
+      .where(inIds(tables.changes.id, changeIds)),
+    db
+      .select()
+      .from(tables.trackRecordSearches)
+      .where(
+        and(
+          inIds(tables.trackRecordSearches.alert_id, alertIds),
+          at ? lte(tables.trackRecordSearches.searched_at, at) : undefined,
         ),
-    ),
-    inChunks(alertIds, (g) =>
-      db
-        .select()
-        .from(tables.trackRecordCandidates)
-        .where(
-          and(
-            inArray(tables.trackRecordCandidates.alert_id, g),
-            at ? lte(tables.trackRecordCandidates.found_at, at) : undefined,
-          ),
+      ),
+    db
+      .select()
+      .from(tables.trackRecordCandidates)
+      .where(
+        and(
+          inIds(tables.trackRecordCandidates.alert_id, alertIds),
+          at ? lte(tables.trackRecordCandidates.found_at, at) : undefined,
         ),
-    ),
-    inChunks(alertIds, (g) =>
-      db
-        .select()
-        .from(tables.trackRecordVerdicts)
-        .where(
-          and(
-            inArray(tables.trackRecordVerdicts.alert_id, g),
-            at ? lte(tables.trackRecordVerdicts.judged_at, at) : undefined,
-          ),
+      ),
+    db
+      .select()
+      .from(tables.trackRecordVerdicts)
+      .where(
+        and(
+          inIds(tables.trackRecordVerdicts.alert_id, alertIds),
+          at ? lte(tables.trackRecordVerdicts.judged_at, at) : undefined,
         ),
-    ),
+      ),
   ])
   const changeById = new Map(changes.map((c) => [c.id, c]))
   const verdictOf = new Map(verdicts.map((v) => [v.candidate_id, v]))

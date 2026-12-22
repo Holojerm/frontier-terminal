@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { resolvedFilers } from '../../../companies/server/pipeline/derived'
-import { derivedSourceId, parseDerivedSourcesBlock } from '#layers/core/server/pipeline/derived'
+import {
+  derivedSourceId,
+  parseDerivedSourcesBlock,
+  redirectedKey,
+} from '#layers/core/server/pipeline/derived'
 import { googlePricedSlugs, openAiPricedSlugs } from '../../../pricing/server/pipeline/derived'
 import { DERIVED_FROM, deriveSources } from '#server/registries/derived'
 import { derivedKeyOf, laneFor } from '#server/registries/lanes'
@@ -634,6 +638,34 @@ describe('OpenAI model pages end to end', () => {
     await run([missing], fetcher({ [missing]: gone }), 'survey')
     await run([missing], fetcher({ [missing]: gone }), 'survey')
     expect(await opsKinds()).toEqual(['source_absent'])
+  })
+
+  it('a derived page that redirects to another model’s is absent, and stores nothing of it', async () => {
+    await run(['openai-models-md', 'openai-pricing-md'], fetcher(), 'survey')
+    const moved: FetchOutcome = {
+      ok: true,
+      status: 200,
+      text: 'Model ID: `gpt-5.6-sol`',
+      bytes: 24,
+      moved_to: 'https://developers.openai.com/api/docs/models/gpt-5.6-sol.md',
+    }
+    const id = 'openai-model-md-gpt-4o-mini'
+    const report = await run([id], fetcher({ [id]: moved }), 'survey')
+    expect(report.sources[0]).toMatchObject({
+      status: 'absent',
+      detail: 'redirects to the page for gpt-5.6-sol',
+    })
+  })
+
+  it('reads a redirect as another key’s page only when nothing but the key changed', () => {
+    const url = 'https://aistudio.google.com/docs/models/gemini-3.5-transcribe-live.md'
+    const to = (movedTo: string) => redirectedKey(url, 'gemini-3.5-transcribe-live', movedTo)
+    expect(to('https://aistudio.google.com/docs/models/gemini-transcribe-live-1.md')).toBe(
+      'gemini-transcribe-live-1',
+    )
+    expect(to(url)).toBeNull()
+    expect(to('https://ai.google.dev/docs/models/gemini-3.5-transcribe-live.md')).toBeNull()
+    expect(to('https://aistudio.google.com/docs/models/a/b.md')).toBeNull()
   })
 
   it('an audited url that 404s is still a failure — the audit recorded that it resolved', async () => {

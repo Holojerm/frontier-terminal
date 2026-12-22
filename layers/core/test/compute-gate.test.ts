@@ -49,6 +49,12 @@ describe('ComputeGate', () => {
     expect(clock.now()).toBeLessThan(COMPUTE_LEASE_MS)
   })
 
+  it('says when a caller gave up on its own key rather than on a slot', async () => {
+    const gate = gateAt(fakeClock())
+    await gate.acquire('slow', false)
+    expect(await gate.acquire('slow', false)).toEqual({ refused: 'computing' })
+  })
+
   it('starts a background compute only while few are running', async () => {
     const gate = gateAt(fakeClock(), 6, 2)
     const first = leaseOf(await gate.acquire('a', false))

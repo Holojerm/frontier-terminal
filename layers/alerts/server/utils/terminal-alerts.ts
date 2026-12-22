@@ -351,19 +351,13 @@ function toChangeDetail(
   }
 }
 
-/** One IN() per 90 ids — D1 binds at most 100 parameters per statement. */
 async function changesById<T>(
   db: PipelineDb,
   ids: readonly string[],
   view: (row: typeof tables.changes.$inferSelect) => T,
 ): Promise<Map<string, T>> {
-  const out = new Map<string, T>()
-  for (let i = 0; i < ids.length; i += 90) {
-    const slice = ids.slice(i, i + 90)
-    const rows = await db.select().from(tables.changes).where(inArray(tables.changes.id, slice))
-    for (const row of rows) out.set(row.id, view(row))
-  }
-  return out
+  const rows = await db.select().from(tables.changes).where(inIds(tables.changes.id, ids))
+  return new Map(rows.map((row) => [row.id, view(row)]))
 }
 
 function parseChangeIds(text: string): string[] {
