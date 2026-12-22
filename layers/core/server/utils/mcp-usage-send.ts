@@ -52,6 +52,7 @@ export function recordMcpUsage(event: H3Event, exchange: McpExchange): void {
   const vendorClient = getRequestHeader(event, 'x-anthropic-client') ?? null
   const ip = vendorClient ? null : clientIp(event)
   const userAgent = getRequestHeader(event, 'user-agent') ?? null
+  const addressTag = mcpAddressTag(getQuery(event).from)
 
   const send = async () => {
     const responseBody = responseCopy ? await responseCopy.json().catch(() => null) : null
@@ -66,6 +67,8 @@ export function recordMcpUsage(event: H3Event, exchange: McpExchange): void {
       vendorClient,
       protocolVersion: getRequestHeader(event, 'mcp-protocol-version') ?? null,
       country: getRequestHeader(event, 'cf-ipcountry') ?? null,
+      addressTag,
+      httpStatus: exchange.response.status,
       serverName: MCP_SERVER_NAME,
       serverVersion: config.public.buildSha || 'dev',
       toolNames: knownToolNames,
