@@ -40,14 +40,16 @@ const JudgeGuidanceStatement = z.strictObject({
   segment: z.string().min(1).max(80).nullable(),
   unit: z.enum(UNITS),
   bound: z.enum(BOUNDS),
-  low: z.number().positive(),
-  high: z.number().positive(),
+  // Any number: checkStatement turns away one the quote does not state, where a bound here
+  // turned away every reading in the body with it.
+  low: z.number(),
+  high: z.number(),
   fiscal_year: z.number().int().min(2018).max(2032),
   fiscal_quarter: z.number().int().min(1).max(4).nullable(),
   quote: z.string().min(10).max(400),
 })
 
-const JudgeGuidanceReading = z.strictObject({
+export const JudgeGuidanceReading = z.strictObject({
   document_id: z.string().min(1).max(120),
   statements: JudgeGuidanceStatement.array().max(20),
 })

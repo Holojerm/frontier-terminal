@@ -186,6 +186,19 @@ describe('createFetcher', () => {
     expect(parseRetryAfter('soon')).toBeNull()
   })
 
+  it('says where a redirect led', async () => {
+    const response = new Response('ok')
+    Object.defineProperties(response, {
+      redirected: { value: true },
+      url: { value: 'https://example.com/successor.md' },
+    })
+    const { fetch } = scripted([response])
+    expect(await createFetcher({ ...APP, fetch, sleep })(XAI)).toMatchObject({
+      ok: true,
+      moved_to: 'https://example.com/successor.md',
+    })
+  })
+
   it('does not retry a 4xx — that is the source’s answer', async () => {
     const { fetch, calls } = scripted([new Response('gone', { status: 404 })])
     const outcome = await createFetcher({ ...APP, fetch, sleep })(XAI)

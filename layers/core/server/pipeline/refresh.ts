@@ -51,6 +51,7 @@ import {
   type GoodSnapshot,
   type PipelineDb,
 } from '#layers/core/server/utils/pipeline-store'
+import { redirectedKey } from '#layers/core/server/pipeline/derived'
 
 // One poll tick: fetch → hash → snapshot → parse → normalize → diff → store, per
 // source, each stage's outcome written to source_runs. One source at a time: a
@@ -144,7 +145,7 @@ interface Fetched {
   failure: string | null
   /** True when the fetcher refused for want of a credential (nothing attempted). */
   skipped: boolean
-  /** True when a DERIVED url 404d: the document is not published (see rows.ts). */
+  /** True when a DERIVED url 404d or redirected to another key's document: this one is not published (see rows.ts). */
   absent: boolean
   /** True when the server answered 429: backed off, alerted only if it persists (rate-limit.ts). */
   rateLimited: boolean
@@ -174,6 +175,21 @@ async function fetchAndSnapshot(
       absent: outcome.status === 404 && derivedKeyOf(source.source_id) !== null,
       rateLimited: outcome.status === 429,
       refused: outcome.status === 403,
+      cooling: false,
+    } satisfies Fetched
+  }
+
+  const key = derivedKeyOf(source.source_id)
+  const other = key && outcome.moved_to ? redirectedKey(source.url, key, outcome.moved_to) : null
+  if (other !== null) {
+    return {
+      ...base,
+      body: null,
+      failure: `redirects to the page for ${other}`,
+      skipped: false,
+      absent: true,
+      rateLimited: false,
+      refused: false,
       cooling: false,
     } satisfies Fetched
   }
