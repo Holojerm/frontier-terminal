@@ -183,7 +183,7 @@
 
 /* --ui-header-height is the top row only; at lg the axis nav row (h-12 plus
  * its border) sits under it. --header-offset is the whole sticky header, for
- * scroll-padding and anything pinned below it. */
+ * the scroll-margin on in-page targets and anything pinned below it. */
 :root {
   --ui-header-height: 3.5rem;
   --header-offset: calc(var(--ui-header-height) + 1px);
@@ -195,11 +195,16 @@
   }
 }
 
-/* The header is sticky, so an in-page jump (skip link, heading anchor) would
- * otherwise land its target underneath it. */
 @layer base {
-  html {
-    scroll-padding-top: var(--header-offset);
+  /* DESIGN.md › Keyboard and focus: the header is sticky, so an in-page jump
+   * (skip link, heading anchor) or Shift+Tab up the page would otherwise stop
+   * underneath it. A margin on the targets and not scroll-padding on the root,
+   * which also covers the header's own buttons: closing a menu puts focus back
+   * on one, and the browser would scroll the page up to bring it "into view".
+   * The extra 0.5rem leaves room for the focus ring. */
+  main,
+  :is(main, footer) :is([id], [tabindex], a, button, input, textarea, select, summary) {
+    scroll-margin-top: calc(var(--header-offset) + 0.5rem);
   }
 
   /* DESIGN.md › Viewport and touch › Overscroll: no rubber-band bounce past

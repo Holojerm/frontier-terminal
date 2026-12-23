@@ -46,7 +46,7 @@
   "deploy": "workers-builds",
   "template": {
     "repo": "Holojerm/nuxt-cf-template",
-    "syncedSha": "c2beb0c248e73ac4757c4120821cdb6f31ace4f8",
+    "syncedSha": "e8ae57d589e3ca50804b9d02bbaf9280a504998f",
     "customized": [
       ".github/workflows/browser-suites.yml",
       "app/components/Account/",
