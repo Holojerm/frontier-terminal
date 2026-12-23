@@ -158,6 +158,24 @@ hash is the template's.
   `node_modules` untyped, so a remote layer's tables lose their types.
 - **In the template itself**, layers are authored, not vendored: its lock stays empty.
 
+### Social posts with an image or video
+
+`compose()` in `enqueueSocialPost()` may return `media` beside `posts`:
+
+```ts
+compose: (service) => ({
+  posts: [fitSocialText(service, title, url)],
+  media: { type: 'image', url: `${appUrl}/media/launch.png`, alt: 'The new dashboard' },
+})
+```
+
+- One per post; in a thread it goes on the first post. The URL must be https on the app's own
+  origin and end in a file extension; an image needs `alt`. Anything else fails the row.
+- Buffer has no alt text field for video and no AI label for Bluesky, so put both in the text.
+  `aiGenerated: true` sets X's label.
+- The Buffer key needs `assets:write` and `assets:read`. Settings are in the header of
+  `layers/social/nuxt.config.ts`; the retry rules are in `layers/social/server/utils/social.ts`.
+
 ### Source links
 
 A row's `source_url` is the URL we fetched, and many are JSON, a feed, an API endpoint or a
