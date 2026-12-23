@@ -589,6 +589,10 @@ rows, buttons) don't need it.
 - Handlers go on a `<button>`, an `<a>`, or a NuxtUI component, never a `<div @click>`.
   Those bring roles and keyboard support for free.
 - A skip link is the first focusable element on the page, pointing at `#main`.
+- Nothing focused or jumped to stops under the sticky header. `main.css` puts
+  `scroll-margin-top` on the targets inside `main` and `footer`, never `scroll-padding` on
+  `html`: that also covers the header's own buttons, so closing a header menu would scroll
+  the page.
 
 ### Structure and labels
 
