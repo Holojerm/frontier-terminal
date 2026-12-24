@@ -144,6 +144,15 @@ async function failingNow(
   return sources
 }
 
+export interface AsOfOptions extends CacheOptions {
+  /**
+   * Spends the caller's budget for a build (api-access.ts › spendAsOfMiss), or throws the 429.
+   * Called before the compute gate, and never on a quick cache hit. A KV read slower than
+   * KV_HEDGE_MS spends one too, and its hit still wins over a refusal.
+   */
+  spendMiss: () => Promise<void>
+}
+
 /**
  * `terminalPayload` as of the instant `at` (a validated `as_of`): the query
  * runs with ctx.at set and the payload carries `point_in_time`. The entry is
@@ -155,9 +164,9 @@ export async function terminalPayloadAt<T extends object | null>(
   name: string,
   at: string,
   query: (context: QueryContext) => Promise<T>,
-  variant: Variant = '',
-  asOf: RebuiltAsOf = 'snapshot',
-  options: CacheOptions = {},
+  variant: Variant,
+  asOf: RebuiltAsOf,
+  { spendMiss, ...options }: AsOfOptions,
 ): Promise<AsOfPayload<T>> {
   const [stamp, key] = await Promise.all([
     timed(options.timings, 'stamp', liveStamp),
@@ -188,13 +197,15 @@ export async function terminalPayloadAt<T extends object | null>(
     kv,
     cached,
     stamp.key,
-    (unneeded) =>
-      withDatabaseFault(() =>
+    async (unneeded) => {
+      await spendMiss()
+      return withDatabaseFault(() =>
         gatedCompute(terminalCacheKey(cached, stamp.key), compute, {
           defer: options.defer,
           unneeded,
         }),
-      )(),
+      )()
+    },
     options,
   )
   if (entry === null) return null as AsOfPayload<T>
@@ -337,7 +348,10 @@ export async function serveTerminal(
   const payload =
     at === undefined || asOf === 'none'
       ? await terminalPayload(name, query, variant, options)
-      : await terminalPayloadAt(name, at, query, variant, asOf, options)
+      : await terminalPayloadAt(name, at, query, variant, asOf, {
+          ...options,
+          spendMiss: () => spendAsOfMiss(event),
+        })
   setResponseHeader(event, 'Server-Timing', serverTimingHeader(options.timings))
   // A licensee's key carries the paid license on older data in place of CC
   // BY-NC (PAID_LICENSE). Nothing else in the payload changes with a key.

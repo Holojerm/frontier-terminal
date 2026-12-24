@@ -103,6 +103,23 @@ export async function rateLimitTerminal(
 }
 
 /**
+ * Spends one build of a point-in-time payload, or throws the 429. Every distinct `as_of` is
+ * its own cache entry, so a loop over instants recomputes each time, and the read budget in
+ * front of the routes is a loose count. This one is the exact count, one D1 write per build,
+ * shared by every route and /mcp. A key keeps its tier's read budget.
+ */
+export async function spendAsOfMiss(event: H3Event): Promise<void> {
+  const key = resolvedApiKey(event)
+  if (!key && isInProcess(event)) return
+  await rateLimit(event, {
+    name: 'as-of',
+    limit: key ? keyedLimit(key.tier, 'read') : REQUEST_BUDGETS.anonymous.asOf,
+    windowSeconds: 60,
+    identifier: key ? `key:${key.id}` : undefined,
+  })
+}
+
+/**
  * The Cache-Control a response may carry: `shared` for an anonymous one, and
  * `private` for a keyed one, so a shared cache never stores a licensee's
  * response and hands it to someone else.
