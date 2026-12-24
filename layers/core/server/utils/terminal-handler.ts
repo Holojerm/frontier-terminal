@@ -88,14 +88,14 @@ export async function terminalPayload<T>(
     ])
     const context = queryContext(sourcesYaml, stamp.poll)
     const entry = cacheName(name, key)
-    const compute = (background: boolean) =>
+    const compute = (background: boolean) => (unneeded: () => boolean) =>
       withDatabaseFault(() =>
         gatedCompute(
           terminalCacheKey(entry, stamp.key),
           async () => markFailing(await query(context), await failingNow(stamp, context)),
-          { background, defer: options.defer },
+          { background, defer: options.defer, unneeded },
         ),
-      )
+      )()
     return cachedTerminal(kv, entry, stamp.key, compute(false), {
       ...cache,
       lastGood,
@@ -188,9 +188,13 @@ export async function terminalPayloadAt<T extends object | null>(
     kv,
     cached,
     stamp.key,
-    withDatabaseFault(() =>
-      gatedCompute(terminalCacheKey(cached, stamp.key), compute, { defer: options.defer }),
-    ),
+    (unneeded) =>
+      withDatabaseFault(() =>
+        gatedCompute(terminalCacheKey(cached, stamp.key), compute, {
+          defer: options.defer,
+          unneeded,
+        }),
+      )(),
     options,
   )
   if (entry === null) return null as AsOfPayload<T>

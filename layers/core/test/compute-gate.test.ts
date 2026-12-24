@@ -191,4 +191,42 @@ describe('gatedCompute', () => {
     }
     expect(await gatedCompute('z', async () => 'value', {}, broken)).toBe('value')
   })
+
+  it('holds the request open until its slot is released, so an answered page never leaks one', async () => {
+    const shared = new ComputeGate()
+    const deferred: Promise<unknown>[] = []
+    let finish = () => {}
+    const computing = gatedCompute(
+      'loser',
+      () => new Promise<string>((resolve) => (finish = () => resolve('late'))),
+      { defer: (p) => deferred.push(p) },
+      wired(shared),
+    )
+    // The page answered from KV while this ran. What Workers was asked to wait for by then
+    // is all that finishes, and it must include the release.
+    expect(deferred).toHaveLength(1)
+    await new Promise((r) => setTimeout(r, 0))
+    finish()
+    await Promise.all(deferred)
+    expect(await shared.acquire('loser', false)).toEqual({ result: '"late"' })
+    expect(await computing).toBe('late')
+  })
+
+  it('gives its slot straight back when the answer was found while it waited for one', async () => {
+    const shared = new ComputeGate({ slots: 1, background: 1 })
+    const held = leaseOf(await shared.acquire('other', false))
+    let answered = false
+    let ran = false
+    const waiting = gatedCompute(
+      'loser',
+      async () => (ran = true),
+      { unneeded: () => answered },
+      wired(shared),
+    )
+    answered = true
+    await shared.release(held, {})
+    await expect(waiting).rejects.toMatchObject({ skipped: true })
+    expect(ran).toBe(false)
+    leaseOf(await shared.acquire('next', false))
+  })
 })
