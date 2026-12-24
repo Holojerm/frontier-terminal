@@ -23,7 +23,7 @@ function slowStore(initial: Record<string, unknown>, readMs: number) {
 
 const KEY = terminalCacheKey('prices', 's1')
 
-async function run(store: CacheStore, compute: () => Promise<string>) {
+async function run(store: CacheStore, compute: (unneeded: () => boolean) => Promise<string>) {
   const timings: ServerTiming[] = []
   const deferred: Promise<unknown>[] = []
   const value = await cachedTerminal(store, 'prices', 's1', compute, {
@@ -88,5 +88,19 @@ describe('hedged KV read', () => {
         throw new Error('d1 down')
       }),
     ).rejects.toThrow('d1 down')
+  })
+
+  it('tells the recompute it is not needed once the slow read hits', async () => {
+    const { store } = slowStore({ [KEY]: 'cached' }, 20)
+    const seen: boolean[] = []
+    const result = await run(store, async (unneeded) => {
+      seen.push(unneeded())
+      await wait(60)
+      seen.push(unneeded())
+      return 'fresh'
+    })
+    await wait(80)
+    expect(result.value).toBe('cached')
+    expect(seen).toEqual([false, true])
   })
 })

@@ -70,6 +70,14 @@ export class SlotUnavailable extends Error {
   }
 }
 
+/** Thrown when a compute's turn came after its payload was found elsewhere. `skipped` tells the cache it is not a failure. */
+class ComputeUnneeded extends Error {
+  readonly skipped = true
+  constructor() {
+    super('The payload was found before this compute began')
+  }
+}
+
 /** Each refusal as the ops event words it: a slow query and a full gate have different fixes. */
 const REFUSALS: Readonly<Record<Refusal, string>> = {
   busy: 'every compute slot was busy',
@@ -88,20 +96,38 @@ export class ComputedElsewhere<T> {
 export interface GatedOptions {
   /** Nobody is waiting on it: it runs only while few computes do, and is skipped otherwise. */
   background?: boolean
-  /** The request's waitUntil, for telling the gate it is done after the response. */
+  /** The request's waitUntil, which holds the request open until its slot is released. */
   defer?: (promise: Promise<unknown>) => void
+  /** Asked once a slot is free: true when the caller already has its answer, so the slot goes straight back. */
+  unneeded?: () => boolean
 }
 
 /**
  * `run`'s value for `key`, from whichever request computes it. The only way a payload's
  * query may reach D1: a reader's compute that is refused throws D1Refused, which the
  * routes answer with their last good payload.
+ *
+ * All of it is handed to `defer`, not only the release. A page whose slow KV read beat its
+ * compute answers and ends, and Workers drops what an ended request left running: the slot
+ * then stayed taken for COMPUTE_LEASE_MS, and one such page held all six while every other
+ * reader was refused (#1157).
  */
-export async function gatedCompute<T>(
+export function gatedCompute<T>(
   key: string,
   run: () => Promise<T>,
-  { background = false, defer }: GatedOptions = {},
+  options: GatedOptions = {},
   shared: Gate | undefined = sharedGate(),
+): Promise<T | ComputedElsewhere<T>> {
+  const computing = computeInSlot(key, run, options, shared)
+  options.defer?.(computing.catch(() => {}))
+  return computing
+}
+
+async function computeInSlot<T>(
+  key: string,
+  run: () => Promise<T>,
+  { background = false, defer, unneeded }: GatedOptions,
+  shared: Gate | undefined,
 ): Promise<T | ComputedElsewhere<T>> {
   let gate = shared ?? ownGate
   let grant: Grant
@@ -125,6 +151,10 @@ export async function gatedCompute<T>(
     })
     if (defer) defer(told)
     else await told
+  }
+  if (unneeded?.()) {
+    await release({})
+    throw new ComputeUnneeded()
   }
   const startedAt = Date.now()
   let value: T

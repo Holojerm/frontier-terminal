@@ -279,8 +279,11 @@ export interface CacheOptions {
   now?: () => number
 }
 
-/** A payload, computed here or handed over by the request that did (compute-gate-client.ts), which stored it. */
-type Compute<T> = () => Promise<T | ComputedElsewhere<T>>
+/**
+ * A payload, computed here or handed over by the request that did (compute-gate-client.ts),
+ * which stored it. `unneeded` turns true once a slow KV read has answered instead.
+ */
+type Compute<T> = (unneeded: () => boolean) => Promise<T | ComputedElsewhere<T>>
 
 /**
  * Lets the route's previous payload answer a miss while this one is computed
@@ -399,8 +402,9 @@ export async function cachedTerminal<T>(
   const mark = (desc: string) => timings?.push({ name: 'kv', dur: Date.now() - startedAt, desc })
 
   let stored = false
+  let found = false
   const taking = async (from: Compute<T>): Promise<T> => {
-    const payload = await from()
+    const payload = await from(() => found)
     if (!(payload instanceof ComputedElsewhere)) return payload
     stored = true
     return payload.value
@@ -498,6 +502,7 @@ export async function cachedTerminal<T>(
   // Cold read: race it against the recompute, first success wins. A failed
   // recompute still loses to a hit, and the loser is left to finish. The value
   // is written only if the read turns out to be a miss.
+  void read.then((r) => void (found = r.found))
   const computed = timed(timings, 'compute', compute)
   const fromRead = read.then((r) =>
     r.found
