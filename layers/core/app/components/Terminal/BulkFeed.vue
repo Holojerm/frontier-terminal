@@ -81,7 +81,11 @@ const block =
       <p class="text-muted">
         Each IP address gets {{ count(REQUEST_BUDGETS.anonymous.read) }} requests a minute on each
         /api route and bulk file, and {{ count(REQUEST_BUDGETS.anonymous.export) }} on each /export
-        table. Over the limit, you get a 429 with a Retry-After header.
+        table. Over a limit, you get a 429 with a Retry-After header.
+      </p>
+      <p class="text-muted">
+        Across all routes, you can also ask for {{ count(REQUEST_BUDGETS.anonymous.asOf) }}
+        <code :class="code">as_of</code> times a minute that nobody has asked for lately.
       </p>
     </div>
   </TerminalPanel>
