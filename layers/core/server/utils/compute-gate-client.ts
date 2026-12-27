@@ -12,8 +12,8 @@ const GATE_PATH = '/_compute'
 /** Which kind of Grant an answer is; the body is the lease or the payload. */
 const GRANT_HEADER = 'x-compute-grant'
 
-/** `grant` as the gate's route answers it. */
-export function grantResponse(grant: Grant): Response {
+/** `grant` as the gate's routes answer it. */
+export function grantResponse(grant: Grant | ExportGrant): Response {
   const [kind, body] =
     'lease' in grant
       ? ['lease', grant.lease]
@@ -47,6 +47,12 @@ export function remoteGate(namespace: GateNamespace): Gate {
       if (kind === 'result') return { result: text }
       return { refused: kind === 'paused' || kind === 'computing' ? kind : 'busy' }
     },
+    async acquireExport() {
+      const response = await call('/export', {})
+      const lease = await response.text()
+      const kind = response.headers.get(GRANT_HEADER)
+      return kind === 'lease' ? { lease } : { refused: kind === 'paused' ? kind : 'busy' }
+    },
     async release(lease, { result, overloaded }) {
       await call('/release', { lease, overloaded: overloaded ? '1' : '0' }, result)
     },
@@ -54,12 +60,37 @@ export function remoteGate(namespace: GateNamespace): Gate {
 }
 
 /** The isolate's own gate, for when the shared one is out of reach. Half its slots, since other isolates may be on theirs. */
-const ownGate = new ComputeGate({ slots: COMPUTE_SLOTS / 2, background: 1 })
+const ownGate = new ComputeGate({
+  slots: COMPUTE_SLOTS / 2,
+  background: 1,
+  exports: EXPORT_SLOTS / 2,
+})
 
 function sharedGate(): Gate | undefined {
   const env = (globalThis as { __env__?: Record<string, unknown> }).__env__
   const namespace = env?.[GATE_BINDING] as GateNamespace | undefined
   return typeof namespace?.idFromName === 'function' ? remoteGate(namespace) : undefined
+}
+
+/** `ask`'s answer from the shared gate, or from this isolate's own when that one is out of reach, and the gate that gave it. */
+async function askGate<G>(
+  shared: Gate | undefined,
+  ask: (gate: Gate) => Promise<G>,
+): Promise<{ gate: Gate; grant: G }> {
+  const gate = shared ?? ownGate
+  try {
+    return { gate, grant: await ask(gate) }
+  } catch (error) {
+    logEvent('warn', 'compute_gate_unreachable', { error: String(error) })
+    return { gate: ownGate, grant: await ask(ownGate) }
+  }
+}
+
+/** Gives `lease` back. Never rejects: an unreleased lease runs out by itself. */
+function giveBack(gate: Gate, lease: string, outcome: Release): Promise<void> {
+  return gate.release(lease, outcome).catch((error: unknown) => {
+    logEvent('warn', 'compute_gate_unreachable', { error: String(error) })
+  })
 }
 
 /** Thrown when a background compute got no slot in time. `skipped` tells the cache it is not a failure. */
@@ -129,15 +160,7 @@ async function computeInSlot<T>(
   { background = false, defer, unneeded }: GatedOptions,
   shared: Gate | undefined,
 ): Promise<T | ComputedElsewhere<T>> {
-  let gate = shared ?? ownGate
-  let grant: Grant
-  try {
-    grant = await gate.acquire(key, background)
-  } catch (error) {
-    logEvent('warn', 'compute_gate_unreachable', { error: String(error) })
-    gate = ownGate
-    grant = await gate.acquire(key, background)
-  }
+  const { gate, grant } = await askGate(shared, (g) => g.acquire(key, background))
   if ('result' in grant) return new ComputedElsewhere(JSON.parse(grant.result) as T)
   if ('refused' in grant) {
     if (background) throw new SlotUnavailable()
@@ -145,10 +168,7 @@ async function computeInSlot<T>(
   }
   const { lease } = grant
   const release = async (outcome: Release): Promise<void> => {
-    const told = gate.release(lease, outcome).catch((error: unknown) => {
-      // The lease runs out by itself.
-      logEvent('warn', 'compute_gate_unreachable', { error: String(error) })
-    })
+    const told = giveBack(gate, lease, outcome)
     if (defer) defer(told)
     else await told
   }
@@ -169,4 +189,64 @@ async function computeInSlot<T>(
   if (ms >= SLOW_COMPUTE_MS) logEvent('warn', 'compute_slow', { key: key.split(/[@#]/)[0], ms })
   await release({ result: JSON.stringify(value) })
   return value
+}
+
+/** An export page that got no slot, or was not asked for because D1 is being left alone. */
+export class ExportRefused extends D1Refused {
+  constructor(readonly refusal: Exclude<Refusal, 'computing'>) {
+    super(refusal === 'busy' ? 'every export slot was busy' : REFUSALS.paused)
+  }
+}
+
+/** Between one refused ask and the next, for a page that is waited for. */
+const EXPORT_RETRY_MS = 1_000
+
+export interface ExportReadOptions {
+  /** The request's waitUntil, so a reader who goes away mid-page still gives the slot back. */
+  defer?: (promise: Promise<unknown>) => void
+  /**
+   * How long a refused read keeps asking. None for a file's first page, which can still be
+   * refused with a status. A later one is waited for: refusing it cuts the file off.
+   */
+  patienceMs?: number
+}
+
+/**
+ * `run`'s value, read in one of the gate's export slots. The only way /export may read D1:
+ * a crawl of every table at once took D1 down for the readers beside it, because each file
+ * was read the moment it was asked for. Throws ExportRefused when no slot came free, and a
+ * 503 when D1 failed, after telling every isolate to leave it alone if it was overloaded.
+ */
+export async function gatedExportRead<T>(
+  run: () => Promise<T>,
+  { defer, patienceMs = 0 }: ExportReadOptions = {},
+  shared: Gate | undefined = sharedGate(),
+): Promise<T> {
+  const giveUpAt = Date.now() + patienceMs
+  for (;;) {
+    const reading = readInExportSlot(run, shared)
+    defer?.(reading.catch(() => {}))
+    try {
+      return await reading
+    } catch (error) {
+      if (!(error instanceof ExportRefused) || Date.now() >= giveUpAt) throw error
+    }
+    await new Promise((resolve) => setTimeout(resolve, EXPORT_RETRY_MS))
+  }
+}
+
+async function readInExportSlot<T>(run: () => Promise<T>, shared: Gate | undefined): Promise<T> {
+  if (isD1Paused()) throw new ExportRefused('paused')
+  const { gate, grant } = await askGate(shared, (g) => g.acquireExport())
+  if ('refused' in grant) throw new ExportRefused(grant.refused)
+  let overloaded = false
+  try {
+    return await run()
+  } catch (error) {
+    overloaded = isD1Overload(error)
+    pauseOnOverload(error)
+    throw asDatabaseFault(error)
+  } finally {
+    await giveBack(gate, grant.lease, { overloaded })
+  }
 }

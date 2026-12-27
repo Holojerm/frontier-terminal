@@ -7,10 +7,12 @@
 //   1. Around the gate. With the compute gate refusing everything and nothing cached, every
 //      public GET route is asked once. Whatever then reads more than a stamp from D1 did
 //      not go through serveTerminal or terminalPayload.
-//   2. A cold burst. Every lab page, tear sheet and main page in three seconds, spread over
+//   2. A crawl of the /export files, all asked for at once: D1 reads EXPORT_SLOTS of them at
+//      a time, and each file arrives whole.
+//   3. A cold burst. Every lab page, tear sheet and main page in three seconds, spread over
 //      the isolates: each payload is computed once for all of them, statements per page and
 //      statements at once stay under a budget, and no page loses a panel.
-//   3. The same burst just after a poll moves the stamp.
+//   4. The same burst just after a poll moves the stamp.
 //
 // The budgets are about three times what the run measured when they were set, and a third
 // or less of what the path did before it was bounded.
@@ -32,6 +34,10 @@ const RUN_MS = 5 * 60_000
 
 const STATEMENTS_PER_PAGE = 45
 const STATEMENTS_AT_ONCE = 500
+/** compute-gate.ts › EXPORT_SLOTS, which a script cannot import. */
+const EXPORTS_AT_ONCE = 2
+/** Under the 30 a minute one address gets, so the limiter is not what holds them. */
+const EXPORTS_ASKED = 25
 
 /** GET handlers that may read D1 themselves, and why. Everything else is asked with the gate closed. */
 const EXEMPT: Record<string, string> = {
@@ -41,8 +47,6 @@ const EXEMPT: Record<string, string> = {
   '/api/status': 'reports migrations and crons as they are now; its reads are single rows',
   '/api/gdelt/work': 'bearer-gated: the mini’s GDELT job',
   '/api/relay/work': 'bearer-gated: the mini’s relay job',
-  '/export/[file]': 'streams a table; SITE_EXPORT_LIMITER caps every caller together',
-  '/export/sample/[file]': 'the same reads and the same cap',
   '/export/payloads/[id]': 'needs a systematic API key; one row and one R2 object',
 }
 
@@ -50,6 +54,8 @@ const EXEMPT: Record<string, string> = {
 const PARAMS: Record<string, string> = {
   '/api/alerts/[id]': '/api/alerts/not-an-alert',
   '/api/prices/[key]': '/api/prices/not-a-sku',
+  '/export/[file]': '/export/alerts.json',
+  '/export/sample/[file]': '/export/sample/alerts.json',
   '/export/bulk/[variant]/[file]': '/export/bulk/sample/alerts.csv',
 }
 
@@ -219,10 +225,50 @@ async function aroundTheGate() {
   if (page.headers.get('x-render-degraded') !== '1') {
     fail('/compute rendered with its routes refused, and did not say so (x-render-degraded)')
   }
+  // An export has no last good payload to fall back on, so it has to say when to come back.
+  const refused = await ask('/export/alerts.json', 'closed')
+  const answer = await refused.text()
+  if (refused.status !== 429 || !refused.headers.get('retry-after')) {
+    fail(
+      `/export/alerts.json answered ${refused.status}, not a 429 with a Retry-After: ${answer.slice(0, 200)}`,
+    )
+  }
   console.info(`${asked} routes asked with the gate closed`)
 }
 
-// ---- 2 and 3. bursts --------------------------------------------------------
+// ---- 2. a crawl of the exports ----------------------------------------------
+
+async function crawlExports() {
+  const tables = (await (await ask('/export/dictionary.json', 'app-0')).json()) as {
+    tables: { name: string }[]
+  }
+  const names = tables.tables.map((t) => t.name).slice(0, EXPORTS_ASKED)
+  await stats(isolates)
+  const statuses = await Promise.all(
+    names.map(async (name, i) => {
+      const response = await ask(`/export/${name}.json`, isolates[i % ISOLATES]!)
+      const body = await response.text()
+      try {
+        JSON.parse(body)
+      } catch {
+        fail(`export crawl: /export/${name}.json (${response.status}) was cut off`)
+      }
+      return response.status
+    }),
+  )
+  const reads = (await stats(isolates)).statements.filter(({ sql }) => !isLimiter(sql))
+  const most = atOnce(reads)
+  console.info(
+    `export crawl: ${names.length} files, ${reads.length} D1 reads, ${most} at once, ${statuses.filter((s) => s === 200).length} served`,
+  )
+  if (reads.length === 0) fail('export crawl: nothing was read, so it proved nothing')
+  if (statuses.some((s) => s !== 200)) fail(`export crawl: answered ${statuses.join(' ')}`)
+  if (most > EXPORTS_AT_ONCE) {
+    fail(`export crawl: ${most} D1 reads at once, over the ${EXPORTS_AT_ONCE} allowed`)
+  }
+}
+
+// ---- 3 and 4. bursts --------------------------------------------------------
 
 function atOnce(statements: readonly Statement[]): number {
   const edges = statements
@@ -360,6 +406,8 @@ try {
   }
   step('Worker started')
   await aroundTheGate()
+  // Before the bursts, whose recomputes go on behind their answers and would be counted here.
+  await crawlExports()
   await burst('cold burst')
   const moved = await ask('/__sql', 'app-0', { method: 'POST', body: MOVE_STAMP })
   if (!moved.ok) throw new Error(`could not move the stamp: ${await moved.text()}`)

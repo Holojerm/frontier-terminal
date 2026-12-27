@@ -188,12 +188,17 @@ directory, or two builds with one epoch could compute different payloads
 ## The D1 read path is bounded, and `load:check` fails what goes around it
 
 D1 runs one query at a time and answers "overloaded" to everyone once a burst has used too much of
-it in ten seconds (#744). Four things keep a burst of page loads small, whatever its size:
+it in ten seconds (#744). Five things keep a burst of requests small, whatever its size:
 
 - **The compute gate** (`compute-gate.ts`): a payload is computed only with a lease from one
   Durable Object (`COMPUTE_GATE`), six at a time for the whole site and one per cache key. A caller
   that waits 8 seconds is refused and serves its last good payload. After an overload the gate
   refuses everything for 5 seconds; nothing is retried.
+- **Export slots** (`compute-gate-client.ts` › `gatedExportRead`): `/export` streams tables and caches
+  nothing, so each page it reads takes one of two slots the same object keeps for exports. With none
+  free in 8 seconds the file is a 429, and during an overload a 503, both with `Retry-After` and
+  logged as `export_refused`. The per-minute export caps don't stand in for this: they count in D1,
+  so they fail open when it is down, and 35 files in four seconds is under them.
 - **Kept stamps** (`terminal-cache.ts` › `STAMP_KEEP_MS`): an isolate reads each cache stamp from
   D1 at most every 5 seconds, so a page can trail a poll by that much. Code that has just written
   and must see it calls `forgetStamps()`, as the cache warm does.

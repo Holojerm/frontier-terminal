@@ -89,6 +89,11 @@ export const KEYED_EXPORT_LIMIT = REQUEST_BUDGETS.research.export
  * Retry-After, which crawlers read as "slow down". Keys spend their own budgets
  * and never count here. No native binding has these numbers, so this is always
  * the exact count.
+ *
+ * It bounds a minute, not a second: on 2026-12-27 a scanner asked for 35 exports in four
+ * seconds, under this cap, and took D1 down. How many are read at once is the compute
+ * gate's to hold (compute-gate.ts › EXPORT_SLOTS), which also stands when D1, and so this
+ * count, is out.
  */
 export const SITE_EXPORT_LIMITER = { name: 'export-site', limit: 40, windowSeconds: 60 } as const
 
