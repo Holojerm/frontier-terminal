@@ -16,12 +16,18 @@
 // slot: the same class runs inside a Worker isolate when the object is unreachable, and
 // there a promise resolved from another request's context is dropped if that request
 // ends first. A holder that never releases (a cancelled request) loses its lease.
+//
+// The pages an /export file is read in are counted here too, in slots of their own, so a
+// crawl of the exports waits on itself and not in front of readers' payloads.
 
 /** Payload computes D1 does at once, for every reader together. */
 export const COMPUTE_SLOTS = 6
 
 /** How many may be running for one nobody is waiting on to start (terminal-cache.ts › StandIn). */
 export const BACKGROUND_SLOTS = 2
+
+/** Pages of /export files D1 reads at once, for every caller together. On top of COMPUTE_SLOTS, not out of them. */
+export const EXPORT_SLOTS = 2
 
 /** A compute holding its slot longer than this belongs to a request that was cancelled. */
 export const COMPUTE_LEASE_MS = 15_000
@@ -60,6 +66,9 @@ export type Grant =
   /** No slot in time, this key's own compute still running, or D1 being left alone after an overload. */
   | { refused: Refusal }
 
+/** An export page has no key and no result to share: a slot, or none. */
+export type ExportGrant = { lease: string } | { refused: Exclude<Refusal, 'computing'> }
+
 export interface Release {
   /** The payload as JSON, or undefined when the compute failed. */
   result?: string
@@ -69,18 +78,28 @@ export interface Release {
 
 export interface Gate {
   acquire(key: string, background: boolean): Promise<Grant>
+  /** A slot to read one page of an export in. */
+  acquireExport(): Promise<ExportGrant>
   release(lease: string, outcome: Release): Promise<void>
+}
+
+export interface GateLimits {
+  slots: number
+  background: number
+  exports?: number
 }
 
 export class ComputeGate implements Gate {
   private readonly running = new Map<string, { lease: string; startedAt: number }>()
+  /** When each export page's read began, by lease. */
+  private readonly exporting = new Map<string, number>()
   private readonly results = new Map<string, { result: string; at: number }>()
   private resultChars = 0
   private pausedUntil = 0
   private leases = 0
 
   constructor(
-    private readonly limits = { slots: COMPUTE_SLOTS, background: BACKGROUND_SLOTS },
+    private readonly limits: GateLimits = { slots: COMPUTE_SLOTS, background: BACKGROUND_SLOTS },
     private readonly clock: GateClock = realClock,
   ) {}
 
@@ -104,9 +123,26 @@ export class ComputeGate implements Gate {
     }
   }
 
+  async acquireExport(): Promise<ExportGrant> {
+    const giveUpAt = this.clock.now() + COMPUTE_WAIT_MS
+    for (;;) {
+      const now = this.clock.now()
+      this.sweep(now)
+      if (now < this.pausedUntil) return { refused: 'paused' }
+      if (this.exporting.size < (this.limits.exports ?? EXPORT_SLOTS)) {
+        const lease = String(++this.leases)
+        this.exporting.set(lease, now)
+        return { lease }
+      }
+      if (now >= giveUpAt) return { refused: 'busy' }
+      await this.clock.sleep(POLL_MS)
+    }
+  }
+
   async release(lease: string, { result, overloaded }: Release): Promise<void> {
     const now = this.clock.now()
     if (overloaded) this.pausedUntil = now + D1_PAUSE_MS
+    this.exporting.delete(lease)
     for (const [key, held] of this.running) {
       if (held.lease !== lease) continue
       this.running.delete(key)
@@ -134,6 +170,9 @@ export class ComputeGate implements Gate {
   private sweep(now: number): void {
     for (const [key, held] of this.running) {
       if (now - held.startedAt > COMPUTE_LEASE_MS) this.running.delete(key)
+    }
+    for (const [lease, startedAt] of this.exporting) {
+      if (now - startedAt > COMPUTE_LEASE_MS) this.exporting.delete(lease)
     }
     for (const [key, { at }] of this.results) {
       if (now - at <= RESULT_KEEP_MS) break

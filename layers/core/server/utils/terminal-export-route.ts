@@ -1,6 +1,7 @@
 // The /export/<table>.<format> route and its sample/ twin share this handler
 // (parseExportPath says why the route files decide nothing).
 
+import type { SQL } from 'drizzle-orm'
 import type { H3Event } from 'nitro/h3'
 import sourcesYaml from 'raw:~~/sources.yaml'
 
@@ -22,8 +23,33 @@ export const AS_OF_EXPORTS = Object.values(EXPORT_TABLES)
   .filter((t) => t.asOfRefusal === null)
   .map((t) => t.name)
 
-/** `sample`: SAMPLE_ROWS rows only (sampleOf), for /export/sample/<table>.<format>. */
-export async function serveExport(event: H3Event, options: { sample?: boolean } = {}) {
+/** What a refused export is told to wait: D1 judges its load over a ten-second window. */
+const EXPORT_RETRY_SECONDS = 10
+
+/** How long a file already being sent waits for its next page's slot before it is cut off. */
+const NEXT_PAGE_PATIENCE_MS = 30_000
+
+interface ExportOptions {
+  /** SAMPLE_ROWS rows only (sampleOf), for /export/sample/<table>.<format>. */
+  sample?: boolean
+}
+
+/**
+ * An export, or why not: a 429 when every export slot is taken, a 503 while D1 is
+ * overloaded, each with a Retry-After. Every read of D1 goes through gatedExportRead.
+ */
+export async function serveExport(event: H3Event, options: ExportOptions = {}) {
+  try {
+    return await exportFile(event, options)
+  } catch (error) {
+    if (error instanceof ExportRefused) return refuseExport(event, error.refusal)
+    if (isDatabaseFault(error))
+      setResponseHeader(event, 'Retry-After', String(EXPORT_RETRY_SECONDS))
+    throw error
+  }
+}
+
+async function exportFile(event: H3Event, options: ExportOptions) {
   const parsed = parseExportPath(event.path)
 
   // /export/dictionary.<format> lands on the same route (see
@@ -40,6 +66,10 @@ export async function serveExport(event: H3Event, options: { sample?: boolean } 
     const dictionary = dataDictionary(sourcesYaml)
     return parsed.format === 'json' ? dictionary : dictionaryCsv(dictionary)
   }
+
+  // Before the budgets, whose counts are D1 writes: while D1 is refusing them they fail
+  // open, and only add to its load.
+  if (event.method !== 'HEAD' && isD1Paused()) throw new ExportRefused('paused')
 
   // Exports walk whole tables; 30/min matches the native limiter's budget. A
   // key gets KEYED_EXPORT_LIMIT, and the bulk feed for the rest.
@@ -67,12 +97,13 @@ export async function serveExport(event: H3Event, options: { sample?: boolean } 
   if ('error' in filter) throw createError({ statusCode: 400, message: filter.error })
 
   const { as_of, history } = await getValidatedQuery(event, parseExportQuery)
+  const defer = (promise: Promise<unknown>) => event.waitUntil(promise)
   let rebuilt: ExportTable = full
   if (as_of !== undefined) {
     if (!ARCHIVED_EXPORTS.has(full.name))
-      await badRequestOn(() => assertKnowable(terminalDb, as_of))
+      await badRequestOn(() => gatedExportRead(() => assertKnowable(terminalDb, as_of), { defer }))
     rebuilt = await badRequestOn(
-      () => full.at(terminalDb, as_of),
+      () => gatedExportRead(() => full.at(terminalDb, as_of), { defer }),
       (reason) =>
         `as_of is not supported on /export/${full.name}: ${reason} Exports that answer as_of: ${AS_OF_EXPORTS.join(', ')}.`,
     )
@@ -82,11 +113,15 @@ export async function serveExport(event: H3Event, options: { sample?: boolean } 
     licenseWindow(full.name, rebuilt, { as_of, history }, undefined, older),
   )
   // A sample is cut from what the same URL without /sample serves.
-  const table = options.sample ? sampleOf(window.table) : window.table
+  const cut = options.sample ? sampleOf(window.table) : window.table
 
   // Here, so a refused path or bad parameter never spends it, and before any
   // export header, which a 429 must not carry.
   if (!key && event.method !== 'HEAD') await spendSiteExport(event)
+
+  // The first page is read before any header too: once the stream has begun, a refusal or a
+  // D1 failure can only cut the file off.
+  const table = event.method === 'HEAD' ? cut : await firstPageRead(cut, filter.where, defer)
 
   setResponseHeader(event, 'Content-Type', CONTENT_TYPES[parsed.format])
   const suffix =
@@ -123,6 +158,50 @@ export async function serveExport(event: H3Event, options: { sample?: boolean } 
           })
         : jsonChunks(terminalDb, table, filter.where)
   return sendStream(event, streamOf(chunks))
+}
+
+/** `table` with its first page in hand, and each later one read in a slot of its own. */
+async function firstPageRead(
+  table: ExportTable,
+  where: SQL | undefined,
+  defer: (promise: Promise<unknown>) => void,
+): Promise<ExportTable> {
+  const first = await gatedExportRead(() => table.page(terminalDb, null, EXPORT_PAGE_SIZE, where), {
+    defer,
+  })
+  return {
+    ...table,
+    page: async (db, after, limit, filter) =>
+      after === null
+        ? first
+        : gatedExportRead(() => table.page(db, after, limit, filter), {
+            defer,
+            patienceMs: NEXT_PAGE_PATIENCE_MS,
+          }),
+  }
+}
+
+/**
+ * The answer to an export that was not read. Returned, not thrown: the error plugin reports
+ * every 5xx it sees, and this one is the site protecting itself. The read that found D1
+ * overloaded has already been reported.
+ */
+function refuseExport(event: H3Event, refusal: ExportRefused['refusal']): Response {
+  logEvent('warn', 'export_refused', { refusal, path: pathForLog(event.path) })
+  const statusCode = refusal === 'busy' ? 429 : 503
+  const why = refusal === 'busy' ? 'Too many exports are being read' : 'The database is overloaded'
+  const error = createError({
+    statusCode,
+    message: `${why} right now. Retry after Retry-After seconds, or use the bulk feed at /export/bulk/manifest.json.`,
+    data: {
+      code: refusal === 'busy' ? 'rate_limited' : 'overloaded',
+      retryAfter: EXPORT_RETRY_SECONDS,
+    },
+  })
+  return Response.json(error.toJSON(), {
+    status: statusCode,
+    headers: { 'Retry-After': String(EXPORT_RETRY_SECONDS), 'Cache-Control': 'no-store' },
+  })
 }
 
 /** Run `fn`, turning a PointInTimeError into a 400 that says why. */

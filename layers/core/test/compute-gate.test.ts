@@ -20,10 +20,38 @@ function fakeClock() {
 const gateAt = (clock: ReturnType<typeof fakeClock>, slots = 6, background = 2) =>
   new ComputeGate({ slots, background }, clock)
 
-const leaseOf = (grant: Grant): string => {
+const leaseOf = (grant: Grant | ExportGrant): string => {
   if (!('lease' in grant)) throw new Error(`expected a lease, got ${JSON.stringify(grant)}`)
   return grant.lease
 }
+
+/** The gate over its wire format, as the Durable Object's routes answer it. */
+function wired(gate: ComputeGate): Gate {
+  return remoteGate({
+    idFromName: (name) => name,
+    get: () => ({
+      fetch: async (request) => {
+        const url = new URL(request.url)
+        if (url.pathname.endsWith('/release')) {
+          await gate.release(url.searchParams.get('lease')!, {
+            result: (await request.text()) || undefined,
+            overloaded: url.searchParams.get('overloaded') === '1',
+          })
+          return new Response(null, { status: 204 })
+        }
+        if (url.pathname.endsWith('/export')) return grantResponse(await gate.acquireExport())
+        return grantResponse(
+          await gate.acquire(
+            url.searchParams.get('key')!,
+            url.searchParams.get('background') === '1',
+          ),
+        )
+      },
+    }),
+  })
+}
+
+const OVERLOAD = 'D1_ERROR: D1 DB is overloaded. Requests queued for too long.'
 
 afterEach(resumeD1ForTest)
 
@@ -98,31 +126,6 @@ describe('ComputeGate', () => {
 })
 
 describe('gatedCompute', () => {
-  /** The gate over its wire format, as the Durable Object's routes answer it. */
-  function wired(gate: ComputeGate): Gate {
-    return remoteGate({
-      idFromName: (name) => name,
-      get: () => ({
-        fetch: async (request) => {
-          const url = new URL(request.url)
-          if (url.pathname.endsWith('/release')) {
-            await gate.release(url.searchParams.get('lease')!, {
-              result: (await request.text()) || undefined,
-              overloaded: url.searchParams.get('overloaded') === '1',
-            })
-            return new Response(null, { status: 204 })
-          }
-          return grantResponse(
-            await gate.acquire(
-              url.searchParams.get('key')!,
-              url.searchParams.get('background') === '1',
-            ),
-          )
-        },
-      }),
-    })
-  }
-
   it('never lets isolates together run more than COMPUTE_SLOTS, or one key twice', async () => {
     const shared = new ComputeGate()
     let running = 0
@@ -173,7 +176,7 @@ describe('gatedCompute', () => {
       gatedCompute(
         'a',
         async () => {
-          throw new Error('D1_ERROR: D1 DB is overloaded. Requests queued for too long.')
+          throw new Error(OVERLOAD)
         },
         {},
         wired(shared),
@@ -187,9 +190,13 @@ describe('gatedCompute', () => {
       acquire: async () => {
         throw new Error('Durable Object reset')
       },
+      acquireExport: async () => {
+        throw new Error('Durable Object reset')
+      },
       release: async () => {},
     }
     expect(await gatedCompute('z', async () => 'value', {}, broken)).toBe('value')
+    expect(await gatedExportRead(async () => 'page', {}, broken)).toBe('page')
   })
 
   it('holds the request open until its slot is released, so an answered page never leaks one', async () => {
@@ -228,5 +235,97 @@ describe('gatedCompute', () => {
     await expect(waiting).rejects.toMatchObject({ skipped: true })
     expect(ran).toBe(false)
     leaseOf(await shared.acquire('next', false))
+  })
+})
+
+describe('gatedExportRead', () => {
+  it('never reads more than EXPORT_SLOTS pages at once, however many files are asked for', async () => {
+    const shared = new ComputeGate()
+    let running = 0
+    let peak = 0
+    // The 2026-12-27 crawl: 35 tables at once.
+    const pages = await Promise.all(
+      Array.from({ length: 35 }, (_, i) =>
+        gatedExportRead(
+          async () => {
+            peak = Math.max(peak, ++running)
+            await new Promise((r) => setTimeout(r, 5))
+            running--
+            return i
+          },
+          {},
+          wired(shared),
+        ),
+      ),
+    )
+    expect(pages).toEqual(Array.from({ length: 35 }, (_, i) => i))
+    expect(peak).toBe(EXPORT_SLOTS)
+  })
+
+  it('leaves the payload slots to readers, and its own to exports', async () => {
+    const gate = gateAt(fakeClock(), 1)
+    for (let i = 0; i < EXPORT_SLOTS; i++) leaseOf(await gate.acquireExport())
+    expect(await gate.acquireExport()).toEqual({ refused: 'busy' })
+    leaseOf(await gate.acquire('prices', false))
+  })
+
+  it('takes back the slot of a read that vanished', async () => {
+    const clock = fakeClock()
+    const gate = gateAt(clock)
+    for (let i = 0; i < EXPORT_SLOTS; i++) await gate.acquireExport()
+    clock.advance(COMPUTE_LEASE_MS + 1)
+    leaseOf(await gate.acquireExport())
+  })
+
+  it('stops every read, in every isolate, once one finds D1 overloaded', async () => {
+    const shared = new ComputeGate()
+    const failed = await gatedExportRead(
+      async () => {
+        throw new Error(OVERLOAD)
+      },
+      {},
+      wired(shared),
+    ).catch((e: unknown) => e)
+    // The read that found it is a D1 fault, which is reported. The ones after it are refusals.
+    expect(isDatabaseFault(failed)).toBe(true)
+    expect(failed).not.toBeInstanceOf(ExportRefused)
+    expect(await shared.acquire('prices', false)).toEqual({ refused: 'paused' })
+
+    const never = async () => {
+      throw new Error('reached D1')
+    }
+    await expect(gatedExportRead(never, {}, wired(shared))).rejects.toMatchObject({
+      refusal: 'paused',
+    })
+    // Another isolate, which has not seen the overload itself, hears it from the gate.
+    resumeD1ForTest()
+    await expect(gatedExportRead(never, {}, wired(shared))).rejects.toMatchObject({
+      refusal: 'paused',
+    })
+  })
+
+  it('gives the slot back when a read fails, and passes on an error that is not D1’s', async () => {
+    const shared = new ComputeGate({ slots: 1, background: 1, exports: 1 })
+    const reason = new Error('as_of is before the first snapshot')
+    await expect(gatedExportRead(() => Promise.reject(reason), {}, wired(shared))).rejects.toBe(
+      reason,
+    )
+    leaseOf(await shared.acquireExport())
+  })
+
+  it('waits for a later page instead of cutting the file off', async () => {
+    let asks = 0
+    const busyOnce: Gate = {
+      acquire: async () => ({ refused: 'busy' }),
+      acquireExport: async () => (++asks === 1 ? { refused: 'busy' } : { lease: '1' }),
+      release: async () => {},
+    }
+    expect(await gatedExportRead(async () => 'page 2', { patienceMs: 5_000 }, busyOnce)).toBe(
+      'page 2',
+    )
+    asks = 0
+    await expect(gatedExportRead(async () => 'page 1', {}, busyOnce)).rejects.toMatchObject({
+      refusal: 'busy',
+    })
   })
 })
