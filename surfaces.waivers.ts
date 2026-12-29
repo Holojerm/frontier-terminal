@@ -71,6 +71,7 @@ export const SURFACE_WAIVERS = {
       'derived: the lab and entity type of each alert’s cited changes; alerts and changes are exported',
     api_keys: 'internal: licensee credentials (hashes)',
     bulk_grants: 'internal: S3 tokens for the licensed bucket',
+    class_map_asks: 'internal: how often the judge was asked for a cell from the same page',
     class_map_decisions: 'internal: the judge’s overrides of the price matrix class map',
     deploy_checks: 'internal: post-deploy smoke runs, summarized on /api/reliability',
     credit_documents:
