@@ -219,12 +219,23 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     basis: 'Fast and low-cost',
     basis_source_id: 'alibaba-models-html',
   },
-  // The served page prints no price (PRICE_GAPS).
+  // The served page prints no price (PRICE_GAPS). The economy sentence says high-volume and
+  // latency-sensitive but not cost, as Anthropic's Haiku sentence does (owner's call,
+  // 2026-12-29).
   {
     provider: 'moonshot',
     class: 'flagship',
     model_slug: 'kimi-k3.1-pro',
     basis: "Kimi's most capable flagship to date",
+    basis_source_id: 'moonshot-models-md',
+  },
+  {
+    provider: 'moonshot',
+    class: 'economy',
+    model_slug: 'kimi-k3.2-flash',
+    basis:
+      // copy-check-ignore: Moonshot's own sentence, quoted whole.
+      "Kimi's first Flash model, with a 1M-token context window and native image and video input, built for high-volume everyday tasks such as document processing and information extraction, and latency-sensitive applications such as real-time assistants and browser use.",
     basis_source_id: 'moonshot-models-md',
   },
   // Each sentence is the summary on that model's own card. The flagship cell reads "our most
@@ -292,13 +303,7 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
     provider: 'moonshot',
     class: 'balanced',
     reason:
-      'Moonshot’s model list names Kimi K3.1 Pro its flagship, a high-speed variant with “same intelligence, about 2-3× the speed”, and the previous-generation K3. None is described by cost.',
-  },
-  {
-    provider: 'moonshot',
-    class: 'economy',
-    reason:
-      'No Moonshot page names a model for cost-sensitive work. The K2 models that cost less are closed to new users.',
+      'Moonshot’s model list names Kimi K3.1 Pro its flagship, a high-speed variant with “same intelligence, about 2-3× the speed”, and the previous-generation K3. Kimi K3.2 Flash is in the economy column. None is described by cost.',
   },
 ]
 

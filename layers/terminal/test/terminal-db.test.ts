@@ -377,6 +377,10 @@ describe('after a baseline poll of every source', () => {
     expect(kimi).toMatchObject({ priced: false, basis_current: true })
     expect(kimi.row!.model_slug).toBe('kimi-k3.1-pro')
     expect(kimi.gap).toContain('draws its price tables in the browser')
+    const flash = cell('moonshot', 'economy')
+    expect(flash).toMatchObject({ priced: false, basis_current: true })
+    expect(flash.row!.model_slug).toBe('kimi-k3.2-flash')
+    expect(flash.gap).toBe(kimi.gap)
 
     // List price only — a long-context or batch sibling never fills a cell.
     for (const c of matrix.cells) if (c.row) expect([null, 'standard']).toContain(c.row.tier)

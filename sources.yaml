@@ -534,11 +534,11 @@ sources:
     rights: restricted
     fixture: fixtures/pricing/moonshot-models.md
     caveats: >-
-      Live-fetched 2026-11-04. platform.moonshot.ai redirects to
+      Live-fetched 2026-12-29. platform.moonshot.ai redirects to
       platform.kimi.ai; the source is registered at the final URL. Catalog
       only, and with no prices at all: the pricing page's tables are drawn
       in the browser, so the served page carries none (cut
-      moonshot-pricing). Only the "Multi-modal Model" table is read (three
+      moonshot-pricing). Only the "Multi-modal Model" table is read (four
       ids open to new users); the "Deprecated Models" table under it is
       not. No context column is printed.
 
