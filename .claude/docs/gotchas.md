@@ -179,6 +179,13 @@ HTML cache does not keep) and this stamp's payload is computed behind the respon
 nothing. The cache warm's renders send `x-cache-warm` and always compute. So a page that shows
 the notice right after a poll is not a fault; `stale_payload_served` in the spool is.
 
+**Notices all day mean the stamp moves too often**, not that D1 is slow. Count `source_runs` and
+`judge_runs` per hour. On 2026-12-28 the judge ran 8 to 9 times an hour for a class-map cell it
+could never fill, each run moved the stamp, and the share of loads with old panels doubled. So
+the stamp reads `judge_runs.changed_at`, null on a run that changed nothing, and a cell is
+offered `MAX_ASKS` times per page text (`class-map.ts`). A new judge review needs its own way to
+record "nothing found", or it is offered, and paid for, on every run.
+
 The pointer to a route's last payload is keyed on the payload epoch, a hash of every tracked
 file outside `app/`, the tests, the docs and `public/` (`nuxt.config.ts` › `payloadEpoch`), so it
 survives a deploy that changed none of them. A server file must never import from an `app/`

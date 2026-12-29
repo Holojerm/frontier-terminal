@@ -408,6 +408,7 @@ describe('submitJudgeRun', () => {
     expect(runs).toHaveLength(1)
     expect(runs[0]).toMatchObject({
       started_at: '2026-08-25T13:00:00.000Z',
+      changed_at: '2026-08-25T13:00:00.000Z',
       judged_through: new Date(DETECTED_AT).toISOString(),
       changes_seen: 3,
       accepted: 2,

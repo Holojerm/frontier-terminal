@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import * as tables from '#server/db/schema'
@@ -49,6 +49,15 @@ import { judgeReview } from '#layers/core/server/pipeline/judge/review'
 /** How long after its sentence disappears a cell is offered for re-mapping. */
 export const REVIEW_WINDOW_MS = 48 * 60 * 60 * 1000
 
+/**
+ * How many runs may be asked for a cell from the same facts. A lab that names no
+ * model for a class never will on the same page: on 2026-12-28 a Moonshot launch
+ * re-opened its balanced cell, and with nothing to record "no sentence" the judge
+ * was asked 243 times in 31 hours. More than one, because the run that filled
+ * Moonshot's economy cell that day was the second to see the page.
+ */
+export const MAX_ASKS = 3
+
 /** The largest page the review hands the judge; a models page is ~20 KB. */
 const MAX_PAGE_CHARS = 120_000
 
@@ -90,24 +99,31 @@ async function latestPage(
   return page && { ...page, text: flattenMdLinks(page.text) }
 }
 
-/** The newest good snapshot of a source, its stored bytes as they are (a JSON body stays JSON). */
-export async function latestSnapshot(
-  db: PipelineDb,
-  readRaw: RawReader,
-  sourceId: string,
-): Promise<SourcePage | null> {
+/** Where the newest good snapshot of a source is stored, and the hash of what it says. */
+async function newestSnapshot(db: PipelineDb, sourceId: string) {
   const good: SourceRunRow['status'][] = ['ok', 'unchanged', 'baseline']
   const [row] = await db
     .select({
       raw_key: tables.snapshots.raw_key,
       source_url: tables.snapshots.source_url,
       fetched_at: tables.snapshots.fetched_at,
+      content_hash: tables.snapshots.content_hash,
     })
     .from(tables.sourceRuns)
     .innerJoin(tables.snapshots, eq(tables.snapshots.id, tables.sourceRuns.snapshot_id))
     .where(and(eq(tables.sourceRuns.source_id, sourceId), inArray(tables.sourceRuns.status, good)))
     .orderBy(desc(tables.sourceRuns.started_at))
     .limit(1)
+  return row ?? null
+}
+
+/** The newest good snapshot of a source, its stored bytes as they are (a JSON body stays JSON). */
+export async function latestSnapshot(
+  db: PipelineDb,
+  readRaw: RawReader,
+  sourceId: string,
+): Promise<SourcePage | null> {
+  const row = await newestSnapshot(db, sourceId)
   if (!row) return null
   const text = await readRaw(row.raw_key)
   if (text === null) return null
@@ -232,6 +248,65 @@ async function cellsUnderReview(
   return out.sort((a, b) => `${a.provider}:${a.class}`.localeCompare(`${b.provider}:${b.class}`))
 }
 
+/** Each cell with the id of its ask: a hash of everything an answer could rest on. */
+async function asksFor(
+  db: PipelineDb,
+  cells: readonly ReviewCell[],
+): Promise<{ id: string; cell: ReviewCell }[]> {
+  const facts = new Map<LabId, { pages: (string | null)[]; models: string[] }>()
+  for (const provider of new Set(cells.map((c) => c.provider))) {
+    const pages: (string | null)[] = []
+    for (const sourceId of CLASS_MAP_SOURCES[provider] ?? []) {
+      pages.push((await newestSnapshot(db, sourceId))?.content_hash ?? null)
+    }
+    facts.set(provider, { pages, models: [...(await listedModels(db, provider)).keys()].sort() })
+  }
+  return cells.map((cell) => {
+    const { pages, models } = facts.get(cell.provider)!
+    const why = cell.reason === 'basis-gone' ? cell.current : cell.launched
+    const id = contentHash({ provider: cell.provider, class: cell.class, why, pages, models })
+    return { id, cell }
+  })
+}
+
+/** The cells the judge has not yet been asked about MAX_ASKS times from the same facts. */
+async function cellsToAsk(db: PipelineDb, cells: readonly ReviewCell[]): Promise<ReviewCell[]> {
+  if (cells.length === 0) return []
+  const asks = await asksFor(db, cells)
+  const spent = await db
+    .select({ id: tables.classMapAsks.id })
+    .from(tables.classMapAsks)
+    .where(
+      and(
+        inArray(
+          tables.classMapAsks.id,
+          asks.map((a) => a.id),
+        ),
+        gte(tables.classMapAsks.asked, MAX_ASKS),
+      ),
+    )
+  const done = new Set(spent.map((r) => r.id))
+  return asks.filter((a) => !done.has(a.id)).map((a) => a.cell)
+}
+
+/**
+ * Counts one ask of each cell. Run on a submission, so a model call that failed
+ * or a body the schema gate refused costs none. A launch stored while the model
+ * was answering is counted without having been asked, once.
+ */
+async function recordAsks(db: PipelineDb, cells: readonly ReviewCell[], now: Date): Promise<void> {
+  const last_asked_at = now.toISOString()
+  for (const { id, cell } of await asksFor(db, cells)) {
+    await db
+      .insert(tables.classMapAsks)
+      .values({ id, provider: cell.provider, class: cell.class, asked: 1, last_asked_at })
+      .onConflictDoUpdate({
+        target: tables.classMapAsks.id,
+        set: { asked: sql`${tables.classMapAsks.asked} + 1`, last_asked_at },
+      })
+  }
+}
+
 interface ClassMapReview {
   cells: ReviewCell[]
   /** The pages each cell's provider may cite, once per source. */
@@ -244,7 +319,7 @@ export async function classMapReview(
   readRaw: RawReader,
   now: Date = new Date(),
 ): Promise<ClassMapReview> {
-  const cells = await cellsUnderReview(db, await effectiveClassMap(db), now)
+  const cells = await cellsToAsk(db, await cellsUnderReview(db, await effectiveClassMap(db), now))
   const pages: SourcePage[] = []
   for (const sourceId of new Set(cells.flatMap((c) => CLASS_MAP_SOURCES[c.provider] ?? []))) {
     const page = await latestPage(db, readRaw, sourceId)
@@ -341,7 +416,8 @@ async function listedModels(db: PipelineDb, provider: string): Promise<Map<strin
 }
 
 /**
- * Gate every proposed mapping and write the ones that pass. Never throws for a
+ * Gate every proposed mapping and write the ones that pass, and count the ask
+ * that got them, answered or not (MAX_ASKS). Never throws for a
  * proposal: each rejection is a return value and one ops event per run.
  */
 export async function applyClassMappings(
@@ -350,10 +426,12 @@ export async function applyClassMappings(
   proposals: readonly JudgeClassMapping[],
   now: Date = new Date(),
 ): Promise<ClassMapResult> {
-  if (proposals.length === 0) return { accepted: 0, rejected: [], remapped: [] }
-
   const classMap = await effectiveClassMap(db)
   const review = await cellsUnderReview(db, classMap, now)
+  // Before the decisions, which change what a cell's ask is made of.
+  await recordAsks(db, review, now)
+  if (proposals.length === 0) return { accepted: 0, rejected: [], remapped: [] }
+
   const pages = new Map<string, SourcePage | null>()
   const models = new Map<string, Map<string, Set<string>>>()
   const cards = new Map<string, CardDescriptions>()
