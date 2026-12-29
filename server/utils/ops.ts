@@ -14,7 +14,7 @@ import type { drizzle } from 'drizzle-orm/d1'
 
 import * as tables from '../db/schema'
 
-import { logEvent } from './log'
+import { logEvent, withoutParams } from './log'
 
 export type OpsDb = ReturnType<typeof drizzle<typeof tables>>
 
@@ -43,7 +43,7 @@ export async function recordOpsEvent(db: OpsDb, input: OpsEventInput): Promise<v
   try {
     await db.insert(tables.opsEvents).values({
       kind: input.kind,
-      detail: input.detail?.slice(0, 500) ?? null,
+      detail: input.detail ? withoutParams(input.detail).slice(0, 500) : null,
       path: input.path ?? null,
     })
   } catch (err) {
