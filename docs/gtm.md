@@ -85,6 +85,7 @@ emailed, or signed up for.
 | Indexed pages and query impressions | Google Search Console (verified; the owner's login) | Whether the query-shaped titles are working |
 | Referrals from chatgpt.com, perplexity.ai, claude.ai, gemini.google.com | Cloudflare Web Analytics (site tag on frontierterm.com) | Answer-engine citations that a reader clicked |
 | AI crawler fetches by user agent | Cloudflare zone analytics, or the AI Crawl Control dashboard | Whether OAI-SearchBot, Claude-SearchBot, and PerplexityBot are reading the pages |
+| Pages ChatGPT loads to answer someone | PostHog, `assistant_fetch` (query below) | Reach inside ChatGPT, which referrals miss when nobody clicks through |
 | MCP tool calls by `mcp_caller_group` and `mcp_address_tag` | PostHog, `$mcp_tool_call` (query below) | Tool-using analysts. Read `unknown` and `relayed`; `crawler` and `ours` are not demand |
 | Export downloads and feed fetches | Worker logs on `/export/*` and `/alerts.xml` | Spreadsheet, research and feed readers |
 | Digest subscribers | The subscriber count | Retail readers who came back |
@@ -104,6 +105,20 @@ ORDER BY timestamp DESC
 
 Our own agents connect at `https://frontierterm.com/mcp?from=ours`, so their calls stay out.
 Caller ids reset daily, and a relayed call has none, so none of this counts returning users.
+
+The pages ChatGPT loads, by day. A fetch isn't a person: one question can load several pages. User
+agents can be faked, so check `as_organization` when a day jumps. A 429 is ChatGPT being refused
+(`layers/core/server/utils/assistant-fetch.ts`):
+
+```sql
+SELECT toDate(timestamp) AS day, properties.path AS path, count() AS fetches,
+  countIf(properties.status = 200) AS loaded, countIf(properties.status = 429) AS refused,
+  groupUniqArray(5)(properties.as_organization) AS networks
+FROM events
+WHERE event = 'assistant_fetch' AND properties.assistant = 'chatgpt'
+GROUP BY day, path
+ORDER BY day DESC, fetches DESC
+```
 
 Check monthly. The first question is whether an answer engine cites the revenue page. If it
 doesn't, fix the titles and the page before adding channels.
