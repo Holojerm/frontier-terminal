@@ -85,7 +85,11 @@ describe('the disclosures axis end to end', () => {
     const anthropic = data.providers.find((p) => p.provider === 'anthropic')!
     // The audit's words, never a zero dressed as a count.
     expect(anthropic.reason).toContain('investigating-incidents-cybersecurity-evals')
-    expect(data.providers.find((p) => p.provider === 'xai')!.reason).toContain('403')
+    // x.ai/safety loads and lists no disclosure (#1173): Not disclosed, not Not readable.
+    const xai = data.providers.find((p) => p.provider === 'xai')!
+    expect(xai.gap).toBe('Not disclosed')
+    expect(xai.reason).toContain('model cards')
+    expect(xai.reason).not.toContain('403')
   })
 
   it('derives one page per report, joins its dates by title, and measures the days', async () => {
