@@ -27,12 +27,10 @@ routes = [
   { pattern = "frontierterm.com", custom_domain = true },
   { pattern = "www.frontierterm.com", custom_domain = true },
 ]
-# Once `routes` exists wrangler defaults this to false and the deploy silently
-# disables the *.workers.dev origin (every request there becomes a bare 404).
-# It must stay on: any MCP client set up from the old README still points at it. server/middleware/canonical-host.ts
-# redirects page requests there to the custom domain; /api and /mcp answer in
-# place.
-workers_dev = true
+# Off: a workers.dev copy answers outside the zone, so it skips the zone's
+# firewall and rate-limit rules.
+workers_dev = false
+preview_urls = false
 
 [[d1_databases]]
 binding = "DB"
