@@ -903,11 +903,11 @@
       "path": "fixtures/pricing/moonshot-models.md",
       "source_id": "moonshot-models-md",
       "source_url": "https://platform.kimi.ai/docs/models.md",
-      "fetched_at": "2026-11-04T20:59:28Z",
+      "fetched_at": "2026-12-29T16:07:40Z",
       "http_status": 200,
-      "raw_bytes": 2434,
+      "raw_bytes": 3099,
       "trim": "none — committed whole",
-      "note": "Registered 2026-11-04 with Moonshot AI as a tracked lab. Three current ids (Multi-modal Model table) and 18 deprecated; no prices and no context column. platform.moonshot.ai redirects here."
+      "note": "Registered 2026-11-04 with Moonshot AI as a tracked lab. Re-captured 2026-12-29 for kimi-k3.2-flash. Four current ids (Multi-modal Model table) and 18 deprecated; no prices and no context column. platform.moonshot.ai redirects here."
     },
     {
       "path": "fixtures/status/deepseek-status.xml",

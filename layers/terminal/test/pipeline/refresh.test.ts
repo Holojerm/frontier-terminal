@@ -231,8 +231,8 @@ describe('baseline', () => {
     expect(perSource.get('alibaba-pricing-html')).toBe(58)
     // No prices: the three class-map checks.
     expect(perSource.get('alibaba-models-html')).toBe(3)
-    // 3 unpriced catalog rows + the flagship class-map check.
-    expect(perSource.get('moonshot-models-md')).toBe(4)
+    // 4 unpriced catalog rows + the flagship and economy class-map checks.
+    expect(perSource.get('moonshot-models-md')).toBe(6)
     // The two 20-F annual reports (the 6-Ks are not tracked), and two report
     // deadlines: the latest 20-F filed and the next one due.
     expect(perSource.get('edgar-submissions-baba')).toBe(4)
