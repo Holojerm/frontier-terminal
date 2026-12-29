@@ -7,4 +7,10 @@
 
 import type { EventDefinition } from './analytics-events'
 
-export const APP_EVENTS = {} as const satisfies Record<string, EventDefinition>
+export const APP_EVENTS = {
+  assistant_fetch: {
+    origin: 'server',
+    description:
+      'An AI assistant loaded a page to answer someone. `assistant` names it, `path` the page.',
+  },
+} as const satisfies Record<string, EventDefinition>
