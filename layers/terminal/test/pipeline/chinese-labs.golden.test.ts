@@ -245,12 +245,13 @@ describe('alibaba-pricing-html', () => {
 })
 
 describe('moonshot-models-md', () => {
-  test('the three current ids, with no price and no context', () => {
+  test('the four current ids, with no price and no context', () => {
     const out = parseMoonshotModelsMd(fixtureText('fixtures/pricing/moonshot-models.md'))
     expect(out.rows.map((r) => r.model_slug)).toEqual([
       'kimi-k3',
       'kimi-k3.1-pro',
       'kimi-k3.1-pro-highspeed',
+      'kimi-k3.2-flash',
     ])
     for (const r of out.rows) {
       expect(r).toMatchObject({
