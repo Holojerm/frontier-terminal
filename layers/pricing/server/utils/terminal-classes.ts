@@ -220,7 +220,7 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     basis_source_id: 'alibaba-models-html',
   },
   // The served page prints no price (PRICE_GAPS). The economy sentence says high-volume and
-  // latency-sensitive, not cost, the same words as Anthropic's Haiku sentence (owner's call,
+  // latency-sensitive but not cost, as Anthropic's Haiku sentence does (owner's call,
   // 2026-12-29).
   {
     provider: 'moonshot',
@@ -234,6 +234,7 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     class: 'economy',
     model_slug: 'kimi-k3.2-flash',
     basis:
+      // copy-check-ignore: Moonshot's own sentence, quoted whole.
       "Kimi's first Flash model, with a 1M-token context window and native image and video input, built for high-volume everyday tasks such as document processing and information extraction, and latency-sensitive applications such as real-time assistants and browser use.",
     basis_source_id: 'moonshot-models-md',
   },
