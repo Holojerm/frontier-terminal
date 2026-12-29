@@ -31,6 +31,10 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `server/tasks/purge-expired-tokens.ts` — the template's example scheduled task: purges magic-link and connect-code tokens; no accounts (fleet.json features.auth is false)
 - `app/components/Account/` — the signed-in account page's components (linked sign-in methods); no accounts (fleet.json features.auth is false)
 - `server/utils/identity-link.ts`, `server/utils/oauth-callback.ts`, `server/utils/oauth-sign-in.ts`, `server/utils/user-identities.ts` — OAuth sign-in and the `user_identities` table that links a second sign-in method to an account; no accounts (fleet.json features.auth is false)
+- `server/utils/link-grant.ts`, `server/utils/link-proof.ts` — the fresh proof an account gives before linking another OAuth provider (template #479); no accounts and no linking route here (fleet.json features.auth is false)
+- `server/utils/cross-origin.ts` — the cross-origin write check that `server/middleware/auth.ts` applies to signed-in requests; this app has no sessions and no auth middleware
+- `app/composables/useSignOut.ts`, `app/composables/useAsyncAction.ts` — sign-out and the toasting button runner the sign-in and account pages use; no accounts, and nothing here calls the runner
+- `shared/types/auth.d.ts`, `shared/utils/redirect.ts`, `server/utils/request-event.ts`, `server/utils/review-login.ts` — the session user type, the post-sign-in redirect guard, nuxt-auth-utils' callback event cast and the directory reviewer's sign-in; no accounts (fleet.json features.auth is false)
 
 ## Removed: admin console
 
@@ -95,6 +99,8 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `server/api/blog/` — blog endpoints; no content/ collection
 - `server/utils/blog.ts` — blog queries; no content/ collection
 - `shared/utils/blog.ts` — blog visibility rule; no content/ collection
+- `server/plugins/blog-routes.ts`, `server/utils/blog-routes.ts` — register the blog's public routes with `public-routes.ts`; no blog, and no auth middleware to read them
+- `server/plugins/content-assets.ts` — hands @nuxt/content's SQL dump request the Worker's bindings; this app does not use @nuxt/content
 - `app/pages/changelog.vue` — changelog; the alerts feed is the changelog
 - `app/pages/privacy.vue` — template privacy policy names accounts and a payment processor; this site has neither (the terminal layer ships its own about, data and licence pages)
 - `app/pages/terms.vue` — template terms describe a subscription; this site has none (the terminal layer ships its own licence page)
@@ -108,10 +114,15 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `server/utils/purge.ts` — retention for the single-use credential tables (magic-link tokens, MCP connect codes); this app has neither (ops events are pruned by pruneOpsEvents)
 - `scripts/check-forkless.ts` (and the `forkless:check` / `ci:forkless` steps) — the template's proof that a fork can drop billing, referral and lifecycle email; it builds those forks in temp copies, so it is the template's gate, not a fork's
 - `scripts/check-mcp.ts` (and the `mcp:check` step), `scripts/mcp-pack.ts`, `scripts/mcp-publish.ts`, `scripts/lib/mcp-context.ts`, `scripts/lib/mcp-listing.ts`, `scripts/lib/mcp-tools.ts` — the template's tooling for a separate MCP worker in `mcp/` and its directory listings; this app has no `mcp/` worker (the core layer serves /mcp itself) and is listed in no MCP directory
+- `scripts/mcp-build-setup.ts`, `scripts/lib/mcp-build.ts`, `server/utils/mcp-connect.ts` — the Workers Build and the sign-in code for the template's separate MCP worker; this app has no `mcp/` worker and its /mcp needs no sign-in
+- `scripts/x-replies.ts`, `scripts/lib/x-replies.ts` — the `x-replies` routine's reader and replier on X; this app runs no such routine and posts through layers/social
+- `app/components/Media/`, `scripts/check-media.ts`, `scripts/media-generate.ts`, `scripts/lib/media-check.ts`, `scripts/lib/media-files.ts`, `scripts/lib/media-generate.ts`, `scripts/lib/media-table.ts`, `shared/utils/media-manifest.ts`, `server/utils/video-ranges.ts` — the template's media manifest (`media.json`), its gate, generator and range-served video; not adopted: this app has no `media.json` and no product imagery beyond the brand files `brand:generate` cuts
 - `server/types/extension-types.ts`, `test/lib/layers.ts` — what the template's full extensions registry and its billing-aware browser specs import; this app's trimmed `extensions.ts` and its own a11y/CSP route lists use neither
 - `app/components/Collection/`, `app/composables/useCollectionPage.ts`, `app/pages/glossary/`, `server/api/collection-pages/`, `server/plugins/page-collections.ts`, `server/utils/page-collections.ts`, `shared/page-collections/`, `shared/utils/page-collections.ts`, `shared/utils/page-guards.ts`, `scripts/lib/page-collections-check.ts` — page collections (one generated page per row, with the template's glossary as the example); not adopted. This app's pages are its data pages, and a generated collection would be a product decision, not a sync
 - `scripts/check-routine-models.ts`, `scripts/routine-models.ts`, `scripts/lib/routine-models.ts` (and the `routines:check` step) — the template's routine model tiers (`.claude/routines/models.json`); this app's routines still name the model in their own frontmatter, so the tier table and its weekly check are not adopted yet
 - `server/plugins/script-nonce.ts`, `shared/script-nonce.ts` — the template's per-page script nonce in place of `'unsafe-inline'`. It is built on `shared/security-headers.ts`, which this app does not have (its CSP is in `nuxt.config.ts`), and the core layer's HTML cache serves a stored body before any render hook runs, so a nonce would need its own design here. Not ported yet; see `nuxt.config.ts` › `script-src`
+- `shared/security-headers.ts` — the template's CSP and header builder that the nonce plugin reads; this app's headers are in `nuxt.config.ts` (see the script-nonce entry above)
+- `scripts/check-forkless.ts` — see the forkless entry above; listed here so fleet reads its absence as declared
 
 ## Customized: kept on purpose
 
@@ -128,6 +139,7 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `scripts/check-seo.ts` — no content/blog pass; adds a rule that every publicPage value is a literal, because Nuxt drops the whole key otherwise (upstream candidate)
 - `scripts/ci.ts` — the gate list matches this app's checks: no `forkless:check` and no `mcp:check` (see the MCP-worker tooling above) (not a template fork shape with optional billing/referral layers to strip), and no `routines:check` (see the routine model tiers above); adds `globals:check`, the module-load gate for Workers' deploy error 10021 (upstream candidate), `surfaces:check`, which reads this product's routes, MCP tools and export tables (product-specific), `domains:check`, which holds the fork-owned layers to domains.config.ts (product-specific), and `load:check`, which runs after the build and counts what a burst of page loads puts on D1 (product-specific)
 - `scripts/generate-brand-assets.ts` — display face at weight 500 and waits for the font stylesheets before shooting the OG image (upstream candidate: the stylesheet wait)
+- `shared/types/runtime-config.d.ts` — adds `payloadEpoch`, the fingerprint of the files a payload query can read (set in `nuxt.config.ts`, read by the core layer's payload cache key); the template has no payload cache
 - `scripts/brand-inputs.ts` — `GENERATOR_VERSION` stays at '5'. The template's '6' marks its og.png starting to wait for webfonts, which this app's `generate-brand-assets.ts` already did, so the bump would force a regenerate that changes nothing
 - `server/api/status.get.ts` — public, with per-source freshness: the status payload is built by collectStatus() in fleet-status.ts, which the MCP get_status tool shares
 - `server/plugins/error-logger.ts` — no PostHog $exception capture or session lookup; logs errorDetail() from the core layer so the cause of a D1 fault reaches the digest; spools an error D1 caused to KV, one per path and minute, since an insert would be refused too (upstream candidate); reads the path and method off `event.req`, as Nitro 3's error hook passes no h3 v1 event

@@ -374,3 +374,33 @@ describe('registerNativeLimiter', () => {
     expect(getNativeLimiters()).toHaveLength(2)
   })
 })
+
+describe('who a caller is', () => {
+  it('is the whole address for IPv4', () => {
+    expect(callerNetwork('203.0.113.4')).toBe('203.0.113.4')
+    // The same thing written as IPv6: a shared `::/64` would count everyone as one.
+    expect(callerNetwork('::ffff:203.0.113.4')).toBe('::ffff:203.0.113.4')
+  })
+
+  it('is the /64 for IPv6, however the address is written', () => {
+    const network = '2001:db8:1:2::/64'
+    for (const address of [
+      '2001:db8:1:2::1',
+      '2001:db8:1:2:aaaa:bbbb:cccc:dddd',
+      '2001:0DB8:0001:0002:0:0:0:9',
+    ]) {
+      expect(callerNetwork(address)).toBe(network)
+    }
+    expect(callerNetwork('2001:db8:1:3::1')).not.toBe(network)
+    expect(callerNetwork('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(callerNetwork('::1')).toBe('0:0:0:0::/64')
+  })
+
+  it('is what getClientIp hands the limiter', () => {
+    const ip = (headers: Record<string, string>) =>
+      getClientIp({ req: new Request('http://x/', { headers }) } as never)
+    expect(ip({ 'cf-connecting-ip': '2001:db8:1:2:3:4:5:6' })).toBe('2001:db8:1:2::/64')
+    expect(ip({ 'cf-connecting-ip': '203.0.113.4' })).toBe('203.0.113.4')
+    expect(ip({})).toBe('unknown')
+  })
+})

@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   // never sees this route — it only guards `/api/**` — so the limit lives here.
   // Budget and its reasoning: server/utils/ingest-relay.ts.
   //
-  // Keyed by address, like every other limiter in this app, which has no
+  // Keyed by address (the /64 for IPv6), like every other limiter in this app, which has no
   // session secret to salt a hash with. Off here, so nothing is counted. Fails
   // open — a broken store must not silently switch analytics off.
   const limiter = getIngestLimiter()
