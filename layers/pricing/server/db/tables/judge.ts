@@ -29,6 +29,18 @@ export const classMapDecisions = sqliteTable(
   ],
 )
 
+// How often the judge has been asked for a cell's mapping from the same facts: the
+// page as it reads, the models the lab lists, and why the cell is open. The id
+// hashes those, so a page or a catalog that changes is a new row and a new ask
+// (layers/pricing/server/pipeline/judge/class-map.ts › MAX_ASKS).
+export const classMapAsks = sqliteTable('class_map_asks', {
+  id: text('id').primaryKey(),
+  provider: text('provider').notNull(),
+  class: text('class').notNull(),
+  asked: integer('asked').notNull(),
+  last_asked_at: text('last_asked_at').notNull(),
+})
+
 // One row per page of a price list the judge read while its parser was
 // failing (layers/pricing/server/pipeline/judge/price-review.ts). `readings`
 // holds, for each SKU whose price changed, the run of the page it was read

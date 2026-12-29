@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import {
@@ -312,9 +312,13 @@ export async function submitJudgeRun(
   const inserted = await insertRows(db, 'alerts', fresh)
   if (inserted) await emitEvent('alerts.new')
 
+  const id = crypto.randomUUID()
+  // Reading a change moves the cursor, which a judged claim's status is read against.
+  const changed = body.change_ids_seen.length > 0 || accepted.length > 0
   await db.insert(tables.judgeRuns).values({
-    id: crypto.randomUUID(),
+    id,
     started_at,
+    changed_at: changed ? started_at : null,
     // Stored as toISOString so every cursor reads the same way.
     judged_through: cursor.through,
     changes_seen: body.change_ids_seen.length,
@@ -353,6 +357,15 @@ export async function submitJudgeRun(
     reports[review.key] = report
     const detail = reviewRejectionDetail(review, report)
     if (detail) await recordOpsEvent(db, { kind: 'judge_rejected', detail, path: JUDGE_OPS_PATH })
+  }
+  // A review-only run's readings, stamped once they are stored: a payload computed
+  // before then would be kept without them. Not every table they land in has a stamp
+  // of its own, so any reading counts, whatever its gate made of it.
+  if (!changed && JUDGE_REVIEWS.some((review) => (body[review.key] ?? []).length > 0)) {
+    await db
+      .update(tables.judgeRuns)
+      .set({ changed_at: started_at })
+      .where(eq(tables.judgeRuns.id, id))
   }
   if (opts.sourcesYaml) await opts.applied?.({ db, sourcesYaml: opts.sourcesYaml, now })
 

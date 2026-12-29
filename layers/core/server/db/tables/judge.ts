@@ -15,11 +15,15 @@ export const judgeRuns = sqliteTable(
     accepted: integer('accepted').notNull(),
     rejected: integer('rejected').notNull(),
     rejection_reason: text('rejection_reason'),
+    // When the run last wrote something a page can show, which is what the cache key reads
+    // (terminal-cache.ts › terminalStamps). NULL for a run that changed nothing.
+    changed_at: text('changed_at'),
     source: text('source').notNull(), // 'api' (the judge:run task); 'routine' on rows the claude.ai routine wrote before 2026-11-29
   },
   (t) => [
     index('judge_runs_started_at_idx').on(t.started_at),
     index('judge_runs_judged_through_idx').on(t.judged_through),
+    index('judge_runs_changed_at_idx').on(t.changed_at),
   ],
 )
 

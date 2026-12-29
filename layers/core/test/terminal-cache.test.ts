@@ -45,9 +45,22 @@ describe('terminalStamps', () => {
     expect(polled.poll).toBe('2026-09-07T10:00:00.000Z')
     expect(polled.key).toMatch(/^2026-09-07T10:00:00\.000Z\+/)
 
+    // A run that changed nothing: 243 of these in 31 hours kept every payload cold (2026-12-28).
+    await db.insert(schema.judgeRuns).values({
+      id: 'judge-0',
+      started_at: '2026-09-07T10:10:00.000Z',
+      judged_through: '2026-09-07T10:00:00.000Z',
+      changes_seen: 0,
+      accepted: 0,
+      rejected: 0,
+      source: 'api',
+    })
+    expect(await terminalStamps(db)).toEqual(polled)
+
     await db.insert(schema.judgeRuns).values({
       id: 'judge-1',
       started_at: '2026-09-07T10:20:00.000Z',
+      changed_at: '2026-09-07T10:20:00.000Z',
       judged_through: '2026-09-07T10:00:00.000Z',
       changes_seen: 1,
       accepted: 1,

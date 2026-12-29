@@ -6,6 +6,7 @@ import { effectiveClassMap, overlayClassMap } from '../../server/pipeline/class-
 import {
   basisNamesModel,
   classMapReview,
+  MAX_ASKS,
   modelNamedBy,
   REVIEW_WINDOW_MS,
 } from '../../server/pipeline/judge/class-map'
@@ -99,7 +100,7 @@ async function opsKinds(): Promise<string[]> {
 }
 
 beforeEach(async () => {
-  await wipeStore(schema.judgeRuns, schema.classMapDecisions)
+  await wipeStore(schema.judgeRuns, schema.classMapDecisions, schema.classMapAsks)
   tick = Date.parse('2026-09-22T04:00:00Z')
 })
 
@@ -209,6 +210,16 @@ describe('the review the judge is handed', () => {
     await poll(LAUNCHED)
     const later = new Date(NOW.getTime() + REVIEW_WINDOW_MS + 60 * 60 * 1000)
     expect((await classMapReview(db, readRaw, later)).cells).toEqual([])
+  })
+
+  it('stops offering a lost sentence the judge has not replaced in MAX_ASKS runs', async () => {
+    await poll(FIXTURE)
+    await poll(LAUNCHED)
+    for (let i = 0; i < MAX_ASKS; i++) {
+      expect((await classMapReview(db, readRaw, NOW)).cells).toHaveLength(2)
+      await submit([])
+    }
+    expect((await classMapReview(db, readRaw, NOW)).cells).toEqual([])
   })
 })
 
@@ -408,6 +419,15 @@ describe('a judge re-mapping', () => {
     const report = await submit([proposal()], noPages)
     expect(report.class_map.rejected.map((r) => r.reason)).toEqual(['no-page'])
     expect(await db.select().from(schema.classMapDecisions)).toEqual([])
+  })
+
+  it('a run that judged nothing leaves the cache key alone, and one that sent a reading moves it', async () => {
+    const before = (await terminalStamps(db)).key
+    await submit([])
+    expect((await terminalStamps(db)).key).toBe(before)
+    // A rejected reading, so nothing else in the key could have moved it.
+    await submit([proposal({ basis: 'Not on the page at all.' })])
+    expect((await terminalStamps(db)).key).toContain(NOW.toISOString())
   })
 
   it('one cell is decided once per run', async () => {
@@ -869,6 +889,42 @@ describe('a launch re-opens its lab’s empty cells (Gemini 4 Hydrogen, 2026-11-
       (r) => r.class === 'balanced',
     )
     expect(check).toMatchObject({ model_slug: 'grok-5-mini', present: true })
+  })
+
+  const offered = async () =>
+    (await classMapReview(db, readRaw, NOW)).cells.map((c) => `${c.provider}:${c.class}`)
+
+  // Moonshot's balanced cell, 2026-12-28: offered on every run for 48 hours.
+  it('stops asking once the judge has read the same page MAX_ASKS times and found nothing', async () => {
+    await launch('xai', 'grok-5-mini')
+    for (let i = 0; i < MAX_ASKS; i++) {
+      expect(await offered()).toEqual(['xai:balanced', 'xai:economy'])
+      await submit([])
+    }
+    expect(await classMapReview(db, readRaw, NOW)).toEqual({ cells: [], pages: [] })
+  })
+
+  it('asks again when the page or the lab’s list of models changes', async () => {
+    await launch('xai', 'grok-5-mini')
+    for (let i = 0; i < MAX_ASKS; i++) await submit([])
+    expect(await offered()).toEqual([])
+
+    await pollXai(LAUNCHED_XAI.replace(ANCHOR, `${ANCHOR} Read on for each.`))
+    expect(await offered()).toEqual(['xai:balanced', 'xai:economy'])
+    for (let i = 0; i < MAX_ASKS; i++) await submit([])
+    expect(await offered()).toEqual([])
+
+    await launch('xai', 'grok-5-nano')
+    expect(await offered()).toEqual(['xai:balanced', 'xai:economy'])
+  })
+
+  it('a body the schema gate refuses is not an ask, and a late answer still counts', async () => {
+    await launch('xai', 'grok-5-mini')
+    for (let i = 0; i <= MAX_ASKS; i++) await submitJudgeRun(db, 'not json', { now: NOW, readRaw })
+    expect(await offered()).toEqual(['xai:balanced', 'xai:economy'])
+    // Two runs can overlap: the slower one's sentence is gated like any other.
+    for (let i = 0; i < MAX_ASKS; i++) await submit([])
+    expect((await submit([mini()])).class_map).toEqual({ accepted: 1, rejected: [] })
   })
 
   it('takes no model the launch did not list, and no sentence the page does not print', async () => {

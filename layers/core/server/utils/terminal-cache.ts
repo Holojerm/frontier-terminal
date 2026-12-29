@@ -46,9 +46,10 @@ export interface TerminalStamps {
 
 /**
  * The poll tick plus the newest write of each writer that changes a served
- * payload outside the poll: the judge (its alerts, its judge_runs row, then the
- * class-map decisions and the claim and track-record verdicts, which land after
- * that row and so are keyed on their own), other alert writers (the hiring
+ * payload outside the poll: the judge (its alerts, the last of its runs that
+ * changed anything, since one that only looked would orphan every payload for
+ * nothing, then the class-map decisions and the claim and track-record verdicts, which land after
+ * its row and so are keyed on their own), other alert writers (the hiring
  * rollup, exposure ingest), the thesis evaluation (it runs after the survey's
  * recipes), the track-record searches and the candidates they and the GDELT
  * backfill find, and the filed-fact reads. One statement, each subquery a max()
@@ -59,7 +60,7 @@ export async function terminalStamps(db: PipelineDb): Promise<TerminalStamps> {
   const [row] = await db.all<Record<string, string | null>>(
     sql`select
       (select max(started_at) from source_runs) as poll,
-      (select max(started_at) from judge_runs) as judge,
+      (select max(changed_at) from judge_runs) as judge,
       (select max(created_at) from alerts) as alerts,
       (select max(decided_at) from class_map_decisions) as classes,
       (select max(computed_at) from claim_readings) as readings,
