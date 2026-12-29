@@ -4503,8 +4503,8 @@ cut:
     verdict: cut (shown as "no disclosure index")
     reason: >-
       We found no misalignment or containment disclosure page. x.ai/safety
-      answers 403 (a Cloudflare challenge page) to a non-browser client, the
-      same block as status.x.ai (checked 2026-09-27 and again 2026-11-01). We
+      loads (re-checked 2026-12-29) but lists only model cards and a Frontier
+      AI Framework PDF, with no dated report of a model misbehaving. We
       re-check every week.
   meta-hiring:
     verdict: cut (shown as "no public feed")

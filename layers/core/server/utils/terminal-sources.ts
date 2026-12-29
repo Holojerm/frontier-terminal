@@ -246,13 +246,12 @@ export const INCIDENT_SOURCES: Readonly<Record<LabId, { source_id: string } | Cu
 }
 
 /** Which disclosure index backs each lab. */
-// No lab but OpenAI publishes a disclosure index, except xAI, whose safety page answers
-// a non-browser client with a challenge page, so we can't tell.
+// No lab but OpenAI publishes a disclosure index.
 export const DISCLOSURE_SOURCES: Readonly<Record<LabId, { source_id: string } | CutBacking>> = {
   openai: { source_id: 'openai-misalignment-reports' },
   anthropic: { cut_id: 'anthropic-disclosures', gap: EMPTY.notDisclosed },
   google: { cut_id: 'google-disclosures', gap: EMPTY.notDisclosed },
-  xai: { cut_id: 'xai-disclosures', gap: EMPTY.notReadable },
+  xai: { cut_id: 'xai-disclosures', gap: EMPTY.notDisclosed },
   meta: { cut_id: 'meta-disclosures', gap: EMPTY.notDisclosed },
   mistral: { cut_id: 'mistral-disclosures', gap: EMPTY.notDisclosed },
   deepseek: { cut_id: 'deepseek-disclosures', gap: EMPTY.notDisclosed },
