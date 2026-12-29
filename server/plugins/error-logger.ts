@@ -23,7 +23,7 @@ import { isD1Fault, isD1Paused, isDatabaseFault } from '#layers/core/server/util
 import { errorDetail } from '#layers/core/server/utils/error-detail'
 import { faultThrottle, spoolOpsEvent } from '#layers/core/server/utils/ops-spool'
 
-import { pathForLog, logEvent } from '../utils/log'
+import { pathForLog, logEvent, withoutParams } from '../utils/log'
 import { recordOpsEvent } from '../utils/ops'
 
 const reportFault = faultThrottle()
@@ -38,11 +38,13 @@ export default defineNitroPlugin((nitro) => {
     const path = event ? pathForLog(new URL(event.req.url).pathname) : undefined
     // errorDetail, not err.message: the message alone is the wrapper's, and
     // the wrapper is usually the least specific thing known about the failure.
-    const detail = errorDetail(error)
+    // Without the values of a failed query: they can be somebody's words.
+    const detail = withoutParams(errorDetail(error))
+    const stack = err.stack && withoutParams(err.stack)
     logEvent('error', 'server_error', {
       status,
       message: detail,
-      stack: err.stack,
+      stack,
       // Never the full URL — see server/utils/log.ts.
       path,
       method: event?.req.method,
