@@ -14,7 +14,6 @@
 
 import type { H3Event } from 'nitro/h3'
 
-const POSTHOG_BATCH_URL = 'https://us.i.posthog.com/batch/'
 const SALT_TTL_S = 2 * 24 * 60 * 60
 
 let salted: { day: string; salt: string } | null = null
@@ -74,12 +73,7 @@ export function recordMcpUsage(event: H3Event, exchange: McpExchange): void {
       toolNames: knownToolNames,
     })
     if (!events.length) return
-    const response = await fetch(POSTHOG_BATCH_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ api_key: apiKey, batch: events }),
-    })
-    if (!response.ok) logEvent('warn', 'mcp_usage_unsent', { status: response.status })
+    await sendToPostHog(apiKey, events, 'mcp_usage_unsent')
   }
 
   event.waitUntil(

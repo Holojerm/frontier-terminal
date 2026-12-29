@@ -183,6 +183,10 @@ useSeo({
           from Anthropic’s servers, so it counts only as a call. Neither records the IP address.
         </p>
         <p>
+          When ChatGPT loads one of our pages to answer a question, we send PostHog the page’s path,
+          whether it loaded, and the network the request came from. We don’t see who asked.
+        </p>
+        <p>
           The tokens in digest links are removed before anything reaches PostHog. Cloudflare Web
           Analytics also counts page loads, without a cookie.
         </p>
