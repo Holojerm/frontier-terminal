@@ -572,8 +572,8 @@ describe('canonicalRedirect', () => {
   const origin = 'https://frontierterm.com'
   const get = (host: string, path = '/pricing') => ({ method: 'GET', host, path })
 
-  it('moves page requests off the workers.dev origin', () => {
-    expect(canonicalRedirect(origin, get('frontier-terminal.jeremy-ettlinger.workers.dev'))).toBe(
+  it('moves page requests off www', () => {
+    expect(canonicalRedirect(origin, get('www.frontierterm.com'))).toBe(
       'https://frontierterm.com/pricing',
     )
     expect(canonicalRedirect(origin, get('www.frontierterm.com', '/?ref=x'))).toBe(
@@ -587,7 +587,7 @@ describe('canonicalRedirect', () => {
   })
 
   it('leaves /api, /mcp and non-GET requests where they are', () => {
-    const host = 'frontier-terminal.jeremy-ettlinger.workers.dev'
+    const host = 'www.frontierterm.com'
     expect(canonicalRedirect(origin, get(host, '/api/status'))).toBeNull()
     expect(canonicalRedirect(origin, get(host, '/mcp'))).toBeNull()
     expect(canonicalRedirect(origin, { method: 'POST', host, path: '/' })).toBeNull()
@@ -595,7 +595,7 @@ describe('canonicalRedirect', () => {
 
   it('ignores hosts that are not ours and an unset origin', () => {
     expect(canonicalRedirect(origin, get('evil.example'))).toBeNull()
-    expect(canonicalRedirect('', get('x.workers.dev'))).toBeNull()
+    expect(canonicalRedirect('', get('www.frontierterm.com'))).toBeNull()
   })
 })
 

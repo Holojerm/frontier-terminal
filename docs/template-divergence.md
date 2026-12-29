@@ -152,7 +152,7 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `scripts/check-method-bodies.ts` — the comment says why the rule outlives Nitro 2's body stripping (upstream with the Nitro 3 move)
 - `server/utils/seo.ts` — adds per-page lastmods, the data-tables and licence blocks of llms.txt; no blog, support or legal-entity lines
 - `shared/utils/schema.ts` — Dataset, DataCatalog and lab Organization nodes in place of Offer, SoftwareApplication and BlogPosting
-- `shared/utils/site.ts` — adds canonicalRedirect() (workers.dev to the custom domain) and strips characters XML 1.0 cannot carry in escapeXml (upstream candidate: the XML stripping)
+- `shared/utils/site.ts` — adds canonicalRedirect() (www to the bare domain) and strips characters XML 1.0 cannot carry in escapeXml (upstream candidate: the XML stripping)
 
 ## Layers
 

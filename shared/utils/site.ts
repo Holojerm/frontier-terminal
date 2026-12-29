@@ -101,12 +101,10 @@ export interface PublicPage {
  * Where a request should be redirected so that only one origin serves pages,
  * or null to serve it as-is.
  *
- * The Worker answers on *.workers.dev and on the custom domain; a canonical
- * tag tells crawlers which one counts, but a visitor who bookmarked the old
- * origin still lands on it. Only GET/HEAD page requests move: a 301 turns a
- * POST into a GET at the new location, which would break an MCP client still
- * configured with the workers.dev origin, so /api and /mcp are left alone
- * until every caller has been repointed.
+ * The Worker answers on www as well as the bare domain; a canonical tag tells
+ * crawlers which one counts, but a visitor still lands on www. Only GET/HEAD
+ * page requests move: a 301 turns a POST into a GET at the new location, which
+ * would break an MCP client configured with www, so /api and /mcp stay put.
  */
 export function canonicalRedirect(
   origin: string | undefined,
@@ -130,9 +128,8 @@ export function canonicalRedirect(
   ) {
     return null
   }
-  // Only the origins this Worker is known to answer on. A stray Host header
-  // from a scanner is not a reason to bounce it somewhere.
-  const ours = host.endsWith('.workers.dev') || host === `www.${canonicalHost}`
-  if (!ours) return null
+  // Only the other origin this Worker answers on. A stray Host header from a
+  // scanner is not a reason to bounce it somewhere.
+  if (host !== `www.${canonicalHost}`) return null
   return `${base}${request.path}`
 }
