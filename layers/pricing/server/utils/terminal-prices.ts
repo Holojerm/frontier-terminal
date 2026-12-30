@@ -51,6 +51,7 @@ import {
   stampOf,
   type QueryContext,
 } from '#layers/core/server/utils/terminal-db'
+import { readSourceLookups, type SourceLookups } from '#layers/core/server/utils/source-lookups'
 
 // ---- prices ----------------------------------------------------------------
 
@@ -121,10 +122,8 @@ async function modelChanges(db: PipelineDb): Promise<ChangeRow[]> {
 }
 
 /** Earliest fetch per source URL (when watching began), for the opening history point. */
-async function firstSnapshotByUrl(db: PipelineDb): Promise<Map<string, string>> {
-  const rows = await firstSnapshotPerSource(db)
-  return new Map(rows.map((r) => [r.source_url, r.fetched_at]))
-}
+const byUrl = (rows: SourceLookups['firsts']): Map<string, string> =>
+  new Map(rows.map((r) => [r.source_url, r.fetched_at]))
 
 /** Newest change per (entity_key, source_url), from a list already sorted oldest first. */
 function newestPerSource(changes: readonly ChangeRow[]): Map<string, ChangeRow> {
@@ -194,7 +193,7 @@ export async function queryPrices(db: PipelineDb, ctx: QueryContext): Promise<Pr
         : db.select().from(tables.entities).where(eq(tables.entities.entity_type, 'model')),
       models ? models.then((m) => m.changes) : modelChanges(db),
       sourceReads(db, ctx.at),
-      firstSnapshotByUrl(db),
+      firstSnapshotPerSource(db).then(byUrl),
       pit
         ? rewound(db, pit, 'recommendation').then((r) => r.rows)
         : db
@@ -563,7 +562,8 @@ export async function queryPriceHistory(
 ): Promise<PriceHistoryData | null> {
   const pit = atOf(ctx)
   const sku = pit ? rewound(db, pit, 'model', key) : null
-  const [entities, changes, firsts, { reads }] = await Promise.all([
+  const lookups = pit || !ctx.sourceLookups ? readSourceLookups(db, ctx.at) : ctx.sourceLookups(db)
+  const [entities, changes, { reads, firsts: firstRows }] = await Promise.all([
     sku
       ? sku.then((r) => r.rows)
       : db
@@ -578,9 +578,9 @@ export async function queryPriceHistory(
           .select()
           .from(tables.changes)
           .where(and(eq(tables.changes.entity_type, 'model'), eq(tables.changes.entity_key, key))),
-    firstSnapshotByUrl(db),
-    sourceReads(db, ctx.at),
+    lookups,
   ])
+  const firsts = byUrl(firstRows)
   // Archived points stop where live observation of this SKU's lab starts: a
   // capture the Archive took after our first fetch of the lab's pricing pages
   // adds nothing we did not see ourselves. Per lab, not the store's first

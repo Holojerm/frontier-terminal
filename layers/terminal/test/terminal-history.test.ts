@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runRefresh, type RefreshDeps } from '../../core/server/pipeline/refresh'
 import {
@@ -453,6 +454,22 @@ describe('after a baseline and a second poll', () => {
         'xai-spacex-greenhouse': xaiJobsWithout(REMOVED_JOB),
       }),
     )
+  })
+
+  it('price history: every SKU shares one read of the per-source lookups, with the same answer', async () => {
+    const read = vi.fn((d: typeof db) => readSourceLookups(d))
+    const shared = { ...(await ctx()), sourceLookups: keptSourceLookups(read) }
+    const skus = await db
+      .select({ key: schema.entities.entity_key })
+      .from(schema.entities)
+      .where(eq(schema.entities.entity_type, 'model'))
+      .limit(10)
+    expect(skus).toHaveLength(10)
+    for (const { key } of skus) {
+      const own = await queryPriceHistory(db, await ctx(), key)
+      expect(await queryPriceHistory(db, shared, key)).toEqual(own)
+    }
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('price history: the baseline price opens the series, the reprice follows, the current row is the same fetch', async () => {

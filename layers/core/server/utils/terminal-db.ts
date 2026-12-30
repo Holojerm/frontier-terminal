@@ -31,6 +31,7 @@ import { QUERY_CONTEXT_BLOCKS, type QueryContextBlocks } from '#server/registrie
 import { RECIPES } from '#server/registries/recipes'
 import { countedTotals, countsByKey } from './row-counts'
 import type { PipelineDb } from './pipeline-store'
+import type { ReadSourceLookups } from './source-lookups'
 import type { DataFreshness } from '#server/utils/seo'
 import { EXPORT_TABLES } from '#server/registries/export-tables'
 import { historyRule } from './terminal-export-history'
@@ -72,6 +73,8 @@ export interface QueryContext extends QueryContextBlocks {
   at: string | null
   /** How a point-in-time payload was rebuilt; terminalPayload attaches it. */
   notes: PointInTimeNotes
+  /** The isolate's kept per-source lookups (terminalPayload sets it). Without it a query reads its own. */
+  sourceLookups?: ReadSourceLookups
 }
 
 export function queryContext(

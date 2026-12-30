@@ -86,7 +86,7 @@ export async function terminalPayload<T>(
       timed(options.timings, 'stamp', liveStamp),
       resolveVariant(name, variant, options.timings),
     ])
-    const context = queryContext(sourcesYaml, stamp.poll)
+    const context = { ...queryContext(sourcesYaml, stamp.poll), sourceLookups }
     const entry = cacheName(name, key)
     const compute = (background: boolean) => (unneeded: () => boolean) =>
       withDatabaseFault(() =>
@@ -124,6 +124,9 @@ export async function terminalPayload<T>(
   }
   return served(value)
 }
+
+/** One copy per isolate, for every live payload that asks. A rebuild as of T reads its own. */
+const sourceLookups = keptSourceLookups()
 
 const staleReports = staleReporter((detail) =>
   spoolOpsEvent(kv, { kind: STALE_PAYLOAD_KIND, detail }),
