@@ -33,6 +33,7 @@ An entry ending in `/` is a directory prefix: it also declares template files th
 - `server/utils/identity-link.ts`, `server/utils/oauth-callback.ts`, `server/utils/oauth-sign-in.ts`, `server/utils/user-identities.ts` — OAuth sign-in and the `user_identities` table that links a second sign-in method to an account; no accounts (fleet.json features.auth is false)
 - `server/utils/link-grant.ts`, `server/utils/link-proof.ts` — the fresh proof an account gives before linking another OAuth provider (template #479); no accounts and no linking route here (fleet.json features.auth is false)
 - `server/utils/cross-origin.ts` — the cross-origin write check that `server/middleware/auth.ts` applies to signed-in requests; this app has no sessions and no auth middleware
+- `server/utils/signed-in-limit.ts` — the per-account cap on gated calls that `server/middleware/auth.ts` applies to a signed-in session (template #482); this app has no sessions and no auth middleware
 - `app/composables/useSignOut.ts`, `app/composables/useAsyncAction.ts` — sign-out and the toasting button runner the sign-in and account pages use; no accounts, and nothing here calls the runner
 - `shared/types/auth.d.ts`, `shared/utils/redirect.ts`, `server/utils/request-event.ts`, `server/utils/review-login.ts` — the session user type, the post-sign-in redirect guard, nuxt-auth-utils' callback event cast and the directory reviewer's sign-in; no accounts (fleet.json features.auth is false)
 
