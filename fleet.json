@@ -46,7 +46,7 @@
   "deploy": "workers-builds",
   "template": {
     "repo": "Holojerm/nuxt-cf-template",
-    "syncedSha": "866f5613fdd27066cbc76035f794e8940f223360",
+    "syncedSha": "99d6a4338d73aeed9ba53878220d8be927dea7a3",
     "customized": [
       ".github/workflows/browser-suites.yml",
       "app/components/Account/",
@@ -225,7 +225,8 @@
       "shared/types/auth.d.ts",
       "shared/types/runtime-config.d.ts",
       "shared/utils/media-manifest.ts",
-      "shared/utils/redirect.ts"
+      "shared/utils/redirect.ts",
+      "server/utils/signed-in-limit.ts"
     ]
   },
   "features": {
