@@ -195,7 +195,7 @@ directory, or two builds with one epoch could compute different payloads
 ## The D1 read path is bounded, and `load:check` fails what goes around it
 
 D1 runs one query at a time and answers "overloaded" to everyone once a burst has used too much of
-it in ten seconds (#744). Five things keep a burst of requests small, whatever its size:
+it in ten seconds (#744). Six things keep a burst of requests small, whatever its size:
 
 - **The compute gate** (`compute-gate.ts`): a payload is computed only with a lease from one
   Durable Object (`COMPUTE_GATE`), six at a time for the whole site and one per cache key. A caller
@@ -209,6 +209,10 @@ it in ten seconds (#744). Five things keep a burst of requests small, whatever i
 - **Kept stamps** (`terminal-cache.ts` › `STAMP_KEEP_MS`): an isolate reads each cache stamp from
   D1 at most every 5 seconds, so a page can trail a poll by that much. Code that has just written
   and must see it calls `forgetStamps()`, as the cache warm does.
+- **Kept source lookups** (`source-lookups.ts`): the gate stops one key being computed twice, not
+  a crawl of keys whose computes all ask the same thing. The per-source reads behind every
+  `/prices/<key>` are kept in the isolate until `source_stats` counts another snapshot or run
+  (#1170). Never key such a copy on the poll stamp: it stops moving at a tick's first source.
 - **In-process calls keep the platform** (`in-process.ts`): Nuxt builds a page's own API requests
   with no `runtime` and no `waitUntil`. Without the plugin the rate limiter silently falls back to
   a D1 write per call, and every `event.waitUntil(…)` in a render is dropped.
