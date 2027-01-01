@@ -114,16 +114,12 @@ export async function withoutJudgeRepeats<
 }
 
 /**
- * The ids of every alert stored on `days` that repeats another (alert-repeats.ts), read in one
- * query with what each cites. /api/alerts counts its total after hiding these, so "47 of 229"
- * can't sit under a list that never reaches 229.
+ * The ids of every stored alert that repeats another of its day (alert-repeats.ts), read in
+ * one query with what each cites. `where` narrows which alerts are ranked (an as-of cut).
+ * /api/alerts counts its total after hiding these, so "47 of 229" can't sit under a list
+ * that never reaches 229.
  */
-export async function repeatIdsOnDays(
-  db: PipelineDb,
-  days: readonly string[],
-  where?: SQL,
-): Promise<Set<string>> {
-  if (days.length === 0) return new Set()
+export async function readRepeatIds(db: PipelineDb, where?: SQL): Promise<ReadonlySet<string>> {
   const rows = await db.all<{
     id: string
     severity: string
@@ -137,8 +133,7 @@ export async function repeatIdsOnDays(
       changes.change_type AS change_type
     FROM alerts, json_each(alerts.change_ids) AS cited
     JOIN changes ON changes.id = cited.value
-    WHERE substr(alerts.created_at, 1, 10) IN (SELECT value FROM json_each(${JSON.stringify(days)}))
-      AND alerts.rule NOT IN (SELECT value FROM json_each(${JSON.stringify([...NEVER_REPEAT_RULES])}))
+    WHERE alerts.rule NOT IN (SELECT value FROM json_each(${JSON.stringify([...NEVER_REPEAT_RULES])}))
       ${where ? sql`AND ${where}` : sql``}
   `)
   const byId = new Map<
@@ -158,3 +153,35 @@ export async function repeatIdsOnDays(
   }
   return repeatAlertIds([...byId.values()])
 }
+
+/** Moves with every alert stored. Alerts and the changes they cite are append-only. */
+async function alertsVersion(db: PipelineDb): Promise<string> {
+  const [row] = await db.all<{ n: number | null; newest: string | null }>(sql`
+    SELECT
+      (SELECT n FROM row_counts WHERE table_name = 'alerts' AND key = '') AS n,
+      (SELECT max(recorded_at) FROM alerts) AS newest
+  `)
+  return `${row?.n ?? 0}:${row?.newest ?? ''}`
+}
+
+/**
+ * `readRepeatIds` over the whole store, kept until another alert is stored. Every alerts
+ * payload and both halves of the overview need it, and read each time it was the most
+ * expensive query D1 ran: 4,800 times a day, for about ten new alerts (#1170).
+ *
+ * Only a finished read is kept, never the promise (source-lookups.ts says why).
+ */
+export function keptRepeatIds(read: (db: PipelineDb) => Promise<ReadonlySet<string>>) {
+  let kept: { version: string; ids: ReadonlySet<string> } | undefined
+  return async (db: PipelineDb): Promise<ReadonlySet<string>> => {
+    // Before the read, so an alert stored between the two leaves the ids newer than their version.
+    const version = await alertsVersion(db)
+    if (kept?.version === version) return kept.ids
+    const ids = await read(db)
+    kept = { version, ids }
+    return ids
+  }
+}
+
+/** The isolate's copy. */
+export const repeatIds = keptRepeatIds((db) => readRepeatIds(db))

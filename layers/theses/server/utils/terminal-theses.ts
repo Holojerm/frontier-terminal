@@ -3,13 +3,7 @@
 // the stored readings by the same pure rules the evaluator uses, so the page
 // and the status-change log cannot disagree; status_since comes from the log.
 
-import {
-  asShown,
-  currentEvaluation,
-  latestStatusChange,
-  storedReadings,
-  storedVerdicts,
-} from '../theses/evaluate'
+import { asShown, claimStore, currentEvaluation } from '../theses/evaluate'
 import { confirmationOf } from '../theses/judged-status'
 import { THESES } from '../theses/registry'
 import { valueFormatOf } from '../theses/signals'
@@ -77,20 +71,19 @@ function boardNote(changed: Readonly<Record<string, { from: string; to: string }
 }
 
 export async function queryTheses(db: PipelineDb, ctx: QueryContext): Promise<ThesesData> {
-  // Side by side: one after another the claims are 80 round trips to D1, and the payload
-  // holds a compute slot for all of them (compute-gate.ts).
+  const store = await claimStore(
+    db,
+    THESES.flatMap((t) => t.claims),
+  )
   const viewOf = async (def: (typeof THESES)[number]) => {
     const { claims, ...thesis } = def
     const views: ClaimView[] = []
     for (const claim of claims) {
-      const [stored, verdicts, change, evaluation] = await Promise.all([
-        storedReadings(db, claim),
-        claim.spec.kind === 'judged' ? storedVerdicts(db, claim) : [],
-        latestStatusChange(db, claim.id),
-        currentEvaluation(db, def, claim, ctx.now()),
-      ])
       const spec = claim.spec
-      const readings = asShown(claim, stored)
+      const verdicts = store.verdicts.get(claim.id) ?? []
+      const change = store.changes.get(claim.id)
+      const evaluation = currentEvaluation(store, def, claim, ctx.now())
+      const readings = asShown(claim, store.readings.get(claim.id) ?? [])
       const newest = readings.at(-1)
       // A claim on filed revenue shows what the press says about the periods
       // not filed yet. It rides beside the claim and feeds nothing above.
