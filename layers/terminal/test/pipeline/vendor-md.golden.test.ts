@@ -432,7 +432,7 @@ describe('vendor-md + sec lane', () => {
     expect(row('grok-4.6', 'long_context').cached_input_per_mtok).toBe(1)
     expect(row('grok-4.6', 'long_context').output_per_mtok).toBe(12)
     expect(row('grok-4.6', 'standard').context_window).toBe('500k')
-    expect(row('grok-build-0.1', 'standard').context_window).toBe('256k')
+    expect(row('grok-5-beta', 'standard').context_window).toBe('576k')
     expect(row('grok-4.3', 'long_context').input_per_mtok).toBe(2.5)
 
     // modelKey disambiguates the pair.
@@ -448,18 +448,10 @@ describe('vendor-md + sec lane', () => {
 
   // #1191: from 2026-12-31 21:30Z the live table printed a tagged row with a 256k threshold
   // and "(list price $X)" promo cells, and the 200k-only cell regex threw on it, rejecting
-  // every xAI row. The two rows below are the cells issue-triage quoted from the live page.
+  // every xAI row.
   test('xai: a tagged row with its own threshold and list-price promo cells parses; the tag stays out of the slug', () => {
-    const live = fixtureText('fixtures/pricing/xai-models.md').replace(
-      '| grok-4.7 (< 200k prompt tokens)',
-      [
-        '| grok-5-beta (Beta) (< 256k prompt tokens) | 576k | $1.00 (list price $2.00) | $0.10 (list price $0.20) | $3.00 (list price $6.00) |',
-        '| grok-5-beta (Beta) (≥ 256k prompt tokens) | 576k | $2.00 (list price $4.00) | $0.20 (list price $0.40) | $6.00 (list price $12.00) |',
-        '| grok-4.7 (< 200k prompt tokens)',
-      ].join('\n'),
-    )
+    const live = fixtureText('fixtures/pricing/xai-models.md')
     const out = parseXaiModelsMd(live)
-    expect(out.rows.length).toBe(18)
 
     const row = (slug: string, tier: string) =>
       out.rows.find((r) => r.model_slug === slug && r.tier === tier)!

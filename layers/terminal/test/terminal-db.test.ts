@@ -660,7 +660,7 @@ describe('after a baseline poll of every source', () => {
 
   it('matrix: a vendor rewriting its recommendation puts the cell under review, price intact', async () => {
     const md = fixtureText('fixtures/pricing/xai-models.md')
-    const rewritten = md.replace('use Grok 4.7. It is', 'use Grok 4.8. It is')
+    const rewritten = md.replace('and code, use Grok 4.7', 'and code, use Grok 4.8')
     expect(rewritten).not.toBe(md)
     await run(['xai-models-md'], fixtureFetcher({ 'xai-models-md': rewritten }))
 
@@ -718,8 +718,8 @@ describe('after a second poll that moves prices, closes a role, and files an S-1
     // A delisted SKU stays visible, struck through, from its removal.
     const delisted = prices.rows.filter((r) => r.removed)
     expect(delisted.map((r) => r.entity_key).sort()).toEqual([
-      'model:xai:grok-build-0.1:long_context',
-      'model:xai:grok-build-0.1:standard',
+      'model:xai:grok-4.5:long_context',
+      'model:xai:grok-4.5:standard',
     ])
     expect(delisted[0]!.delta!.change_type).toBe('removed')
     expect(delisted[0]!.source_id).toBe('xai-models-md')
