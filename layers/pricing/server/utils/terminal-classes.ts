@@ -134,6 +134,7 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     class: 'flagship',
     model_slug: 'grok-4.7',
     basis:
+      // copy-check-ignore: xAI's sentence, verbatim.
       'For text, reasoning, and code, use Grok 4.7 — or Grok 5 Beta if your team has beta access.',
     basis_source_id: 'xai-models-md',
   },
