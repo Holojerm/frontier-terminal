@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fixtureText } from '#layers/core/test/pipeline/fixtures'
 import { slimAlerts } from '../app/utils/overview-strip'
-import { withoutJudgeRepeats } from '../server/pipeline/stored-repeats'
+import {
+  keptRepeatIds,
+  readRepeatIds,
+  withoutJudgeRepeats,
+} from '../server/pipeline/stored-repeats'
 import { freshRepeats, repeatAlertIds, type RepeatCandidate } from '../shared/utils/alert-repeats'
 
 // The 2026-12-07 audit of /alerts, on production's rows: OpenAI's gpt-5.6-sol
@@ -227,5 +231,30 @@ describe('company alerts under a lab and a ticker', () => {
     expect(alertLabLabel(slimAlerts(all.rows).find((r) => r.id.startsWith('4a550c41'))!)).toBe(
       'NVDA',
     )
+  })
+})
+
+describe('keptRepeatIds', () => {
+  beforeEach(seed)
+
+  it('ranks the log once however many payloads ask, and again once an alert is stored', async () => {
+    const read = vi.fn((d: typeof db) => readRepeatIds(d))
+    const repeats = keptRepeatIds(read)
+    const before = await repeats(db)
+    expect(before.size).toBe(3)
+    await repeats(db)
+    expect(read).toHaveBeenCalledTimes(1)
+
+    // A second telling of an alert already shown, stored after the copy was kept.
+    const shown = RECORDED.alerts.find((a) => a.id.startsWith('3f36c755'))!
+    await db.insert(schema.alerts).values({
+      ...shown,
+      id: 'retold',
+      rule: 'agent-judge',
+      severity: 'info',
+      change_ids: JSON.stringify(shown.change_ids),
+    })
+    expect(await repeats(db)).toContain('retold')
+    expect(read).toHaveBeenCalledTimes(2)
   })
 })

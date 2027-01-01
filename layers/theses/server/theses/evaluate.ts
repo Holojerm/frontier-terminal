@@ -4,7 +4,7 @@
 // recomputed day with revised inputs is rewritten; an identical one is left
 // alone, computed_at included); status changes are append-only.
 
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { desc, inArray, sql } from 'drizzle-orm'
 
 import type { ClaimDef, ClaimStatus, ThesisDef } from '../../shared/utils/thesis-types'
 import type { CompanyId } from '#layers/core/shared/utils/companies'
@@ -18,7 +18,6 @@ import {
   D1_MAX_BOUND_PARAMS,
   type PipelineDb,
 } from '#layers/core/server/utils/pipeline-store'
-import { daysBefore } from '#layers/adoption/server/utils/terminal-rankings'
 import { hiringHistoryFor } from './compute-signals'
 import { evaluateJudgedClaim, type StoredVerdict } from './judged-status'
 import { THESES } from './registry'
@@ -43,29 +42,56 @@ interface ClaimRun {
   changed: boolean
 }
 
-/** Stored readings a claim's rule reads, as the status rules take them. */
-export async function storedReadings(
-  db: PipelineDb,
-  claim: ClaimDef,
-): Promise<(StoredReading & typeof tables.claimReadings.$inferSelect)[]> {
-  const [newest] = await db
-    .select({ date: tables.claimReadings.date })
-    .from(tables.claimReadings)
-    .where(eq(tables.claimReadings.claim_id, claim.id))
-    .orderBy(desc(tables.claimReadings.date))
-    .limit(1)
-  if (!newest) return []
-  const rows = await db
-    .select()
-    .from(tables.claimReadings)
-    .where(
-      and(
-        eq(tables.claimReadings.claim_id, claim.id),
-        gte(tables.claimReadings.date, daysBefore(newest.date, historyDays(claim))),
-      ),
-    )
-    .orderBy(tables.claimReadings.date)
-  const readings = rows.map((r) => {
+type Reading = StoredReading & typeof tables.claimReadings.$inferSelect
+
+/** What D1 holds on a set of claims, by claim id: enough to evaluate and show each. */
+export interface ClaimStore {
+  /** The stored readings each claim's rule reads, oldest first. */
+  readings: ReadonlyMap<string, readonly Reading[]>
+  /** Every verdict stored for each judged claim, newest first. */
+  verdicts: ReadonlyMap<string, readonly Awaited<ReturnType<typeof storedVerdicts>>[number][]>
+  /** Each claim's newest status-change row: its recorded status. */
+  changes: ReadonlyMap<string, typeof tables.claimStatusChanges.$inferSelect>
+  judged_through: string | null
+}
+
+/**
+ * Four queries however many claims. Asked per claim it was five or more each, and the
+ * theses payload took five seconds and held a compute slot for all of them (#1166).
+ */
+export async function claimStore(db: PipelineDb, claims: readonly ClaimDef[]): Promise<ClaimStore> {
+  const judged = claims.filter((c) => c.spec.kind === 'judged').map((c) => c.id)
+  const [readings, verdicts, changes, judged_through] = await Promise.all([
+    storedReadings(db, claims),
+    storedVerdicts(db, judged),
+    latestStatusChanges(
+      db,
+      claims.map((c) => c.id),
+    ),
+    judged.length ? judgedThrough(db) : null,
+  ])
+  return {
+    readings: Map.groupBy(readings, (r) => r.claim_id),
+    verdicts: Map.groupBy(verdicts, (v) => v.claim_id),
+    changes: new Map(changes.map((c) => [c.claim_id, c])),
+    judged_through,
+  }
+}
+
+async function storedReadings(db: PipelineDb, claims: readonly ClaimDef[]): Promise<Reading[]> {
+  const spans = claims.map((c) => ({ id: c.id, back: `-${historyDays(c)} days` }))
+  const rows = await db.all<typeof tables.claimReadings.$inferSelect>(sql`
+    SELECT r.*
+    FROM json_each(${JSON.stringify(spans)}) AS c
+    CROSS JOIN claim_readings AS r
+      ON r.claim_id = json_extract(c.value, '$.id')
+      AND r.date >= date(
+        (SELECT max(date) FROM claim_readings WHERE claim_id = json_extract(c.value, '$.id')),
+        json_extract(c.value, '$.back')
+      )
+    ORDER BY r.claim_id, r.date
+  `)
+  return rows.map((r) => {
     const detail = JSON.parse(r.detail) as {
       compare?: unknown
       void_reason?: unknown
@@ -81,7 +107,6 @@ export async function storedReadings(
       lab_set: Array.isArray(detail.lab_set) ? detail.lab_set.join(',') : null,
     }
   })
-  return readings
 }
 
 /** A claim's readings as its page prints them: an index claim rebased on its high. */
@@ -102,12 +127,12 @@ function evaluationOf(
   return staleGuard(claim, read, evaluateClaim(claim, read, fmt, comparatorName), now.toISOString())
 }
 
-/** Every verdict stored for a judged claim, newest first. */
-export async function storedVerdicts(db: PipelineDb, claim: ClaimDef) {
+async function storedVerdicts(db: PipelineDb, claimIds: readonly string[]) {
+  if (claimIds.length === 0) return []
   const rows = await db
     .select()
     .from(tables.claimVerdicts)
-    .where(eq(tables.claimVerdicts.claim_id, claim.id))
+    .where(inArray(tables.claimVerdicts.claim_id, [...claimIds]))
     .orderBy(desc(tables.claimVerdicts.detected_at))
   return rows.map((r) => ({
     ...r,
@@ -117,18 +142,22 @@ export async function storedVerdicts(db: PipelineDb, claim: ClaimDef) {
 }
 
 /** A claim's status now, from whatever its kind stores. */
-export async function currentEvaluation(
-  db: PipelineDb,
+export function currentEvaluation(
+  store: ClaimStore,
   thesis: ThesisDef,
   claim: ClaimDef,
   now: Date,
-): Promise<ClaimEvaluation> {
+): ClaimEvaluation {
   const { spec } = claim
-  if (spec.kind === 'measured') {
-    return evaluationOf({ ...claim, spec }, await storedReadings(db, claim), now)
-  }
-  const [verdicts, through] = await Promise.all([storedVerdicts(db, claim), judgedThrough(db)])
-  return evaluateJudgedClaim(claim, thesis.company, verdicts, through, now.toISOString())
+  return spec.kind === 'measured'
+    ? evaluationOf({ ...claim, spec }, store.readings.get(claim.id) ?? [], now)
+    : evaluateJudgedClaim(
+        claim,
+        thesis.company,
+        store.verdicts.get(claim.id) ?? [],
+        store.judged_through,
+        now.toISOString(),
+      )
 }
 
 async function writeReadings(
@@ -170,15 +199,17 @@ async function writeReadings(
   return rows.length
 }
 
-/** The claim's newest status-change row: its recorded status. */
-export async function latestStatusChange(db: PipelineDb, claimId: string) {
-  const [row] = await db
-    .select()
-    .from(tables.claimStatusChanges)
-    .where(eq(tables.claimStatusChanges.claim_id, claimId))
-    .orderBy(desc(tables.claimStatusChanges.changed_at))
-    .limit(1)
-  return row ?? null
+function latestStatusChanges(db: PipelineDb, claimIds: readonly string[]) {
+  return db.all<typeof tables.claimStatusChanges.$inferSelect>(sql`
+    SELECT s.*
+    FROM json_each(${JSON.stringify(claimIds)}) AS c
+    CROSS JOIN claim_status_changes AS s ON s.id = (
+      SELECT id FROM claim_status_changes
+      WHERE claim_id = c.value
+      ORDER BY changed_at DESC
+      LIMIT 1
+    )
+  `)
 }
 
 export async function evaluateTheses(
@@ -195,8 +226,9 @@ export async function evaluateTheses(
     for (const claim of thesis.claims) {
       if (opts.judgedOnly && claim.spec.kind !== 'judged') continue
       const written = await writeReadings(db, thesis, claim, run)
-      const evaluation = await currentEvaluation(db, thesis, claim, deps.now())
-      const previous = await latestStatusChange(db, claim.id)
+      const store = await claimStore(db, [claim])
+      const evaluation = currentEvaluation(store, thesis, claim, deps.now())
+      const previous = store.changes.get(claim.id)
       const changed = previous?.status !== evaluation.status
       if (changed) {
         const changed_at = deps.now().toISOString()

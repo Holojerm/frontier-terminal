@@ -6,7 +6,7 @@ import { and, asc, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'drizzle-o
 import { count as countLabel } from '#layers/core/shared/utils/terminal-format'
 
 import * as tables from '#server/db/schema'
-import { repeatIdsOnDays, utcDay } from '../pipeline/stored-repeats'
+import { readRepeatIds, repeatIds } from '../pipeline/stored-repeats'
 import { attributionMaps, changeAttribution, type AttributionMaps } from './alert-attribution'
 
 // ---- movement (the signal band) ---------------------------------------------
@@ -541,18 +541,13 @@ export async function queryAlerts(
   const rows = fetched.slice(0, limit)
   const last = rows.at(-1)
   const next_cursor = fetched.length > limit && last ? formatAlertCursor(last) : null
-  // Repeats are judged against every alert stored on the matching alerts' days, whatever the
-  // filter, so an alert reads the same on every page; the total counts what the list can show.
-  const matching = await db
-    .select({ id: tables.alerts.id, created_at: tables.alerts.created_at })
-    .from(tables.alerts)
-    .where(where)
-  const repeats = await repeatIdsOnDays(
-    db,
-    [...new Set(matching.map((a) => utcDay(a.created_at)))],
-    known,
-  )
-  const views = await resolveAlerts(db, rows, (row) => toChangeView(row, maps))
+  // Repeats are judged against every alert stored on an alert's day, whatever the filter, so
+  // an alert reads the same on every page; the total counts what the list can show.
+  const [matching, repeats, views] = await Promise.all([
+    db.select({ id: tables.alerts.id }).from(tables.alerts).where(where),
+    known ? readRepeatIds(db, known) : repeatIds(db),
+    resolveAlerts(db, rows, (row) => toChangeView(row, maps)),
+  ])
   // The cursor stays the stored page's last row, so hiding a repeat never skips an alert.
   return {
     ...stampOf(ctx),

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, like } from 'drizzle-orm'
+import { eq, inArray, like } from 'drizzle-orm'
 import { z } from 'zod'
 
 import * as tables from '#server/db/schema'
@@ -87,29 +87,21 @@ const PREFIX = 'prospectus-revenue-'
 
 /** Fresh registration documents whose newest read left a judge-readable part unread. */
 async function incompleteReads(db: PipelineDb, now: Date): Promise<IncompleteRead[]> {
-  const runs = await db
-    .select({
-      source_id: tables.sourceRuns.source_id,
-      parse_basis: tables.sourceRuns.parse_basis,
-      raw_key: tables.snapshots.raw_key,
-      source_url: tables.snapshots.source_url,
-      fetched_at: tables.snapshots.fetched_at,
-    })
-    .from(tables.sourceRuns)
-    .innerJoin(tables.snapshots, eq(tables.snapshots.id, tables.sourceRuns.snapshot_id))
-    .where(
-      and(
-        like(tables.sourceRuns.source_id, `${PREFIX}%`),
-        inArray(tables.sourceRuns.status, ['ok', 'unchanged', 'baseline']),
-      ),
-    )
-    .orderBy(desc(tables.sourceRuns.started_at))
-  const newest = new Map<string, (typeof runs)[number]>()
-  for (const run of runs) if (!newest.has(run.source_id)) newest.set(run.source_id, run)
-  const read = await readParts(db, [...newest.keys()])
+  // The ids from source_stats, one row per source: a filing is polled for months, and reading
+  // its runs to find them cost D1 200 ms a judge run.
+  const sources = await db
+    .select({ source_id: tables.sourceStats.source_id })
+    .from(tables.sourceStats)
+    .where(like(tables.sourceStats.source_id, `${PREFIX}%`))
+  const fresh = sources
+    .map((s) => s.source_id)
+    .filter((id) => freshRegistrationKey(id.slice(PREFIX.length), now.toISOString()))
+  const [newest, read] = await Promise.all([latestGoodSnapshots(db, fresh), readParts(db, fresh)])
   const out: IncompleteRead[] = []
-  for (const run of newest.values()) {
-    if (!freshRegistrationKey(run.source_id.slice(PREFIX.length), now.toISOString())) continue
+  const runs = [...newest]
+    .map(([source_id, snapshot]) => ({ ...snapshot, source_id }))
+    .sort((a, b) => b.fetched_at.localeCompare(a.fetched_at))
+  for (const run of runs) {
     const basis = run.parse_basis ? (JSON.parse(run.parse_basis) as { problems?: string[] }) : null
     const failed = (basis?.problems ?? []).flatMap((p) => {
       const [part, ...rest] = p.split(': ')
