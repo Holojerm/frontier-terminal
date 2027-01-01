@@ -104,11 +104,11 @@ export function xaiRepriced(model: string): string {
   return md.replace(line, line.replace('$2.00', '$2.50'))
 }
 
-/** xaiRepriced, with grok-build-0.1 taken off the list too. */
+/** xaiRepriced, with grok-4.5 taken off the list too. */
 export const xaiRepricedAndDelisted = (model: string) =>
   xaiRepriced(model)
     .split('\n')
-    .filter((line) => !line.startsWith('| grok-build-0.1 ('))
+    .filter((line) => !line.startsWith('| grok-4.5 ('))
     .join('\n')
 
 /** The committed xAI job board with one job taken down. */
