@@ -53,10 +53,11 @@
       "path": "fixtures/pricing/xai-models.md",
       "source_id": "xai-models-md",
       "source_url": "https://docs.grok.com/developers/models.md",
-      "fetched_at": "2026-09-22T04:10:11Z",
+      "fetched_at": "2027-01-01T15:15:44Z",
       "http_status": 200,
-      "raw_bytes": 4708,
-      "trim": "none — committed whole"
+      "raw_bytes": 5574,
+      "trim": "none — committed whole",
+      "note": "Re-captured 2027-01-01 (issue #1194): grok-5-beta added at half its list price with a 256k threshold, grok-build-0.1 gone, and the 'Which model should I choose?' answer reworded around Grok 4.7."
     },
     {
       "path": "fixtures/pricing/google-pricing.md",

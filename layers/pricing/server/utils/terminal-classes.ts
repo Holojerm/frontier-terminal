@@ -134,7 +134,7 @@ export const MODEL_CLASS_MAP: ClassEntry[] = [
     class: 'flagship',
     model_slug: 'grok-4.7',
     basis:
-      'For everything else, including code, use Grok 4.7. It is the most capable model we’ve built.',
+      'For text, reasoning, and code, use Grok 4.7 — or Grok 5 Beta if your team has beta access.',
     basis_source_id: 'xai-models-md',
   },
   // Meta splits its two API text lines by workload, not by tier: Muse Wonder for capability,
@@ -272,7 +272,7 @@ export const CLASS_GAPS: { provider: LabId; class: ModelClassId; reason: string 
     provider: 'xai',
     class: 'balanced',
     reason:
-      'xAI’s models page answers “Which model should I choose?” with one model, Grok 4.7. It names no balanced tier. The cheaper SKUs’ own pages describe what each can do (“Fast, reliable model with strong tool calling”) and say nothing about cost.',
+      'xAI’s models page answers “Which model should I choose?” with Grok 4.7, or Grok 5 Beta for teams in its beta. It names no balanced tier. The cheaper SKUs’ own pages describe what each can do (“Fast, reliable model with strong tool calling”) and say nothing about cost.',
   },
   {
     provider: 'xai',

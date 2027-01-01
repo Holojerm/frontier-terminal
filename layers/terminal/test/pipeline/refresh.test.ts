@@ -59,7 +59,7 @@ const rows = {
 const REMOVED_JOB = REMOVED_XAI_JOB
 const xaiPricesRepriced = () => xaiRepriced('grok-4.6')
 
-const XAI_FLAGSHIP = 'use Grok 4.7. It is the most capable model'
+const XAI_FLAGSHIP = 'For text, reasoning, and code, use Grok 4.7'
 /** The xAI models page after the vendor re-points developers at a successor. */
 const xaiFlagshipRewritten = () => {
   const md = fixtureText('fixtures/pricing/xai-models.md')
@@ -442,7 +442,7 @@ describe('second run', () => {
       provider: 'xai',
       class: 'flagship',
       model_slug: 'grok-4.8',
-      basis: 'use Grok 4.8. It is the most capable model',
+      basis: 'For text, reasoning, and code, use Grok 4.8',
       basis_source_id: 'xai-models-md',
       decided_at: new Date(tick).toISOString(),
       decided_by: 'judge',
