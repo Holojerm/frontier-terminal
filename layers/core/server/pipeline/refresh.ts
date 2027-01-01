@@ -149,8 +149,8 @@ interface Fetched {
   absent: boolean
   /** True when the server answered 429: backed off, alerted only if it persists (rate-limit.ts). */
   rateLimited: boolean
-  /** True when the server answered 403: alerted only if the next tick is refused too. */
-  refused: boolean
+  /** True when the server answered 403 or 5xx: alerted only if the next tick fails too. */
+  turnedAway: boolean
   /** True when the source is inside the cooldown a 429 started: not fetched, not recorded. */
   cooling: boolean
 }
@@ -174,7 +174,7 @@ async function fetchAndSnapshot(
       // audit recorded that it resolved), so that one stays a failure.
       absent: outcome.status === 404 && derivedKeyOf(source.source_id) !== null,
       rateLimited: outcome.status === 429,
-      refused: outcome.status === 403,
+      turnedAway: outcome.status === 403 || (outcome.status ?? 0) >= 500,
       cooling: false,
     } satisfies Fetched
   }
@@ -189,7 +189,7 @@ async function fetchAndSnapshot(
       skipped: false,
       absent: true,
       rateLimited: false,
-      refused: false,
+      turnedAway: false,
       cooling: false,
     } satisfies Fetched
   }
@@ -229,7 +229,7 @@ async function fetchAndSnapshot(
     skipped: false,
     absent: false,
     rateLimited: false,
-    refused: false,
+    turnedAway: false,
     cooling: false,
   } satisfies Fetched
 }
@@ -599,7 +599,7 @@ export async function runRefresh(
           skipped: false,
           absent: false,
           rateLimited: false,
-          refused: false,
+          turnedAway: false,
           cooling: true,
         }
       }
@@ -613,7 +613,7 @@ export async function runRefresh(
         skipped: false,
         absent: false,
         rateLimited: false,
-        refused: false,
+        turnedAway: false,
         cooling: false,
       }
     }
@@ -642,11 +642,13 @@ export async function runRefresh(
     const fetched = await fetchHeld(source)
     if (fetched.cooling) continue
     let outcome: Outcome
-    // A failure the next tick clears was a blip. Two classes self-resolve: a
-    // parser's own race (TransientParseError, the Greenhouse snapshot race)
-    // and a 403 from a vendor edge that turns away the odd request (OpenAI's
-    // docs host refused four polls in a day while every other one succeeded).
-    let transient = fetched.refused
+    // A failure the next tick clears was a blip. Three classes self-resolve: a
+    // parser's own race (TransientParseError, the Greenhouse snapshot race),
+    // a 403 from a vendor edge that turns away the odd request (OpenAI's
+    // docs host refused four polls in a day while every other one succeeded),
+    // and a vendor's own 5xx (Alibaba's docs answered 504 to eight polls in
+    // four days, never two in a row, #1190).
+    let transient = fetched.turnedAway
     try {
       outcome = await parseAndStore(deps, fetched, byId, blocks, inputs)
     } catch (err) {

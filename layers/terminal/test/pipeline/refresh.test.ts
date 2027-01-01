@@ -1113,7 +1113,7 @@ describe('failures', () => {
       'survey',
       ['xai-models-md', 'openai-models-md'],
       fixtureFetcher({
-        'xai-models-md': { ok: false, status: 503, detail: 'HTTP 503 after 3 attempts' },
+        'xai-models-md': { ok: false, status: 404, detail: 'HTTP 404' },
       }),
     )
     expect(report.sources.map((s) => [s.source_id, s.status])).toEqual([
@@ -1127,7 +1127,7 @@ describe('failures', () => {
     const failed = runs.find((r) => r.source_id === 'xai-models-md')!
     expect(failed).toMatchObject({
       status: 'failed',
-      detail: 'HTTP 503 after 3 attempts',
+      detail: 'HTTP 404',
       snapshot_id: null,
       source_url: urlOf('xai-models-md'),
     })
@@ -1137,7 +1137,7 @@ describe('failures', () => {
     expect(ops).toHaveLength(1)
     expect(ops[0]).toMatchObject({
       kind: 'source_failed',
-      detail: 'xai-models-md: HTTP 503 after 3 attempts',
+      detail: 'xai-models-md: HTTP 404',
       path: urlOf('xai-models-md'),
     })
   })
@@ -1203,6 +1203,24 @@ describe('failures', () => {
 
     await run('survey', [ID], refused)
     expect((await mails()).map((o) => o.detail)).toEqual([`${ID}: HTTP 403`])
+  })
+
+  it('a lone vendor 5xx waits a tick too, and the page is read again on the next one', async () => {
+    const ID = 'openai-models-md'
+    const down = { ok: false, status: 504, detail: 'HTTP 504 after 3 attempts' } as const
+    const mails = async () => (await rows.ops()).filter((o) => o.kind === 'source_failed')
+
+    for (let burst = 0; burst < 2; burst++) {
+      const failed = await run('survey', [ID], fixtureFetcher({ [ID]: down }))
+      expect(failed.sources[0]).toMatchObject({ status: 'failed', detail: down.detail })
+      const read = await run('survey', [ID], fixtureFetcher({}))
+      expect(read.failed).toBe(0)
+    }
+    expect(await mails()).toHaveLength(0)
+
+    await run('survey', [ID], fixtureFetcher({ [ID]: down }))
+    await run('survey', [ID], fixtureFetcher({ [ID]: down }))
+    expect((await mails()).map((o) => o.detail)).toEqual([`${ID}: ${down.detail}`])
   })
 
   it('an index that is empty from the start is quiet, not a mass-removal failure', async () => {
