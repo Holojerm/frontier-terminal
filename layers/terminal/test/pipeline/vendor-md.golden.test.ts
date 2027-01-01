@@ -446,6 +446,52 @@ describe('vendor-md + sec lane', () => {
     }
   })
 
+  // #1191: from 2026-12-31 21:30Z the live table printed a tagged row with a 256k threshold
+  // and "(list price $X)" promo cells, and the 200k-only cell regex threw on it, rejecting
+  // every xAI row. The two rows below are the cells issue-triage quoted from the live page.
+  test('xai: a tagged row with its own threshold and list-price promo cells parses; the tag stays out of the slug', () => {
+    const live = fixtureText('fixtures/pricing/xai-models.md').replace(
+      '| grok-4.7 (< 200k prompt tokens)',
+      [
+        '| grok-5-beta (Beta) (< 256k prompt tokens) | 576k | $1.00 (list price $2.00) | $0.10 (list price $0.20) | $3.00 (list price $6.00) |',
+        '| grok-5-beta (Beta) (≥ 256k prompt tokens) | 576k | $2.00 (list price $4.00) | $0.20 (list price $0.40) | $6.00 (list price $12.00) |',
+        '| grok-4.7 (< 200k prompt tokens)',
+      ].join('\n'),
+    )
+    const out = parseXaiModelsMd(live)
+    expect(out.rows.length).toBe(18)
+
+    const row = (slug: string, tier: string) =>
+      out.rows.find((r) => r.model_slug === slug && r.tier === tier)!
+    const std = row('grok-5-beta', 'standard')
+    const long = row('grok-5-beta', 'long_context')
+    // List price stored, the promotional rate kept in notes (the alibaba / meta convention).
+    expect([std.input_per_mtok, std.cached_input_per_mtok, std.output_per_mtok]).toEqual([
+      2, 0.2, 6,
+    ])
+    expect([long.input_per_mtok, long.cached_input_per_mtok, long.output_per_mtok]).toEqual([
+      4, 0.4, 12,
+    ])
+    expect(std.context_window).toBe('576k')
+    expect(std.notes).toBe(
+      'Beta; long-context threshold 256k prompt tokens; list price shown; promotional rates at the read: input $1.00, cached input $0.10, output $3.00',
+    )
+    expect(long.notes).toBe(
+      'Beta; long-context threshold 256k prompt tokens; list price shown; promotional rates at the read: input $2.00, cached input $0.20, output $6.00',
+    )
+    // The untagged 200k rows are unchanged, notes included.
+    expect(row('grok-4.7', 'standard').input_per_mtok).toBe(2)
+    expect(row('grok-4.7', 'standard').notes).toBeNull()
+
+    // A cell shape still unknown throws rather than guessing.
+    expect(() =>
+      parseXaiModelsMd(live.replace('grok-4.7 (< 200k prompt tokens)', 'grok-4.7 (batch)')),
+    ).toThrow('unrecognized xAI model cell: grok-4.7 (batch)')
+    expect(() =>
+      parseXaiModelsMd(live.replace('$3.00 (list price $6.00)', '$3.00 (was $6.00)')),
+    ).toThrow('unrecognized xAI price cell')
+  })
+
   test('meta: pricing.md fans each line’s price out to every id it names, Contributor ids at the Contributor column', () => {
     const out = parseMetaPricingMd(fixtureText('fixtures/pricing/meta-pricing.md'))
     expect(VendorMdPricingOutput.safeParse(out).success).toBe(true)
