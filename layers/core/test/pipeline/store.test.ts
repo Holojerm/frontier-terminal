@@ -310,6 +310,7 @@ describe('latestGoodSnapshots', () => {
       content_hash: contentHash({ id: 'a', h: 11 }),
       raw_key: 'raw/a/11.json',
       source_url: PROV.source_url,
+      fetched_at: '2026-09-07T11:00:00.000Z',
       parse_basis: '{"input":"i","context":"c"}',
     })
   })

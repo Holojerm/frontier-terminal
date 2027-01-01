@@ -515,6 +515,7 @@ export interface GoodSnapshot {
   raw_key: string
   /** The URL that snapshot was fetched from: a source can move (sources.yaml). */
   source_url: string
+  fetched_at: string
   /** What that run's parse read and read it with (refresh.ts › ParseBasis), or null. */
   parse_basis: string | null
 }
@@ -559,7 +560,8 @@ export async function latestGoodSnapshots(
     sql`, `,
   )
   const rows = await db.all<GoodSnapshot & { source_id: string }>(sql`
-    SELECT ids.value AS source_id, s.id, s.content_hash, s.raw_key, s.source_url, r.parse_basis
+    SELECT ids.value AS source_id, s.id, s.content_hash, s.raw_key, s.source_url, s.fetched_at,
+      r.parse_basis
     FROM json_each(${JSON.stringify(sourceIds)}) AS ids
     JOIN source_runs AS r ON r.id = (
       SELECT id FROM source_runs
