@@ -20,13 +20,10 @@ export function registerTokenClaimTools({ server, deps, read }: McpKit): void {
     },
     ({ lab, as_of }) =>
       asOfErrors(async () => {
-        const data = await read(
-          'token-claims',
-          as_of,
-          (ctx) => queryTokenClaims(deps.db, ctx),
-          () => tokenClaimsStamp(deps.db),
-          'filed',
-        )
+        const data = await read('token-claims', as_of, (set) => set.payload('token-claims'), {
+          mode: 'filed',
+          query: (ctx) => queryTokenClaims(deps.db, ctx),
+        })
         return json(lab ? tokenClaimsForLab(data, lab) : data)
       }),
   )

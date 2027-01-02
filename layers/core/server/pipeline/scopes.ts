@@ -164,7 +164,7 @@ export function isSurveyInstant(now: Date): boolean {
  * True on the half-hour ticks, when poll:edgar (and on the hour poll:survey)
  * runs. Rounded to the five-minute cron's own tick, so :25 and :35 are not. The
  * tasks on that cron that would collide with those polls, poll:tripwire and
- * cache:warm, stand aside on it.
+ * publish:run, stand aside on it.
  */
 export function isPollInstant(now: Date): boolean {
   const nearestTick = Math.round(now.getTime() / TICK_MS) * TICK_MS

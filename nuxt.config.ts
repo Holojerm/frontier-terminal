@@ -152,8 +152,9 @@ const securityHeaders = {
 //   */5        — launch tripwire, layers/models/server/tasks/poll/tripwire.ts: parses the
 //                model catalogs, polls them only when they differ from the store, and
 //                yields on the half-hour ticks above.
-//              — cache:warm re-renders the public pages once per (build, poll stamp)
-//                so readers hit warm KV payloads (layers/core/server/utils/cache-warm.ts).
+//              — publish:run builds every payload whose data moved into R2, where pages, the
+//                API and MCP read it (layers/terminal/server/tasks/publish/run.ts), then
+//                re-renders the pages readers opened. Each poll lane runs it too, last.
 //   0 13 * * MON — the weekly thesis digest email; social:digest queues the weekly
 //                what-moved thread; alerts:hiring-rollup writes one hiring alert per
 //                lab for the week that just ended.
@@ -187,8 +188,6 @@ const securityHeaders = {
 //   35 * * * * — credit:read, new pricing term sheets and 8-K note pricing releases, the
 //                Treasury par curve, and one month of every issuer's term sheets
 //                (layers/credit/server/ingest.ts).
-//              — publish:run, every payload whose data moved built into R2 and compared
-//                with the live routes (layers/terminal/server/tasks/publish/run.ts).
 //   13 * * * * — judge:run, the judge on the Claude API (layers/core/server/pipeline/judge/api-run.ts),
 //                alone in its invocation because one model call can take minutes. The backstop:
 //                each poll lane and review feeder queues a run once it stores new data
@@ -199,7 +198,7 @@ const SCHEDULED_TASKS: Record<string, string[]> = {
   '0 * * * *': ['poll:survey'],
   '17 */6 * * *': ['poll:careers'],
   '47 */6 * * *': ['poll:filings'],
-  '*/5 * * * *': ['poll:tripwire', 'cache:warm', 'track-record:search'],
+  '*/5 * * * *': ['poll:tripwire', 'publish:run', 'track-record:search'],
   '0 13 * * MON': ['theses:digest', 'social:digest', 'alerts:hiring-rollup'],
   '41 * * * *': [
     'events:sweep',
@@ -215,7 +214,7 @@ const SCHEDULED_TASKS: Record<string, string[]> = {
   '10 7 * * *': ['signals:run'],
   '53 */6 * * *': ['power:grid-load'],
   '23 * * * *': ['calls:read'],
-  '35 * * * *': ['credit:read', 'publish:run'],
+  '35 * * * *': ['credit:read'],
   '13 * * * *': ['judge:run'],
 }
 

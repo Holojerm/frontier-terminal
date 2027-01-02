@@ -23,13 +23,6 @@ export function registerUtilizationTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'utilization',
-          (ctx) => queryUtilization(deps.db, ctx),
-          () => recipeRunsStamp(deps.db, UTILIZATION_RECIPES),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('utilization')),
   )
 }

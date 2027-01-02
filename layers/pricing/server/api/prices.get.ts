@@ -4,5 +4,7 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'prices', limit: 60, windowSeconds: 60 })
-  return serveTerminal(event, 'prices', (ctx) => queryPrices(terminalDb, ctx), { asOf: 'pricing' })
+  return serveTerminal(event, 'prices', {
+    asOf: { mode: 'pricing', query: (ctx) => queryPrices(terminalDb, ctx) },
+  })
 })

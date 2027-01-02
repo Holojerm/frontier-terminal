@@ -4,5 +4,7 @@
 
 export default defineNitroPlugin(() => {
   registerNativeLimiter(READ_PATH_LIMITER)
+  const { binding, limit, windowSeconds } = COLD_RENDER_LIMITER
+  registerNativeLimiter({ binding, limit, windowSeconds })
   for (const spec of Object.values(KEYED_READ_LIMITERS)) registerNativeLimiter(spec)
 })

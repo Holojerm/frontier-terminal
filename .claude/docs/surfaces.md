@@ -12,7 +12,7 @@ A dataset that reaches only its own page is half shipped. `bun run surfaces:chec
 | A page | its axis page, under its layer's `app/pages/` | a page or component fetches the route |
 | The lab page | `layers/terminal/app/pages/labs/[lab]/index.vue` | the page, a component it renders or a composable it calls fetches the route (both lab pages read through `useLabData`) |
 | The tear sheet | `layers/terminal/app/pages/labs/[lab]/tear-sheet.vue` | same, for the sheet: it renders the lab page's sections (`components/Lab/`) with `compact` |
-| An MCP tool | `layers/<name>/server/mcp/<domain>.ts`, listed in `server/registries/mcp-tools.ts` | `serve('<name>'` or `read('<name>'` with the route's cache name |
+| An MCP tool | `layers/<name>/server/mcp/<domain>.ts`, listed in `server/registries/mcp-tools.ts` | `(await deps.published()).payload('<name>')` or `read('<name>'` with the route's payload name |
 | The bulk export | `EXPORT_TABLES` in `server/registries/export-tables.ts`, composed from `layers/<name>/server/export-tables/<domain>.ts` | an export builder reads the table |
 | An alert axis | `AXIS_PATH` in `layers/alerts/shared/utils/terminal-labs.ts` | the route sits under an axis page (`/api/hiring/history` is under `/hiring`), or the axis's `AXIS_ROUTES` entry names it (`/api/gpu-prices` on `compute`) |
 | The overview | `app/pages/index.vue` | not gated: only headline datasets belong there |

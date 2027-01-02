@@ -17,34 +17,25 @@ export const READ_PATH_LIMITER: NativeLimiterSpec = {
 /**
  * The budget for a permalink family (`/api/alerts/:id`, `/api/prices/:key`).
  *
- * Sized off the sitemap: robots.txt invites crawlers onto every public page, and
- * server/routes/sitemap.xml.get.ts lists one URL per SKU and one per alert,
- * hundreds each and growing. A smaller budget means every crawl half-completes
- * and gets errors on the most citable pages, so it must clear a whole pass in
- * one window, with room to grow.
- *
- * It is still a ceiling: 500/60s is about eight requests a second sustained,
- * which a scraping loop passes quickly. Both routes answer from the KV cache
- * behind an edge cache (TERMINAL_CACHE_CONTROL), so a hit that reaches this is
- * cheap.
+ * robots.txt invites crawlers onto every public page, and there is a page per SKU and per
+ * alert, hundreds each and growing. A smaller budget means every crawl half-completes and gets
+ * errors on the most citable pages. 600/60s runs on RATE_LIMITER_600, so a read costs no D1
+ * write.
  */
-export const PERMALINK_LIMIT = 500
+export const PERMALINK_LIMIT = 600
 
 /**
- * Server renders of a page per IP: HTML cache misses only (renderer/html-cache.ts),
- * since a hit costs one stamp read and a cold render a dozen D1 reads plus the
- * page's /api calls.
- *
- * The /api budgets above cannot carry this. They run `exact: false` on a native
- * binding that counts per machine, and a scraper on fresh connections is never
- * stopped by it: one IP cold-rendering pages at about 4 a second across two
- * colos drove D1 into "overloaded" for a minute, failing every reader's page.
- * So this one is the exact D1 count, one upsert per cold render.
- *
- * 120 clears a whole sitemap pass (89 URLs on 2026-11-23) in one window, with
- * room to grow, and holds one IP to two cold renders a second.
+ * Server renders of a page per IP: HTML cache misses only (renderer/html-cache.ts). A render
+ * reads published files, so this bounds the Worker's own time, not D1, and a loose count per
+ * machine will do. 120 clears a whole sitemap pass in one window, with room to grow. MUST match
+ * RATE_LIMITER_120 in wrangler.toml.
  */
-export const COLD_RENDER_LIMITER = { name: 'cold-render', limit: 120, windowSeconds: 60 } as const
+export const COLD_RENDER_LIMITER = {
+  name: 'cold-render',
+  binding: 'RATE_LIMITER_120',
+  limit: 120,
+  windowSeconds: 60,
+} as const satisfies NativeLimiterSpec & { name: string }
 
 /**
  * Licensee keys (layers/core/server/utils/api-access.ts), counted per key on

@@ -2,6 +2,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'credit', limit: 60, windowSeconds: 60 })
-  const variant = () => creditStamp(terminalDb)
-  return serveTerminal(event, 'credit', () => queryCredit(terminalDb), { variant })
+  return serveTerminal(event, 'credit')
 })

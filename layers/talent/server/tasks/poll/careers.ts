@@ -26,7 +26,7 @@ const task = defineTask({
       }),
       sourcesYaml,
     })
-    await warmAfterPoll(context)
+    await publishAfterPoll(context)
     // The lane's changes and the documents its reviews read are the judge's input.
     await requestJudgeRun()
     return { result }

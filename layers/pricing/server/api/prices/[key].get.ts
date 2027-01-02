@@ -23,12 +23,14 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) throw createError({ statusCode: 400, message: 'Not a SKU key' })
   const key = parsed.data
 
-  const history = await serveTerminal(
-    event,
-    'price-history',
-    (ctx) => queryPriceHistory(terminalDb, ctx, key),
-    { variant: key, asOf: 'pricing' },
-  )
+  const history = await serveTerminal(event, 'price-history', {
+    read: (set) => set.member('price-history', key),
+    asOf: {
+      mode: 'pricing',
+      query: (ctx) => queryPriceHistory(terminalDb, ctx, key),
+      variant: key,
+    },
+  })
   if (history === null) throw createError({ statusCode: 404, message: 'SKU not found' })
   return history
 })

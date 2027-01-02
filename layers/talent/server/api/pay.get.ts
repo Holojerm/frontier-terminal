@@ -4,6 +4,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'pay', limit: 60, windowSeconds: 60 })
-  const variant = () => recipeRunsStamp(terminalDb, PAY_RECIPE_IDS)
-  return serveTerminal(event, 'pay', () => queryPay(terminalDb), { variant })
+  return serveTerminal(event, 'pay')
 })

@@ -28,6 +28,8 @@ export const SURFACE_WAIVERS = {
   tearSheet: {},
 
   mcp: {
+    '/api/identifiers':
+      'covered: get_identifiers answers from the same registry in code, which is not a published file',
     '/api/page-data': 'internal: a page’s hydration payload for client navigation, not a dataset',
   },
 

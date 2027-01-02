@@ -153,11 +153,11 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
       'A survey, careers or filings tick was skipped; its sources are one tick staler (an hour for the survey, six for the careers and filings lanes). Price lists, catalogs and status pages keep their 30-, 5- and 15-minute polls.',
   },
   class_basis_still_stale: { severity: 'warning' },
-  // terminalPayload (terminal-handler.ts): readers were answered, D1 was not.
-  stale_payload_served: {
+  // publish:run: the payload keeps its last good files, which readers still get.
+  payload_build_failed: {
     severity: 'warning',
     action:
-      'D1 refused reads, or the compute gate was busy or paused (the detail says which), and readers got each route’s last good payload. Run `bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d`: a query near the top whose average rows read equals its table’s size is scanning it and needs an index or a counter (row_counts).',
+      'A payload could not be rebuilt, so its page, API route and MCP tool show its last good version and will not move until it builds. The detail names each payload and its error. Its query is in server/registries/payloads.ts; the next run, within five minutes, tries again.',
   },
   // The daily number invariants (number-invariants.ts).
   number_invariant_broken: {

@@ -30,12 +30,10 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const data = await read(
-          'reported',
-          as_of,
-          (ctx) => queryReported(deps.db, ctx),
-          () => reportedStamp(deps.db),
-        )
+        const data = await read('reported', as_of, (set) => set.payload('reported'), {
+          mode: 'snapshot',
+          query: (ctx) => queryReported(deps.db, ctx),
+        })
         if (!provider) return json(data)
         return json({
           ...data,
@@ -82,12 +80,10 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
     ({ as_of }) =>
       asOfErrors(async () =>
         json(
-          await read(
-            'ground-truth',
-            as_of,
-            (ctx) => queryGroundTruth(deps.db, ctx),
-            () => reportedStamp(deps.db),
-          ),
+          await read('ground-truth', as_of, (set) => set.payload('ground-truth'), {
+            mode: 'snapshot',
+            query: (ctx) => queryGroundTruth(deps.db, ctx),
+          }),
         ),
       ),
   )

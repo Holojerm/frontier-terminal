@@ -101,3 +101,17 @@ export async function alertPage(
     next_cursor: after.length > limit && last ? formatAlertCursor(last.row) : null,
   }
 }
+
+/** A page of the published list, as it is served. */
+export async function publishedAlerts(
+  set: PublishedSet,
+  limit: number,
+  tier: AlertTierFilter,
+  filter: AlertFilter = {},
+): Promise<AlertsData> {
+  const index = await set.file<AlertIndex>('alerts', ALERT_INDEX_FILE)
+  if (!index) throw new Error('the alert index is not published')
+  return served(
+    await alertPage(index, limit, tier, filter, (key) => set.file<AlertView[]>('alerts', key)),
+  )
+}

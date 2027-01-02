@@ -108,9 +108,6 @@ export const DOMAIN_LAYERS = {
       'server/pipeline/pay-alerts.ts',
       // The archive trims the shell's lab, compare and tear-sheet pages apply.
       'app/utils/hiring-archive.ts',
-      // The listed-company boards, which the shell's /api/hiring/listed serves, cut to a
-      // lab's listed ties.
-      'server/listed-hiring/query.ts',
     ],
   },
   reliability: {
@@ -123,9 +120,8 @@ export const DOMAIN_LAYERS = {
       'server/pipeline/parsers/openrouter.ts',
       // The probe placements the theses' capacity signals and the signals read.
       'server/pipeline/probes/placement.ts',
-      // The deploy watch the shell's ops watch and freshness read, and the deploy checks feed.ts reads.
+      // The deploy watch the shell's ops watch and freshness read.
       'server/pipeline/deploy-watch.ts',
-      'server/pipeline/reliability/deploys.ts',
     ],
   },
   adoption: {
@@ -157,9 +153,6 @@ export const DOMAIN_LAYERS = {
     // (pricing); the get_track_record tool and the press notes' send are press's.
     uses: ['core', 'pricing', 'press'],
     public: [
-      // The alert list and its published pages, which the shell's shadow check reads.
-      'server/utils/alert-pages.ts',
-      'server/utils/terminal-alerts.ts',
       // The confirmed-subscriber count the shell's fleet counters report, and the subscriber
       // fan-out and stale-pending purge the theses:digest task runs.
       'server/utils/subscribers.ts',

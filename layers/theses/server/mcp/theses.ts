@@ -24,7 +24,7 @@ export function registerThesisTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ thesis }) => {
-      const data = await deps.serve('theses', (ctx) => queryTheses(deps.db, ctx))
+      const data = await (await deps.published()).payload('theses')
       if (!thesis) return json(data)
       return json({ ...data, theses: data.theses.filter((t) => t.id === thesis) })
     },

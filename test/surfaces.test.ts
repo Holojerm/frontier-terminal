@@ -64,13 +64,13 @@ describe('routes', () => {
 })
 
 describe('MCP', () => {
-  it('collects every served cache name, with or without a deps. prefix', () => {
+  it('collects every payload name a tool serves', () => {
     const source = [
-      "await deps.serve('overview', (ctx) => q(ctx))",
-      "await deps.serve(\n  'probes',\n  (ctx) => q(ctx))",
-      "await read('revenue', as_of, (ctx) => q(ctx))",
-      "deps.serveAt('hiring', at, q)",
-      "// deps.serve('commented-out', q)",
+      "json(await (await deps.published()).payload('overview'))",
+      "await set.member(\n  'probes',\n  id)",
+      "await read('revenue', as_of, (set) => cut(set))",
+      "set.payload('hiring')",
+      "// set.payload('commented-out')",
     ].join('\n')
     expect([...mcpServedNames(source)].sort()).toEqual(['hiring', 'overview', 'probes', 'revenue'])
   })

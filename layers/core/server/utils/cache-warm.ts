@@ -88,7 +88,7 @@ export function warmMarkerKey(build: string, stamp: string | null): string {
 
 /**
  * Claims a (build, stamp) warm across isolates. The five-minute tick's
- * cache:warm and each poll's warm can land in different isolates, which
+ * publish:run and each poll's can land in different isolates, which
  * runTask's de-duplication cannot see across; unclaimed, they rendered every
  * page at once and D1 refused reads ("too many resources consumed within a 10
  * second window"). Not released: the marker answers success, and after a

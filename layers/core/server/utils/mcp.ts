@@ -29,18 +29,10 @@ import { MCP_INSTRUCTIONS, MCP_TOOLS } from '#server/registries/mcp-tools'
 /** What the server needs from its host: the route supplies the real thing, the test a fixture. */
 export interface McpDeps {
   db: PipelineDb
+  /** The newest published set (published-read.ts): the files the JSON routes answer from. */
+  published(): Promise<PublishedSet>
   /**
-   * Run `query` for the current tick, through the cache when there is one.
-   * The route passes terminalPayload(); the test passes the query straight
-   * through with a fixed clock. `variant` is anything that changes the
-   * payload, exactly as the JSON route passes it: a route's own stamp goes in
-   * as a read, never awaited first. Awaited, a D1 fault in it is thrown before
-   * the fallback, and the string counts as input, so the tool keeps a last-good
-   * pointer of its own and the route's stops moving.
-   */
-  serve<T>(name: string, query: (ctx: QueryContext) => Promise<T>, variant?: Variant): Promise<T>
-  /**
-   * `serve` as of the instant `at`, for a tool given `as_of`: the route passes
+   * A payload as of the instant `at`, for a tool given `as_of`: the route passes
    * terminalPayloadAt(), which refuses an instant `asOf` cannot answer with a
    * 400 and adds point_in_time to the payload.
    */

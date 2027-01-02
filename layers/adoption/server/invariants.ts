@@ -4,7 +4,7 @@ export const adoptionInvariants = (): RunnableInvariant[] => [
   invariant({
     id: 'token-share-gap-not-zero',
     rule: 'A lab outside OpenRouter’s top 50 states no share or change, and a listed lab’s tokens and share are above zero.',
-    read: () => terminalPayload('rankings', (ctx) => queryRankings(terminalDb, ctx)),
+    read: () => publishedPayload('rankings'),
     broken: (p) => zeroedShares(p.shares),
   }),
 ]

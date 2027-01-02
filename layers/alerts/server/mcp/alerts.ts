@@ -17,7 +17,7 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () => json(await deps.serve('overview', (ctx) => queryOverview(deps.db, ctx))),
+    async () => json(await (await deps.published()).payload('overview')),
   )
 
   server.registerTool(
@@ -50,8 +50,13 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
         const alerts = await read(
           'alerts',
           as_of,
-          (ctx) => queryAlerts(deps.db, ctx, depth, tier, { lab, topic }),
-          lab || topic ? `${tier}:${depth}:${lab ?? ''}:${topic ?? ''}:` : `${tier}:${depth}`,
+          (set) => publishedAlerts(set, depth, tier, { lab, topic }),
+          {
+            mode: 'snapshot',
+            query: (ctx) => queryAlerts(deps.db, ctx, depth, tier, { lab, topic }),
+            variant:
+              lab || topic ? `${tier}:${depth}:${lab ?? ''}:${topic ?? ''}:` : `${tier}:${depth}`,
+          },
         )
         if (!severity) return json(alerts)
         return json({
@@ -73,7 +78,7 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ id }) => {
-      const detail = await deps.serve('alert', (ctx) => queryAlert(deps.db, ctx, id), id)
+      const detail = await (await deps.published()).member('alert', id)
       if (!detail) return failure(`No alert with id ${id}.`)
       return json(detail)
     },
@@ -100,7 +105,12 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
     },
     ({ as_of }) =>
       asOfErrors(async () =>
-        json(await read('track-record', as_of, (ctx) => queryTrackRecord(deps.db, ctx))),
+        json(
+          await read('track-record', as_of, (set) => set.payload('track-record'), {
+            mode: 'snapshot',
+            query: (ctx) => queryTrackRecord(deps.db, ctx),
+          }),
+        ),
       ),
   )
 }

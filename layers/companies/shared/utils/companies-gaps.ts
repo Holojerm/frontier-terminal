@@ -73,8 +73,7 @@ export function statementCell(
 ): Measured<string> {
   const val = line.values[i] ?? null
   if (val !== null) return { value: statementValue(val, line.unit), gap: null }
-  // A KV entry written by the build before `printed` existed can be served until it expires
-  // (a poll tick, or longer as the last good payload). It reads as it did then: a dash.
+  // A payload from a build before `printed` existed reads as it did then: a dash.
   const printed: boolean[] | undefined = line.printed
   if (!printed || printed[i]) return { value: STATEMENT_DASH, gap: null }
   return {

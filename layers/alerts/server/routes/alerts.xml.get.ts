@@ -17,17 +17,14 @@ const querySchema = z
   })
 
 export default defineEventHandler(async (event) => {
-  await rateLimit(event, { name: 'alerts-feed', limit: 60, windowSeconds: 60 })
+  await rateLimit(event, { name: 'alerts-feed', limit: 60, windowSeconds: 60, exact: false })
   const config = useRuntimeConfig()
   const { include, tier: narrow } = await getValidatedQuery(event, querySchema.parse)
   const tier: FeedTier = narrow ?? (include === 'info' ? 'all' : 'alert')
 
-  const alerts = await serveTerminal(
-    event,
-    'alerts',
-    (ctx) => queryAlerts(terminalDb, ctx, FEED_ENTRIES, tier),
-    { variant: `${tier}:${FEED_ENTRIES}` },
-  )
+  const alerts = await serveTerminal(event, 'alerts', {
+    read: (set) => publishedAlerts(set, FEED_ENTRIES, tier),
+  })
 
   setResponseHeader(event, 'Content-Type', 'application/atom+xml; charset=utf-8')
   return buildAlertsAtom({

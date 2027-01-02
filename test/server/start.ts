@@ -10,6 +10,8 @@
 //   1. `nuxt build`, alone, before anything else is running.
 //   2. A fresh store (BROWSER_SUITE_STORE): the real migrations and the fixtures' rows (store.ts).
 //   3. `wrangler dev` on the build, on the same store. It never fires the crons.
+//   4. POST /api/publish, as a deploy sends it. playwright.config.ts waits on a route that
+//      answers 503 until then.
 
 import { resolve } from 'node:path'
 
@@ -53,6 +55,19 @@ await run(['bunx', 'nuxt', 'build'], {
 
 await freshStore(store)
 console.info('store filled from fixtures/')
+
+/** Resolves once the server has published; the server going away ends the process first. */
+async function publish() {
+  for (;;) {
+    await Bun.sleep(500)
+    const response = await fetch(`http://127.0.0.1:${port}/api/publish`, { method: 'POST' }).catch(
+      () => null,
+    )
+    if (response?.ok) return console.info(`published: ${await response.text()}`)
+    if (response) console.warn(`publish answered ${response.status}: ${await response.text()}`)
+  }
+}
+void publish()
 
 await run(
   [

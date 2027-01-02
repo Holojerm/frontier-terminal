@@ -6,8 +6,8 @@ export const modelsInvariants = (): RunnableInvariant[] => [
     rule: 'A release lists the price in force the day the SKU was first seen, not one it moved to later.',
     read: async () => {
       const [releases, prices] = await Promise.all([
-        terminalPayload('releases', (ctx) => queryReleases(terminalDb, ctx)),
-        terminalPayload('prices', (ctx) => queryPrices(terminalDb, ctx)),
+        publishedPayload('releases'),
+        publishedPayload('prices'),
       ])
       return { releases: releases.rows, prices: prices.rows }
     },
