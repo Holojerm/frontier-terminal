@@ -1,15 +1,24 @@
 import { env } from 'cloudflare:test'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { fillFromFixtures, type FixtureFillReport } from '../server/dev/fixture-fill'
 import { compareRows } from '../app/utils/compare-table'
 import { powerCell, readoutCells, tiedCell } from '../app/utils/readout'
 import { buildTearSheet } from '../app/utils/tear-sheet'
 import { releasesInput } from '../app/utils/tear-sheet-panels'
+import { PAYLOADS, SKU_SHARDS } from '#server/registries/payloads'
 import { feedFigureGap, feedGap } from '#layers/core/app/utils/feed-gap'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
 import { queryListedHiring } from '#layers/talent/server/listed-hiring/query'
+
+// A virtual module of the Nitro build, which the digest's input reads.
+const yaml = vi.hoisted(() => ({ text: '' }))
+vi.mock('raw:~~/sources.yaml', () => ({
+  get default() {
+    return yaml.text
+  },
+}))
 
 // The offline fill, as dev:fixtures and the browser suites run it. The suites
 // sweep whatever the fill stores, so a page whose rows the fill stops reaching
@@ -21,6 +30,7 @@ import { queryListedHiring } from '#layers/talent/server/listed-hiring/query'
 const FILL = 120_000
 
 const sourcesYaml = fixtureText('sources.yaml')
+yaml.text = sourcesYaml
 
 // Advances a second per read, so the time-derived snapshot ids stay unique.
 let clock = Date.parse('2026-11-20T02:00:00Z')
@@ -426,5 +436,146 @@ describe('one gap per figure', () => {
     expect(seen.downloads, JSON.stringify(seen)).toBeGreaterThan(0)
     expect(seen.boards, JSON.stringify(seen)).toBeGreaterThan(0)
     expect(seen.gaps, JSON.stringify(seen)).toBeGreaterThan(0)
+  })
+})
+
+// What a reader is served once the routes read files: the same answers the queries give, for
+// every filter that is now applied in memory.
+describe('the published files', () => {
+  const bucket = env.BLOB as unknown as PublishBucket
+  const at = new Date('2026-12-20T12:00:00.000Z')
+  let manifest: Manifest
+  let live: QueryContext
+
+  const file = async <T>(name: string, key?: string) => {
+    const found = await readPublishedFile<T>(bucket, manifest.payloads[name]!, key)
+    if (!found) throw new Error(`${name}/${key} is not published`)
+    return found
+  }
+  /** The fill raises one alert; these cite stored rows of every kind, some of them twice a day. */
+  const seedAlerts = async () => {
+    const entities = await db.select().from(schema.entities)
+    const kinds = new Map(entities.map((e) => [`${e.entity_type}:${e.provider}`, e]))
+    const picked = [
+      ...kinds.values(),
+      ...entities.filter((_, i) => i % Math.ceil(entities.length / 150) === 0),
+    ]
+    const cited = picked.map((e, i) => ({
+      id: contentHashOfText(`seeded-change-${i}`),
+      entity_key: e.entity_key,
+      entity_type: e.entity_type,
+      provider: e.provider,
+      change_type: i % 4 ? 'added' : 'modified',
+      before_json: i % 4 ? null : '{"title":"before"}',
+      after_json: e.payload,
+      detected_at: at.toISOString(),
+      source_url: e.source_url,
+      fetched_at: e.fetched_at,
+      run_id: 'seeded',
+    }))
+    for (const row of cited) {
+      await db.insert(schema.changes).values(row as typeof schema.changes.$inferInsert)
+    }
+    const rows = cited.map((c, i) => ({
+      id: contentHashOfText(`seeded-${i}`),
+      severity: (['critical', 'notable', 'info'] as const)[i % 3]!,
+      headline: `Seeded ${i}`,
+      explanation: 'A row for the list to filter.',
+      rule: i % 2 ? 'agent-judge' : 'pay-floor',
+      change_ids: JSON.stringify([c.id, cited[(i * 7) % cited.length]!.id]),
+      created_at: new Date(Date.UTC(2026, 10, 1 + (i % 40), i % 5)).toISOString(),
+      recorded_at: at.toISOString(),
+      source_url: c.source_url,
+      fetched_at: c.fetched_at,
+    }))
+    // The judge alerting again, the same day, on what an alert above already cites.
+    const again = rows.filter((_, i) => i % 9 === 0)
+    const repeats = again.map((r, i) => ({
+      ...r,
+      id: contentHashOfText(`repeat-${i}`),
+      severity: 'info' as const,
+      rule: 'agent-judge',
+    }))
+    for (const row of [...rows, ...repeats]) await db.insert(schema.alerts).values(row)
+  }
+  const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
+
+  beforeAll(async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({
+      public: { buildSha: 'test', appName: 'Test', appUrl: 'https://example.test' },
+    }))
+    await seedAlerts()
+    live = queryContext(sourcesYaml, (await terminalStamps(db)).poll, () => at)
+    const result = await publish({
+      db,
+      bucket,
+      lock: memoryStore(),
+      epoch: 'fixture-fill',
+      sourcesYaml,
+      payloads: PAYLOADS,
+      now: () => at,
+    })
+    expect(result.status).toBe('published')
+    manifest = (await readManifest(bucket, 'fixture-fill'))!.manifest
+  }, FILL)
+  afterAll(() => vi.unstubAllGlobals())
+
+  it('hold every payload, none of them empty', async () => {
+    expect(Object.keys(manifest.payloads).sort()).toEqual(PAYLOADS.map((p) => p.name).sort())
+    for (const [name, payload] of Object.entries(manifest.payloads)) {
+      expect(Object.keys(payload.files).length, name).toBeGreaterThan(0)
+      expect(payload.failed, name).toBeUndefined()
+    }
+  })
+
+  it('answer every alert filter, tier and page as the query does', async () => {
+    const index = await file<AlertIndex>('alerts', ALERT_INDEX_FILE)
+    expect(index.rows.length).toBeGreaterThan(ALERTS_PER_CHUNK)
+    expect(index.rows.some((r) => r.repeat)).toBe(true)
+    const filters: AlertFilter[] = [
+      {},
+      ...[...LABS, 'other' as const].map((lab) => ({ lab })),
+      ...ALERT_AXES.map((topic) => ({ topic })),
+      ...['NVDA', 'MSFT', 'ORCL', 'SPCX'].map((company) => ({ company })),
+      { lab: 'openai', topic: 'pricing' },
+      { lab: 'xai', topic: 'sec', company: 'SPCX' },
+    ]
+    for (const filter of filters) {
+      for (const tier of ALERT_TIER_FILTERS) {
+        let cursor: AlertCursor | undefined
+        for (let page = 0; page < 3; page++) {
+          const want = await queryAlerts(db, live, 30, tier, { ...filter, cursor })
+          const got = await alertPage(index, 30, tier, { ...filter, cursor }, (key) =>
+            file('alerts', key),
+          )
+          expect(json(got), JSON.stringify({ filter, tier, page })).toEqual(json(want))
+          if (!want.next_cursor) break
+          cursor = parseAlertCursor(want.next_cursor)!
+        }
+      }
+    }
+  })
+
+  it('hold each alert and each SKU history as the query returns it', async () => {
+    const index = await file<AlertIndex>('alerts', ALERT_INDEX_FILE)
+    for (const { id } of index.rows.slice(0, 10)) {
+      const shard = await file<Record<string, unknown>>('alert', shardOf(id, ALERT_SHARDS))
+      expect(shard[id]).toEqual(json(await queryAlert(db, live, id)))
+    }
+    const { rows } = await queryPrices(db, live)
+    expect(rows.length).toBeGreaterThan(50)
+    for (const { entity_key } of rows.filter((_, i) => i % 10 === 0)) {
+      const shard = await file<Record<string, unknown>>(
+        'price-history',
+        shardOf(entity_key, SKU_SHARDS),
+      )
+      expect(shard[entity_key]).toEqual(json(await queryPriceHistory(db, live, entity_key)))
+    }
+  })
+
+  it('hold the ground truth of each lab', async () => {
+    for (const lab of LABS) {
+      expect(await file('ground-truth', lab)).toEqual(json(await queryGroundTruth(db, live, lab)))
+    }
   })
 })

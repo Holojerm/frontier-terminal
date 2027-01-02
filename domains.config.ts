@@ -157,6 +157,9 @@ export const DOMAIN_LAYERS = {
     // (pricing); the get_track_record tool and the press notes' send are press's.
     uses: ['core', 'pricing', 'press'],
     public: [
+      // The alert list and its published pages, which the shell's shadow check reads.
+      'server/utils/alert-pages.ts',
+      'server/utils/terminal-alerts.ts',
       // The confirmed-subscriber count the shell's fleet counters report, and the subscriber
       // fan-out and stale-pending purge the theses:digest task runs.
       'server/utils/subscribers.ts',
