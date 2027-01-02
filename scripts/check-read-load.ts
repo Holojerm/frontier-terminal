@@ -267,6 +267,7 @@ async function keepVersions() {
   }
   const sizes = Object.entries(payloads).map(([name, p]) => `${name} ${p.kept?.at.length ?? 0}`)
   console.info(`versions kept: ${sizes.join(', ')}`)
+  if (sizes.length === 0) fail(`the tick kept no versions: ${answer.slice(0, 200)}`)
 }
 
 /** The route files that take `as_of`, each asked for a past day. */
@@ -285,7 +286,9 @@ async function pastReads() {
     await stats(isolates)
     const response = await ask(`${path}?${AS_OF}`, 'app-1')
     const body = await response.text()
-    if (response.status !== 200 || !body.includes('"point_in_time"')) {
+    // The fixtures were fetched just now, so no SKU was known then.
+    const unknown = route === '/api/prices/[key]' && response.status === 404
+    if (!unknown && (response.status !== 200 || !body.includes('"point_in_time"'))) {
       fail(`${route} with as_of answered ${response.status}: ${body.slice(0, 200)}`)
     }
     asked++
