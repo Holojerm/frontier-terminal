@@ -21,10 +21,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const hiring = await read('hiring', as_of, (set) => set.payload('hiring'), {
-          mode: 'hiring',
-          query: (ctx) => queryHiring(deps.db, ctx),
-        })
+        const hiring = await read('hiring', as_of, (set) => set.payload('hiring'))
         if (!provider) return json(hiring)
         return json({
           ...hiring,
@@ -60,12 +57,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const history = await read(
-          'hiring-history',
-          as_of,
-          (set) => set.payload('hiring-history'),
-          { mode: 'hiring', query: (ctx) => queryHiringHistory(deps.db, ctx) },
-        )
+        const history = await read('hiring-history', as_of, (set) => set.payload('hiring-history'))
         // An archived copy's departments would put a few hundred kB in a tool
         // result; the totals and clusters stay, the rest is one request away.
         const slim = {

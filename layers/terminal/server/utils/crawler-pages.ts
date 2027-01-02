@@ -111,12 +111,12 @@ const POINT_IN_TIME: LlmsTxtSection = {
     {
       path: `/api/prices?as_of=${EXAMPLE_AS_OF}`,
       title: 'API as_of',
-      description: `Add \`?as_of=<ISO-8601 timestamp with zone>\` to ${FETCHED_AS_OF_ROUTES.join(', ')} to see what we knew at that moment. That’s when we fetched the data, not when the event happened. A row counts from its fetch, and a judge alert from a judge run that could have written it. The response’s as_of becomes our last check before that moment, and point_in_time says how the answer was rebuilt and which keys the change log can’t confirm (unverified). ${FILED_AS_OF_ROUTE} takes as_of too, and keeps the facts filed before that UTC day, back to 2020. Every other route answers 400 instead of ignoring it.`,
+      description: `Add \`?as_of=<ISO-8601 timestamp with zone>\` to ${FETCHED_AS_OF_ROUTES.join(', ')} to see what we knew at the end of the UTC day before. That’s when we fetched the data, not when the event happened. A row counts from its fetch, and a judge alert from a judge run that could have written it. The response’s as_of becomes our last check before then, and point_in_time gives the midnight the answer stands at (version), how it was made (method) and which keys the change log can’t confirm (unverified). ${FILED_AS_OF_ROUTE} takes as_of too, and keeps the facts filed before that UTC day, back to 2020. Every other route answers 400 instead of ignoring it.`,
     },
     {
       path: `/export/changes.csv?as_of=${EXAMPLE_AS_OF}`,
       title: 'Exports as_of',
-      description: `The same parameter works on /export/<table>. Tables that only grow are cut at that moment. Current-state tables are rebuilt from the change log, with an as_of_verified column. ${refusingAsOf.join(', ')} answer 400, and the data dictionary says why for each.`,
+      description: `The same parameter works on /export/<table>, to the instant. Tables that only grow are cut at that moment. Current-state tables are rebuilt from the change log, with an as_of_verified column. ${refusingAsOf.join(', ')} answer 400, and the data dictionary says why for each.`,
     },
   ],
 }

@@ -293,9 +293,9 @@ const stamps = useStamps()
               <TerminalFileLink
                 to="/api/prices?as_of=2026-10-01T00:00:00Z"
                 class="font-mono text-primary underline underline-offset-2"
-              />. You get what we held at that moment. A row counts from when we fetched it. A
-              judged alert counts from when the model could have written it, not from the event it
-              describes.
+              />. An /api route answers with what we held at the last midnight UTC before it, and a
+              table with what we held at that moment. A row counts from when we fetched it. A judged
+              alert counts from when the model could have written it.
             </p>
             <ul class="flex list-disc flex-col gap-1 pl-5">
               <li>
@@ -303,10 +303,17 @@ const stamps = useStamps()
                 <span class="font-mono">/api/prices</span>,
                 <span class="font-mono">/api/prices/&lt;key&gt;</span>,
                 <span class="font-mono">/api/hiring</span>,
-                <span class="font-mono">/api/hiring/history</span> and
-                <span class="font-mono">/api/revenue</span> rebuild their response and add a
-                <span class="font-mono">point_in_time</span> field. It says how the answer was
-                rebuilt and lists any keys the change log can’t confirm.
+                <span class="font-mono">/api/hiring/history</span>,
+                <span class="font-mono">/api/revenue</span>,
+                <span class="font-mono">/api/exposure</span>,
+                <span class="font-mono">/api/reported</span>,
+                <span class="font-mono">/api/track-record</span>,
+                <span class="font-mono">/api/ground-truth</span>,
+                <span class="font-mono">/api/call-guidance</span> and
+                <span class="font-mono">/api/token-claims</span> keep a copy of their response for
+                each day and add a <span class="font-mono">point_in_time</span> field. It gives the
+                midnight the copy stands at, says how it was made and lists any keys the change log
+                can’t confirm.
               </li>
               <li>
                 Every table above except
@@ -319,11 +326,14 @@ const stamps = useStamps()
                 line gives its rule, or why it isn’t supported.
               </li>
               <li>
-                Before our first fetch, <span class="font-mono">/api/prices</span> and
-                <span class="font-mono">/api/prices/&lt;key&gt;</span> answer from the Internet
+                Before our first fetch, the price and hiring routes answer from the Internet
                 Archive’s copies instead, and <span class="font-mono">point_in_time</span> names the
-                copy each lab’s prices came from. That’s when the Archive saw the page. We read the
-                copy later. Every other route refuses a date that early.
+                copy each lab’s rows came from. That’s when the Archive saw the page. We read the
+                copy later.
+              </li>
+              <li>
+                <span class="font-mono">/api/exposure</span> goes back by filing date. Every other
+                route refuses a date before our first fetch.
               </li>
               <li>
                 The MCP tools for those routes take an

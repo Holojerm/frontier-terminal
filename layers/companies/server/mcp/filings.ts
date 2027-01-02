@@ -27,16 +27,8 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
     ({ ticker, as_of }) =>
       asOfErrors(async () =>
         json(
-          await read(
-            'call-guidance',
-            as_of,
-            async (set) =>
-              scopeCallGuidance(await set.payload('call-guidance'), ticker ? { ticker } : null),
-            {
-              mode: 'filed',
-              query: (ctx) => queryCallGuidance(deps.db, ctx, ticker ? { ticker } : null),
-              variant: ticker,
-            },
+          await read('call-guidance', as_of, async (set) =>
+            scopeCallGuidance(await set.payload('call-guidance'), ticker ? { ticker } : null),
           ),
         ),
       ),
@@ -61,10 +53,7 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const revenue = await read('revenue', as_of, (set) => set.payload('revenue'), {
-          mode: 'snapshot',
-          query: (ctx) => queryRevenue(deps.db, ctx),
-        })
+        const revenue = await read('revenue', as_of, (set) => set.payload('revenue'))
         if (!provider) return json(revenue)
         return json({
           ...revenue,

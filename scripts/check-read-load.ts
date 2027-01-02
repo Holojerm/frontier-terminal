@@ -7,7 +7,8 @@
 //
 //   1. With nothing published, a page says it is missing a panel, or the HTML cache keeps the gap.
 //   2. POST /api/publish, as a deploy sends it, builds everything in STATEMENTS_A_PUBLISH.
-//   3. Every public GET route and every MCP tool, one at a time: no statement.
+//   3. Every public GET route and every MCP tool, one at a time: no statement. The ones that take
+//      `as_of` again with one, once a tick has kept versions of the days before.
 //   4. Every lab page, tear sheet and main page in three seconds, over the isolates: no
 //      statement, and no page loses a panel. Again after a poll and its publish.
 //
@@ -252,6 +253,51 @@ async function publicReads() {
   console.info(`${asked} routes asked`)
 }
 
+/** The day the store is told it began, so that days before today have versions to keep. */
+const BEGAN = new Date(Date.now() - 3 * 86_400_000).toISOString()
+const AS_OF = `as_of=${new Date(Date.now() - 86_400_000).toISOString()}`
+
+/** One tick of the cron builds every version; the day's copy has nothing to copy yet. */
+async function keepVersions() {
+  const sql = `update source_stats set first_fetched_at = '${BEGAN}'`
+  await ask('/__sql', 'app-0', { method: 'POST', body: sql })
+  const answer = await (await ask('/__cron', 'app-0', { signal: undefined })).text()
+  const { payloads = {} } = JSON.parse(answer) as {
+    payloads?: Record<string, { kept?: { at: string[] } }>
+  }
+  const sizes = Object.entries(payloads).map(([name, p]) => `${name} ${p.kept?.at.length ?? 0}`)
+  console.info(`versions kept: ${sizes.join(', ')}`)
+  if (sizes.length === 0) fail(`the tick kept no versions: ${answer.slice(0, 200)}`)
+}
+
+/** The route files that take `as_of`, each asked for a past day. */
+async function pastReads() {
+  const index = { '/api/prices/[key]': '/api/prices/model:xai:grok-4.5:standard' }
+  let asked = 0
+  for (const route of getRoutes()) {
+    const file = [
+      ...new Bun.Glob(`layers/*/server${route}.get.ts`.replace(/[[\]]/g, '\\$&')).scanSync({
+        cwd: ROOT,
+        dot: true,
+      }),
+    ][0]
+    if (!file || !readFileSync(resolve(ROOT, file), 'utf8').includes('asOf: true')) continue
+    const path = index[route as keyof typeof index] ?? route
+    await stats(isolates)
+    const response = await ask(`${path}?${AS_OF}`, 'app-1')
+    const body = await response.text()
+    // The fixtures were fetched just now, so no SKU was known then.
+    const unknown = route === '/api/prices/[key]' && response.status === 404
+    if (!unknown && (response.status !== 200 || !body.includes('"point_in_time"'))) {
+      fail(`${route} with as_of answered ${response.status}: ${body.slice(0, 200)}`)
+    }
+    asked++
+    await noD1(`${route} with as_of`)
+  }
+  if (asked === 0) fail('no route was asked with as_of')
+  console.info(`${asked} routes asked with as_of`)
+}
+
 const MCP_HEADERS = {
   'content-type': 'application/json',
   accept: 'application/json, text/event-stream',
@@ -466,6 +512,9 @@ try {
   await publicReads()
   await mcpTools()
   step('public reads asked')
+  await keepVersions()
+  step('versions kept')
+  await pastReads()
   await burst('burst')
   const moved = await ask('/__sql', 'app-0', { method: 'POST', body: MOVE_STAMP })
   if (!moved.ok) throw new Error(`could not move the stamp: ${await moved.text()}`)

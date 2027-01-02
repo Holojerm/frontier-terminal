@@ -7,8 +7,7 @@
 
 /** Requests a minute, per route, for each caller. */
 export const REQUEST_BUDGETS = {
-  /** `asOf`: point-in-time payloads that have to be built, on all routes together. */
-  anonymous: { read: 60, export: 30, asOf: 30 },
+  anonymous: { read: 60, export: 30 },
   research: { read: 600, export: 60 },
   systematic: { read: 1_200, export: 60, payload: 600 },
 } as const

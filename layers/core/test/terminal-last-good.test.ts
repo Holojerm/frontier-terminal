@@ -48,7 +48,6 @@ describe('freshOrLastGood', () => {
   it('answers a failed stamp read too, before any key is known', async () => {
     const { store } = mapStore()
     await serve(store, 't1', async () => ({ as_of: 'a' }))
-    // terminal-handler.ts › liveStamp throws this shape.
     const stampDown = () =>
       d1Down().catch((cause: unknown) => {
         throw createError({ statusCode: 503, message: 'Database unavailable', cause })

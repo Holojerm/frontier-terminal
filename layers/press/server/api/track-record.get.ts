@@ -7,6 +7,6 @@
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'track-record', limit: 60, windowSeconds: 60 })
   return serveTerminal(event, 'track-record', {
-    asOf: { mode: 'snapshot', query: (ctx) => queryTrackRecord(terminalDb, ctx) },
+    asOf: true,
   })
 })

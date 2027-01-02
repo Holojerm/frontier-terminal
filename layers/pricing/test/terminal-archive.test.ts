@@ -172,13 +172,6 @@ describe('archived price history', () => {
     },
   )
 
-  it('refuses an instant before the earliest readable capture', async () => {
-    await expect(assertArchiveKnowable(db, '2023-05-01T00:00:00.000Z')).rejects.toBeInstanceOf(
-      PointInTimeError,
-    )
-    await expect(assertArchiveKnowable(db, '2023-06-02T00:00:00.000Z')).resolves.toBeUndefined()
-  })
-
   it('reports how far each lab’s history reaches', POLLS, async () => {
     await poll()
     const { registry } = await live()

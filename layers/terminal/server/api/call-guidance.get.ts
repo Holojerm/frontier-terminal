@@ -21,11 +21,7 @@ export default defineEventHandler(async (event) => {
       : null
   return serveTerminal(event, 'call-guidance', {
     read: async (set) => scopeCallGuidance(await set.payload('call-guidance'), scope),
-    asOf: {
-      mode: 'filed',
-      query: (ctx) => queryCallGuidance(terminalDb, ctx, scope),
-      variant: JSON.stringify(scope),
-    },
+    asOf: true,
   })
 })
 
