@@ -59,7 +59,7 @@ dev.
 
 Workers Builds closes the gap with its deploy command, `bun run deploy:ci`: it runs
 `deploy:secrets` (holds the deploy while the Worker lacks a secret `fleet.json` › `secrets`
-names), `db:migrate:remote`, then `wrangler --cwd .output deploy`, so the schema lands before the
+names), `db:migrate:remote`, then `scripts/deploy.ts`, so the schema lands before the
 code that needs it. Add a new required secret to `fleet.json` › `secrets` in the same commit that
 starts reading it, and put it on the Worker before that commit merges, or the deploy is held.
 Three consequences:
@@ -390,6 +390,21 @@ not running and no TTY is available for sudo". Use `bunx nuxt dev --port <n>` wi
 your own (`bun dev:app` assumes 3000, which another checkout may hold). For Playwright scripts
 against `nuxt dev`, wait on `load` and a selector: with devtools on, the HMR websocket keeps
 `networkidle` from ever firing.
+
+## A deploy publishes its files before it takes traffic
+
+Published payloads are kept per payload epoch (`nuxt.config.ts` › `payloadEpoch`), so a build that
+changed a query starts with no files. `scripts/deploy.ts` uploads the build as a version, deploys it
+at 0%, asks that version by name (`Cloudflare-Workers-Version-Overrides`) to `POST /api/publish`,
+and only then gives it the traffic. If publishing fails, the old version keeps serving and the
+deploy is red: read its last answer in the build log, and the `published` line in Workers Logs.
+
+- `wrangler deploy` by hand skips this, and puts a new epoch live with nothing published. Use
+  `bun run deploy`.
+- A Durable Object migration can't be uploaded as a version, so wrangler refuses it. Ship the
+  migration alone with `bunx wrangler --cwd .output deploy`, in a build that changes no query.
+- Crons, routes and queue consumers are not part of a version; the script's last step,
+  `wrangler triggers deploy`, applies them.
 
 ## Workers Builds: dashboard Worker name must match `wrangler.toml`
 
