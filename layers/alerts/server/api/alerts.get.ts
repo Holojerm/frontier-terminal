@@ -4,8 +4,8 @@
 // accepted), or `all`. `lab` and `topic` keep alerts citing a row from that lab or axis; a
 // company's row counts for the lab it issues or parents (SpaceX's for xAI). `company` keeps
 // alerts citing a listed company's row, by ticker (NVDA, SPCX, MRVL).
-// `cursor` is a page's `next_cursor`. Every parameter is in the cache key. `as_of` returns
-// the alerts the store held at that instant (terminal-asof.ts › alertsKnownAt).
+// `cursor` is a page's `next_cursor`. `as_of` returns the alerts the store held at the end of
+// the UTC day before that instant (terminal-asof.ts › alertsKnownAt).
 
 import { z } from 'zod'
 
@@ -37,20 +37,8 @@ export default defineEventHandler(async (event) => {
     querySchema.parse,
   )
   const filter = { lab, topic, company, cursor }
-  const variant = [
-    tier,
-    limit,
-    lab ?? '',
-    topic ?? '',
-    company ?? '',
-    cursor ? `${cursor.created_at}~${cursor.id}` : '',
-  ].join(':')
   return serveTerminal(event, 'alerts', {
     read: (set) => publishedAlerts(set, limit, tier, filter),
-    asOf: {
-      mode: 'snapshot',
-      query: (ctx) => queryAlerts(terminalDb, ctx, limit, tier, filter),
-      variant,
-    },
+    asOf: true,
   })
 })

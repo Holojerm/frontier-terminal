@@ -144,19 +144,6 @@ describe('archived hiring history', () => {
     expect([...c.notes.method].join(' ')).toContain('some boards were added later')
   })
 
-  it('refuses an instant before the earliest readable board', async () => {
-    await expect(
-      assertArchiveKnowable(db, '2024-12-01T00:00:00.000Z', 'hiring'),
-    ).rejects.toBeInstanceOf(PointInTimeError)
-    await expect(
-      assertArchiveKnowable(db, '2025-01-02T00:00:00.000Z', 'hiring'),
-    ).resolves.toBeUndefined()
-    // A board copy is not a price list.
-    await expect(assertArchiveKnowable(db, '2025-01-02T00:00:00.000Z')).rejects.toBeInstanceOf(
-      PointInTimeError,
-    )
-  })
-
   it('reports reach and states every gap with what the Archive held', POLLS, async () => {
     await poll()
     const { registry } = await live()

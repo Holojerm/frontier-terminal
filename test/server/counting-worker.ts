@@ -70,6 +70,10 @@ const closedGate = {
   }),
 }
 
+/** The index of versions as stored, or nothing. */
+const versionsOf = async (env: Env) =>
+  (await (await env.BLOB.get('published/asof/index.json'))?.text()) ?? '{}'
+
 let wrapped: Env | undefined
 const counting = (env: Env): Env =>
   (wrapped ??= {
@@ -96,6 +100,15 @@ export default {
       await env.BLOB.delete(objects.map((o) => o.key))
       const publish = new Request(new URL('/api/publish', request.url), { method: 'POST' })
       return app.default.fetch(publish, counting(env), ctx) as Promise<Response>
+    }
+    if (pathname === '/__cron') {
+      // The five-minute tick, which also keeps the versions as_of is answered from. Uncounted.
+      const waits: Promise<unknown>[] = []
+      const during = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+      const tick = { cron: '*/5 * * * *', scheduledTime: Date.now() }
+      await app.default.scheduled(tick, env, { ...during, passThroughOnException() {} })
+      for (let i = 0; i < waits.length; i++) await waits[i]
+      return new Response(await versionsOf(env))
     }
     if (pathname === '/__sql') {
       return Response.json(await env.DB.prepare(await request.text()).run())

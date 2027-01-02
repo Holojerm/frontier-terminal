@@ -28,10 +28,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
     },
     ({ group, ticker, as_of }) =>
       asOfErrors(async () => {
-        const exposure = await read('exposure', as_of, (set) => set.payload('exposure'), {
-          mode: 'filed',
-          query: (ctx) => queryExposure(deps.db, ctx),
-        })
+        const exposure = await read('exposure', as_of, (set) => set.payload('exposure'))
         return json({
           ...exposure,
           series: exposure.series.filter(

@@ -697,6 +697,12 @@ export const SCHEMA_RELEASES: readonly SchemaRelease[] = [
     summary:
       'OpenAI’s incident components go back further. Its status page’s RSS feed lists about three months of incidents where the JSON feed holds 25, so an incident stored from an earlier read now takes its components from the RSS item of the same id. Its impact, status and times stay as stored. components is filled on OpenAI’s incidents back to late September 2026, where it began at 2026-12-01, in /api/incidents, get_incidents and the payload of the incidents export, and coverage_from on OpenAI’s products and surfaces rows moves back with it. No columns changed.',
   },
+  {
+    version: '1.59.0',
+    date: '2027-01-02',
+    summary:
+      'as_of answers by the day on /api and MCP. The 12 routes that take as_of now answer with the payload as it stood at the last midnight UTC at or before the instant asked for, where they used to rebuild it for that exact instant. point_in_time.version is that midnight, and point_in_time.requested stays the instant asked for. schema_version in such an answer is the one in force when that day’s payload was made, so an older answer can lack a field added since. Before our first fetch, prices and hiring answer as of the last Internet Archive capture and exposure as of the last filing day. /export tables still take as_of to the instant. No export column changed.',
+  },
 ]
 
 export const SCHEMA_VERSION = SCHEMA_RELEASES.at(-1)!.version

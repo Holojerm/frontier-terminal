@@ -1,5 +1,4 @@
-// A D1 failure inside a route's query is a 503 like one in the stamp read
-// (terminal-handler.ts › liveStamp), not a bare 500, which the status and the
+// A D1 failure inside a route's query is a 503, not a bare 500, which the status and the
 // digest would call a bug in our code.
 
 const D1_FAULT = /^Failed query: |D1_|SQLITE_|Network connection lost|storage (?:operation|caused)/i

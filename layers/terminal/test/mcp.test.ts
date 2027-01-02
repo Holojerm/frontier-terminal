@@ -53,14 +53,7 @@ const deps: McpDeps = {
     const stored = await readManifest(bucket, EPOCH)
     return setOf(stored!.manifest, async (hash) => (await bucket.get(fileKey(hash)))!.text())
   },
-  serveAt: async (_name, at, query) => {
-    await assertKnowable(db, at)
-    const ctx = queryContext(sourcesYaml, await pollStampAt(db, at), FIXED_NOW, at)
-    const data = await query(ctx)
-    return (
-      data === null ? null : served({ ...data, point_in_time: pointInTimeMeta(at, ctx.notes) })
-    ) as never
-  },
+  publishedAt: (name, at, read, key) => answerAt(name, at, read, key, bucket),
   llmsTxt: LLMS,
   appUrl: 'https://example.com',
   status: {
@@ -130,6 +123,19 @@ beforeAll(async () => {
     now: FIXED_NOW,
   })
   expect(result.status).toBe('published')
+  // The next day's first tick, before anything else is published.
+  const kept = await keepVersions({
+    db,
+    bucket,
+    lock: memoryStore(),
+    epoch: EPOCH,
+    sourcesYaml,
+    payloads: PAYLOADS,
+    now: () => new Date('2026-09-08T00:05:00Z'),
+    keep: 'missing',
+    budgetMs: 120_000,
+  })
+  expect(kept).toMatchObject({ status: 'done', failed: [] })
 }, 120_000)
 afterAll(() => vi.unstubAllGlobals())
 
@@ -596,38 +602,45 @@ describe('tools/call', () => {
     expect(total).toBeCloseTo(1, 6)
   })
 
-  it('as_of: a point-in-time payload says how it was rebuilt; a bad or too-early instant is a tool error', async () => {
-    const later = new Date(Date.parse('2026-09-07T11:00:00Z')).toISOString()
-    const alerts = (await tool('get_alerts', { as_of: '2026-09-07T11:00:00Z' }))
-      .structuredContent as {
-      total: number
-      point_in_time: { requested: string; method: string[]; unverified: string[] }
-    }
-    expect(alerts.total).toBe(1)
-    expect(alerts.point_in_time.requested).toBe(later)
-    expect(alerts.point_in_time.method.join(' ')).toContain('created_at')
+  it('as_of: the payload as it stood at the last midnight, which it names', async () => {
+    const live = (await tool('get_prices', { provider: 'xai' })).structuredContent!
+    const then = (await tool('get_prices', { provider: 'xai', as_of: '2026-09-08T09:00:00+02:00' }))
+      .structuredContent!
+    expect(then).toMatchObject({
+      rows: live.rows,
+      as_of: live.as_of,
+      point_in_time: {
+        requested: '2026-09-08T07:00:00.000Z',
+        version: '2026-09-08T00:00:00.000Z',
+        method: [expect.stringContaining('as it stood on the site')],
+        unverified: [],
+        license: 'CC-BY-4.0',
+      },
+    })
+    const alerts = await tool('get_alerts', { as_of: '2026-09-08T00:00:00Z' })
+    expect(alerts.structuredContent).toMatchObject({ total: 1 })
+    const sku = { key: 'model:xai:grok-4.7:standard', as_of: '2026-09-08T00:00:00Z' }
+    expect((await tool('get_price_history', sku)).structuredContent).toMatchObject({
+      point_in_time: { version: '2026-09-08T00:00:00.000Z' },
+    })
+  })
 
-    const prices = (await tool('get_prices', { provider: 'xai', as_of: later }))
-      .structuredContent as {
-      rows: unknown[]
-      point_in_time: { unverified: string[] }
-    }
-    expect(prices.rows.length).toBeGreaterThan(0)
-    expect(prices.point_in_time.unverified).toEqual([])
-
-    const early = await tool('get_hiring', { as_of: '2026-09-07T09:00:00Z' })
+  it('as_of: a bad or too-early instant is a tool error', async () => {
+    const early = await tool('get_revenue', { as_of: '2026-09-07T11:00:00Z' })
     expect(early.isError).toBe(true)
-    expect(early.content[0]!.text).toContain('before the first snapshot')
+    expect(early.content[0]!.text).toContain('first day we can answer for (2026-09-08T00:00:00')
     const vague = await tool('get_revenue', { as_of: '2026-09-07' })
     expect(vague.isError).toBe(true)
     expect(vague.content[0]!.text).toContain('timezone')
+    const unknown = { key: 'model:xai:grok-0:standard', as_of: '2026-09-08T00:00:00Z' }
+    expect((await tool('get_price_history', unknown)).isError).toBe(true)
   })
 
   it('carries schema_version, as the JSON routes do', async () => {
     const now = (await tool('get_prices')).structuredContent!
     expect(now.schema_version).toBe(SCHEMA_VERSION)
     expect(Object.keys(now)[0]).toBe('schema_version')
-    const then = (await tool('get_alerts', { as_of: '2026-09-07T11:00:00Z' })).structuredContent!
+    const then = (await tool('get_alerts', { as_of: '2026-09-08T11:00:00Z' })).structuredContent!
     expect(then.schema_version).toBe(SCHEMA_VERSION)
   })
 

@@ -1,4 +1,4 @@
-// GET /api/prices/<entity_key>: one SKU's observations. The key is part of the cache key.
+// GET /api/prices/<entity_key>: one SKU's observations.
 // `as_of` cuts the series at that instant. Archived points (the Internet Archive backfill)
 // come first, basis 'archived'.
 
@@ -25,11 +25,8 @@ export default defineEventHandler(async (event) => {
 
   const history = await serveTerminal(event, 'price-history', {
     read: (set) => set.member('price-history', key),
-    asOf: {
-      mode: 'pricing',
-      query: (ctx) => queryPriceHistory(terminalDb, ctx, key),
-      variant: key,
-    },
+    asOf: true,
+    key,
   })
   if (history === null) throw createError({ statusCode: 404, message: 'SKU not found' })
   return history

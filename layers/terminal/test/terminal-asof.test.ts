@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { runRefresh } from '../../core/server/pipeline/refresh'
 import { exportTable } from '#server/registries/export-tables'
+import { PAYLOADS } from '#server/registries/payloads'
 import {
   fixtureFetcher as fetcher,
   fixtureText,
@@ -12,6 +13,9 @@ import {
   xaiRepricedAndDelisted,
 } from '#layers/core/test/pipeline/fixtures'
 import { wipeStore } from '#layers/core/test/pipeline/harness'
+
+// A virtual module of the Nitro build, which the payload registry's imports reach.
+vi.mock('raw:~~/sources.yaml', () => ({ default: '' }))
 
 // Point-in-time reads. The golden property: a query asked `as_of` an instant
 // returns what the same query returned live at that instant, after the store
@@ -101,13 +105,15 @@ const ROUTES = Object.fromEntries(
 )
 
 describe('which routes answer as_of', () => {
-  it('lists every route that rebuilds its payload as of T, and no other', () => {
+  it('lists every route whose payload has versions, and no other', () => {
     const answering = Object.keys(ROUTES)
-      .filter((path) =>
-        /asOf: \{\s*mode: '(snapshot|pricing|hiring|filed)'|parseAsOfQuery/.test(ROUTES[path]!),
-      )
+      .filter((path) => /asOf: true/.test(ROUTES[path]!))
       .sort()
     expect(answering).toEqual([...AS_OF_ROUTES].sort())
+    const names = answering.map(
+      (path) => /serveTerminal\(event, '([\w-]+)'/.exec(ROUTES[path]!)![1],
+    )
+    expect(names.sort()).toEqual(PAYLOADS.flatMap((p) => (p.asOf ? [p.name] : [])).sort())
   })
 
   it('refuses as_of on the page payload rather than serving today’s page under it', () => {
@@ -116,16 +122,11 @@ describe('which routes answer as_of', () => {
 })
 
 describe('caches', () => {
-  it('never let a historical answer and the live one share an entry', () => {
+  it('never serve a page asked for with as_of from the live one’s entry', () => {
     // A page with any query string is neither served from nor stored in the HTML cache.
     expect(isCacheableDocument({ method: 'GET', path: '/prices' })).toBe(true)
     expect(isCacheableDocument({ method: 'GET', path: '/prices?as_of=2026-10-01T00:00:00Z' })).toBe(
       false,
-    )
-    // terminalPayloadAt keys on the instant (terminal-handler.ts › cacheName).
-    const stamp = '2026-10-02T00:00:00.000Z'
-    expect(terminalCacheKey('prices@dev', stamp)).not.toBe(
-      terminalCacheKey('prices@dev:|as_of=2026-10-01T00:00:00.000Z', stamp),
     )
   })
 })

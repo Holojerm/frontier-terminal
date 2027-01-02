@@ -182,14 +182,14 @@ with `asOf` in the registry has one at every UTC midnight. The day's first `publ
 the live set; a missing day is built by the payload's own query with `ctx.at` set, a few minutes a
 tick, and logged as `versions_kept`. A deploy does not rebuild them, so a change that corrects the
 past (a fixed query, older rows loaded) needs that payload's `rev` raised, and a reader of an old
-version can meet a payload without a field added since.
+version can meet a payload without a field added since. `as_of` is answered from them
+(`version-read.ts`): the newest version at or before the instant, by the route's own `read`.
 
 `bun run load:check` (in `bun run ci`, after the build) runs the built Worker, publishes, asks
 every GET route, every MCP tool and a burst of pages, and fails on a single D1 statement. A route
 that has to read D1 goes in its `EXEMPT` list with the reason.
 
-Three things still read D1: `/export`, a request with an API key (`verifyApiKey`), and `as_of`.
-They go through **the compute gate** (`compute-gate.ts`), one Durable Object (`COMPUTE_GATE`) that
+Two things still read D1: `/export` and a request with an API key (`verifyApiKey`). They go through **the compute gate** (`compute-gate.ts`), one Durable Object (`COMPUTE_GATE`) that
 grants a few leases at a time for the whole site, and refuses everything for 5 seconds after an
 overload. An export page takes one of its two export slots (`compute-gate-client.ts` ›
 `gatedExportRead`); with none free in 8 seconds the file is a 429, and during an overload a 503,

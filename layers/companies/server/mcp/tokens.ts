@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 
-export function registerTokenClaimTools({ server, deps, read }: McpKit): void {
+export function registerTokenClaimTools({ server, read }: McpKit): void {
   server.registerTool(
     'get_token_claims',
     {
@@ -20,10 +20,7 @@ export function registerTokenClaimTools({ server, deps, read }: McpKit): void {
     },
     ({ lab, as_of }) =>
       asOfErrors(async () => {
-        const data = await read('token-claims', as_of, (set) => set.payload('token-claims'), {
-          mode: 'filed',
-          query: (ctx) => queryTokenClaims(deps.db, ctx),
-        })
+        const data = await read('token-claims', as_of, (set) => set.payload('token-claims'))
         return json(lab ? tokenClaimsForLab(data, lab) : data)
       }),
   )

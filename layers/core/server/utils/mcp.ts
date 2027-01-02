@@ -3,8 +3,8 @@
 //
 // It lives inside the one Worker: a second Worker calling the JSON API would
 // funnel every MCP user through one egress IP into the per-IP rate limit. Here
-// every tool calls its JSON route's query function, reads the same KV entry
-// (terminalPayload), and is rate-limited per client IP by the same rateLimit().
+// every tool reads the files its JSON route reads (published-read.ts) and is
+// rate-limited per client IP by the same rateLimit().
 // No auth: the data is public.
 //
 // Stateless and JSON on both protocol eras: a fresh McpServer per request, so no
@@ -13,8 +13,7 @@
 // createMcpHandler, the split the SDK documents on isLegacyRequest().
 //
 // A new JSON route gets a tool in its domain's file under server/mcp/ (listed in
-// server/registries/mcp-tools.ts) that calls the same query through `deps.serve`
-// with the route's cache name and variant, so both fill one KV entry.
+// server/registries/mcp-tools.ts) that reads the route's payload through `read`.
 
 import {
   McpServer,
@@ -31,18 +30,8 @@ export interface McpDeps {
   db: PipelineDb
   /** The newest published set (published-read.ts): the files the JSON routes answer from. */
   published(): Promise<PublishedSet>
-  /**
-   * A payload as of the instant `at`, for a tool given `as_of`: the route passes
-   * terminalPayloadAt(), which refuses an instant `asOf` cannot answer with a
-   * 400 and adds point_in_time to the payload.
-   */
-  serveAt<T extends object | null>(
-    name: string,
-    at: string,
-    query: (ctx: QueryContext) => Promise<T>,
-    variant?: Variant,
-    asOf?: RebuiltAsOf,
-  ): Promise<AsOfPayload<T>>
+  /** The same as it stood at an earlier instant (version-read.ts › answerAt), for a tool given `as_of`. */
+  publishedAt: typeof answerAt
   /** The site's llms.txt body: the same bytes GET /llms.txt serves. */
   llmsTxt: string
   /** Canonical origin, no trailing slash. */

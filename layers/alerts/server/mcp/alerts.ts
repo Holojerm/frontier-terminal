@@ -47,16 +47,8 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
       asOfErrors(async () => {
         const tier = asked === 'ticker' ? 'info' : asked
         const depth = severity ? ALERT_SEARCH_DEPTH : limit
-        const alerts = await read(
-          'alerts',
-          as_of,
-          (set) => publishedAlerts(set, depth, tier, { lab, topic }),
-          {
-            mode: 'snapshot',
-            query: (ctx) => queryAlerts(deps.db, ctx, depth, tier, { lab, topic }),
-            variant:
-              lab || topic ? `${tier}:${depth}:${lab ?? ''}:${topic ?? ''}:` : `${tier}:${depth}`,
-          },
+        const alerts = await read('alerts', as_of, (set) =>
+          publishedAlerts(set, depth, tier, { lab, topic }),
         )
         if (!severity) return json(alerts)
         return json({
@@ -105,12 +97,7 @@ export function registerAlertTools({ server, deps, read }: McpKit): void {
     },
     ({ as_of }) =>
       asOfErrors(async () =>
-        json(
-          await read('track-record', as_of, (set) => set.payload('track-record'), {
-            mode: 'snapshot',
-            query: (ctx) => queryTrackRecord(deps.db, ctx),
-          }),
-        ),
+        json(await read('track-record', as_of, (set) => set.payload('track-record'))),
       ),
   )
 }
