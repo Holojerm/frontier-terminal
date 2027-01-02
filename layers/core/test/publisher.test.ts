@@ -40,9 +40,10 @@ const poll = (at: string) =>
     source_url: 'https://status.openai.com',
   } as typeof schema.sourceRuns.$inferInsert)
 
-const read = async (name: string, key?: string) => {
-  const stored = await readManifest(bucket, epoch)
-  return readPublishedFile<Record<string, unknown>>(bucket, stored!.manifest.payloads[name]!, key)
+const read = async (name: string, key = SINGLE_FILE) => {
+  const { manifest } = (await readManifest(bucket, epoch))!
+  const set = setOf(manifest, async (hash) => (await bucket.get(fileKey(hash)))!.text())
+  return set.file<Record<string, unknown>>(name, key)
 }
 
 const rows = { value: 1 }
@@ -165,5 +166,52 @@ describe('sharded', () => {
     for (const k of ['model:openai:gpt-5', 'model:xai:grok-4.7:standard']) {
       expect(files[shardOf(k, 8)]![k]).toEqual({ k })
     }
+  })
+})
+
+describe('a new build’s first run', () => {
+  it('does not store again what the last build’s set already holds', async () => {
+    rows.value = 77
+    await run([prices])
+    epoch = `test-${++epochs}`
+    expect(await run([prices])).toMatchObject({ status: 'published', runs: [{ stored: 0 }] })
+    expect(await read('prices')).toMatchObject({ rows: 77 })
+  })
+})
+
+describe('the sweep', () => {
+  const DAY = 24 * 60 * 60_000
+  const filesStored = async () =>
+    (await bucket.list({ prefix: `${PUBLISHED_PREFIX}/files/` })).objects.map((o) => o.key)
+
+  it('keeps what a manifest names and what is new, and deletes the rest', async () => {
+    // Content no other test's manifest names.
+    rows.value = 41
+    await run([prices])
+    const replaced = (await readManifest(bucket, epoch))!.manifest.payloads.prices!.files['']!
+    rows.value = 42
+    await poll('2026-12-20T11:30:00.000Z')
+    await run([prices])
+    const named = (await readManifest(bucket, epoch))!.manifest.payloads.prices!.files['']!
+
+    await sweepPublished(bucket, epoch, new Date())
+    expect(await filesStored()).toContain(fileKey(replaced))
+
+    await sweepPublished(bucket, epoch, new Date(Date.now() + 2 * DAY))
+    expect(await filesStored()).not.toContain(fileKey(replaced))
+    expect(await filesStored()).toContain(fileKey(named))
+  })
+
+  it('keeps another build’s set for two weeks, and its own for ever', async () => {
+    await run([prices])
+    const other = epoch
+    epoch = `test-${++epochs}`
+    rows.value = 3
+    await run([prices])
+    await sweepPublished(bucket, epoch, new Date(Date.now() + 2 * DAY))
+    expect(await readManifest(bucket, other)).not.toBeNull()
+    await sweepPublished(bucket, epoch, new Date(Date.now() + 20 * DAY))
+    expect(await readManifest(bucket, other)).toBeNull()
+    expect(await readManifest(bucket, epoch)).not.toBeNull()
   })
 })

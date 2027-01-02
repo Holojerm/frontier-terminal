@@ -32,14 +32,6 @@ export const STALE_PAYLOADS_STATE = 'stale-payloads'
  */
 export const STALE_PAYLOADS_CONTEXT = 'stalePayloads'
 
-/**
- * On the cache warm's render requests, whose payloads must all be this stamp's.
- * Nuxt forwards a render's request headers to the requests the page makes
- * in-process, which is where serveTerminal reads it. A reader who sends it gets
- * only what every reader got before stand-ins: a compute in the request.
- */
-export const WARM_RENDER_HEADER = 'x-cache-warm'
-
 /** A payload's own `as_of`, or null for one that carries none. */
 export function payloadAsOf(payload: unknown): string | null {
   const asOf = (payload as { as_of?: unknown } | null)?.as_of

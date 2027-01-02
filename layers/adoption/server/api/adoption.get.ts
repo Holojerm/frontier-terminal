@@ -3,6 +3,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'adoption', limit: 60, windowSeconds: 60 })
-  const variant = () => recipeRunsStamp(terminalDb, ADOPTION_RECIPE_IDS)
-  return serveTerminal(event, 'adoption', () => queryAdoption(terminalDb), { variant })
+  return serveTerminal(event, 'adoption')
 })

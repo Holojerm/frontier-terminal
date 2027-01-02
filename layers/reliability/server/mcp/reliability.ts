@@ -32,11 +32,7 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const incidents = await deps.serve(
-        'incidents',
-        (ctx) => queryIncidents(deps.db, ctx),
-        () => incidentArchiveStamp(deps.db),
-      )
+      const incidents = await (await deps.published()).payload('incidents')
       if (!provider) return json(incidents)
       const { monthly } = incidents
       return json({
@@ -74,11 +70,7 @@ export function registerReliabilityTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const probes = await deps.serve(
-        'probes',
-        (ctx) => queryProbes(deps.db, ctx),
-        () => probesStamp(deps.db),
-      )
+      const probes = await (await deps.published()).payload('probes')
       if (!provider) return json(probes)
       return json({ ...probes, labs: probes.labs.filter((l) => l.lab === provider) })
     },

@@ -104,9 +104,7 @@ describe('which routes answer as_of', () => {
   it('lists every route that rebuilds its payload as of T, and no other', () => {
     const answering = Object.keys(ROUTES)
       .filter((path) =>
-        /asOf: '(snapshot|pricing|hiring|filed)'|terminalPayloadAt|parseAsOfQuery/.test(
-          ROUTES[path]!,
-        ),
+        /asOf: \{\s*mode: '(snapshot|pricing|hiring|filed)'|parseAsOfQuery/.test(ROUTES[path]!),
       )
       .sort()
     expect(answering).toEqual([...AS_OF_ROUTES].sort())

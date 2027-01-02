@@ -1,8 +1,5 @@
 // The feed itself: coverage, reliability, and deployment status.
 
-import { repoSlug, workflowRunsUrl } from '../../../reliability/server/pipeline/reliability/deploys'
-import manifest from '~~/fleet.json'
-
 export function registerFeedTools({ server, deps }: McpKit): void {
   server.registerTool(
     'get_coverage',
@@ -21,14 +18,7 @@ export function registerFeedTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'coverage',
-          (ctx) => queryCoverage(deps.db, ctx),
-          () => recipeRunsStamp(deps.db),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('coverage')),
   )
 
   server.registerTool(
@@ -46,21 +36,7 @@ export function registerFeedTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () => {
-      const slug = repoSlug(manifest.links.github ?? '')
-      const opts = {
-        buildSha: deps.status.buildSha || null,
-        repoUrl: manifest.links.github ?? '',
-        runsUrl: slug ? workflowRunsUrl(slug) : '',
-      }
-      return json(
-        await deps.serve(
-          'reliability',
-          (ctx) => queryReliability(deps.db, ctx, opts),
-          () => reliabilityStamp(deps.db),
-        ),
-      )
-    },
+    async () => json(await (await deps.published()).payload('reliability')),
   )
 
   server.registerTool(

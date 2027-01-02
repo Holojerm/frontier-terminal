@@ -30,9 +30,13 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
           await read(
             'call-guidance',
             as_of,
-            (ctx) => queryCallGuidance(deps.db, ctx, ticker ? { ticker } : null),
-            { input: ticker ?? '', stamp: () => callGuidanceStamp(deps.db) },
-            'filed',
+            async (set) =>
+              scopeCallGuidance(await set.payload('call-guidance'), ticker ? { ticker } : null),
+            {
+              mode: 'filed',
+              query: (ctx) => queryCallGuidance(deps.db, ctx, ticker ? { ticker } : null),
+              variant: ticker,
+            },
           ),
         ),
       ),
@@ -57,7 +61,10 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const revenue = await read('revenue', as_of, (ctx) => queryRevenue(deps.db, ctx))
+        const revenue = await read('revenue', as_of, (set) => set.payload('revenue'), {
+          mode: 'snapshot',
+          query: (ctx) => queryRevenue(deps.db, ctx),
+        })
         if (!provider) return json(revenue)
         return json({
           ...revenue,
@@ -87,7 +94,7 @@ export function registerFilingTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const data = await deps.serve('prospectus', (ctx) => queryProspectus(deps.db, ctx))
+      const data = await (await deps.published()).payload('prospectus')
       if (!provider) return json(data)
       return json({ ...data, issuers: data.issuers.filter((i) => i.provider === provider) })
     },

@@ -6,7 +6,7 @@ import { compareRows } from '../app/utils/compare-table'
 import { powerCell, readoutCells, tiedCell } from '../app/utils/readout'
 import { buildTearSheet } from '../app/utils/tear-sheet'
 import { releasesInput } from '../app/utils/tear-sheet-panels'
-import { PAYLOADS, SKU_SHARDS } from '#server/registries/payloads'
+import { PAYLOADS } from '#server/registries/payloads'
 import { feedFigureGap, feedGap } from '#layers/core/app/utils/feed-gap'
 import { fixtureText, raw } from '#layers/core/test/pipeline/fixtures'
 import { memoryStore } from '#layers/core/test/pipeline/harness'
@@ -447,11 +447,8 @@ describe('the published files', () => {
   let manifest: Manifest
   let live: QueryContext
 
-  const file = async <T>(name: string, key?: string) => {
-    const found = await readPublishedFile<T>(bucket, manifest.payloads[name]!, key)
-    if (!found) throw new Error(`${name}/${key} is not published`)
-    return found
-  }
+  let set: PublishedSet
+
   /** The fill raises one alert; these cite stored rows of every kind, some of them twice a day. */
   const seedAlerts = async () => {
     const entities = await db.select().from(schema.entities)
@@ -498,7 +495,8 @@ describe('the published files', () => {
     }))
     for (const row of [...rows, ...repeats]) await db.insert(schema.alerts).values(row)
   }
-  const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value))
+  /** A query's answer as a route sends it. */
+  const sent = <T>(value: T): unknown => JSON.parse(JSON.stringify(served(value)))
 
   beforeAll(async () => {
     vi.stubGlobal('useRuntimeConfig', () => ({
@@ -517,6 +515,7 @@ describe('the published files', () => {
     })
     expect(result.status).toBe('published')
     manifest = (await readManifest(bucket, 'fixture-fill'))!.manifest
+    set = setOf(manifest, async (hash) => (await bucket.get(fileKey(hash)))!.text())
   }, FILL)
   afterAll(() => vi.unstubAllGlobals())
 
@@ -529,7 +528,7 @@ describe('the published files', () => {
   })
 
   it('answer every alert filter, tier and page as the query does', async () => {
-    const index = await file<AlertIndex>('alerts', ALERT_INDEX_FILE)
+    const index = (await set.file<AlertIndex>('alerts', ALERT_INDEX_FILE))!
     expect(index.rows.length).toBeGreaterThan(ALERTS_PER_CHUNK)
     expect(index.rows.some((r) => r.repeat)).toBe(true)
     const filters: AlertFilter[] = [
@@ -545,10 +544,8 @@ describe('the published files', () => {
         let cursor: AlertCursor | undefined
         for (let page = 0; page < 3; page++) {
           const want = await queryAlerts(db, live, 30, tier, { ...filter, cursor })
-          const got = await alertPage(index, 30, tier, { ...filter, cursor }, (key) =>
-            file('alerts', key),
-          )
-          expect(json(got), JSON.stringify({ filter, tier, page })).toEqual(json(want))
+          const got = await publishedAlerts(set, 30, tier, { ...filter, cursor })
+          expect(got, JSON.stringify({ filter, tier, page })).toEqual(sent(want))
           if (!want.next_cursor) break
           cursor = parseAlertCursor(want.next_cursor)!
         }
@@ -557,25 +554,24 @@ describe('the published files', () => {
   })
 
   it('hold each alert and each SKU history as the query returns it', async () => {
-    const index = await file<AlertIndex>('alerts', ALERT_INDEX_FILE)
+    const index = (await set.file<AlertIndex>('alerts', ALERT_INDEX_FILE))!
     for (const { id } of index.rows.slice(0, 10)) {
-      const shard = await file<Record<string, unknown>>('alert', shardOf(id, ALERT_SHARDS))
-      expect(shard[id]).toEqual(json(await queryAlert(db, live, id)))
+      expect(await set.member('alert', id)).toEqual(sent(await queryAlert(db, live, id)))
     }
     const { rows } = await queryPrices(db, live)
     expect(rows.length).toBeGreaterThan(50)
     for (const { entity_key } of rows.filter((_, i) => i % 10 === 0)) {
-      const shard = await file<Record<string, unknown>>(
-        'price-history',
-        shardOf(entity_key, SKU_SHARDS),
+      expect(await set.member('price-history', entity_key)).toEqual(
+        sent(await queryPriceHistory(db, live, entity_key)),
       )
-      expect(shard[entity_key]).toEqual(json(await queryPriceHistory(db, live, entity_key)))
     }
   })
 
   it('hold the ground truth of each lab', async () => {
     for (const lab of LABS) {
-      expect(await file('ground-truth', lab)).toEqual(json(await queryGroundTruth(db, live, lab)))
+      expect(await set.payload('ground-truth', lab)).toEqual(
+        sent(await queryGroundTruth(db, live, lab)),
+      )
     }
   })
 })

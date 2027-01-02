@@ -151,92 +151,52 @@ Anything a sweep filters on needs an **index**. A `LIMIT` bounds rows deleted, n
 examined, so an unindexed predicate full-scans the table every tick and slows as the table
 grows. That is why `ops_events` is pruned by `created_at`, which every read of it filters on.
 
-## A D1 fault no longer shows as a 503 when the route has a last good payload
+## Public reads answer from files, and `load:check` fails one that touches D1
 
-While D1 refuses reads, a payload route answers 200 with the last payload a compute stored for
-it (`layers/core/server/utils/terminal-cache.ts` › `freshOrLastGood`), up to
-`TERMINAL_CACHE_TTL_SECONDS` old. The response is `no-store`, carries `x-payload-stale: <as_of>`,
-and a page rendered from one is marked `x-render-degraded`, so neither the HTML cache nor the
-cache warm keeps it. The page's amber notice is fed by the render's context on the server and
-by that header in the browser (`layers/core/app/plugins/stale-payloads.client.ts` wraps
-`globalThis.fetch`, since a plugin cannot replace the `$fetch` that `useFetch` calls). There is no 5xx, so the error plugin spools nothing; `terminalPayload` spools
-`stale_payload_served` itself, at most one row per isolate per ten minutes with the count since
-the last (`layers/core/server/utils/stale-report.ts`). Anything reported while D1 is failing,
-this and a D1-caused 5xx, goes to KV first (`ops-spool.ts`) and reaches `ops_events` at the next
-half-hourly `ops:watch`, dated when it happened: an insert sent then would be refused too. Every
-stale answer is also logged under that name (with
-the route) in Workers logs. Its usual cause is a query that scans a table on every request:
-`bunx wrangler d1 insights frontier-terminal-db --sort-by=reads --time-period=1d` ranks them, and
-a cache stamp over a whole table reads `row_counts` through `countedStamp`, never `count(*)`. A route with no entry left still
-answers `503 Database unavailable`. A point-in-time (`as_of`) request never falls back.
+D1 runs one query at a time and answers "overloaded" to everyone once a burst has used too much
+of it (#744). So readers never reach it. `publish:run` builds every payload whose data moved,
+after each poll and every five minutes, and stores it in R2: content-addressed files under
+`published/files/` and one manifest per payload epoch (`published.ts`, `publisher.ts`). Pages,
+`/api/*`, the feeds, the sitemap and MCP read that set (`published-read.ts`), through the
+isolate's memory, then the colo's cache, then R2.
 
-The same payload also answers a plain cache miss in the 90 seconds after an isolate first sees a
-new stamp (`STAND_IN_WINDOW_MS`), when one stored in the last 20 minutes exists: a poll orphans
-every entry at once, and until 2026-12-09 every reader in those seconds was a recompute. The
-response is marked the same way (`no-store`, `x-payload-stale`, the page's notice, a render the
-HTML cache does not keep) and this stamp's payload is computed behind the response, two at a time
-(`BACKGROUND_SLOTS`). It logs `previous_payload_served` and spools
-nothing. The cache warm's renders send `x-cache-warm` and always compute. So a page that shows
-the notice right after a poll is not a fault; `stale_payload_served` in the spool is.
+- **Add a payload** in `server/registries/payloads.ts` and serve it with
+  `serveTerminal(event, '<name>')`, or cut it from the set with `{ read: (set) => … }`. An MCP tool
+  takes it from `deps.published()`. Never query D1 in a handler.
+- **A filter is applied to the published file**, in memory (`alert-pages.ts`), or is a file of its
+  own. A family of many members is sharded (`shardOf`).
+- **A payload read from a table no poll writes** needs its own `stamp`, or it stays as it was until
+  the next poll.
+- **A build that throws** keeps its last good files and spools `payload_build_failed`. Readers see
+  the older `as_of`. The next run tries again.
+- **An isolate keeps the manifest for 5 seconds**, so a reader can trail a publish by that much.
+  Code that has just published calls `forgetPublished()`.
+- **Nothing published answers 503.** A deploy publishes its own epoch before it takes traffic
+  (`scripts/deploy.ts`), so that means the deploy went around it.
+- **`nuxt dev` builds payloads live** (`published-dev.ts`): a change to a query shows on reload.
+- A compute is only as quick as its round trips to D1: 60 to 130 ms each from a Worker. Never loop
+  over ids in a payload's query: use `inIds()` (`pipeline-store.ts`) or a join (#1151).
 
-**Notices all day mean the stamp moves too often**, not that D1 is slow. Count `source_runs` and
-`judge_runs` per hour. On 2026-12-28 the judge ran 8 to 9 times an hour for a class-map cell it
-could never fill, each run moved the stamp, and the share of loads with old panels doubled. So
-the stamp reads `judge_runs.changed_at`, null on a run that changed nothing, and a cell is
-offered `MAX_ASKS` times per page text (`class-map.ts`). A new judge review needs its own way to
-record "nothing found", or it is offered, and paid for, on every run.
+`bun run load:check` (in `bun run ci`, after the build) runs the built Worker, publishes, asks
+every GET route, every MCP tool and a burst of pages, and fails on a single D1 statement. A route
+that has to read D1 goes in its `EXEMPT` list with the reason.
 
-The pointer to a route's last payload is keyed on the payload epoch, a hash of every tracked
-file outside `app/`, the tests, the docs and `public/` (`nuxt.config.ts` › `payloadEpoch`), so it
-survives a deploy that changed none of them. A server file must never import from an `app/`
-directory, or two builds with one epoch could compute different payloads
-(`layers/core/test/payload-epoch.test.ts`).
+Three things still read D1: `/export`, a request with an API key (`verifyApiKey`), and `as_of`.
+They go through **the compute gate** (`compute-gate.ts`), one Durable Object (`COMPUTE_GATE`) that
+grants a few leases at a time for the whole site, and refuses everything for 5 seconds after an
+overload. An export page takes one of its two export slots (`compute-gate-client.ts` ›
+`gatedExportRead`); with none free in 8 seconds the file is a 429, and during an overload a 503,
+both with `Retry-After` and logged as `export_refused`.
 
-## The D1 read path is bounded, and `load:check` fails what goes around it
+Nuxt builds a page's own API requests with no `runtime` and no `waitUntil`. The `in-process.ts`
+plugin gives them back; without it the rate limiter silently writes to D1 on every call, and
+`event.waitUntil(…)` in a render is dropped. Anything reported while D1 is failing goes to KV first
+(`ops-spool.ts`) and reaches `ops_events` at the next half-hourly `ops:watch`.
 
-D1 runs one query at a time and answers "overloaded" to everyone once a burst has used too much of
-it in ten seconds (#744). Seven things keep a burst of requests small, whatever its size:
-
-- **The compute gate** (`compute-gate.ts`): a payload is computed only with a lease from one
-  Durable Object (`COMPUTE_GATE`), six at a time for the whole site and one per cache key. A caller
-  that waits 8 seconds is refused and serves its last good payload. After an overload the gate
-  refuses everything for 5 seconds; nothing is retried.
-- **Export slots** (`compute-gate-client.ts` › `gatedExportRead`): `/export` streams tables and caches
-  nothing, so each page it reads takes one of two slots the same object keeps for exports. With none
-  free in 8 seconds the file is a 429, and during an overload a 503, both with `Retry-After` and
-  logged as `export_refused`. The per-minute export caps don't stand in for this: they count in D1,
-  so they fail open when it is down, and 35 files in four seconds is under them.
-- **Kept stamps** (`terminal-cache.ts` › `STAMP_KEEP_MS`): an isolate reads each cache stamp from
-  D1 at most every 5 seconds, so a page can trail a poll by that much. Code that has just written
-  and must see it calls `forgetStamps()`, as the cache warm does.
-- **Kept source lookups** (`source-lookups.ts`): the gate stops one key being computed twice, not
-  a crawl of keys whose computes all ask the same thing. The per-source reads behind every
-  `/prices/<key>` are kept in the isolate until `source_stats` counts another snapshot or run
-  (#1170). Never key such a copy on the poll stamp: it stops moving at a tick's first source.
-- **Kept alert repeats** (`stored-repeats.ts` › `keptRepeatIds`): which alerts repeat another is
-  ranked over the whole log, and every alerts payload asks. The isolate keeps the answer until
-  another alert is stored. An as-of request still reads its own.
-- **In-process calls keep the platform** (`in-process.ts`): Nuxt builds a page's own API requests
-  with no `runtime` and no `waitUntil`. Without the plugin the rate limiter silently falls back to
-  a D1 write per call, and every `event.waitUntil(…)` in a render is dropped.
-- **Failure reports go to KV** (previous section).
-
-A compute is only as quick as its round trips to D1: 60 to 130 ms each from a Worker, whatever the
-query costs. Never loop over chunks of ids in a payload's query, which grows with the store: use
-`inIds()` (`pipeline-store.ts`) or a join. `/api/reported` made 78 calls in turn, held its key for
-15 seconds and had every other page that needed it refused (#1151). `compute_slow` in Workers logs
-names a route whose compute passes 4 seconds.
-
-A new route gets all of it from `serveTerminal()`, or from `terminalPayload()` with
-`requestOptions(event)`. Never query D1 in a handler outside them. `bun run load:check` (in
-`bun run ci`, after the build) runs the built Worker in several isolates, asks every GET route with
-the gate shut, and fails on any that still reads D1; then it replays a cold burst and a burst after
-a poll against a budget of statements. A route that has to read D1 itself goes in its `EXEMPT`
-list with the reason.
-
-If it regresses in production: `stale_payload_served` in the spool, `compute_gate_unreachable` or
-`rate_limit_unavailable` in Workers logs, or `insert into "rate_limits"` back at the top of
-`bunx wrangler d1 insights frontier-terminal-db --sort-by=count --time-period=1d`.
+If it regresses in production: `payload_build_failed` in the spool, `published` in Workers logs
+(what each run built and how long it took), or a payload's query at the top of
+`bunx wrangler d1 insights frontier-terminal-db --sort-by=count --time-period=1d` far above the
+number of publishes.
 
 ## The dev server caches its DB connection — external writes need a restart
 

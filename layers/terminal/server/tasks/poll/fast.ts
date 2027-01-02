@@ -39,7 +39,7 @@ const task = defineTask({
       await recordOpsEvent(db, { kind: 'recipes_run_failed', detail: String(error) })
       return null
     })
-    await warmAfterPoll(context)
+    await publishAfterPoll(context)
     // The tick's changes are the judge's input; with none pending its run is idle.
     await requestJudgeRun()
     return { result, recipes }

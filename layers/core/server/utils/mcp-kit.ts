@@ -86,18 +86,17 @@ export const PROVENANCE =
   'as_of is the newest poll the payload reflects. computed_at is when it was built: a payload is reused until new data arrives, so it can be older than your request. ' +
   LICENSE
 
-/** A payload now, or as of `as_of` when the tool was given one. */
+/** What `live` reads from the published set, or the same as of `as_of` when the tool was given one. */
 export function makeRead(deps: McpDeps) {
   return async <T extends object | null>(
     name: string,
     as_of: string | undefined,
-    query: (ctx: QueryContext) => Promise<T>,
-    variant?: Variant,
-    asOf: RebuiltAsOf = 'snapshot',
+    live: (set: PublishedSet) => Promise<T>,
+    asOf: AsOfRead<T>,
   ) => {
-    if (as_of === undefined) return deps.serve(name, query, variant)
+    if (as_of === undefined) return live(await deps.published())
     const at = parseAsOfQuery({ as_of }).as_of!
-    return deps.serveAt(name, at, query, variant, asOf)
+    return deps.serveAt(name, at, asOf.query, asOf.variant ?? '', asOf.mode)
   }
 }
 

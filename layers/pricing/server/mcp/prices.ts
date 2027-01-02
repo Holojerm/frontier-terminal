@@ -25,13 +25,10 @@ export function registerPriceTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const prices = await read(
-          'prices',
-          as_of,
-          (ctx) => queryPrices(deps.db, ctx),
-          '',
-          'pricing',
-        )
+        const prices = await read('prices', as_of, (set) => set.payload('prices'), {
+          mode: 'pricing',
+          query: (ctx) => queryPrices(deps.db, ctx),
+        })
         if (!provider) return json(prices)
         const rows = prices.rows.filter((r) => r.provider === provider)
         const priced = (r: (typeof rows)[number]) =>
@@ -74,9 +71,8 @@ export function registerPriceTools({ server, deps, read }: McpKit): void {
         const history = await read(
           'price-history',
           as_of,
-          (ctx) => queryPriceHistory(deps.db, ctx, key),
-          key,
-          'pricing',
+          (set) => set.member('price-history', key),
+          { mode: 'pricing', query: (ctx) => queryPriceHistory(deps.db, ctx, key), variant: key },
         )
         if (history === null) {
           return failure(

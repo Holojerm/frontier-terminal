@@ -1,12 +1,7 @@
 // This layer's number invariants, listed in server/registries/number-invariants.ts.
 
 // The default view of /api/call-guidance, shared by the three guidance rules.
-const callGuidance = async () =>
-  terminalPayload(
-    'call-guidance',
-    (ctx) => queryCallGuidance(terminalDb, ctx, null),
-    await callGuidanceStamp(terminalDb),
-  )
+const callGuidance = async () => publishedPayload('call-guidance')
 
 export const companiesInvariants = (): RunnableInvariant[] => [
   invariant({
@@ -30,7 +25,7 @@ export const companiesInvariants = (): RunnableInvariant[] => [
   invariant({
     id: 'capex-headline-every-filer',
     rule: 'The hyperscaler capex total on the home page and /exposure adds every filer listed, in the newest quarter and the one a year before.',
-    read: () => terminalPayload('exposure', (ctx) => queryExposure(terminalDb, ctx)),
+    read: () => publishedPayload('exposure'),
     broken: (p) => capexHeadlineGaps(p),
   }),
 ]

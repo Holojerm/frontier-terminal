@@ -21,7 +21,7 @@ let handler: ((request: Request) => Promise<Response>) | undefined
 const calling = new AsyncLocalStorage<H3Event>()
 
 export default defineEventHandler(async (event) => {
-  await rateLimit(event, { name: 'mcp', limit: 60, windowSeconds: 60 })
+  await rateLimit(event, { name: 'mcp', limit: 60, windowSeconds: 60, exact: false })
   setResponseHeader(event, 'Cache-Control', 'no-store')
 
   if (!handler) {
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
     })
     handler = createTerminalMcpHandler({
       db,
-      serve: terminalPayload,
+      published: publishedSet,
       serveAt: (name, at, query, variant = '', asOf = 'snapshot') =>
         terminalPayloadAt(name, at, query, variant, asOf, {
           spendMiss: () => spendAsOfMiss(calling.getStore()!),

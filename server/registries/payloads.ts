@@ -88,9 +88,63 @@ import { queryTheses } from '#layers/theses/server/utils/terminal-theses'
 /** Files the SKU histories are spread over. */
 export const SKU_SHARDS = 64
 
-const one = (
-  name: string,
-  query: (...args: Parameters<Publishable['build']>) => Promise<unknown>,
+/** What each payload of one file holds, by name. */
+export interface PayloadTypes {
+  overview: OverviewData
+  prices: PricesData
+  limits: LimitsData
+  hiring: HiringData
+  'hiring-history': HiringHistoryData
+  'hiring-listed': ListedHiringData
+  pay: PayData
+  revenue: RevenueData
+  prospectus: ProspectusData
+  exposure: ExposureData
+  dependencies: DependenciesData
+  parents: ParentsData
+  suppliers: SuppliersData
+  'token-claims': TokenClaimsData
+  /** Every statement: a reader's are cut from it (scopeCallGuidance). */
+  'call-guidance': CallGuidanceData
+  listed: ListedData
+  reported: ReportedData
+  'track-record': TrackRecordData
+  /** A file per lab beside the one for all of them. */
+  'ground-truth': GroundTruthData
+  incidents: IncidentsData
+  probes: ProbesData
+  reliability: ReliabilityData
+  rankings: RankingsData
+  spend: SpendData
+  adoption: AdoptionData
+  utilization: UtilizationData
+  'gpu-prices': GpuPricesData
+  datacenters: DataCentersData
+  'power-sites': PowerSitesData
+  'grid-load': GridLoadData
+  prints: PrintsData
+  credit: CreditData
+  'credit-raises': RaisesData
+  'credit-obligations': ObligationsData
+  releases: ReleasesData
+  capability: CapabilityData
+  disclosures: DisclosuresData
+  theses: ThesesData
+  signals: SignalsData
+  coverage: CoverageData
+  'data-freshness': DataFreshness
+  'digest-sample': { html: string }
+}
+
+/** What one member of each sharded family holds. The alert list has its own files (alert-pages.ts). */
+export interface PayloadFamilies {
+  alert: AlertDetailData
+  'price-history': PriceHistoryData
+}
+
+const one = <K extends keyof PayloadTypes>(
+  name: K,
+  query: (...args: Parameters<Publishable['build']>) => Promise<PayloadTypes[K]>,
   stamp?: Publishable['stamp'],
 ): Publishable => ({
   name,

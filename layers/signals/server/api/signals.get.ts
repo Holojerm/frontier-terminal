@@ -4,6 +4,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'signals', limit: 60, windowSeconds: 60 })
-  const variant = () => signalsStamp(terminalDb)
-  return serveTerminal(event, 'signals', (ctx) => querySignals(terminalDb, ctx), { variant })
+  return serveTerminal(event, 'signals')
 })

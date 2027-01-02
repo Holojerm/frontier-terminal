@@ -2,10 +2,7 @@
 // ERCOT's large-load counts (layers/compute/server/power/grid-query.ts). A load
 // reading, not a measure of how busy any data center is.
 
-import { gridLoadStamp, queryGridLoad } from '../power/grid-query'
-
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'grid-load', limit: 60, windowSeconds: 60 })
-  const variant = () => gridLoadStamp(terminalDb)
-  return serveTerminal(event, 'grid-load', () => queryGridLoad(terminalDb), { variant })
+  return serveTerminal(event, 'grid-load')
 })

@@ -4,5 +4,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'overview', limit: 60, windowSeconds: 60 })
-  return serveTerminal(event, 'overview', (ctx) => queryOverview(terminalDb, ctx))
+  return serveTerminal(event, 'overview')
 })

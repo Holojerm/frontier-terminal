@@ -11,10 +11,9 @@
 
 export const terminalPagesSource: PublicPageSource = {
   key: 'terminal',
-  list: async (db) => {
-    // Through the KV entry /api/revenue fills, so the sitemap lists exactly
-    // the filings the page's own fetch will find.
-    const revenue = await terminalPayload('revenue', (ctx) => queryRevenue(db, ctx))
+  list: async () => {
+    // What /api/revenue serves, so the sitemap lists exactly the filings the page will find.
+    const revenue = await (await publishedSet()).payload('revenue')
     return revenueFilings(revenue).map((filing) => ({
       path: filingPath(filing.accession_no),
       // A filing is fixed once filed; a later restatement is marked on it,

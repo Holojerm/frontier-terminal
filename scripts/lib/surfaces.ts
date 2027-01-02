@@ -3,7 +3,7 @@
 // a filesystem. The gate keeps the walk, the waiver file and the report.
 //
 // Every surface is read from the code that provides it, never from a list: a
-// route's MCP tool is a `serve('<name>'` whose name is the route's
+// route's MCP tool is a `.payload('<name>'` whose name is the route's
 // `serveTerminal(event, '<name>'`, a page's read is a `useFetch('/api/…'` (or
 // `$fetch`) in its script or in a component it renders, an export is a builder
 // call in the export registry, and an alert axis is the AXIS_PATH page a route
@@ -75,14 +75,13 @@ export function routeTakesLab(source: string): boolean {
 // ── MCP ──────────────────────────────────────────────────────────────────────
 
 /**
- * Every cache name an MCP file serves: `serve('<name>'`, `serveAt('<name>'`, or
- * the tools' own `read('<name>'` (serve now, or as of a time). Prefixes such as
- * `deps.` do not matter.
+ * Every payload name an MCP file serves: `.payload('<name>'` or `.member('<name>'` on the
+ * published set, or the tools' own `read('<name>'` (now, or as of a time).
  */
 export function mcpServedNames(source: string): Set<string> {
   const names = new Set<string>()
   for (const m of blankComments(source).matchAll(
-    /\b(?:serve|serveAt|read)\(\s*['"]([a-z0-9][a-z0-9-]*)['"]/g,
+    /\b(?:payload|member|read)\(\s*['"]([a-z0-9][a-z0-9-]*)['"]/g,
   )) {
     names.add(m[1]!)
   }

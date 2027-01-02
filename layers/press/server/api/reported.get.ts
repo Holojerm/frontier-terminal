@@ -7,10 +7,7 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'reported', limit: 60, windowSeconds: 60 })
-  // Articles and readings land between polls, so they key the cache too.
-  const variant = () => reportedStamp(terminalDb)
-  return serveTerminal(event, 'reported', (ctx) => queryReported(terminalDb, ctx), {
-    variant,
-    asOf: 'snapshot',
+  return serveTerminal(event, 'reported', {
+    asOf: { mode: 'snapshot', query: (ctx) => queryReported(terminalDb, ctx) },
   })
 })

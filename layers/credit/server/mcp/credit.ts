@@ -22,11 +22,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ ticker }) => {
-      const data = await deps.serve(
-        'credit',
-        () => queryCredit(deps.db),
-        () => creditStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('credit')
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
       return json({ ...data, issuers: data.issuers.filter((i) => i.ticker === t) })
@@ -49,11 +45,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ ticker }) => {
-      const data = await deps.serve(
-        'credit-obligations',
-        () => queryObligations(deps.db),
-        () => obligationsStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('credit-obligations')
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
       return json({ ...data, issuers: data.issuers.filter((i) => i.ticker === t) })
@@ -80,11 +72,7 @@ export function registerCreditTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ ticker }) => {
-      const data = await deps.serve(
-        'credit-raises',
-        () => queryRaises(deps.db),
-        () => raisesStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('credit-raises')
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
       return json({

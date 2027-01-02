@@ -6,9 +6,6 @@
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'probes', limit: 60, windowSeconds: 60 })
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
-  const variant = () => probesStamp(terminalDb)
-  const data = await serveTerminal(event, 'probes', (ctx) => queryProbes(terminalDb, ctx), {
-    variant,
-  })
+  const data = await serveTerminal(event, 'probes')
   return lab ? probesForLab(data, lab) : data
 })

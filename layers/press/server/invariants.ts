@@ -1,11 +1,6 @@
 // This layer's number invariants, listed in server/registries/number-invariants.ts.
 
-const groundTruth = () =>
-  terminalPayload(
-    'ground-truth',
-    (ctx) => queryGroundTruth(terminalDb, ctx),
-    () => reportedStamp(terminalDb),
-  )
+const groundTruth = () => publishedPayload('ground-truth')
 
 export const pressInvariants = (): RunnableInvariant[] => [
   invariant({
@@ -23,12 +18,7 @@ export const pressInvariants = (): RunnableInvariant[] => [
   invariant({
     id: 'reported-range-near-median',
     rule: 'A range of press reports holds its median and stays within four times of it at either end.',
-    read: () =>
-      terminalPayload(
-        'reported',
-        (ctx) => queryReported(terminalDb, ctx),
-        () => reportedStamp(terminalDb),
-      ),
+    read: () => publishedPayload('reported'),
     broken: (p) => wideReportedRanges(p.series, RANGE_BAND),
   }),
 ]

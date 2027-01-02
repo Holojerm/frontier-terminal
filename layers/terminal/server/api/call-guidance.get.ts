@@ -14,16 +14,22 @@ const query = labQuerySchema
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'call-guidance', limit: 60, windowSeconds: 60 })
   const { ticker, lab } = await getValidatedQuery(event, query.parse)
-  const tickers = lab
-    ? (await listedTickersFor(event, lab)).filter((t) => CALL_COMPANIES.has(t))
-    : []
-  const scope: CallScope = lab ? { lab, tickers } : ticker ? { ticker } : null
-  // The tie set is in the key: a lab's companies can change within one poll tick.
-  const input = lab ? `lab=${lab}:${tickers.join(',')}` : (ticker ?? '')
-  return serveTerminal(event, 'call-guidance', (ctx) => queryCallGuidance(terminalDb, ctx, scope), {
-    // The stamp is read inside serveTerminal, where a D1 fault falls back to
-    // this scope's own last good payload.
-    variant: { input, stamp: () => callGuidanceStamp(terminalDb) },
-    asOf: 'filed',
+  const scope: CallScope = lab
+    ? { lab, tickers: await callTickersFor(lab) }
+    : ticker
+      ? { ticker }
+      : null
+  return serveTerminal(event, 'call-guidance', {
+    read: async (set) => scopeCallGuidance(await set.payload('call-guidance'), scope),
+    asOf: {
+      mode: 'filed',
+      query: (ctx) => queryCallGuidance(terminalDb, ctx, scope),
+      variant: JSON.stringify(scope),
+    },
   })
 })
+
+/** The tied companies whose calls we read. */
+async function callTickersFor(lab: LabId): Promise<string[]> {
+  return (await listedTickersFor(lab)).filter((t) => CALL_COMPANIES.has(t))
+}

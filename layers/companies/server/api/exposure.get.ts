@@ -3,7 +3,7 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'exposure', limit: 60, windowSeconds: 60 })
-  return serveTerminal(event, 'exposure', (ctx) => queryExposure(terminalDb, ctx), {
-    asOf: 'filed',
+  return serveTerminal(event, 'exposure', {
+    asOf: { mode: 'filed', query: (ctx) => queryExposure(terminalDb, ctx) },
   })
 })
