@@ -62,7 +62,8 @@ because the Workers Builds image can't launch Chromium.
 Pushing to `main` builds and deploys through Workers Builds. Its deploy command,
 `bun run deploy:ci`, first checks the Worker has every secret `fleet.json` › `secrets` names
 (`deploy:secrets`), then applies pending D1 migrations, so a missing secret or a migration that
-fails stops the deploy and production stays on the previous build. It then runs `deploy:smoke`,
+fails stops the deploy and production stays on the previous build. The new build then publishes the
+files it serves before it takes any traffic (`scripts/deploy.ts`). Last is `deploy:smoke`,
 which fails the build if `/` or `/api/health` isn't serving. A manual `bun run deploy` skips all
 three, so run `bun run db:migrate:remote` after one.
 `GET /api/status` reports `migrations.pending`, so you can see the gap from outside.

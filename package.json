@@ -79,8 +79,8 @@
     "load:check": "bun run scripts/check-read-load.ts",
     "deploy:secrets": "bun run scripts/deploy-secrets.ts",
     "deploy:smoke": "bun run scripts/deploy-smoke.ts",
-    "deploy": "nuxt build && wrangler --cwd .output deploy",
-    "deploy:ci": "bun run deploy:secrets && bun run db:migrate:remote && wrangler --cwd .output deploy && bun run deploy:smoke"
+    "deploy": "nuxt build && bun run scripts/deploy.ts",
+    "deploy:ci": "bun run deploy:secrets && bun run db:migrate:remote && bun run scripts/deploy.ts && bun run deploy:smoke"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
