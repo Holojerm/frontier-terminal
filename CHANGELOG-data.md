@@ -23,6 +23,22 @@ is smaller than its changes need. `bun run schema:lock` rewrites the lock only
 when the newest release in `layers/core/server/utils/data-schema.ts` says
 exactly which columns changed.
 
+## 1.59.0 (2027-01-02)
+
+`as_of` answers by the day on `/api` and MCP.
+
+- The 12 routes that take `as_of`, and their MCP tools, now answer with the
+  payload as it stood at the last midnight UTC at or before the instant asked
+  for. They used to rebuild it for that exact instant.
+- `point_in_time.version` is that midnight. `point_in_time.requested` stays the
+  instant asked for.
+- `schema_version` in such an answer is the one in force when that day's payload
+  was made, so an older answer can lack a field added since.
+- Before our first fetch, prices and hiring answer as of the last Internet
+  Archive capture, and exposure as of the last filing day.
+- `/export` tables still take `as_of` to the instant.
+- No columns changed.
+
 ## 1.58.1 (2026-12-20)
 
 OpenAI's incident components go back further.

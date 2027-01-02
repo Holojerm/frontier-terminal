@@ -55,13 +55,14 @@ async function newestManifest(bucket: PublishBucket): Promise<Manifest> {
   }
 }
 
-const notPublished = (what: string) =>
+export const notPublished = (what: string) =>
   createError({ statusCode: 503, message: 'The data is not available right now', data: { what } })
 
 /** The newest set. In `nuxt dev`, which has no R2, payloads are built from the local database as they are asked for. */
 export async function publishedSet(): Promise<PublishedSet> {
   const bucket = publishBucket()
-  if (bucket) return setOf(await newestManifest(bucket), (hash) => fileText(bucket, hash))
+  if (bucket)
+    return setOf(await newestManifest(bucket), (hash) => objectText(bucket, fileKey(hash)))
   if (import.meta.dev) return (await import('./published-dev')).builtSet()
   throw notPublished('no BLOB binding')
 }
@@ -75,19 +76,24 @@ export const publishedPayload = async <K extends keyof PayloadTypes>(
 export function setOf(manifest: Manifest, text: (hash: string) => Promise<string>): PublishedSet {
   return setFrom(manifest.published_at, async (name) => {
     const payload = manifest.payloads[name]
-    if (!payload) return null
-    return {
-      keys: Object.keys(payload.files),
-      read: async (key) => {
-        const hash = payload.files[key]
-        // Parsed for each caller, which may change what it gets.
-        return hash === undefined
-          ? null
-          : (JSON.parse(attachStamps(await text(hash), payload)) as unknown)
-      },
-    }
+    return payload ? storedFiles(payload, text) : null
   })
 }
+
+/** The files `payload` names, each with its stamps filled in. */
+export const storedFiles = (
+  payload: Pick<PublishedPayload, 'files' | 'as_of' | 'computed_at'>,
+  text: (hash: string) => Promise<string>,
+): PayloadFiles => ({
+  keys: Object.keys(payload.files),
+  read: async (key) => {
+    const hash = payload.files[key]
+    // Parsed for each caller, which may change what it gets.
+    return hash === undefined
+      ? null
+      : (JSON.parse(attachStamps(await text(hash), payload)) as unknown)
+  },
+})
 
 interface PayloadFiles {
   keys: string[]
@@ -121,16 +127,16 @@ export function setFrom(
   }
 }
 
-// ---- file text ----------------------------------------------------------------
+// ---- object text ----------------------------------------------------------------
 
 /** Text an isolate keeps, in characters. A lab page reads about 1M of them. */
 const KEEP_CHARS = 8_000_000
 const texts = new Map<string, string>()
 let textChars = 0
 
-function keepText(hash: string, text: string): void {
-  if (text.length > KEEP_CHARS / 2 || texts.has(hash)) return
-  texts.set(hash, text)
+function keepText(r2Key: string, text: string): void {
+  if (text.length > KEEP_CHARS / 2 || texts.has(r2Key)) return
+  texts.set(r2Key, text)
   textChars += text.length
   for (const [oldest, old] of texts) {
     if (textChars <= KEEP_CHARS) break
@@ -139,29 +145,29 @@ function keepText(hash: string, text: string): void {
   }
 }
 
-/** A file never changes under its name, so the isolate and then the colo keep it. */
-async function fileText(bucket: PublishBucket, hash: string): Promise<string> {
-  const held = texts.get(hash)
+/** The text of an object that never changes under its name, so the isolate and then the colo keep it. */
+export async function objectText(bucket: PublishBucket, r2Key: string): Promise<string> {
+  const held = texts.get(r2Key)
   if (held !== undefined) {
     // Last used, last out.
-    texts.delete(hash)
-    texts.set(hash, held)
+    texts.delete(r2Key)
+    texts.set(r2Key, held)
     return held
   }
   const colo = (globalThis as { caches?: { default?: Cache } }).caches?.default
-  const key = `https://published.invalid/${hash}`
+  const key = `https://published.invalid/${r2Key}`
   const near = await colo?.match(key).catch(() => undefined)
   if (near) {
     const text = await near.text()
-    keepText(hash, text)
+    keepText(r2Key, text)
     return text
   }
-  const object = await withR2Retry(() => bucket.get(fileKey(hash)))
+  const object = await withR2Retry(() => bucket.get(r2Key))
   // The publisher stores a file before the manifest that names it, and the sweep keeps what
   // any manifest names.
-  if (!object) throw notPublished(`file ${hash}`)
+  if (!object) throw notPublished(r2Key)
   const text = await object.text()
-  keepText(hash, text)
+  keepText(r2Key, text)
   await colo
     ?.put(key, new Response(text, { headers: { 'cache-control': 'public, max-age=86400' } }))
     .catch(() => undefined)

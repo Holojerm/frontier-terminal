@@ -3,7 +3,7 @@
 
 import { z } from 'zod'
 
-export function registerPriceTools({ server, deps, read }: McpKit): void {
+export function registerPriceTools({ server, read }: McpKit): void {
   server.registerTool(
     'get_prices',
     {
@@ -25,10 +25,7 @@ export function registerPriceTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const prices = await read('prices', as_of, (set) => set.payload('prices'), {
-          mode: 'pricing',
-          query: (ctx) => queryPrices(deps.db, ctx),
-        })
+        const prices = await read('prices', as_of, (set) => set.payload('prices'))
         if (!provider) return json(prices)
         const rows = prices.rows.filter((r) => r.provider === provider)
         const priced = (r: (typeof rows)[number]) =>
@@ -72,7 +69,7 @@ export function registerPriceTools({ server, deps, read }: McpKit): void {
           'price-history',
           as_of,
           (set) => set.member('price-history', key),
-          { mode: 'pricing', query: (ctx) => queryPriceHistory(deps.db, ctx, key), variant: key },
+          key,
         )
         if (history === null) {
           return failure(

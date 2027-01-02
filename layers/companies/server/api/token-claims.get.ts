@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'token-claims', limit: 60, windowSeconds: 60 })
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
   const data = await serveTerminal(event, 'token-claims', {
-    asOf: { mode: 'filed', query: (ctx) => queryTokenClaims(terminalDb, ctx) },
+    asOf: true,
   })
   return lab ? tokenClaimsForLab(data, lab) : data
 })

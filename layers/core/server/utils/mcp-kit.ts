@@ -58,8 +58,8 @@ export const AsOfSchema = z
   .optional()
   .describe(
     'Optional point in time, an ISO-8601 timestamp with a zone (e.g. 2026-10-01T12:00:00Z): the payload as the terminal ' +
-      'knew it then, rebuilt from stored history, with point_in_time saying how (method) and which keys the change log ' +
-      'cannot confirm (unverified). Omitted, the payload is the current one.',
+      'knew it at the end of the UTC day before, with point_in_time naming that midnight (version), how it was made ' +
+      '(method) and which keys the change log cannot confirm (unverified). Omitted, the payload is the current one.',
   )
 
 /** A 400 from a point-in-time read (a bad or too-early as_of) is the caller's to fix: say it as a tool error. */
@@ -86,17 +86,17 @@ export const PROVENANCE =
   'as_of is the newest poll the payload reflects. computed_at is when it was built: a payload is reused until new data arrives, so it can be older than your request. ' +
   LICENSE
 
-/** What `live` reads from the published set, or the same as of `as_of` when the tool was given one. */
+/** What `live` reads from the published set, or from the version that stood at `as_of` when the tool was given one. */
 export function makeRead(deps: McpDeps) {
   return async <T extends object | null>(
     name: string,
     as_of: string | undefined,
     live: (set: PublishedSet) => Promise<T>,
-    asOf: AsOfRead<T>,
+    key?: string,
   ) => {
     if (as_of === undefined) return live(await deps.published())
     const at = parseAsOfQuery({ as_of }).as_of!
-    return deps.serveAt(name, at, asOf.query, asOf.variant ?? '', asOf.mode)
+    return deps.publishedAt(name, at, live, key)
   }
 }
 

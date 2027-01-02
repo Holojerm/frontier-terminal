@@ -6,6 +6,6 @@
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'hiring-history', limit: 60, windowSeconds: 60 })
   return serveTerminal(event, 'hiring-history', {
-    asOf: { mode: 'hiring', query: (ctx) => queryHiringHistory(terminalDb, ctx) },
+    asOf: true,
   })
 })

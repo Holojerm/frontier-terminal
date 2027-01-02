@@ -66,20 +66,22 @@ export function parseAsOfQuery(query: unknown): { as_of?: string } {
 
 /** What a point-in-time payload carries beside its data, so a reader can audit how it was rebuilt. */
 export interface PointInTimeMeta {
-  /** The instant asked about, in UTC. The payload's own `as_of` is the newest poll tick at or before it. */
+  /** The instant asked about, in UTC. */
   requested: string
-  /** How this payload was rebuilt from stored rows. */
+  /** The midnight the answer stands at, the newest we keep at or before `requested`. The payload's own `as_of` is the newest poll by then. */
+  version: string
+  /** How this version was made. */
   method: string[]
   /** Entity keys whose state at T the change log cannot confirm; their rows are the best reading, flagged. */
   unverified: string[]
-  /** The license the data as of `requested` carries (terminal-handler.ts › asOfLicense); set when served. */
-  license?: string
+  /** The license the data as of `requested` carries (version-read.ts › answerAt). */
+  license: string
 }
 
 /** A point-in-time payload: the live shape plus how it was rebuilt; null stays null. */
 export type AsOfPayload<T> = T extends null ? null : T & { point_in_time: PointInTimeMeta }
 
-/** Collected while a query runs; terminalPayloadAt attaches it to the payload. */
+/** Collected while a query runs with `ctx.at` set, and kept with the version (payload-versions.ts). */
 export interface PointInTimeNotes {
   method: Set<string>
   unverified: Set<string>
@@ -97,9 +99,10 @@ export const pointInTimeNotes = (): PointInTimeNotes => ({
   eventTime: false,
 })
 
-export function pointInTimeMeta(at: string, notes: PointInTimeNotes): PointInTimeMeta {
+export function pointInTimeMeta(
+  notes: PointInTimeNotes,
+): Pick<PointInTimeMeta, 'method' | 'unverified'> {
   return {
-    requested: at,
     method: [...notes.method],
     unverified: [...notes.unverified].sort(byString),
   }

@@ -8,6 +8,6 @@
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'reported', limit: 60, windowSeconds: 60 })
   return serveTerminal(event, 'reported', {
-    asOf: { mode: 'snapshot', query: (ctx) => queryReported(terminalDb, ctx) },
+    asOf: true,
   })
 })

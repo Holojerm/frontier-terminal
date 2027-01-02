@@ -44,6 +44,8 @@ const VersionSchema = z.object({
 })
 export type PayloadVersion = z.infer<typeof VersionSchema>
 
+export const parseVersion = (text: string): PayloadVersion => VersionSchema.parse(JSON.parse(text))
+
 const KeptSchema = z.object({
   rev: z.number(),
   /** Every version's midnight, oldest first. */
@@ -78,7 +80,7 @@ export async function readVersionIndex(bucket: PublishBucket): Promise<VersionIn
   return VersionIndexSchema.parse(JSON.parse(await object.text()))
 }
 
-const midnight = (day: string) => `${day}T00:00:00.000Z`
+export const midnight = (day: string) => `${day}T00:00:00.000Z`
 /** The midnight that ends `day`. */
 const endOf = (day: string) => midnight(utcDay(new Date(Date.parse(midnight(day)) + DAY_MS)))
 
@@ -251,7 +253,7 @@ async function buildAt(
   const context = queryContext(sourcesYaml, await pollStampAt(db, at), () => built, at)
   const files = await payload.build(db, context)
   const stamps = { as_of: context.as_of, computed_at: built.toISOString() }
-  const { method, unverified } = pointInTimeMeta(at, context.notes)
+  const { method, unverified } = pointInTimeMeta(context.notes)
   const texts = Object.fromEntries(
     Object.entries(files).map(([key, value]) => [key, detachStamps(value, stamps)]),
   )

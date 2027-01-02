@@ -4,7 +4,7 @@
 
 import { z } from 'zod'
 
-export function registerPressTools({ server, deps, read }: McpKit): void {
+export function registerPressTools({ server, read }: McpKit): void {
   server.registerTool(
     'get_reported',
     {
@@ -30,10 +30,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const data = await read('reported', as_of, (set) => set.payload('reported'), {
-          mode: 'snapshot',
-          query: (ctx) => queryReported(deps.db, ctx),
-        })
+        const data = await read('reported', as_of, (set) => set.payload('reported'))
         if (!provider) return json(data)
         return json({
           ...data,
@@ -79,12 +76,7 @@ export function registerPressTools({ server, deps, read }: McpKit): void {
     },
     ({ as_of }) =>
       asOfErrors(async () =>
-        json(
-          await read('ground-truth', as_of, (set) => set.payload('ground-truth'), {
-            mode: 'snapshot',
-            query: (ctx) => queryGroundTruth(deps.db, ctx),
-          }),
-        ),
+        json(await read('ground-truth', as_of, (set) => set.payload('ground-truth'))),
       ),
   )
 }
