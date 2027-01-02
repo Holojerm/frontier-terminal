@@ -1,6 +1,6 @@
 // The built Worker with every D1 statement counted, for scripts/check-read-load.ts, which
 // writes it beside the build's index.mjs and points a wrangler config at it. It answers
-// /__stats with what D1 did since the last call.
+// /__stats with what D1 did since the last call, and /__publish builds the published files again.
 //
 // Each round trip takes D1_ONE_WAY_MS each way, because a local D1 answers in
 // microseconds and would never show two reads at once.
@@ -17,7 +17,6 @@ export interface Statement {
 const D1_ONE_WAY_MS = 10
 
 const statements: Statement[] = []
-const payloadPuts: string[] = []
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function counted<T>(sql: string, run: () => Promise<T>): Promise<T> {
@@ -55,23 +54,9 @@ function countDatabase(db: D1Database): D1Database {
   } as unknown as D1Database
 }
 
-function notePuts(kv: KVNamespace): KVNamespace {
-  return new Proxy(kv, {
-    get(target, name) {
-      const value = Reflect.get(target, name) as unknown
-      if (typeof value !== 'function') return value
-      if (name !== 'put') return value.bind(target) as unknown
-      return (key: string, ...rest: unknown[]) => {
-        if (key.startsWith('terminal:')) payloadPuts.push(key)
-        return (value as (...args: unknown[]) => unknown).call(target, key, ...rest)
-      }
-    },
-  })
-}
-
 interface Env {
   DB: D1Database
-  KV: KVNamespace
+  BLOB: R2Bucket
   COMPUTE_GATE: unknown
   /** Set on the isolate whose gate turns every compute away. */
   GATE_CLOSED?: string
@@ -90,7 +75,6 @@ const counting = (env: Env): Env =>
   (wrapped ??= {
     ...env,
     DB: countDatabase(env.DB),
-    KV: notePuts(env.KV),
     COMPUTE_GATE: env.GATE_CLOSED ? closedGate : env.COMPUTE_GATE,
   })
 
@@ -104,7 +88,14 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname === '/__stats') {
-      return Response.json({ statements: statements.splice(0), puts: payloadPuts.splice(0) })
+      return Response.json({ statements: statements.splice(0) })
+    }
+    if (pathname === '/__publish') {
+      // POST /api/publish builds only an epoch with no manifest, so take the last one away.
+      const { objects } = await env.BLOB.list({ prefix: 'published/manifests/' })
+      await env.BLOB.delete(objects.map((o) => o.key))
+      const publish = new Request(new URL('/api/publish', request.url), { method: 'POST' })
+      return app.default.fetch(publish, counting(env), ctx) as Promise<Response>
     }
     if (pathname === '/__sql') {
       return Response.json(await env.DB.prepare(await request.text()).run())

@@ -49,6 +49,12 @@ export interface PublishBucket {
       httpMetadata?: { contentType: string }
     },
   ): Promise<unknown>
+  list(options: { prefix: string; cursor?: string }): Promise<{
+    objects: { key: string; uploaded: Date }[]
+    truncated: boolean
+    cursor?: string
+  }>
+  delete(keys: string[]): Promise<unknown>
 }
 
 export const manifestKey = (epoch: string): string => `${PUBLISHED_PREFIX}/manifests/${epoch}.json`
@@ -128,19 +134,4 @@ export function sharded<T>(
   )
   for (const [key, value] of members) files[shardOf(key, shards)]![key] = value
   return files
-}
-
-/** One published file of `payload`, parsed afresh so a caller may change it. */
-export async function readPublishedFile<T>(
-  bucket: PublishBucket,
-  payload: PublishedPayload,
-  key: string = SINGLE_FILE,
-): Promise<T | null> {
-  const hash = payload.files[key]
-  if (hash === undefined) return null
-  const object = await withR2Retry(() => bucket.get(fileKey(hash)))
-  // The publisher stores a file before the manifest that names it, and the sweep keeps what
-  // any manifest names.
-  if (!object) throw new Error(`published file ${hash} is missing`)
-  return JSON.parse(attachStamps(await object.text(), payload)) as T
 }

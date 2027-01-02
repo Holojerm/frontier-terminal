@@ -6,10 +6,10 @@
 // headers (CSP, HSTS, securityHeaders in nuxt.config.ts) to whatever it
 // returns. A middleware could not serve hits: it would run ahead of the
 // canonical-host redirect. A render the cache did not answer spends
-// COLD_RENDER_LIMITER first, the per-IP cap that keeps one scraper from
-// overloading D1 for every reader.
+// COLD_RENDER_LIMITER first, a loose per-IP cap on renders.
+// Neither a hit nor a render reads D1.
 //
-// FAILS OPEN: a missing `caches` binding, a Cache API throw or an unreachable D1
+// FAILS OPEN: a missing `caches` binding, a Cache API throw or an unread manifest
 // falls through to a normal render. `caches` does not exist under Node, so
 // `nuxt dev` shows no `x-html-cache` header; layers/core/test/html-cache-edge.test.ts
 // covers the Cache API half in workerd.
@@ -33,27 +33,22 @@ function withServerTiming(response: Response, event: H3Event): Response {
   return response
 }
 
+/** Stands behind the native limiter: without the binding a render is let through, never counted in D1. */
+const noCount: RateLimitStore = { hit: () => Promise.reject(new Error('no native limiter')) }
+
 /**
  * Spends one of COLD_RENDER_LIMITER's renders for this IP, or returns the 429 to
  * send instead. Runs on every render the cache did not answer, query-string
- * paths included, so a cache-busting parameter does not dodge it. Fails open
- * like rateLimit(): with D1 down the render fails anyway.
+ * paths included, so a cache-busting parameter does not dodge it.
  */
 async function refuseColdRender(event: H3Event): Promise<Response | undefined> {
   const ip = clientIp(event)
   if (ip === undefined || isLocalClient(ip)) return undefined
-  // Not while D1 is overloaded: the count is a write, and the render reads KV.
-  if (isD1Paused()) return undefined
   const { name, limit, windowSeconds } = COLD_RENDER_LIMITER
   const verdict = await checkRateLimit(
-    { store: d1RateLimitStore(db) },
-    { key: `${name}:${ip}`, limit, windowSeconds },
+    { natives: resolveNativeLimiters(event), store: noCount },
+    { key: `${name}:${ip}`, limit, windowSeconds, exact: false },
   )
-  if (verdict.backend === 'unavailable') {
-    pauseOnOverload(new Error(verdict.error))
-    logEvent('warn', 'rate_limit_unavailable', { name, error: verdict.error })
-    return undefined
-  }
   if (verdict.allowed) return undefined
   logEvent('warn', 'rate_limited', { name, path: pathForLog(event.path), backend: verdict.backend })
   const refused = refusedRender(verdict.resetSeconds)
@@ -81,12 +76,9 @@ async function readCache(event: H3Event, cache: Cache): Promise<CacheLookup | un
   try {
     // The same composite stamp the KV payloads key on, so a judge run
     // rotates the HTML too rather than waiting for the next poll.
-    const stamp = await timed(timings, 'stamp', () =>
-      sharedTerminalStamp(withDatabaseFault(() => terminalStamps(db))),
-    )
-    // Keyed by build as well as poll, so a deploy never serves the last build's HTML.
+    const { stamp } = await timed(timings, 'stamp', publishedSet)
     const build = useRuntimeConfig().public.buildSha || 'dev'
-    const key = htmlCacheKey(`/${build}${event.path}`, stamp.key, new Date().getUTCFullYear())
+    const key = htmlCacheKey(`/${build}${event.path}`, stamp, new Date().getUTCFullYear())
 
     const hit = await timed(timings, 'html-cache', () => cache.match(new Request(key)))
     timings.at(-1)!.desc = hit ? 'hit' : 'miss'

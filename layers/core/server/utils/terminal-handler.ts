@@ -1,22 +1,15 @@
-// What every terminal API route does around its query: read the poll tick,
-// build the query context, and serve the payload through the KV cache.
+// What every terminal API route does around its answer: read the published set
+// (published-read.ts), refuse or rebuild `as_of`, and set the headers.
 //
-// Freshness differs by door: a JSON response may trail the newest stamp by up to
-// five minutes at the edge (TERMINAL_CACHE_CONTROL), while the HTML cache
-// (renderer/html-cache.ts) is keyed on the stamp and trails it by the five seconds
-// an isolate keeps one (terminal-cache.ts › STAMP_KEEP_MS).
-//
-// A miss reaches D1 only through the compute gate (compute-gate.ts). While it or D1
-// refuses, a live payload is the route's last good one, with its
-// own older `as_of` (shared/utils/stale-payload.ts). So is one read in the
-// seconds after the stamp moved, while this stamp's is computed behind the
-// response (terminal-cache.ts › STAND_IN_WINDOW_MS). A point-in-time payload
-// never is.
+// A point-in-time payload is still computed from D1, through the KV cache and the compute
+// gate (compute-gate.ts). Nothing else here reads D1.
 
 import { db } from '@nuxthub/db'
 import type { H3Event } from 'nitro/h3'
 
 import sourcesYaml from 'raw:~~/sources.yaml'
+
+import type { PayloadTypes } from '#server/registries/payloads'
 
 /** A minute fresh at the edge, then up to four more served stale while revalidating. The KV entry is keyed by the data stamp, so it never outlives the data. */
 export const TERMINAL_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=240'
@@ -39,113 +32,6 @@ function resolveVariant(name: string, variant: Variant, timings?: ServerTimings)
   )
 }
 export type RebuiltAsOf = Exclude<AsOfMode, 'none'>
-
-export interface PayloadOptions extends CacheOptions {
-  /** Called with the payload's own `as_of` when it is the route's last good one, not this tick's. */
-  onStale?: (asOf: string | null) => void
-  /**
-   * Never answer a miss with the previous payload: compute it in the request.
-   * The cache warm's renders set it, since they are the recompute readers are
-   * shielded from, and a warm that took stand-ins would store nothing.
-   */
-  freshOnly?: boolean
-}
-
-/**
- * The payload for `name` in the current tick, computed with `query` on a cache
- * miss. An empty database gets an honest empty shape, never a 500. An
- * unreachable one, or one that is busy (compute-gate.ts), answers with the last
- * payload a compute stored for the route (freshOrLastGood), logged as
- * `stale_payload_served` and spooled as an ops event at most once per isolate
- * per ten minutes. With none stored it
- * throws, which Nitro turns into a 503 and the error plugin spools as an ops
- * event.
- *
- * Just after the stamp moves, a caller with a `defer` is answered the same way
- * before D1 is asked (cachedTerminal › standIn), logged as
- * `previous_payload_served`. That is the cache working, so nothing is spooled.
- *
- * Takes no event so the MCP tools (layers/core/server/utils/mcp.ts) read the
- * same KV entries the JSON routes fill.
- */
-export async function terminalPayload<T>(
-  name: string,
-  query: (context: QueryContext) => Promise<T>,
-  // The cache key must include anything that changes the payload. A route
-  // with input (alerts?limit=) passes it here.
-  variant: Variant = '',
-  options: PayloadOptions = {},
-): Promise<T> {
-  // A variant read is the route's own stamp, not its input, so every stamp of
-  // the route shares one pointer and a failed read of it still finds the entry.
-  const lastGood = lastGoodKey(pointerName(name, variantInput(variant)))
-  const { freshOnly, ...cache } = options
-  let stoodIn = false
-  const { value, fault } = await freshOrLastGood(kv, lastGood, async () => {
-    const [stamp, key] = await Promise.all([
-      timed(options.timings, 'stamp', liveStamp),
-      resolveVariant(name, variant, options.timings),
-    ])
-    const context = { ...queryContext(sourcesYaml, stamp.poll), sourceLookups }
-    const entry = cacheName(name, key)
-    const compute = (background: boolean) => (unneeded: () => boolean) =>
-      withDatabaseFault(() =>
-        gatedCompute(
-          terminalCacheKey(entry, stamp.key),
-          async () => markFailing(await query(context), await failingNow(stamp, context)),
-          { background, defer: options.defer, unneeded },
-        ),
-      )()
-    return cachedTerminal(kv, entry, stamp.key, compute(false), {
-      ...cache,
-      lastGood,
-      standIn: freshOnly
-        ? undefined
-        : { compute: compute(true), onServed: () => void (stoodIn = true) },
-    })
-  })
-  if (stoodIn) {
-    const asOf = payloadAsOf(value)
-    logEvent('info', 'previous_payload_served', { route: name, as_of: asOf })
-    options.onStale?.(asOf)
-  }
-  if (fault !== undefined) {
-    const asOf = payloadAsOf(value)
-    logEvent('warn', 'stale_payload_served', {
-      route: name,
-      as_of: asOf,
-      error: errorDetail(fault),
-    })
-    options.onStale?.(asOf)
-    // To KV, not D1, which is refusing (ops-spool.ts).
-    const report = staleReports.note(name, errorDetail(fault))
-    if (report && options.defer) options.defer(report())
-    else await report?.()
-  }
-  return served(value)
-}
-
-/** One copy per isolate, for every live payload that asks. A rebuild as of T reads its own. */
-const sourceLookups = keptSourceLookups()
-
-const staleReports = staleReporter((detail) =>
-  spoolOpsEvent(kv, { kind: STALE_PAYLOAD_KIND, detail }),
-)
-
-let failing: { stamp: string | null; sources: Record<string, string> } | undefined
-
-/** The failing sources for this tick, read once and shared by every payload computed in it. Runs inside a payload's own compute, so the gate already counts it. */
-async function failingNow(
-  stamp: TerminalStamps,
-  context: QueryContext,
-): Promise<Record<string, string>> {
-  if (failing?.stamp === stamp.key) return failing.sources
-  const sources = await cachedTerminal(kv, cacheName('failing-sources', ''), stamp.key, () =>
-    failingSources(db, stamp.poll, retiredSourceIds(context.registry)),
-  )
-  failing = { stamp: stamp.key, sources }
-  return sources
-}
 
 export interface AsOfOptions extends CacheOptions {
   /**
@@ -242,23 +128,6 @@ function cacheName(name: string, variant: string): string {
   return `${name}@${build}${variant ? `:${variant}` : ''}`
 }
 
-/**
- * What a route's last-good pointer is named: its cache name and input under the
- * payload epoch (nuxt.config.ts › payloadEpoch), not the build. An entry is
- * keyed on the build because a deploy may change what its query returns. A
- * pointer only has to promise that the payload it names has the shape this
- * build's pages read, and a build with the same epoch changed no file a query
- * can read. Keyed on the build it was empty after every deploy, docs-only ones
- * included, and a D1 fault in the next minutes answered 503. A deploy that does
- * change the server still starts with none: payloads have no schema to check an
- * older one against.
- */
-function pointerName(name: string, input: string): string {
-  const config = useRuntimeConfig()
-  const epoch = config.payloadEpoch || config.public.buildSha || 'dev'
-  return `${name}@${epoch}${input ? `:${input}` : ''}`
-}
-
 /** Why each route that cannot answer `as_of` cannot, keyed by its cache name. */
 const AS_OF_REFUSALS: Readonly<Record<string, string>> = {
   overview:
@@ -291,71 +160,53 @@ export function refuseAsOf(event: H3Event, name: string): void {
   })
 }
 
-/**
- * A last good payload is kept by no cache, names its `as_of` in a header, and
- * tells the page render it is part of (shared/utils/stale-payload.ts). A
- * request from outside a render has no list to add to.
- */
-function markStale(event: H3Event, asOf: string | null): void {
-  setResponseHeader(event, 'Cache-Control', 'no-store')
-  setResponseHeader(event, STALE_PAYLOAD_HEADER, staleHeaderValue(asOf))
-  const rendering = event.context[STALE_PAYLOADS_CONTEXT] as (string | null)[] | undefined
-  rendering?.push(asOf)
-}
-
-/** What a payload read for `event` may do behind its response, and whom it tells about an older payload. Every terminalPayload call in a request handler passes them. */
-export function requestOptions(event: H3Event): PayloadOptions {
-  return {
-    // The KV write on a miss runs after the response is sent.
-    defer: (promise) => event.waitUntil(promise),
-    onStale: (asOf) => markStale(event, asOf),
-    freshOnly: getRequestHeader(event, WARM_RENDER_HEADER) !== undefined,
-  }
-}
-
-interface ServeOptions {
-  /** Anything besides the stamps that changes the payload. */
-  variant?: Variant
-  asOf?: AsOfMode
+export interface AsOfRead<T> {
+  /** Which instants the route refuses (AsOfMode). */
+  mode: RebuiltAsOf
+  query: (context: QueryContext) => Promise<T>
+  /** Anything besides the instant that changes the payload. */
+  variant?: string
 }
 
 /**
- * `terminalPayload`, plus the edge Cache-Control every JSON route sends. With
- * `asOf` other than 'none' a request carrying `as_of` is rebuilt at that
- * instant (terminalPayloadAt); without, it is refused rather than handed
- * today's payload.
+ * The answer every JSON route sends: the published payload of that name, or what `read` cuts
+ * from the published set. With `asOf`, a request carrying `as_of` is rebuilt at that instant
+ * (terminalPayloadAt); without, it is refused rather than handed today's payload.
  */
-export function serveTerminal<T>(
-  event: H3Event,
-  name: string,
-  query: (context: QueryContext) => Promise<T>,
-  options?: ServeOptions & { asOf?: 'none' },
-): Promise<T>
 export function serveTerminal<T extends object | null>(
   event: H3Event,
   name: string,
-  query: (context: QueryContext) => Promise<T>,
-  options: ServeOptions & { asOf: RebuiltAsOf },
-): Promise<T | AsOfPayload<T>>
+  options: { read: (set: PublishedSet) => Promise<T>; asOf?: AsOfRead<T> },
+): Promise<T>
+export function serveTerminal<K extends keyof PayloadTypes>(
+  event: H3Event,
+  name: K,
+  options?: { asOf?: AsOfRead<PayloadTypes[K]> },
+): Promise<PayloadTypes[K]>
 export async function serveTerminal(
   event: H3Event,
   name: string,
-  query: (context: QueryContext) => Promise<object | null>,
-  { variant = '', asOf = 'none' }: ServeOptions = {},
+  options: {
+    read?: (set: PublishedSet) => Promise<object | null>
+    asOf?: AsOfRead<object | null>
+  } = {},
 ): Promise<unknown> {
+  const { asOf } = options
+  const read = options.read ?? ((set: PublishedSet) => set.payload(name as keyof PayloadTypes))
   let at: string | undefined
-  if (asOf === 'none') refuseAsOf(event, name)
+  if (!asOf) refuseAsOf(event, name)
   else at = (await getValidatedQuery(event, parseAsOfQuery)).as_of
   setResponseHeader(event, 'Cache-Control', cacheControlFor(event, TERMINAL_CACHE_CONTROL))
-  const options = { ...requestOptions(event), timings: [] as ServerTiming[] }
+  const timings: ServerTiming[] = []
   const payload =
-    at === undefined || asOf === 'none'
-      ? await terminalPayload(name, query, variant, options)
-      : await terminalPayloadAt(name, at, query, variant, asOf, {
-          ...options,
+    at === undefined || !asOf
+      ? await timed(timings, 'published', async () => read(await publishedSet()))
+      : await terminalPayloadAt(name, at, asOf.query, asOf.variant ?? '', asOf.mode, {
+          timings,
+          defer: (promise) => event.waitUntil(promise),
           spendMiss: () => spendAsOfMiss(event),
         })
-  setResponseHeader(event, 'Server-Timing', serverTimingHeader(options.timings))
+  setResponseHeader(event, 'Server-Timing', serverTimingHeader(timings))
   // A licensee's key carries the paid license on older data in place of CC
   // BY-NC (PAID_LICENSE). Nothing else in the payload changes with a key.
   if (!resolvedApiKey(event) || payload === null || typeof payload !== 'object') return payload

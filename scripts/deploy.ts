@@ -25,8 +25,11 @@ import { liveVersion, overrideHeader, publishAnswer, uploadedVersion } from './l
 const origin = (manifest.urls?.prod ?? '').replace(/\/$/, '')
 const worker = ((await Bun.file('.output/server/wrangler.json').json()) as { name: string }).name
 
-/** A full publish took under a minute when this was written; the rest is for a slow D1. */
-const PUBLISH_DEADLINE_MS = 6 * 60_000
+/**
+ * The publish runs wherever this request enters Cloudflare, and every trip to D1 is from there:
+ * the first deploy to do this took over four minutes (2027-01-02).
+ */
+const PUBLISH_DEADLINE_MS = 12 * 60_000
 
 function wrangler(args: string[], env: Record<string, string> = {}, quiet = false): string {
   const proc = Bun.spawnSync(['bunx', 'wrangler', '--cwd', '.output', ...args], {

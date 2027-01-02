@@ -20,13 +20,6 @@ export function registerSignalTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'signals',
-          (ctx) => querySignals(deps.db, ctx),
-          () => signalsStamp(deps.db),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('signals')),
   )
 }

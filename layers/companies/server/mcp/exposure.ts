@@ -2,8 +2,6 @@
 // get_listed_companies, registered between them, is the shell's (layers/terminal/server/mcp/listed.ts).
 
 import { z } from 'zod'
-import { suppliersStamp } from '../suppliers/store'
-
 export function registerExposureTools({ server, deps, read }: McpKit): void {
   server.registerTool(
     'get_exposure',
@@ -30,13 +28,10 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
     },
     ({ group, ticker, as_of }) =>
       asOfErrors(async () => {
-        const exposure = await read(
-          'exposure',
-          as_of,
-          (ctx) => queryExposure(deps.db, ctx),
-          '',
-          'filed',
-        )
+        const exposure = await read('exposure', as_of, (set) => set.payload('exposure'), {
+          mode: 'filed',
+          query: (ctx) => queryExposure(deps.db, ctx),
+        })
         return json({
           ...exposure,
           series: exposure.series.filter(
@@ -76,7 +71,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ node }) => {
-      const data = await deps.serve('dependencies', (ctx) => queryDependencies(deps.db, ctx))
+      const data = await (await deps.published()).payload('dependencies')
       if (!node) return json(data)
       const edges = data.edges.filter((e) => e.from === node || e.to === node)
       const ids = new Set([node, ...edges.flatMap((e) => [e.from, e.to])])
@@ -98,14 +93,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'parents',
-          () => queryParents(deps.db),
-          () => recipeRunsStamp(deps.db, PARENT_RECIPE_IDS),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('parents')),
   )
 
   server.registerTool(
@@ -141,11 +129,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ ticker, counterparty }) => {
-      const data = await deps.serve(
-        'suppliers',
-        () => querySuppliers(deps.db),
-        () => suppliersStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('suppliers')
       if (!ticker && !counterparty) return json(data)
       const rows = data.rows.filter(
         (r) =>
@@ -161,7 +145,7 @@ export function registerExposureTools({ server, deps, read }: McpKit): void {
 }
 
 /** Registered after the shell's get_listed_companies, which joins this layer's tables with compute's. */
-export function registerIdentifierTools({ server, deps }: McpKit): void {
+export function registerIdentifierTools({ server }: McpKit): void {
   server.registerTool(
     'get_identifiers',
     {
@@ -183,7 +167,6 @@ export function registerIdentifierTools({ server, deps }: McpKit): void {
       }),
       annotations: READ_ONLY,
     },
-    async ({ entity }) =>
-      json(await deps.serve('identifiers', async () => identifiersPayload(entity), entity ?? '')),
+    ({ entity }) => json(served(identifiersPayload(entity))),
   )
 }

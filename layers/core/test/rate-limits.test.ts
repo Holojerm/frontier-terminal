@@ -1,7 +1,7 @@
 // The terminal's second native rate-limit budget. Core's registry decides which
 // binding serves a call site from the numbers alone, so these tests pin the
 // three facts that fail silently otherwise: the registered spec matches the
-// deployed binding, reads go native, and the permalink budget gets no first check.
+// deployed binding, and public reads and renders are counted natively, not in D1.
 
 import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -44,31 +44,16 @@ describe('READ_PATH_LIMITER', () => {
     expect(nativeFor(natives, { limit: 30, windowSeconds: 60 })).toBe(writer)
   })
 
-  it('gives the cold-render budget no native first check, so it is always the exact count', () => {
-    // A native binding counts per machine; the scraper this budget exists for
-    // came in on fresh connections across two colos and was never stopped by one.
+  it('spends the cold-render and permalink budgets on a native limiter, never D1', () => {
     registerNativeLimiter(READ_PATH_LIMITER)
+    const { binding, limit, windowSeconds } = COLD_RENDER_LIMITER
+    registerNativeLimiter({ binding, limit, windowSeconds })
     for (const spec of Object.values(KEYED_READ_LIMITERS)) registerNativeLimiter(spec)
     const natives = Object.fromEntries(getNativeLimiters().map((s) => [s.binding, fake()]))
-    expect(nativeFor(natives, COLD_RENDER_LIMITER)).toBeUndefined()
-  })
-
-  it('refuses the cold render past the budget, on the count alone', async () => {
-    const counts = new Map<string, number>()
-    const store: RateLimitStore = {
-      hit: async (bucket, _expires, cost) => {
-        counts.set(bucket, (counts.get(bucket) ?? 0) + cost)
-        return counts.get(bucket)!
-      },
-    }
-    const { name, limit, windowSeconds } = COLD_RENDER_LIMITER
-    const opts = { key: `${name}:203.0.113.9`, limit, windowSeconds }
-    const now = Date.UTC(2026, 10, 22, 19, 47, 0)
-    for (let i = 0; i < limit; i++) {
-      expect((await checkRateLimit({ store }, opts, now)).allowed).toBe(true)
-    }
-    const over = await checkRateLimit({ store }, opts, now)
-    expect(over).toMatchObject({ allowed: false, backend: 'd1', remaining: 0 })
+    expect(nativeFor(natives, COLD_RENDER_LIMITER)).toBe(natives[binding])
+    expect(nativeFor(natives, { limit: PERMALINK_LIMIT, windowSeconds: 60 })).toBe(
+      natives.RATE_LIMITER_600,
+    )
   })
 
   it('counts every anonymous export against one site-wide budget, on the count alone', async () => {
@@ -92,12 +77,6 @@ describe('READ_PATH_LIMITER', () => {
     }
     expect(await siteExportVerdict(store, now)).toMatchObject({ allowed: false, backend: 'd1' })
     expect(buckets.size).toBe(1)
-  })
-
-  it('gives the permalink budget no native first check, whatever is registered', () => {
-    registerNativeLimiter(READ_PATH_LIMITER)
-    const natives = { [READ_PATH_LIMITER.binding]: fake(), [NATIVE_LIMITER.binding]: fake() }
-    expect(nativeFor(natives, { limit: PERMALINK_LIMIT, windowSeconds: 60 })).toBeUndefined()
   })
 
   it('matches the [[ratelimits]] block in wrangler.toml', () => {
@@ -132,7 +111,7 @@ describe('KEYED_READ_LIMITERS', () => {
 
   it('matches the [[ratelimits]] blocks in wrangler.toml', () => {
     const declared = declaredLimits()
-    for (const spec of Object.values(KEYED_READ_LIMITERS)) {
+    for (const spec of [COLD_RENDER_LIMITER, ...Object.values(KEYED_READ_LIMITERS)]) {
       const binding = (env as unknown as Record<string, NativeRateLimiter | undefined>)[
         spec.binding
       ]

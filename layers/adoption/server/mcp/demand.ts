@@ -27,7 +27,7 @@ export function registerDemandTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () => json(await deps.serve('rankings', (ctx) => queryRankings(deps.db, ctx))),
+    async () => json(await (await deps.published()).payload('rankings')),
   )
 
   server.registerTool(
@@ -50,7 +50,7 @@ export function registerDemandTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () => json(await deps.serve('spend', (ctx) => querySpend(deps.db, ctx))),
+    async () => json(await (await deps.published()).payload('spend')),
   )
 }
 
@@ -74,13 +74,6 @@ export function registerAdoptionTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'adoption',
-          () => queryAdoption(deps.db),
-          () => recipeRunsStamp(deps.db, ADOPTION_RECIPE_IDS),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('adoption')),
   )
 }

@@ -13,7 +13,8 @@ const Query = z.object({
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'identifiers', limit: 60, windowSeconds: 60 })
   const { entity } = await getValidatedQuery(event, Query.parse)
-  return serveTerminal(event, 'identifiers', async () => identifiersPayload(entity), {
-    variant: entity ?? '',
+  return serveTerminal(event, 'identifiers', {
+    // A registry kept in code: nothing to publish.
+    read: async () => served(identifiersPayload(entity)),
   })
 })

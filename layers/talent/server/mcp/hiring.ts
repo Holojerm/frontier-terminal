@@ -1,7 +1,6 @@
 // Open roles now and over time, and the pay the boards post.
 
 import { z } from 'zod'
-import { listedHiringStamp, queryListedHiring } from '../listed-hiring/query'
 
 export function registerHiringTools({ server, deps, read }: McpKit): void {
   server.registerTool(
@@ -22,7 +21,10 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
     },
     ({ provider, as_of }) =>
       asOfErrors(async () => {
-        const hiring = await read('hiring', as_of, (ctx) => queryHiring(deps.db, ctx), '', 'hiring')
+        const hiring = await read('hiring', as_of, (set) => set.payload('hiring'), {
+          mode: 'hiring',
+          query: (ctx) => queryHiring(deps.db, ctx),
+        })
         if (!provider) return json(hiring)
         return json({
           ...hiring,
@@ -61,9 +63,8 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
         const history = await read(
           'hiring-history',
           as_of,
-          (ctx) => queryHiringHistory(deps.db, ctx),
-          '',
-          'hiring',
+          (set) => set.payload('hiring-history'),
+          { mode: 'hiring', query: (ctx) => queryHiringHistory(deps.db, ctx) },
         )
         // An archived copy's departments would put a few hundred kB in a tool
         // result; the totals and clusters stay, the rest is one request away.
@@ -99,11 +100,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ ticker }) => {
-      const data = await deps.serve(
-        'hiring-listed',
-        () => queryListedHiring(deps.db),
-        () => listedHiringStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('hiring-listed')
       if (!ticker) return json(data)
       const t = ticker.toUpperCase()
       return json({ ...data, boards: data.boards.filter((b) => b.ticker === t) })
@@ -125,11 +122,7 @@ export function registerHiringTools({ server, deps, read }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const data = await deps.serve(
-        'pay',
-        () => queryPay(deps.db),
-        () => recipeRunsStamp(deps.db, PAY_RECIPE_IDS),
-      )
+      const data = await (await deps.published()).payload('pay')
       if (!provider) return json(data)
       return json({ ...data, boards: data.boards.filter((b) => b.lab === provider) })
     },

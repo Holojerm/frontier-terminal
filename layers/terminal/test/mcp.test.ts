@@ -1,17 +1,10 @@
 import { env } from 'cloudflare:test'
 import { drizzle } from 'drizzle-orm/d1'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import * as schema from '~~/server/db/schema'
-import handlerSource from '~~/layers/core/server/utils/terminal-handler.ts?raw'
 import { runRefresh } from '../../core/server/pipeline/refresh'
-import { CALL_TICKERS } from '#layers/companies/server/calls/curated'
-import { suppliersStamp } from '#layers/companies/server/suppliers/store'
-import { gridLoadStamp } from '#layers/compute/server/power/grid-query'
-import { powerSitesStamp } from '#layers/compute/server/power/stamp'
-import { printsStamp } from '#layers/compute/server/prints/store'
-import { EPOCH_ECI } from '#layers/models/server/recipes/epoch-eci'
-import { listedHiringStamp } from '#layers/talent/server/listed-hiring/query'
+import { PAYLOADS } from '#server/registries/payloads'
 import { THESES } from '../../theses/server/theses/registry'
 import {
   fixtureFetcher,
@@ -20,6 +13,15 @@ import {
   manifest,
   raw,
 } from '#layers/core/test/pipeline/fixtures'
+import { memoryStore } from '#layers/core/test/pipeline/harness'
+
+// A virtual module of the Nitro build, which the digest's input reads.
+const yaml = vi.hoisted(() => ({ text: '' }))
+vi.mock('raw:~~/sources.yaml', () => ({
+  get default() {
+    return yaml.text
+  },
+}))
 
 // The MCP endpoint over HTTP, as a client speaks it: a legacy (2025-era)
 // `initialize`, then tools/list and tools/call, each a stateless POST with
@@ -30,6 +32,7 @@ import {
 
 const db = drizzle(env.DB, { schema })
 const sourcesYaml = fixtureText('sources.yaml')
+yaml.text = sourcesYaml
 const ALL_IDS = includeSources(sourcesYaml, manifest.fixtures).map((s) => s.source_id)
 
 const ftsWithNewS1 = () => ftsWithSpcxFiling('S-1')
@@ -40,11 +43,16 @@ const FIXED_NOW = () => new Date('2026-09-07T12:00:00Z')
 
 const LLMS = '# Frontier Terminal\n\n> A fixture llms.txt.\n'
 
+const bucket = env.BLOB as unknown as PublishBucket
+const EPOCH = 'mcp-test'
+
 const deps: McpDeps = {
   db,
-  // terminalPayload and terminalPayloadAt without the KV cache, enveloped as they are.
-  serve: async (_name, query) =>
-    served(await query(queryContext(sourcesYaml, (await terminalStamps(db)).poll, FIXED_NOW))),
+  // The files a publish of the fixture store makes, as the route reads them.
+  published: async () => {
+    const stored = await readManifest(bucket, EPOCH)
+    return setOf(stored!.manifest, async (hash) => (await bucket.get(fileKey(hash)))!.text())
+  },
   serveAt: async (_name, at, query) => {
     await assertKnowable(db, at)
     const ctx = queryContext(sourcesYaml, await pollStampAt(db, at), FIXED_NOW, at)
@@ -109,7 +117,21 @@ beforeAll(async () => {
   await run(ALL_IDS, fixtureFetcher())
   // A new S-1 on EDGAR trips the deterministic floor rule: one alert.
   await run(['edgar-fts'], fixtureFetcher({ 'edgar-fts': ftsWithNewS1() }))
-})
+  vi.stubGlobal('useRuntimeConfig', () => ({
+    public: { buildSha: 'abc123', appName: 'Test', appUrl: 'https://example.com' },
+  }))
+  const result = await publish({
+    db,
+    bucket,
+    lock: memoryStore(),
+    epoch: EPOCH,
+    sourcesYaml,
+    payloads: PAYLOADS,
+    now: FIXED_NOW,
+  })
+  expect(result.status).toBe('published')
+}, 120_000)
+afterAll(() => vi.unstubAllGlobals())
 
 describe('the transport', () => {
   it('answers initialize with the server identity and its capabilities, as JSON', async () => {
@@ -602,12 +624,6 @@ describe('tools/call', () => {
   })
 
   it('carries schema_version, as the JSON routes do', async () => {
-    // Both payload doors return through served(), so a tool result is
-    // enveloped exactly like the route's; this fake does the same.
-    for (const door of ['terminalPayload', 'terminalPayloadAt']) {
-      const body = handlerSource.split(`export async function ${door}`)[1]!.split('\n}\n')[0]!
-      expect(body).toMatch(/return served\(/)
-    }
     const now = (await tool('get_prices')).structuredContent!
     expect(now.schema_version).toBe(SCHEMA_VERSION)
     expect(Object.keys(now)[0]).toBe('schema_version')
@@ -703,149 +719,28 @@ describe('tools/call', () => {
     expect(power.caveat).toContain('Epoch AI')
   })
 
-  // Each route's variant as its file under server/api passes it, by cache name.
-  // A route's own stamp is a read, so it runs inside the fallback and the
-  // last-good pointer is keyed on the name alone.
-  const ROUTES: Record<string, { tool: string; args?: Record<string, unknown>; variant: Variant }> =
-    {
-      utilization: {
-        tool: 'get_utilization',
-        variant: () => recipeRunsStamp(db, UTILIZATION_RECIPES),
-      },
-      datacenters: { tool: 'get_datacenters', variant: () => dataCentersStamp(db) },
-      'power-sites': { tool: 'get_power_sites', variant: () => powerSitesStamp(db) },
-      'grid-load': { tool: 'get_grid_load', variant: () => gridLoadStamp(db) },
-      prints: { tool: 'get_hardware_prints', variant: () => printsStamp(db) },
-      'gpu-prices': { tool: 'get_gpu_prices', variant: () => gpuRunsStamp(db) },
-      adoption: {
-        tool: 'get_adoption',
-        variant: () => recipeRunsStamp(db, ADOPTION_RECIPE_IDS),
-      },
-      limits: { tool: 'get_rate_limits', variant: () => recipeRunsStamp(db, LIMIT_RECIPE_IDS) },
-      pay: { tool: 'get_pay', variant: () => recipeRunsStamp(db, PAY_RECIPE_IDS) },
-      'hiring-listed': { tool: 'get_listed_hiring', variant: () => listedHiringStamp(db) },
-      parents: { tool: 'get_parents', variant: () => recipeRunsStamp(db, PARENT_RECIPE_IDS) },
-      suppliers: { tool: 'get_suppliers', variant: () => suppliersStamp(db) },
-      listed: { tool: 'get_listed_companies', variant: () => listedStamp(db) },
-      'token-claims': { tool: 'get_token_claims', variant: () => tokenClaimsStamp(db) },
-      'call-guidance': {
-        tool: 'get_call_guidance',
-        args: { ticker: CALL_TICKERS[0] },
-        variant: { input: CALL_TICKERS[0]!, stamp: () => callGuidanceStamp(db) },
-      },
-      reported: { tool: 'get_reported', variant: () => reportedStamp(db) },
-      'ground-truth': {
-        tool: 'get_ground_truth',
-        variant: { input: '', stamp: () => reportedStamp(db) },
-      },
-      credit: { tool: 'get_credit', variant: () => creditStamp(db) },
-      'credit-obligations': {
-        tool: 'get_off_balance_obligations',
-        variant: () => obligationsStamp(db),
-      },
-      'credit-raises': { tool: 'get_capital_raises', variant: () => raisesStamp(db) },
-      signals: { tool: 'get_signals', variant: () => signalsStamp(db) },
-      capability: {
-        tool: 'get_capability',
-        variant: () => recipeRunsStamp(db, [EPOCH_ECI.id]),
-      },
-      incidents: { tool: 'get_incidents', variant: () => incidentArchiveStamp(db) },
-      probes: { tool: 'get_probes', variant: () => probesStamp(db) },
-      coverage: { tool: 'get_coverage', variant: () => recipeRunsStamp(db) },
-      reliability: { tool: 'get_reliability', variant: () => reliabilityStamp(db) },
-      theses: { tool: 'get_theses', variant: '' },
-    }
-
-  /** The variant each tool hands `serve`, by cache name. */
-  async function variantsPassed(): Promise<Map<string, Variant>> {
-    const seen = new Map<string, Variant>()
-    const recording = createTerminalMcpHandler({
-      ...deps,
-      serve: async (name, query, variant) => {
-        seen.set(name, variant ?? '')
-        return deps.serve(name, query, variant)
+  it('answers every tool from the published files: none but get_status reads D1', async () => {
+    const reads: string[] = []
+    const noDb = new Proxy({} as McpDeps['db'], {
+      get: (_, property) => {
+        reads.push(String(property))
+        throw new Error('a tool reached for D1')
       },
     })
-    for (const { tool: name, args = {} } of Object.values(ROUTES)) {
-      const response = await recording(rpc('tools/call', { name, arguments: args }))
-      const body = (await response.json()) as RpcResponse
-      expect((body.result as unknown as ToolResult).isError, name).toBeUndefined()
+    const offline = createTerminalMcpHandler({ ...deps, db: noDb })
+    const { result } = await call('tools/list')
+    const alert = (await tool('get_alerts')).structuredContent as { rows: { id: string }[] }
+    const args: Record<string, Record<string, unknown>> = {
+      get_alert: { id: alert.rows[0]!.id },
+      get_price_history: { key: 'model:xai:grok-4.5:standard' },
     }
-    return seen
-  }
-
-  // terminal-handler.ts › cacheName, with the fixture's build.
-  const cacheName = (name: string, variant: string) =>
-    `${name}@${deps.status.buildSha}${variant ? `:${variant}` : ''}`
-
-  it('reads each tool through its JSON route’s KV entry: the same name and resolved variant', async () => {
-    const seen = await variantsPassed()
-    const resolved = (variant: Variant) => variantKey(variant, (read) => read())
-    for (const [route, { tool: name, variant }] of Object.entries(ROUTES)) {
-      expect(seen.has(route), name).toBe(true)
-      expect(await resolved(seen.get(route)!), name).toBe(await resolved(variant))
+    const names = (result!.tools as { name: string }[]).map((t) => t.name)
+    for (const name of names.filter((n) => n !== 'get_status')) {
+      const response = await offline(rpc('tools/call', { name, arguments: args[name] ?? {} }))
+      const { error } = (await response.json()) as RpcResponse
+      expect(error, name).toBeUndefined()
+      expect(reads, name).toEqual([])
     }
-  })
-
-  it('keeps one last-good pointer per route: a tool’s lastGoodKey is its route’s', async () => {
-    const seen = await variantsPassed()
-    const pointer = (name: string, variant: Variant) =>
-      lastGoodKey(cacheName(name, variantInput(variant)))
-    for (const [route, { tool: name, variant }] of Object.entries(ROUTES)) {
-      expect(pointer(route, seen.get(route)!), name).toBe(pointer(route, variant))
-    }
-    // A stamp handed over as a string would be input: a pointer per stamp.
-    expect(pointer('reported', seen.get('reported')!)).toBe(lastGoodKey(cacheName('reported', '')))
-    expect(pointer('call-guidance', seen.get('call-guidance')!)).toBe(
-      lastGoodKey(cacheName('call-guidance', CALL_TICKERS[0]!)),
-    )
-  })
-
-  it('answers the route through a D1 fault with the entry its tool computed', async () => {
-    const map = new Map<string, unknown>()
-    const store: CacheStore = {
-      get: async (key) => map.get(key) ?? null,
-      set: async (key, value) => {
-        map.set(key, value)
-      },
-    }
-    let stamp = 't1'
-    // What terminalPayload does: the stamp-keyed entry inside the fallback, the
-    // pointer keyed on the variant's input.
-    const serve: McpDeps['serve'] = async (name, query, variant = '') => {
-      const lastGood = lastGoodKey(cacheName(name, variantInput(variant)))
-      const { value } = await freshOrLastGood(store, lastGood, async () => {
-        const key = await variantKey(variant, (read) => withDatabaseFault(read)())
-        return cachedTerminal(
-          store,
-          cacheName(name, key),
-          stamp,
-          () => deps.serve(name, withDatabaseFault(query)),
-          { lastGood },
-        )
-      })
-      return value
-    }
-    const viaTool = createTerminalMcpHandler({ ...deps, serve })
-    const response = await viaTool(rpc('tools/call', { name: 'get_reported', arguments: {} }))
-    const fromTool = ((await response.json()) as RpcResponse).result as unknown as ToolResult
-    expect(fromTool.isError).toBeUndefined()
-
-    const pointers = [...map.keys()].filter((key) => key.startsWith('terminal-last-good:'))
-    expect(pointers).toEqual([lastGoodKey(cacheName('reported', ''))])
-    expect(map.get(pointers[0]!)).toMatchObject({
-      key: terminalCacheKey(cacheName('reported', await reportedStamp(db)), 't1'),
-    })
-
-    // A poll moves the stamp, and D1 refuses the route's own stamp read.
-    stamp = 't2'
-    const d1Down = async (): Promise<never> => {
-      throw Object.assign(new Error('Failed query: select max("fetched_at") from "articles"'), {
-        cause: new Error('D1_ERROR: Network connection lost.'),
-      })
-    }
-    const fromRoute = await serve('reported', (ctx) => queryReported(db, ctx), d1Down)
-    expect(JSON.parse(JSON.stringify(fromRoute))).toEqual(fromTool.structuredContent)
   })
 })
 

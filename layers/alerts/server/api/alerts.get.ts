@@ -45,14 +45,12 @@ export default defineEventHandler(async (event) => {
     company ?? '',
     cursor ? `${cursor.created_at}~${cursor.id}` : '',
   ].join(':')
-  return serveTerminal(
-    event,
-    'alerts',
-    (ctx) => queryAlerts(terminalDb, ctx, limit, tier, filter),
-    {
-      // The unfiltered first page keeps the key it always had, so the cache entries other pages read stay warm.
-      variant: lab || topic || company || cursor ? variant : `${tier}:${limit}`,
-      asOf: 'snapshot',
+  return serveTerminal(event, 'alerts', {
+    read: (set) => publishedAlerts(set, limit, tier, filter),
+    asOf: {
+      mode: 'snapshot',
+      query: (ctx) => queryAlerts(terminalDb, ctx, limit, tier, filter),
+      variant,
     },
-  )
+  })
 })

@@ -104,9 +104,17 @@ name = "RATE_LIMITER_60"
 namespace_id = "1402"
 simple = { limit = 60, period = 60 }
 
+# 120/60s: page renders the HTML cache did not answer, per IP (COLD_RENDER_LIMITER in
+# layers/core/server/utils/rate-limits.ts). Namespace from scripts/ratelimit-namespace.ts
+# over "frontier-terminal-cold-120".
+[[ratelimits]]
+name = "RATE_LIMITER_120"
+namespace_id = "5838"
+simple = { limit = 120, period = 60 }
+
 # 600/60s and 1200/60s: licensee API keys, research and systematic tier
-# (KEYED_READ_LIMITERS in layers/core/server/utils/rate-limits.ts). Counted
-# per key, not per IP. Namespaces from scripts/ratelimit-namespace.ts over
+# (KEYED_READ_LIMITERS in layers/core/server/utils/rate-limits.ts), counted per key. The
+# first also carries the permalink routes, per IP (PERMALINK_LIMIT). Namespaces from scripts/ratelimit-namespace.ts over
 # "frontier-terminal-key-600" and "frontier-terminal-key-1200".
 [[ratelimits]]
 name = "RATE_LIMITER_600"
@@ -184,8 +192,9 @@ enabled = true
 #                   same reason (REGISTRATION_PREFIXES in layers/companies/server/pipeline/scopes.ts)
 #   "*/5 * * * *"   poll:tripwire — parses the four model catalogs and polls
 #                   them off-cycle only when they differ from the store
-#                   cache:warm — re-renders the public pages after a deploy or poll
-#                   moves the payload cache key
+#                   publish:run — builds every payload whose data moved into R2, where
+#                   readers get it (layers/terminal/server/tasks/publish/run.ts), then
+#                   re-renders the pages readers opened (cache:warm)
 #                   track-record:search — the newsroom side of the track record for
 #                   alerts whose window closed, and the GDELT side's search row once its
 #                   files are read (layers/press/server/pipeline/track-record/); the files

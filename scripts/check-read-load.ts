@@ -1,21 +1,21 @@
-// The D1 load gate: `bun run load:check`, in `bun run ci` after the build.
+// The D1 read gate: `bun run load:check`, in `bun run ci` after the build.
 //
 // Runs the built Worker in several isolates on one local store filled from the fixtures,
-// counts every D1 statement (test/server/counting-worker.ts), and fails when a burst of
-// page loads can again put more on D1 than the read path allows (#744):
+// counts every D1 statement (test/server/counting-worker.ts), and fails when a public read
+// reaches D1. Pages, the API, the feeds and MCP answer from files the publisher wrote to R2
+// (layers/core/server/utils/published.ts), so their allowance is none:
 //
-//   1. Around the gate. With the compute gate refusing everything and nothing cached, every
-//      public GET route is asked once. Whatever then reads more than a stamp from D1 did
-//      not go through serveTerminal or terminalPayload.
-//   2. A crawl of the /export files, all asked for at once: D1 reads EXPORT_SLOTS of them at
+//   1. With nothing published, a page says it is missing a panel, or the HTML cache keeps the gap.
+//   2. POST /api/publish, as a deploy sends it, builds everything in STATEMENTS_A_PUBLISH.
+//   3. Every public GET route and every MCP tool, one at a time: no statement.
+//   4. Every lab page, tear sheet and main page in three seconds, over the isolates: no
+//      statement, and no page loses a panel. Again after a poll and its publish.
+//
+// Exports still read tables, through the compute gate:
+//
+//   5. With the gate refusing everything, an /export route reads no more than a stamp.
+//   6. A crawl of the /export files, all asked for at once: D1 reads EXPORT_SLOTS of them at
 //      a time, and each file arrives whole.
-//   3. A cold burst. Every lab page, tear sheet and main page in three seconds, spread over
-//      the isolates: each payload is computed once for all of them, statements per page and
-//      statements at once stay under a budget, and no page loses a panel.
-//   4. The same burst just after a poll moves the stamp.
-//
-// The budgets are about three times what the run measured when they were set, and a third
-// or less of what the path did before it was bounded.
 
 import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -32,14 +32,16 @@ const BURST_MS = 3_000
 const ANSWER_MS = 45_000
 const RUN_MS = 5 * 60_000
 
-const STATEMENTS_PER_PAGE = 45
-const STATEMENTS_AT_ONCE = 500
+/** About 540 in 2027-01. A payload that starts looping over ids shows here first. */
+const STATEMENTS_A_PUBLISH = 700
 /** compute-gate.ts › EXPORT_SLOTS, which a script cannot import. */
 const EXPORTS_AT_ONCE = 2
 /** Under the 30 a minute one address gets, so the limiter is not what holds them. */
 const EXPORTS_ASKED = 25
+/** published-read.ts › MANIFEST_KEEP_MS, and a little. */
+const MANIFEST_KEEP_MS = 5_500
 
-/** GET handlers that may read D1 themselves, and why. Everything else is asked with the gate closed. */
+/** GET handlers that may read D1, and why. */
 const EXEMPT: Record<string, string> = {
   '/api/fleet': 'bearer-gated: the portfolio dashboard, a few reads a minute',
   '/api/ops/events': 'bearer-gated: the ops-triage routine',
@@ -78,7 +80,7 @@ const PAGES = [
 ]
 
 /**
- * What a route may send D1 without the gate: a stamp read (the newest write, the count or
+ * What an export may send D1 without the gate: a stamp read (the newest write, the count or
  * the newest run of a table), which an isolate sends at most every STAMP_KEEP_MS
  * (terminal-cache.ts), and an ops event for a failure that is not D1's.
  */
@@ -179,53 +181,126 @@ const ask = (path: string, isolate: string, init: RequestInit = {}) =>
     redirect: 'manual',
     signal: AbortSignal.timeout(ANSWER_MS),
     ...init,
-    headers: { accept: 'text/html,application/json', 'x-isolate': isolate },
+    headers: { accept: 'text/html,application/json', ...init.headers, 'x-isolate': isolate },
   })
 
 interface Stats {
   statements: Statement[]
-  puts: string[]
 }
 async function stats(from: readonly string[]): Promise<Stats> {
   const all = await Promise.all(
     from.map(async (i) => (await (await ask('/__stats', i)).json()) as Stats),
   )
-  return { statements: all.flatMap((s) => s.statements), puts: all.flatMap((s) => s.puts) }
+  return { statements: all.flatMap((s) => s.statements) }
 }
 
-// ---- 1. around the gate -----------------------------------------------------
+// ---- 1 to 3. public reads ----------------------------------------------------
 
-async function aroundTheGate() {
+async function unpublished() {
+  const page = await ask('/compute', 'app-0')
+  await page.arrayBuffer()
+  if (page.headers.get('x-render-degraded') !== '1') {
+    fail('/compute rendered with nothing published, and did not say so (x-render-degraded)')
+  }
+}
+
+async function publish(name: string) {
+  await stats(isolates)
+  const response = await ask('/__publish', 'app-0', { method: 'POST' })
+  const answer = await response.text()
+  const { statements } = await stats(isolates)
+  console.info(`${name}: ${statements.length} D1 statements, answered ${answer}`)
+  if (!response.ok || !answer.includes('published')) fail(`${name}: ${response.status} ${answer}`)
+  if (statements.length > STATEMENTS_A_PUBLISH) {
+    fail(`${name}: ${statements.length} D1 statements, over the ${STATEMENTS_A_PUBLISH} allowed`)
+  }
+  // Every isolate has to look past the manifest it holds.
+  await Bun.sleep(MANIFEST_KEEP_MS)
+}
+
+/** Fails `what` for any statement sent since the last look. */
+async function noD1(what: string) {
+  const { statements } = await stats(isolates)
+  if (statements.length === 0) return
+  fail(
+    `${what} read D1 (${statements.length} statements), e.g.\n      ${statements[0]!.sql.slice(0, 200)}\n    Answer it from the published set: serveTerminal() or publishedSet().`,
+  )
+}
+
+const EXPORT = /^\/export\//
+function pathOf(route: string): string | null {
+  const path = route.includes('[') ? PARAMS[route] : route
+  if (!path) fail(`${route}: give it a value in PARAMS, or a reason in EXEMPT`)
+  return path ?? null
+}
+
+async function publicReads() {
   const routes = getRoutes()
   for (const path of Object.keys(EXEMPT)) {
     if (!routes.includes(path)) fail(`EXEMPT names ${path}, which is not a GET route any more`)
   }
   let asked = 0
   for (const route of routes) {
-    if (route in EXEMPT) continue
-    const path = route.includes('[') ? PARAMS[route] : route
-    if (!path) {
-      fail(`${route}: give it a value in PARAMS, or a reason in EXEMPT`)
-      continue
-    }
+    const path = route in EXEMPT || EXPORT.test(route) ? null : pathOf(route)
+    if (!path) continue
+    const response = await ask(path, 'app-1')
+    await response.arrayBuffer()
+    if (response.status >= 500) fail(`${route} answered ${response.status}`)
+    asked++
+    await noD1(route)
+  }
+  console.info(`${asked} routes asked`)
+}
+
+const MCP_HEADERS = {
+  'content-type': 'application/json',
+  accept: 'application/json, text/event-stream',
+  'mcp-protocol-version': '2025-06-18',
+}
+/** A tool that needs an argument, and get_status, which reports migrations as they are now. */
+const MCP_ARGS: Record<string, object> = {
+  get_alert: { id: '0'.repeat(64) },
+  get_price_history: { key: 'model:xai:grok-4.5:standard' },
+}
+const MCP_EXEMPT = new Set(['get_status'])
+
+async function mcpTools() {
+  const rpc = async (method: string, params: object) => {
+    const response = await ask('/mcp', 'app-1', {
+      method: 'POST',
+      headers: MCP_HEADERS,
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    })
+    return (await response.json()) as { result?: { tools?: { name: string }[] }; error?: unknown }
+  }
+  const tools = (await rpc('tools/list', {})).result?.tools ?? []
+  if (tools.length === 0) fail('/mcp listed no tools')
+  await noD1('/mcp tools/list')
+  for (const { name } of tools.filter((t) => !MCP_EXEMPT.has(t.name))) {
+    const { error } = await rpc('tools/call', { name, arguments: MCP_ARGS[name] ?? {} })
+    if (error) fail(`/mcp ${name} answered ${JSON.stringify(error)}`)
+    await noD1(`/mcp ${name}`)
+  }
+  console.info(`${tools.length} MCP tools asked`)
+}
+
+// ---- 5. exports around the gate ----------------------------------------------
+
+async function aroundTheGate() {
+  for (const route of getRoutes().filter((r) => EXPORT.test(r) && !(r in EXEMPT))) {
+    const path = pathOf(route)
+    if (!path) continue
     await stats(['closed'])
     await (await ask(path, 'closed')).arrayBuffer()
-    asked++
     const { statements } = await stats(['closed'])
     const loose = statements.filter(({ sql }) => !isStamp(sql) && !isLimiter(sql))
     if (loose.length > 0) {
       fail(
-        `${route} read D1 around the compute gate (${loose.length} statements), e.g.\n      ${loose[0]!.sql.slice(0, 200)}\n    Serve it through serveTerminal() or terminalPayload().`,
+        `${route} read D1 around the compute gate (${loose.length} statements), e.g.\n      ${loose[0]!.sql.slice(0, 200)}`,
       )
     }
   }
-  // A panel whose route was refused has to mark its page, or the HTML cache keeps the gap.
-  const page = await ask('/compute', 'closed')
-  await page.arrayBuffer()
-  if (page.headers.get('x-render-degraded') !== '1') {
-    fail('/compute rendered with its routes refused, and did not say so (x-render-degraded)')
-  }
-  // An export has no last good payload to fall back on, so it has to say when to come back.
+  // An export has no published file to fall back on, so it has to say when to come back.
   const refused = await ask('/export/alerts.json', 'closed')
   const answer = await refused.text()
   if (refused.status !== 429 || !refused.headers.get('retry-after')) {
@@ -233,10 +308,9 @@ async function aroundTheGate() {
       `/export/alerts.json answered ${refused.status}, not a 429 with a Retry-After: ${answer.slice(0, 200)}`,
     )
   }
-  console.info(`${asked} routes asked with the gate closed`)
 }
 
-// ---- 2. a crawl of the exports ----------------------------------------------
+// ---- 6. a crawl of the exports ----------------------------------------------
 
 async function crawlExports() {
   const tables = (await (await ask('/export/dictionary.json', 'app-0')).json()) as {
@@ -268,7 +342,7 @@ async function crawlExports() {
   }
 }
 
-// ---- 3 and 4. bursts --------------------------------------------------------
+// ---- 4. bursts --------------------------------------------------------
 
 function atOnce(statements: readonly Statement[]): number {
   const edges = statements
@@ -286,7 +360,7 @@ function atOnce(statements: readonly Statement[]): number {
 async function burst(name: string) {
   await stats(isolates)
   await Promise.all(
-    // Twice over, so different isolates want the same payloads in the same second.
+    // Twice over, so different isolates want the same files in the same second.
     [...PAGES, ...PAGES].map(async (path, i) => {
       await Bun.sleep((i / (PAGES.length * 2)) * BURST_MS)
       const response = await ask(path, isolates[(i + (i >= PAGES.length ? 1 : 0)) % ISOLATES]!)
@@ -297,28 +371,10 @@ async function burst(name: string) {
       }
     }),
   )
-  await Bun.sleep(2_000)
-  const { statements, puts } = await stats(isolates)
-  const pages = PAGES.length * 2
-  const perPage = Math.round(statements.length / pages)
-  const most = atOnce(statements)
-  // The failing sources are read inside another payload's compute, which holds the slot.
-  const twice = puts
-    .filter((key) => !key.startsWith('terminal:failing-sources@'))
-    .filter((key, i, keys) => keys.indexOf(key) !== i)
-  console.info(
-    `${name}: ${pages} pages, ${statements.length} D1 statements (${perPage} a page), ${most} at once, ${puts.length} payloads computed`,
-  )
-  if (perPage > STATEMENTS_PER_PAGE) {
-    fail(`${name}: ${perPage} D1 statements a page, over the ${STATEMENTS_PER_PAGE} allowed`)
-  }
-  if (most > STATEMENTS_AT_ONCE) {
-    fail(`${name}: ${most} D1 statements at once, over the ${STATEMENTS_AT_ONCE} allowed`)
-  }
-  if (twice.length > 0) {
-    fail(`${name}: ${twice.length} payloads were computed more than once, e.g. ${twice[0]}`)
-  }
-  if (puts.length === 0) fail(`${name}: nothing was computed, so the burst proved nothing`)
+  // What a render does behind its answer counts too.
+  await Bun.sleep(1_000)
+  console.info(`${name}: ${PAGES.length * 2} pages`)
+  await noD1(name)
 }
 
 const MOVE_STAMP = `insert into source_runs
@@ -405,14 +461,18 @@ try {
     await Bun.sleep(250)
   }
   step('Worker started')
-  await aroundTheGate()
-  // Before the bursts, whose recomputes go on behind their answers and would be counted here.
-  await crawlExports()
-  await burst('cold burst')
+  await unpublished()
+  await publish('first publish')
+  await publicReads()
+  await mcpTools()
+  step('public reads asked')
+  await burst('burst')
   const moved = await ask('/__sql', 'app-0', { method: 'POST', body: MOVE_STAMP })
   if (!moved.ok) throw new Error(`could not move the stamp: ${await moved.text()}`)
-  await Bun.sleep(5_500)
+  await publish('publish after a poll')
   await burst('burst after a poll')
+  await aroundTheGate()
+  await crawlExports()
   step('done')
 } catch (error) {
   fail(`stopped early: ${error instanceof Error ? error.message : String(error)}`)
@@ -425,6 +485,6 @@ try {
 if (failures.length > 0) {
   console.error('\nload:check failed:\n')
   for (const line of failures) console.error(`  ${line}`)
-  console.error('\nSee .claude/docs/gotchas.md › the D1 read path.\n')
+  console.error('\nSee .claude/docs/gotchas.md › the read path.\n')
   process.exit(1)
 }

@@ -24,11 +24,7 @@ export function registerListedTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ lab }) => {
-      const data = await deps.serve(
-        'listed',
-        (ctx) => queryListed(deps.db, ctx),
-        () => listedStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('listed')
       if (!lab) return json(data)
       const id = lab.toLowerCase()
       return json({

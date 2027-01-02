@@ -2,9 +2,6 @@
 // terminal layer); get_gpu_prices registers beside the adoption layer's tools.
 
 import { z } from 'zod'
-import { gridLoadStamp, queryGridLoad } from '../power/grid-query'
-import { powerSitesStamp } from '../power/stamp'
-import { printsStamp } from '../prints/store'
 
 export function registerComputeTools({ server, deps }: McpKit): void {
   server.registerTool(
@@ -22,14 +19,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'datacenters',
-          () => queryDataCenters(deps.db),
-          () => dataCentersStamp(deps.db),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('datacenters')),
   )
 
   server.registerTool(
@@ -50,11 +40,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const data = await deps.serve(
-        'power-sites',
-        () => queryPowerSites(deps.db),
-        () => powerSitesStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('power-sites')
       if (!provider) return json(data)
       return json({
         ...data,
@@ -85,14 +71,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'grid-load',
-          () => queryGridLoad(deps.db),
-          () => gridLoadStamp(deps.db),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('grid-load')),
   )
 
   server.registerTool(
@@ -112,11 +91,7 @@ export function registerComputeTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ entity }) => {
-      const data = await deps.serve(
-        'prints',
-        (ctx) => queryPrints(deps.db, ctx),
-        () => printsStamp(deps.db),
-      )
+      const data = await (await deps.published()).payload('prints')
       if (!entity) return json(data)
       return json({ ...data, series: data.series.filter((s) => s.entity.id === entity) })
     },
@@ -142,13 +117,6 @@ export function registerGpuPriceTools({ server, deps }: McpKit): void {
         PROVENANCE,
       annotations: READ_ONLY,
     },
-    async () =>
-      json(
-        await deps.serve(
-          'gpu-prices',
-          (ctx) => queryGpuPrices(deps.db, ctx),
-          () => gpuRunsStamp(deps.db),
-        ),
-      ),
+    async () => json(await (await deps.published()).payload('gpu-prices')),
   )
 }

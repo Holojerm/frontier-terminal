@@ -4,6 +4,5 @@
 
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'gpu-prices', limit: 60, windowSeconds: 60 })
-  const variant = () => gpuRunsStamp(terminalDb)
-  return serveTerminal(event, 'gpu-prices', (ctx) => queryGpuPrices(terminalDb, ctx), { variant })
+  return serveTerminal(event, 'gpu-prices')
 })

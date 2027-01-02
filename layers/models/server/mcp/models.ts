@@ -3,8 +3,6 @@
 
 import { z } from 'zod'
 
-import { EPOCH_ECI } from '../recipes/epoch-eci'
-
 export function registerReleaseTools({ server, deps }: McpKit): void {
   server.registerTool(
     'get_releases',
@@ -22,7 +20,7 @@ export function registerReleaseTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ limit }) => {
-      const releases = await deps.serve('releases', (ctx) => queryReleases(deps.db, ctx))
+      const releases = await (await deps.published()).payload('releases')
       if (limit === undefined) return json(releases)
       return json({ ...releases, rows: releases.rows.slice(0, limit), total: releases.rows.length })
     },
@@ -54,11 +52,7 @@ export function registerCapabilityTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ lab }) => {
-      const data = await deps.serve(
-        'capability',
-        (ctx) => queryCapability(deps.db, ctx),
-        () => recipeRunsStamp(deps.db, [EPOCH_ECI.id]),
-      )
+      const data = await (await deps.published()).payload('capability')
       return json(lab ? capabilityForLab(data, lab) : data)
     },
   )
@@ -84,7 +78,7 @@ export function registerDisclosureTools({ server, deps }: McpKit): void {
       annotations: READ_ONLY,
     },
     async ({ provider }) => {
-      const disclosures = await deps.serve('disclosures', (ctx) => queryDisclosures(deps.db, ctx))
+      const disclosures = await (await deps.published()).payload('disclosures')
       if (!provider) return json(disclosures)
       return json({
         ...disclosures,

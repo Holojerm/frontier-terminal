@@ -9,12 +9,8 @@ export const alertsInvariants = (): RunnableInvariant[] => [
     rule: 'The alerts total counts the alerts the list can show, and the home page’s alert and minor counts add up to it.',
     read: async () => {
       const [page, home] = await Promise.all([
-        terminalPayload(
-          'alerts',
-          (ctx) => queryAlerts(terminalDb, ctx, ALERTS_PAGE, 'all'),
-          `all:${ALERTS_PAGE}`,
-        ),
-        terminalPayload('overview', (ctx) => queryOverview(terminalDb, ctx)),
+        publishedSet().then((set) => publishedAlerts(set, ALERTS_PAGE, 'all')),
+        publishedPayload('overview'),
       ])
       return { page, home }
     },

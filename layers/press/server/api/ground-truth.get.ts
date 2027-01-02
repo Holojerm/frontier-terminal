@@ -11,11 +11,12 @@
 export default defineEventHandler(async (event) => {
   await rateLimitTerminal(event, { name: 'ground-truth', limit: 60, windowSeconds: 60 })
   const { lab } = await getValidatedQuery(event, labQuerySchema.parse)
-  return serveTerminal(event, 'ground-truth', (ctx) => queryGroundTruth(terminalDb, ctx, lab), {
-    // Articles and readings land between polls, so their stamp keys the entry
-    // beside the lab. It is read inside serveTerminal, where a D1 fault falls
-    // back to the lab's own last good payload.
-    variant: { input: lab ?? '', stamp: () => reportedStamp(terminalDb) },
-    asOf: 'snapshot',
+  return serveTerminal(event, 'ground-truth', {
+    read: (set) => set.payload('ground-truth', lab),
+    asOf: {
+      mode: 'snapshot',
+      query: (ctx) => queryGroundTruth(terminalDb, ctx, lab),
+      variant: lab,
+    },
   })
 })
