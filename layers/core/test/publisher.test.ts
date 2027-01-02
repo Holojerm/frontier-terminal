@@ -169,6 +169,16 @@ describe('sharded', () => {
   })
 })
 
+describe('a new build’s first run', () => {
+  it('does not store again what the last build’s set already holds', async () => {
+    rows.value = 77
+    await run([prices])
+    epoch = `test-${++epochs}`
+    expect(await run([prices])).toMatchObject({ status: 'published', runs: [{ stored: 0 }] })
+    expect(await read('prices')).toMatchObject({ rows: 77 })
+  })
+})
+
 describe('the sweep', () => {
   const DAY = 24 * 60 * 60_000
   const filesStored = async () =>

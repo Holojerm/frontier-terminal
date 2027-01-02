@@ -89,7 +89,9 @@ async function publishOnce(deps: PublishDeps): Promise<PublishOutcome> {
     if (last) published[name] = moved.has(name) ? last : { ...last, ...unmoved }
   }
   const known = new Set(
-    Object.values(before?.manifest.payloads ?? {}).flatMap((p) => Object.values(p.files)),
+    Object.values((before?.manifest ?? (await newestOther(bucket)))?.payloads ?? {}).flatMap((p) =>
+      Object.values(p.files),
+    ),
   )
   const context = { ...queryContext(deps.sourcesYaml, terminal.poll), sourceLookups: lookups }
   const failing = await failingSources(db, terminal.poll, retiredSourceIds(context.registry))
@@ -154,3 +156,16 @@ async function publishOnce(deps: PublishDeps): Promise<PublishOutcome> {
 
 /** The per-source lookups the SKU histories share, one copy per isolate (source-lookups.ts). */
 const lookups = keptSourceLookups()
+
+/**
+ * The manifest another build published last. A new epoch's first run finds most of its files
+ * already stored under it, and a deploy waits for that run.
+ */
+async function newestOther(bucket: PublishBucket): Promise<Manifest | null> {
+  const { objects } = await withR2Retry(() =>
+    bucket.list({ prefix: `${PUBLISHED_PREFIX}/manifests/` }),
+  )
+  const newest = objects.sort((a, b) => b.uploaded.getTime() - a.uploaded.getTime())[0]
+  const stored = newest && (await withR2Retry(() => bucket.get(newest.key)))
+  return stored ? ManifestSchema.parse(JSON.parse(await stored.text())) : null
+}

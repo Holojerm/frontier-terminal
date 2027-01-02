@@ -14,7 +14,11 @@ const MANIFEST_GRACE_MS = 14 * 24 * 60 * 60_000
 /** R2 deletes at most this many keys a call. */
 const DELETE_AT_ONCE = 1000
 
-/** Once a day; 0 on the other runs. Returns how many objects went. */
+/**
+ * Once a day; 0 on the other runs. Returns how many objects went. It holds the publish lease: a
+ * run can store content an old unnamed file already has, and would lose it to a sweep that had
+ * listed the old one.
+ */
 export async function sweepDaily(
   bucket: PublishBucket,
   store: LockStore,
@@ -22,8 +26,12 @@ export async function sweepDaily(
   now: Date,
 ): Promise<number> {
   if ((await store.get(SWEEP_KEY)) !== null) return 0
+  const outcome = await withLock(store, PUBLISH_LOCK, 'sweep', () =>
+    sweepPublished(bucket, epoch, now),
+  )
+  if (outcome.skipped) return 0
   await store.put(SWEEP_KEY, now.toISOString(), SWEEP_EVERY_SECONDS)
-  return sweepPublished(bucket, epoch, now)
+  return outcome.result
 }
 
 export async function sweepPublished(
