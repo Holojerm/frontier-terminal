@@ -155,7 +155,7 @@ export async function readRepeatIds(db: PipelineDb, where?: SQL): Promise<Readon
 }
 
 /** Moves with every alert stored. Alerts and the changes they cite are append-only. */
-async function alertsVersion(db: PipelineDb): Promise<string> {
+export async function alertsVersion(db: PipelineDb): Promise<string> {
   const [row] = await db.all<{ n: number | null; newest: string | null }>(sql`
     SELECT
       (SELECT n FROM row_counts WHERE table_name = 'alerts' AND key = '') AS n,

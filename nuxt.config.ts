@@ -187,6 +187,8 @@ const securityHeaders = {
 //   35 * * * * — credit:read, new pricing term sheets and 8-K note pricing releases, the
 //                Treasury par curve, and one month of every issuer's term sheets
 //                (layers/credit/server/ingest.ts).
+//              — publish:run, every payload whose data moved built into R2 and compared
+//                with the live routes (layers/terminal/server/tasks/publish/run.ts).
 //   13 * * * * — judge:run, the judge on the Claude API (layers/core/server/pipeline/judge/api-run.ts),
 //                alone in its invocation because one model call can take minutes. The backstop:
 //                each poll lane and review feeder queues a run once it stores new data
@@ -213,7 +215,7 @@ const SCHEDULED_TASKS: Record<string, string[]> = {
   '10 7 * * *': ['signals:run'],
   '53 */6 * * *': ['power:grid-load'],
   '23 * * * *': ['calls:read'],
-  '35 * * * *': ['credit:read'],
+  '35 * * * *': ['credit:read', 'publish:run'],
   '13 * * * *': ['judge:run'],
 }
 
