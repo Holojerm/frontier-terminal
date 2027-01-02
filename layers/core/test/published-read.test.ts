@@ -19,12 +19,9 @@ const bucket: PublishBucket = {
   },
 }
 
-const hoisted = vi.hoisted(() => ({ bucket: null as unknown }))
-vi.mock(import('../server/utils/published'), async (original) => ({
-  ...(await original()),
-  publishBucket: () => hoisted.bucket as PublishBucket | null,
-  publishEpoch: () => 'read-test',
-}))
+/** Where the Worker's bindings are (published.ts › publishBucket). */
+const bindings = globalThis as { __env__?: unknown }
+const before = bindings.__env__
 
 const store = async (rows: number, at: string) => {
   const text = JSON.stringify({ rows })
@@ -42,7 +39,8 @@ const rows = async () => (await (await publishedSet()).payload('pay')) as unknow
 const manifestReads = () => gets.filter((k) => k === manifestKey('read-test')).length
 
 beforeEach(async () => {
-  hoisted.bucket = bucket
+  bindings.__env__ = { BLOB: bucket }
+  vi.stubGlobal('useRuntimeConfig', () => ({ payloadEpoch: 'read-test', public: {} }))
   gets = []
   fault = null
   held = null
@@ -50,7 +48,11 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-20T12:00:00Z') })
   await store(1, '2026-12-20T12:00:00.000Z')
 })
-afterAll(() => vi.useRealTimers())
+afterAll(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  bindings.__env__ = before
+})
 
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms)
 
@@ -87,7 +89,7 @@ describe('the published set', () => {
   it('answers 503, never an empty payload, when nothing is published', async () => {
     await real.delete([manifestKey('read-test')])
     await expect(publishedSet()).rejects.toMatchObject({ statusCode: 503 })
-    hoisted.bucket = null
+    bindings.__env__ = {}
     await expect(publishedSet()).rejects.toMatchObject({ statusCode: 503 })
   })
 })
