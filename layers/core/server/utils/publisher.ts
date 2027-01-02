@@ -19,17 +19,13 @@ export interface Publishable {
   stamp?: (db: PipelineDb) => Promise<string>
   /** True when `stamp` alone says whether it moved: a poll does not rebuild it. */
   ownStampOnly?: boolean
+  /** Set on a payload that answers `as_of`: `build` then honours ctx.at (payload-versions.ts). */
+  asOf?: AsOfVersions
   /** Its files by key; a payload of one file uses SINGLE_FILE. */
   build: (db: PipelineDb, ctx: QueryContext) => Promise<Record<string, unknown>>
 }
 
 export const PUBLISH_LOCK = { key: 'publish:lock', ttlSeconds: 600 } as const
-
-/**
- * An R2 put takes about 400 ms from production, so 64 shards in turn took 26 s (2027-01-02).
- * Workers opens six connections at once and queues the rest.
- */
-const PUTS_AT_ONCE = 6
 
 export interface PublishDeps {
   db: PipelineDb
@@ -114,18 +110,11 @@ async function publishOnce(deps: PublishDeps): Promise<PublishOutcome> {
         run.bytes += text.length
         if (!known.has(hash)) unstored.set(hash, text)
       }
-      const puts = [...unstored]
-      for (let i = 0; i < puts.length; i += PUTS_AT_ONCE) {
-        await Promise.all(
-          puts.slice(i, i + PUTS_AT_ONCE).map(([hash, text]) =>
-            withR2Retry(() =>
-              bucket.put(fileKey(hash), text, {
-                httpMetadata: { contentType: 'application/json' },
-              }),
-            ),
-          ),
-        )
-      }
+      await eachOf([...unstored], ([hash, text]) =>
+        withR2Retry(() =>
+          bucket.put(fileKey(hash), text, { httpMetadata: { contentType: 'application/json' } }),
+        ),
+      )
       for (const hash of unstored.keys()) known.add(hash)
       run.stored = unstored.size
       published[payload.name] = { stamp, ...stamps, files }

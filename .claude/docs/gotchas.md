@@ -177,6 +177,13 @@ isolate's memory, then the colo's cache, then R2.
 - A compute is only as quick as its round trips to D1: 60 to 130 ms each from a Worker. Never loop
   over ids in a payload's query: use `inIds()` (`pipeline-store.ts`) or a join (#1151).
 
+**Past days are kept as versions** (`payload-versions.ts`, under `published/asof/`): each payload
+with `asOf` in the registry has one at every UTC midnight. The day's first `publish:run` copies
+the live set; a missing day is built by the payload's own query with `ctx.at` set, a few minutes a
+tick, and logged as `versions_kept`. A deploy does not rebuild them, so a change that corrects the
+past (a fixed query, older rows loaded) needs that payload's `rev` raised, and a reader of an old
+version can meet a payload without a field added since.
+
 `bun run load:check` (in `bun run ci`, after the build) runs the built Worker, publishes, asks
 every GET route, every MCP tool and a burst of pages, and fails on a single D1 statement. A route
 that has to read D1 goes in its `EXEMPT` list with the reason.

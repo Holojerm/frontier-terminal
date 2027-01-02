@@ -574,7 +574,7 @@ export async function queryAlert(
 }
 
 /**
- * Every alert, newest first, its cited rows in full, and the ids the list hides as repeats: what
+ * Every alert (as of ctx.at, the ones known then), newest first, its cited rows in full, and the ids the list hides as repeats: what
  * the feed (alert-pages.ts) and the permalinks are published from.
  */
 export async function queryEveryAlert(
@@ -582,9 +582,15 @@ export async function queryEveryAlert(
   ctx: QueryContext,
 ): Promise<{ alerts: AlertDetailData['alert'][]; repeats: ReadonlySet<string> }> {
   const maps = attributionMaps(ctx.whitelist)
+  const known = ctx.at === null ? undefined : alertsKnownAt(ctx.at, await judgeCutoffAt(db, ctx.at))
+  if (known) ctx.notes.method.add(ALERTS_METHOD)
   const [rows, repeats] = await Promise.all([
-    db.select().from(tables.alerts).orderBy(desc(tables.alerts.created_at), asc(tables.alerts.id)),
-    repeatIds(db),
+    db
+      .select()
+      .from(tables.alerts)
+      .where(known)
+      .orderBy(desc(tables.alerts.created_at), asc(tables.alerts.id)),
+    known ? readRepeatIds(db, known) : repeatIds(db),
   ])
   return { alerts: await resolveAlerts(db, rows, (row) => toChangeDetail(row, maps)), repeats }
 }

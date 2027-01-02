@@ -157,7 +157,7 @@ export const TERMINAL_OPS_SEVERITY: Record<string, OpsKindPolicy> = {
   payload_build_failed: {
     severity: 'warning',
     action:
-      'A payload could not be rebuilt, so its page, API route and MCP tool show its last good version and will not move until it builds. The detail names each payload and its error. Its query is in server/registries/payloads.ts; the next run, within five minutes, tries again.',
+      'A payload could not be rebuilt, so its page, API route and MCP tool show its last good version and will not move until it builds. The detail names each payload and its error. Its query is in server/registries/payloads.ts; the next run, within five minutes, tries again. One named with a midnight is a past version for as_of (payload-versions.ts).',
   },
   // The daily number invariants (number-invariants.ts).
   number_invariant_broken: {

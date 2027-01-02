@@ -27,3 +27,19 @@ export async function withR2Retry<T>(
     return await op()
   }
 }
+
+/**
+ * Workers opens six connections at once and queues the rest. An R2 put takes about 400 ms from
+ * production, so 64 files one after another took 26 s (2027-01-02).
+ */
+const AT_ONCE = 6
+
+/** `run` on every item, six at a time. */
+export async function eachOf<T>(
+  items: readonly T[],
+  run: (item: T) => Promise<unknown>,
+): Promise<void> {
+  for (let i = 0; i < items.length; i += AT_ONCE) {
+    await Promise.all(items.slice(i, i + AT_ONCE).map(run))
+  }
+}

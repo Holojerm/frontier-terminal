@@ -4,7 +4,7 @@
 // The archived rows themselves are read in layers/pricing/server/utils/terminal-price-archive.ts
 // (price lists) and layers/talent/server/utils/terminal-hiring-archive.ts (job boards).
 
-import { and, eq, min } from 'drizzle-orm'
+import { and, eq, min, sql } from 'drizzle-orm'
 
 import * as tables from '#server/db/schema'
 import type { LabId } from '../../shared/types/common'
@@ -46,6 +46,13 @@ export async function firstArchivedAt(
     .from(tables.archiveCaptures)
     .where(parsedOn(axis))
   return row?.at ?? null
+}
+
+/** Every day a capture of `axis` was taken: when an answer from the archive moves. */
+export async function captureDays(db: PipelineDb, axis: ArchiveAxis): Promise<string[]> {
+  const day = sql<string>`substr(${tables.archiveCaptures.captured_at}, 1, 10)`
+  const rows = await db.selectDistinct({ day }).from(tables.archiveCaptures).where(parsedOn(axis))
+  return rows.map((r) => r.day)
 }
 
 const WHAT: Record<ArchiveAxis, { history: string; list: string }> = {

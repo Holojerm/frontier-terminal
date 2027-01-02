@@ -527,6 +527,36 @@ describe('the published files', () => {
     }
   })
 
+  it(
+    'have a version at each midnight for every payload that answers as_of',
+    async () => {
+      const kept = await keepVersions({
+        db,
+        bucket,
+        lock: memoryStore(),
+        epoch: 'fixture-fill',
+        sourcesYaml,
+        payloads: PAYLOADS,
+        // Two days after the fill's first fetch.
+        now: () => new Date('2026-11-22T12:00:00.000Z'),
+        keep: 'missing',
+        budgetMs: FILL,
+      })
+      expect(kept).toMatchObject({ status: 'done', copied: 0, failed: [] })
+      const { payloads } = await readVersionIndex(bucket)
+      expect(Object.keys(payloads).sort()).toEqual(
+        PAYLOADS.flatMap((p) => (p.asOf ? [p.name] : [])).sort(),
+      )
+      for (const [name, { kept: set }] of Object.entries(payloads)) {
+        expect(set!.at.slice(-2), name).toEqual([
+          '2026-11-21T00:00:00.000Z',
+          '2026-11-22T00:00:00.000Z',
+        ])
+      }
+    },
+    FILL,
+  )
+
   it('answer every alert filter, tier and page as the query does', async () => {
     const index = (await set.file<AlertIndex>('alerts', ALERT_INDEX_FILE))!
     expect(index.rows.length).toBeGreaterThan(ALERTS_PER_CHUNK)
