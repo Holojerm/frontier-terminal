@@ -91,6 +91,15 @@ export async function textFactsAt(db: PipelineDb, at: string | null): Promise<St
   return rows as StoredTextFact[]
 }
 
+/** Every day a stored figure was filed: when this payload's answer as of an instant moves. */
+export async function filingDays(db: PipelineDb): Promise<string[]> {
+  const days = await Promise.all([
+    db.selectDistinct({ filed: tables.filedFacts.filed }).from(tables.filedFacts),
+    db.selectDistinct({ filed: tables.filedTextFacts.filed }).from(tables.filedTextFacts),
+  ])
+  return days.flat().map((d) => d.filed.slice(0, 10))
+}
+
 export async function queryExposure(db: PipelineDb, ctx: QueryContext): Promise<ExposureData> {
   const at = ctx.at
   if (at) {

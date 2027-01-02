@@ -32,3 +32,27 @@ export async function publishNow(): Promise<PublishOutcome | null> {
   }
   return result
 }
+
+/** Keeps the versions `as_of` is answered from (payload-versions.ts), logged as `versions_kept`. */
+export async function keepVersionsNow(
+  keep: VersionDeps['keep'],
+  budgetMs: number,
+): Promise<VersionsOutcome | null> {
+  const bucket = publishBucket()
+  if (!bucket) return null
+  const result = await keepVersions({
+    db,
+    bucket,
+    lock: unstorageLockStore(kv),
+    epoch: publishEpoch(),
+    sourcesYaml,
+    payloads: PAYLOADS,
+    now: () => new Date(),
+    keep,
+    budgetMs,
+  })
+  if (result.status !== 'held' && result.copied + result.built + result.failed.length > 0) {
+    logEvent('info', 'versions_kept', { ...result })
+  }
+  return result
+}

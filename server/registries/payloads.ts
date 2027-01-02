@@ -5,10 +5,14 @@
 // An entry rebuilds when the terminal stamp moves, which every poll does, and when its own
 // `stamp` does. `stamp` is therefore only for writes that land between polls and that the
 // terminal stamp (terminal-cache.ts › terminalStamps) does not see.
+//
+// An entry with `asOf` also answers `as_of`, so its `build` must read every table as of ctx.at.
+// Raise its `rev` when that past has to be built again.
 
 import manifest from '~~/fleet.json'
 
 import { ADOPTION_RECIPE_IDS, queryAdoption } from '#layers/adoption/server/utils/terminal-adoption'
+import type { PipelineDb } from '#layers/core/server/utils/pipeline-store'
 import { queryRankings } from '#layers/adoption/server/utils/terminal-rankings'
 import { querySpend } from '#layers/adoption/server/utils/terminal-spend'
 import { alertsVersion } from '#layers/alerts/server/pipeline/stored-repeats'
@@ -20,7 +24,7 @@ import {
   queryAllCallGuidance,
 } from '#layers/companies/server/utils/terminal-call-guidance'
 import { queryDependencies } from '#layers/companies/server/utils/terminal-dependencies'
-import { queryExposure } from '#layers/companies/server/utils/terminal-exposure'
+import { filingDays, queryExposure } from '#layers/companies/server/utils/terminal-exposure'
 import { PARENT_RECIPE_IDS, queryParents } from '#layers/companies/server/utils/terminal-parents'
 import { queryProspectus } from '#layers/companies/server/utils/terminal-prospectus'
 import { queryRevenue } from '#layers/companies/server/utils/terminal-revenue'
@@ -146,9 +150,11 @@ const one = <K extends keyof PayloadTypes>(
   name: K,
   query: (...args: Parameters<Publishable['build']>) => Promise<PayloadTypes[K]>,
   stamp?: Publishable['stamp'],
+  asOf?: Publishable['asOf'],
 ): Publishable => ({
   name,
   stamp,
+  asOf,
   build: async (db, ctx) => ({ [SINGLE_FILE]: await query(db, ctx) }),
 })
 
@@ -162,10 +168,17 @@ const reliabilityOptions = () => {
   }
 }
 
+/** A version a day since the store's first fetch (payload-versions.ts). */
+const DAILY = { rev: 1 }
+/** And at each Internet Archive capture before it. */
+const FROM_PRICE_ARCHIVE = { rev: 1, earlier: (db: PipelineDb) => captureDays(db, 'pricing') }
+const FROM_JOB_ARCHIVE = { rev: 1, earlier: (db: PipelineDb) => captureDays(db, 'hiring') }
+
 export const PAYLOADS: readonly Publishable[] = [
   one('overview', queryOverview),
   {
     name: 'alerts',
+    asOf: DAILY,
     stamp: alertsVersion,
     ownStampOnly: true,
     build: async (db, ctx) => {
@@ -190,29 +203,31 @@ export const PAYLOADS: readonly Publishable[] = [
       )
     },
   },
-  one('prices', queryPrices),
+  one('prices', queryPrices, undefined, FROM_PRICE_ARCHIVE),
   {
     name: 'price-history',
+    asOf: FROM_PRICE_ARCHIVE,
     build: async (db, ctx) => sharded(await queryPriceHistories(db, ctx), SKU_SHARDS),
   },
   one('limits', queryLimits, (db) => recipeRunsStamp(db, LIMIT_RECIPE_IDS)),
-  one('hiring', queryHiring),
-  one('hiring-history', queryHiringHistory),
+  one('hiring', queryHiring, undefined, FROM_JOB_ARCHIVE),
+  one('hiring-history', queryHiringHistory, undefined, FROM_JOB_ARCHIVE),
   one('hiring-listed', (db, ctx) => queryListedHiring(db, ctx.now()), listedHiringStamp),
   one('pay', queryPay, (db) => recipeRunsStamp(db, PAY_RECIPE_IDS)),
-  one('revenue', queryRevenue),
+  one('revenue', queryRevenue, undefined, DAILY),
   one('prospectus', queryProspectus),
-  one('exposure', queryExposure),
+  one('exposure', queryExposure, undefined, { rev: 1, earlier: filingDays }),
   one('dependencies', queryDependencies),
   one('parents', queryParents, (db) => recipeRunsStamp(db, PARENT_RECIPE_IDS)),
   one('suppliers', querySuppliers, suppliersStamp),
-  one('token-claims', queryTokenClaims, tokenClaimsStamp),
-  one('call-guidance', queryAllCallGuidance, callGuidanceStamp),
+  one('token-claims', queryTokenClaims, tokenClaimsStamp, DAILY),
+  one('call-guidance', queryAllCallGuidance, callGuidanceStamp, DAILY),
   one('listed', queryListed, listedStamp),
-  one('reported', queryReported, reportedStamp),
-  one('track-record', queryTrackRecord),
+  one('reported', queryReported, reportedStamp, DAILY),
+  one('track-record', queryTrackRecord, undefined, DAILY),
   {
     name: 'ground-truth',
+    asOf: DAILY,
     stamp: reportedStamp,
     build: async (db, ctx) => {
       const { all, labs } = await queryGroundTruths(db, ctx)
