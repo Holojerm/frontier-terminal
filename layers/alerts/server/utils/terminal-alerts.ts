@@ -490,7 +490,10 @@ async function attributionCandidates(
 }
 
 /** One cited row meets the whole filter: lab by provider or attribution, topic, company. */
-function rowMatches(c: ChangeView, filter: AlertFilter): boolean {
+export function rowMatches(
+  c: Pick<ChangeView, 'provider' | 'entity_type' | 'labs' | 'company'>,
+  filter: AlertFilter,
+): boolean {
   if (filter.lab && c.provider !== filter.lab && !c.labs?.includes(filter.lab as LabId)) {
     return false
   }
@@ -568,6 +571,22 @@ export async function queryAlert(
   const maps = attributionMaps(ctx.whitelist)
   const [alert] = await resolveAlerts(db, rows, (row) => toChangeDetail(row, maps))
   return alert ? { ...stampOf(ctx), alert } : null
+}
+
+/**
+ * Every alert, newest first, its cited rows in full, and the ids the list hides as repeats: what
+ * the feed (alert-pages.ts) and the permalinks are published from.
+ */
+export async function queryEveryAlert(
+  db: PipelineDb,
+  ctx: QueryContext,
+): Promise<{ alerts: AlertDetailData['alert'][]; repeats: ReadonlySet<string> }> {
+  const maps = attributionMaps(ctx.whitelist)
+  const [rows, repeats] = await Promise.all([
+    db.select().from(tables.alerts).orderBy(desc(tables.alerts.created_at), asc(tables.alerts.id)),
+    repeatIds(db),
+  ])
+  return { alerts: await resolveAlerts(db, rows, (row) => toChangeDetail(row, maps)), repeats }
 }
 
 // ---- overview --------------------------------------------------------------

@@ -4,7 +4,6 @@
 // counts what was first seen by T.
 
 import { and, inArray, lte, sql } from 'drizzle-orm'
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 
 import * as tables from '#server/db/schema'
 import { NO_FILING_DAYS, unscorable } from '../calls/actuals'
@@ -89,34 +88,25 @@ export async function queryCallGuidance(
   ctx: QueryContext,
   scope: CallScope = null,
 ): Promise<CallGuidanceData> {
+  return scopeCallGuidance(await queryAllCallGuidance(db, ctx), scope)
+}
+
+/** Every company's statements, uncut: what each scope is read from. */
+export async function queryAllCallGuidance(
+  db: PipelineDb,
+  ctx: QueryContext,
+): Promise<CallGuidanceData> {
   const at = ctx.at
   const g = tables.filedGuidance
-  const ticker = scope && 'ticker' in scope ? scope.ticker : null
-  const lab = scope && 'lab' in scope ? scope.lab : null
-  const tickers = scope === null ? null : 'ticker' in scope ? [scope.ticker] : scope.tickers
-  // inArray on an empty list is no row, not every row.
-  const only = (column: SQLiteColumn) =>
-    tickers === null ? undefined : tickers.length ? inArray(column, [...tickers]) : sql`0`
   const [rows, resolutions, docs] = await Promise.all([
     db
       .select()
       .from(g)
-      .where(
-        and(
-          inArray(g.source, [...CALL_SOURCES]),
-          only(g.ticker),
-          at ? lte(g.first_seen_at, at) : undefined,
-        ),
-      ),
+      .where(and(inArray(g.source, [...CALL_SOURCES]), at ? lte(g.first_seen_at, at) : undefined)),
     db
       .select()
       .from(tables.guidanceResolutions)
-      .where(
-        and(
-          only(tables.guidanceResolutions.ticker),
-          at ? lte(tables.guidanceResolutions.first_seen_at, at) : undefined,
-        ),
-      ),
+      .where(at ? lte(tables.guidanceResolutions.first_seen_at, at) : undefined),
     db
       .select({
         ticker: tables.callDocuments.ticker,
@@ -247,43 +237,57 @@ export async function queryCallGuidance(
       a.metric.localeCompare(b.metric),
   )
 
-  const companies: CallCoverage[] = curatedCalls.companies
-    .filter((c) => tickers === null || tickers.includes(c.ticker))
-    .map((c) => {
-      const mine = docs.filter((d) => d.ticker === c.ticker && d.status === 'read')
-      const count = (kind: string) => mine.filter((d) => d.kind === kind).length
-      const own = statements.filter((s) => s.ticker === c.ticker)
-      return {
-        ticker: c.ticker,
-        company: c.company,
-        posts: c.posts,
-        ir_url: c.ir_url,
-        documents: {
-          exhibit: count('exhibit'),
-          transcript: count('transcript'),
-          remarks: count('remarks'),
-          audio: count('audio'),
-        },
-        statements: own.length,
-        scored: own.filter(isScored).length,
-        gap: c.gap,
-      }
-    })
+  const companies: CallCoverage[] = curatedCalls.companies.map((c) => {
+    const mine = docs.filter((d) => d.ticker === c.ticker && d.status === 'read')
+    const count = (kind: string) => mine.filter((d) => d.kind === kind).length
+    const own = statements.filter((s) => s.ticker === c.ticker)
+    return {
+      ticker: c.ticker,
+      company: c.company,
+      posts: c.posts,
+      ir_url: c.ir_url,
+      documents: {
+        exhibit: count('exhibit'),
+        transcript: count('transcript'),
+        remarks: count('remarks'),
+        audio: count('audio'),
+      },
+      statements: own.length,
+      scored: own.filter(isScored).length,
+      gap: c.gap,
+    }
+  })
 
+  return {
+    as_of: ctx.as_of,
+    computed_at: ctx.now().toISOString(),
+    rule: CALL_GUIDANCE_RULE,
+    ticker: null,
+    lab: null,
+    statements,
+    omitted: 0,
+    tally: callTally(statements),
+    companies,
+  }
+}
+
+/** The companies `scope` covers, from every company's statements; with no scope, the list is cut. */
+export function scopeCallGuidance(all: CallGuidanceData, scope: CallScope): CallGuidanceData {
+  const tickers = scope === null ? null : 'ticker' in scope ? [scope.ticker] : scope.tickers
+  const covers = (row: { ticker: string }) => tickers === null || tickers.includes(row.ticker)
+  const statements = all.statements.filter(covers)
   // Scored figures lead, each kind newest call first: the newest calls are mostly still open.
   const limit = scope ? statements.length : CALL_GUIDANCE_LIMIT
   const scored = statements.filter(isScored)
   const rest = statements.filter((s) => !isScored(s))
   const listed = [...scored.slice(0, limit), ...rest.slice(0, limit)]
   return {
-    as_of: ctx.as_of,
-    computed_at: ctx.now().toISOString(),
-    rule: CALL_GUIDANCE_RULE,
-    ticker,
-    lab,
+    ...all,
+    ticker: scope && 'ticker' in scope ? scope.ticker : null,
+    lab: scope && 'lab' in scope ? scope.lab : null,
     statements: listed,
     omitted: statements.length - listed.length,
     tally: callTally(statements),
-    companies,
+    companies: all.companies.filter(covers),
   }
 }

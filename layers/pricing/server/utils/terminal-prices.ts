@@ -35,7 +35,12 @@ import {
   labLiveFloors,
   labsBeforeFloor,
 } from '#layers/core/server/utils/archive-floor'
-import { archivedPriceHistory, priceHistory, sparkOf } from './terminal-price-history'
+import {
+  archivedPriceHistory,
+  priceHistory,
+  sparkOf,
+  type ArchivedPrice,
+} from './terminal-price-history'
 import { byString, num, parseJson, str, type Json } from '#layers/core/server/utils/terminal-json'
 import { PROVIDER_ORDER, labelOf } from '#layers/core/server/utils/terminal-sources'
 import {
@@ -563,7 +568,7 @@ export async function queryPriceHistory(
   const pit = atOf(ctx)
   const sku = pit ? rewound(db, pit, 'model', key) : null
   const lookups = pit || !ctx.sourceLookups ? readSourceLookups(db, ctx.at) : ctx.sourceLookups(db)
-  const [entities, changes, { reads, firsts: firstRows }] = await Promise.all([
+  const [entities, changes, { reads, firsts }, floors, archived] = await Promise.all([
     sku
       ? sku.then((r) => r.rows)
       : db
@@ -579,18 +584,79 @@ export async function queryPriceHistory(
           .from(tables.changes)
           .where(and(eq(tables.changes.entity_type, 'model'), eq(tables.changes.entity_key, key))),
     lookups,
+    labLiveFloors(db, ctx.registry, 'pricing'),
+    archivedRowsForKey(db, key, ctx.at),
   ])
-  const firsts = byUrl(firstRows)
+  return skuHistory(ctx, key, {
+    entities,
+    changes,
+    archived,
+    reads,
+    firsts: byUrl(firsts),
+    floors,
+  })
+}
+
+/** Every SKU on record with its history: the store's rows are read once, whatever the number of SKUs. */
+export async function queryPriceHistories(
+  db: PipelineDb,
+  ctx: QueryContext,
+): Promise<Map<string, PriceHistoryData>> {
+  const pit = atOf(ctx)
+  const sku = pit ? rewound(db, pit, 'model') : null
+  const lookups = pit || !ctx.sourceLookups ? readSourceLookups(db, ctx.at) : ctx.sourceLookups(db)
+  const [entities, changes, { reads, firsts }, floors, archived] = await Promise.all([
+    sku
+      ? sku.then((r) => r.rows)
+      : db.select().from(tables.entities).where(eq(tables.entities.entity_type, 'model')),
+    sku
+      ? sku.then((r) => r.changes)
+      : db.select().from(tables.changes).where(eq(tables.changes.entity_type, 'model')),
+    lookups,
+    labLiveFloors(db, ctx.registry, 'pricing'),
+    archivedRowsForKey(db, null, ctx.at),
+  ])
+  const shared = { reads, firsts: byUrl(firsts), floors }
+  const byKey = {
+    entities: groupByKey(entities),
+    changes: groupByKey(changes),
+    archived: groupByKey(archived),
+  }
+  const histories = new Map<string, PriceHistoryData>()
+  for (const key of new Set(Object.values(byKey).flatMap((rows) => [...rows.keys()]))) {
+    const history = skuHistory(ctx, key, {
+      entities: byKey.entities.get(key) ?? [],
+      changes: byKey.changes.get(key) ?? [],
+      archived: byKey.archived.get(key) ?? [],
+      ...shared,
+    })
+    if (history) histories.set(key, history)
+  }
+  return histories
+}
+
+interface SkuRows {
+  entities: readonly (typeof tables.entities.$inferSelect)[]
+  changes: readonly ChangeRow[]
+  /** Captured at or before ctx.at, oldest first. */
+  archived: readonly ArchivedPrice[]
+  reads: SourceLookups['reads']
+  firsts: ReadonlyMap<string, string>
+  floors: ReadonlyMap<LabId, string>
+}
+
+/** One SKU's history from its rows; null when nothing on record names it. */
+function skuHistory(
+  ctx: QueryContext,
+  key: string,
+  { entities, changes, reads, firsts, floors, ...rows }: SkuRows,
+): PriceHistoryData | null {
   // Archived points stop where live observation of this SKU's lab starts: a
   // capture the Archive took after our first fetch of the lab's pricing pages
   // adds nothing we did not see ourselves. Per lab, not the store's first
   // fetch, or a lab added later loses its archive up to its own first fetch.
-  const lab = key.split(':')[1] as LabId
-  const liveFrom = (await labLiveFloors(db, ctx.registry, 'pricing')).get(lab) ?? null
-  const cut = ctx.at !== null && (liveFrom === null || ctx.at < liveFrom) ? ctx.at : liveFrom
-  const archivedRows = (await archivedRowsForKey(db, key, cut)).filter(
-    (r) => liveFrom === null || r.captured_at < liveFrom,
-  )
+  const liveFrom = floors.get(key.split(':')[1] as LabId) ?? null
+  const archivedRows = rows.archived.filter((r) => liveFrom === null || r.captured_at < liveFrom)
   const archived = archivedPriceHistory(archivedRows)
   if (entities.length === 0 && changes.length === 0 && archived.length === 0) return null
   if (ctx.at !== null && archived.length > 0 && (liveFrom === null || ctx.at < liveFrom)) {

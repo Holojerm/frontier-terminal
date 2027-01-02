@@ -38,15 +38,16 @@ export const ARCHIVED_LABS_AS_OF_METHOD =
 export const ARCHIVED_AS_OF_METHOD =
   'as_of is before this site’s first fetch, so this answer is rebuilt from the Internet Archive: per lab, the price list on the newest capture of its pricing page at or before as_of that we could read. That is event time (when the Archive saw the page), not knowledge time: we read these captures back long after, so this store did not hold them at as_of. Each row’s source_url is the capture, fetched_at when we read it. Labs with no readable capture by as_of have no rows. The like-for-like matrix is not rebuilt from the archive.'
 
-/** archived_prices rows of one key, captured at or before `until`. */
+/** archived_prices rows of one key (every key when null), captured at or before `until`. */
 export async function archivedRowsForKey(
   db: PipelineDb,
-  key: string,
+  key: string | null,
   until: string | null,
 ): Promise<ArchivedPrice[]> {
-  const where = until
-    ? and(eq(tables.archivedPrices.entity_key, key), lte(tables.archivedPrices.captured_at, until))
-    : eq(tables.archivedPrices.entity_key, key)
+  const where = and(
+    key === null ? undefined : eq(tables.archivedPrices.entity_key, key),
+    until === null ? undefined : lte(tables.archivedPrices.captured_at, until),
+  )
   return db
     .select({
       capture_id: tables.archivedPrices.capture_id,

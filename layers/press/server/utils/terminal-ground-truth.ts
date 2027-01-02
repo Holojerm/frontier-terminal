@@ -601,6 +601,37 @@ export async function dealPassages(db: PipelineDb, at: string | null): Promise<D
   }))
 }
 
+/** What the ground truth reads that no lab narrows. */
+async function groundTruthInputs(db: PipelineDb, ctx: QueryContext) {
+  const [revenue, record, facts, prospectus, passages, owed, sales] = await Promise.all([
+    queryRevenue(db, ctx),
+    queryTrackRecord(db, ctx),
+    filedFactsAt(db, ctx.at),
+    queryProspectus(db, ctx),
+    dealPassages(db, ctx.at),
+    // A point-in-time payload can't rewind a second reading; it reports today's.
+    db
+      .select({ title_key: tables.reportedReviews.title_key })
+      .from(tables.reportedReviews)
+      .where(isNull(tables.reportedReviews.deals_at)),
+    labEquitySales(db, ctx.at),
+  ])
+  const guidance = await queryGuidance(db, ctx.at, facts, TOLERANCE_PCT)
+  return { revenue, record, facts, prospectus, passages, owed, sales, guidance }
+}
+
+/** The site-wide ground truth and each lab's, their shared reads made once. */
+export async function queryGroundTruths(
+  db: PipelineDb,
+  ctx: QueryContext,
+): Promise<{ all: GroundTruthData; labs: Record<LabId, GroundTruthData> }> {
+  const inputs = await groundTruthInputs(db, ctx)
+  const all = await queryGroundTruth(db, ctx, undefined, inputs)
+  const labs = {} as Record<LabId, GroundTruthData>
+  for (const lab of LABS) labs[lab] = await queryGroundTruth(db, ctx, lab, inputs)
+  return { all, labs }
+}
+
 /**
  * With `lab`, every list and tally is that lab's alone, filtered before the
  * lists are cut to their limits. Guidance (hyperscaler capex) and the alert
@@ -610,26 +641,14 @@ export async function queryGroundTruth(
   db: PipelineDb,
   ctx: QueryContext,
   lab?: LabId,
+  inputs?: Awaited<ReturnType<typeof groundTruthInputs>>,
 ): Promise<GroundTruthData> {
   if (ctx.at) ctx.notes.method.add(EXPOSURE_METHOD)
-  const [revenue, stored, record, facts, prospectus, passages, owed, sales] = await Promise.all([
-    queryRevenue(db, ctx),
+  const [stored, shared] = await Promise.all([
     storedHeadlines(db, ctx.at, lab),
-    queryTrackRecord(db, ctx),
-    filedFactsAt(db, ctx.at),
-    queryProspectus(db, ctx),
-    dealPassages(db, ctx.at),
-    // A point-in-time payload can't rewind a second reading; it reports today's.
-    // One lab's view counts none (deals.unread below), so it skips the read.
-    lab
-      ? []
-      : db
-          .select({ title_key: tables.reportedReviews.title_key })
-          .from(tables.reportedReviews)
-          .where(isNull(tables.reportedReviews.deals_at)),
-    labEquitySales(db, ctx.at),
+    inputs ?? groundTruthInputs(db, ctx),
   ])
-  const guidance = await queryGuidance(db, ctx.at, facts, TOLERANCE_PCT)
+  const { revenue, record, facts, prospectus, passages, owed, sales, guidance } = shared
 
   const aggregates = aggregatesOf(prospectus.issuers)
   const deals = scoreDeals(stored.deals, {
