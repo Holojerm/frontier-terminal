@@ -78,7 +78,7 @@ export async function shadowCheck(
       const [live, ours] = [await ask(path), await published()]
       const at =
         live.status === 200
-          ? firstDifference(live.body, JSON.parse(JSON.stringify(ours)))
+          ? firstDifference(live.body, JSON.parse(JSON.stringify(served(ours))))
           : `HTTP ${live.status}`
       if (at) report.differ.push({ path, at })
     } catch (error) {

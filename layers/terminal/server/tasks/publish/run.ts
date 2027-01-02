@@ -11,7 +11,6 @@ interface CloudflareTaskContext {
 
 interface RunResult {
   status: PublishOutcome['status'] | 'no-bucket'
-  ms?: number
   compared?: number
 }
 
@@ -23,7 +22,10 @@ const task = defineTask<RunResult>({
   async run({ context }): Promise<{ result: RunResult }> {
     const result = await publishNow()
     if (!result) return { result: { status: 'no-bucket' } }
-    if (result.status !== 'published') return { result: { status: result.status } }
+    // `current` is compared too: the deploy may have published this set, unseen by this task.
+    if (result.status === 'held' || result.status === 'superseded') {
+      return { result: { status: result.status } }
+    }
 
     const bucket = publishBucket()!
     const epoch = publishEpoch()
@@ -40,7 +42,7 @@ const task = defineTask<RunResult>({
       return { status: response.status, body: await response.json() }
     })
     logEvent(shadow.differ.length ? 'warn' : 'info', 'publish_shadow', { epoch, ...shadow })
-    return { result: { status: result.status, ms: result.ms, compared: shadow.compared } }
+    return { result: { status: result.status, compared: shadow.compared } }
   },
 })
 
