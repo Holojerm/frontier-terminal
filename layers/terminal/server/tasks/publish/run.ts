@@ -60,18 +60,21 @@ const task = defineTask<RunResult>({
     }
     await runTask('cache:warm', { context })
     const swept = await sweepDaily(bucket, store, publishEpoch(), new Date())
-    // A poll's own run is heavy enough, and another tick follows.
+    // A poll's own run is heavy enough, and another tick follows. 'held' is that run still going:
+    // building versions beside it overloaded D1 (2027-01-02).
     const due =
-      payload.afterPoll !== true && (await store.get(COMPLETE_KEY)) !== completeMark(today)
+      payload.afterPoll !== true &&
+      result.status !== 'held' &&
+      (await store.get(COMPLETE_KEY)) !== completeMark(today)
     const versions = due ? await keepVersionsNow('missing', BACKFILL_MS) : undefined
     if (versions?.status === 'done') {
       await store.put(COMPLETE_KEY, completeMark(today), MARKER_TTL_SECONDS)
     }
-    if (versions && versions.status !== 'held' && versions.failed.length > 0) {
-      await recordOpsEvent(db, {
-        kind: 'payload_build_failed',
-        detail: versions.failed.join('; '),
-      })
+    // D1 refusing a build for a moment is logged (versions_kept) and the next tick builds it.
+    const broken =
+      versions && versions.status !== 'held' ? versions.failed.filter((f) => !isD1Overload(f)) : []
+    if (broken.length > 0) {
+      await recordOpsEvent(db, { kind: 'payload_build_failed', detail: broken.join('; ') })
     }
     return {
       result: { status: result.status, failed: failed.map((r) => r.name), swept, versions },
